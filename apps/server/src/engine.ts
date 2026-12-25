@@ -1,0 +1,191 @@
+import { type Base, createBase, Fields } from '@kete/base';
+import { afterCommit, type Database, inSpace, inSystem, type Scoped } from '@kete/core';
+import { createTools, createWork, type Signal } from '@kete/work';
+import type { Hub } from './hub.ts';
+import { type Mailer, NotSent } from './mail.ts';
+
+/** What may leave the company. Each has a right, given to the agent or to the attribution. */
+const ACTIONS = [
+  {
+    name: 'send_message',
+    title: 'Sends an e-mail',
+    fields: Fields.parse([
+      { kind: 'text', key: 'to', label: 'To', format: 'email', required: true },
+      { kind: 'text', key: 'subject', label: 'Subject', required: true },
+      { kind: 'text', key: 'text', label: 'Text', long: true, required: true },
+    ]),
+  },
+];
+
+export interface EngineOptions {
+  db: Database;
+  hub: Hub;
+  mailer: Mailer;
+  publicUrl: string;
+  log(message: string, error?: unknown): void;
+}
+
+/** Joins the modules to the world: wakes machines, performs what was accepted, tells people. */
+export function createEngine({ db, hub, mailer, publicUrl, log }: EngineOptions) {
+  const base: Base = createBase({
+    onChange: async (tx) => {
+      const space = await spaceOf(tx);
+      afterCommit(tx, () => hub.tell(`company:${space}`, 'base'));
+    },
+  });
+  const work = createWork({ base, actions: ACTIONS, tell, answersFor });
+  const tools = createTools(work, base);
+  const busy = new Set<Promise<void>>();
+  let timer: NodeJS.Timeout | undefined;
+  let due = Infinity;
+  let stopped = false;
+
+  /** Something to do beside the answer. It never fails the request that caused it. */
+  function aside(what: string, job: () => Promise<void>) {
+    const p = job()
+      .catch((error: unknown) => log(`${what} failed`, error))
+      .finally(() => busy.delete(p));
+    busy.add(p);
+  }
+
+  async function tell(tx: Scoped, signal: Signal) {
+    const space = (await spaceOf(tx)) ?? '';
+    switch (signal.kind) {
+      case 'run.ready':
+        return afterCommit(tx, () => hub.tell(`machine:${signal.owner}`, 'work'));
+      case 'case.moved':
+        return afterCommit(tx, () => {
+          hub.tell(`company:${space}`, `case:${signal.case}`);
+          // A lease or a wait may now be the next thing due.
+          plan(1000);
+        });
+      case 'action.ready':
+        return afterCommit(tx, () => aside('action', () => perform(space, signal.action)));
+      case 'run.limited':
+        return afterCommit(tx, () => plan(signal.until.getTime() - Date.now()));
+      case 'request.opened':
+        return afterCommit(tx, () => {
+          hub.tell(`company:${space}`, 'request');
+          aside('notice', () => notify(space, signal.request.person, signal.request.id));
+        });
+    }
+  }
+
+  async function answersFor(tx: Scoped, person: string): Promise<string> {
+    // One step only: a replacement who is away too still receives it, nobody is left without.
+    const { rows } = await tx.query<{ to: string }>(
+      `select replaced_by as to from members where company_id = kete_space()
+         and account_id::text = $1 and replaced_by is not null`,
+      [person],
+    );
+    return rows[0]?.to ?? person;
+  }
+
+  /** By e-mail, only for someone who does not have the application open. */
+  async function notify(space: string, person: string, request: string) {
+    if (hub.present(`person:${person}`)) return;
+    const { rows } = await inSystem(db, (tx) =>
+      tx.query<{ email: string; locale: string; company: string }>(
+        `select a.email, a.locale, c.name as company from accounts a, companies c
+         where a.id::text = $1 and c.id = $2`,
+        [person, space],
+      ),
+    );
+    if (!rows[0]) return;
+    const { email, locale, company } = rows[0];
+    const link = `${publicUrl}/c/${space}/requests/${request}`;
+    await mailer.send({
+      to: email,
+      key: `request:${request}`,
+      ...(locale === 'fr'
+        ? {
+            subject: `${company} : une décision vous attend`,
+            text: `Pour la lire et répondre :\n\n${link}`,
+          }
+        : {
+            subject: `${company}: a decision awaits you`,
+            text: `To read it and answer:\n\n${link}`,
+          }),
+    });
+  }
+
+  async function perform(space: string, id: string) {
+    const action = await inSpace(db, space, (tx) => work.begin(tx, id));
+    if (!action) return;
+    const { to, subject, text } = action.input as Record<string, string>;
+    // The answer to this message finds its case again.
+    const mark = `[${action.case.slice(0, 8)}]`;
+    let end: Parameters<typeof work.ended>[2];
+    try {
+      await mailer.send({
+        to: to!,
+        subject: subject!.includes(mark) ? subject! : `${subject} ${mark}`,
+        text: text!,
+        key: `action:${id}`,
+      });
+      end = { state: 'done' };
+    } catch (error) {
+      end = {
+        state: error instanceof NotSent ? 'failed' : 'unsure',
+        problem: error instanceof Error ? error.message : String(error),
+      };
+    }
+    await inSpace(db, space, (tx) => work.ended(tx, id, end));
+  }
+
+  /** One timer for the next thing due. When nothing is, nothing runs and the database sleeps. */
+  function plan(ms: number) {
+    const at = Date.now() + Math.max(ms, 0);
+    if (stopped || at >= due) return;
+    clearTimeout(timer);
+    due = at;
+    timer = setTimeout(
+      () => {
+        due = Infinity;
+        aside('tidy', () => tidy());
+      },
+      Math.min(Math.max(ms, 0), 2 ** 31 - 1),
+    );
+  }
+  async function tidy(starting = false) {
+    const left = await inSystem(db, (tx) => work.tidy(tx, { starting }));
+    for (const { space, run } of left.lost) await inSpace(db, space, (tx) => work.lose(tx, run));
+    for (const { space, action } of left.unsure)
+      await inSpace(db, space, (tx) =>
+        work.ended(tx, action, { state: 'unsure', problem: 'stopped' }),
+      );
+    // Accepted, then the server stopped before beginning: nothing left yet, so it is done now.
+    if (starting) {
+      const { rows } = await inSystem(db, (tx) =>
+        tx.query<{ id: string; space: string }>(
+          `select id, space_id as space from actions where state = 'ready'`,
+        ),
+      );
+      for (const a of rows) aside('action', () => perform(a.space, a.id));
+    }
+    for (const owner of left.ready) hub.tell(`machine:${owner}`, 'work');
+    if (left.next) plan(left.next.getTime() - Date.now() + 200);
+  }
+
+  return {
+    base,
+    work,
+    tools,
+    start: () => tidy(true),
+    /** Waits for what goes on beside the answers. */
+    settle: async () => {
+      while (busy.size) await Promise.all(busy);
+    },
+    stop() {
+      stopped = true;
+      clearTimeout(timer);
+    },
+  };
+}
+export type Engine = ReturnType<typeof createEngine>;
+
+/** Null when the work is done across companies, as when a machine takes something to do. */
+async function spaceOf(tx: Scoped): Promise<string | null> {
+  const { rows } = await tx.query<{ space: string | null }>('select kete_space() as space');
+  return rows[0]!.space;
+}

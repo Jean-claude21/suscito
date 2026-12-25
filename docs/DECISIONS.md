@@ -1,14 +1,17 @@
 # Décisions
 
-| N°    | Date       | Décision                                                                                            |
-| ----- | ---------- | --------------------------------------------------------------------------------------------------- |
-| D-001 | 2026-12-25 | Un dépôt : l'application Suscito et les modules Kete, séparés par des frontières vérifiées en CI    |
-| D-002 | 2026-12-25 | La base est incluse dès la première minute ; relier un outil existant est un choix, plus tard       |
-| D-003 | 2026-12-25 | Les agents se branchent par ACP, avec l'abonnement de la personne, sur sa propre machine            |
-| D-004 | 2026-12-25 | Les filtres et les tris sont faits par la base de données, jamais après tout avoir chargé           |
-| D-005 | 2026-12-25 | Une proposition est appliquée telle qu'elle a été montrée, sinon elle est refusée (`changed_since`) |
-| D-006 | 2026-12-25 | Un champ retiré est archivé avec son genre, pour qu'une ancienne valeur se lise toujours            |
-| D-007 | 2026-12-25 | Un agent complet avec des compétences ; jamais de sous-agent                                        |
+| N°    | Date       | Décision                                                                                             |
+| ----- | ---------- | ---------------------------------------------------------------------------------------------------- |
+| D-001 | 2026-12-25 | Un dépôt : l'application Suscito et les modules Kete, séparés par des frontières vérifiées en CI     |
+| D-002 | 2026-12-25 | La base est incluse dès la première minute ; relier un outil existant est un choix, plus tard        |
+| D-003 | 2026-12-25 | Les agents se branchent par ACP, avec l'abonnement de la personne, sur sa propre machine             |
+| D-004 | 2026-12-25 | Les filtres et les tris sont faits par la base de données, jamais après tout avoir chargé            |
+| D-005 | 2026-12-25 | Une proposition est appliquée telle qu'elle a été montrée, sinon elle est refusée (`changed_since`)  |
+| D-006 | 2026-12-25 | Un champ retiré est archivé avec son genre, pour qu'une ancienne valeur se lise toujours             |
+| D-007 | 2026-12-25 | Un agent complet avec des compétences ; jamais de sous-agent                                         |
+| D-008 | 2026-12-25 | Le code TypeScript est lu par Node tel quel : seule la syntaxe qui s'efface est permise              |
+| D-009 | 2026-12-25 | Un état donné à un agent est écrit en clair (« retiré, jamais envoyé »), pas par un seul mot de code |
+| D-010 | 2026-12-25 | Une machine limite ses passes simultanées, 2 par défaut                                              |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 

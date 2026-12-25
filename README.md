@@ -17,7 +17,8 @@ ailleurs : il ne connaît ni Suscito, ni un métier.
 | `apps/machine`     | Le programme qui tourne sur la machine d'une personne et fait agir l'agent |
 | `apps/web`         | Les écrans                                                                 |
 
-> En construction : `core`, `base` et `testing` sont faits. La suite arrive spec par spec.
+> En construction : les modules, le serveur et la machine sont faits et essayés avec un vrai agent. Les
+> écrans (`apps/web`) restent à faire.
 
 ## Démarrer
 

@@ -212,6 +212,8 @@ describe.skipIf(!url)('work', () => {
       expect(seen.actions.map((a) => a.state)).toEqual(['withdrawn']);
       const again = await take();
       expect(again.woken).toEqual([{ name: 'need', version: 2 }]);
+      // The next pass must not take the withdrawn answer for a sent one.
+      expect((await call(again, 'read_case')).text).toContain('never done');
       expect((await call(again, 'act_send', { to: 'a@b.c', body: 'one table' })).text).toMatch(
         /person/,
       );

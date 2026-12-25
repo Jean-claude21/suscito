@@ -4,3 +4,7 @@ packages:
 
 allowBuilds:
   esbuild: true
+
+# The Codex program itself (hundreds of megabytes) comes with the machine, through CODEX_PATH.
+ignoredOptionalDependencies:
+  - '@openai/codex-*'
