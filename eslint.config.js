@@ -13,6 +13,12 @@ export default tseslint.config(
   { ignores: ['**/dist/**', '**/node_modules/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+  {
+    files: ['apps/web/public/*.js'],
+    languageOptions: {
+      globals: { document: 'readonly', navigator: 'readonly', matchMedia: 'readonly' },
+    },
+  },
   { files: ['**/*.mjs'], languageOptions: { globals: node } },
   { rules: { '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }] } },
 );

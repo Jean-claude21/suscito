@@ -10,6 +10,7 @@ import {
 import { WORK_MIGRATIONS } from '@kete/work';
 import { loadConfig } from './config.ts';
 import { httpMailer, localMailer } from './mail.ts';
+import { loadPages } from './pages.ts';
 import { createServer } from './server.ts';
 
 const config = loadConfig(process.env);
@@ -37,7 +38,10 @@ const mailer = config.MAIL_KEY
   ? httpMailer(config.MAIL_KEY, config.MAIL_FROM)
   : localMailer((mail) => log(`mail kept here for ${mail.to}: ${mail.text}`));
 
+const pages = await loadPages(join(import.meta.dirname, '../../web/dist'));
+if (!pages) log('no screens here: build apps/web to have them');
 const { app, engine } = createServer({
+  ...(pages ? { pages } : {}),
   db,
   mailer,
   publicUrl: config.PUBLIC_URL,

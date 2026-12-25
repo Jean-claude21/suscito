@@ -98,6 +98,10 @@ export interface Ask {
   answer: Record<string, unknown> | null;
   answeredBy: Actor | null;
   at: Date;
+  /** Where it comes from, to say who asks. */
+  caseTitle: string | null;
+  agent: string | null;
+  attribution: string | null;
 }
 export interface Message {
   id: string;
@@ -146,8 +150,16 @@ const RUN = `id, case_id as "case", attribution_id as attribution,
   attempts, not_before as "notBefore", problem, created_at as created, started_at as started,
   ended_at as ended`;
 const ACTION = 'id, case_id as "case", run_id as run, name, input, key, state, result, problem, at';
+/** Trouble with an action knows the action, not its run. */
+const ASK_RUN =
+  'coalesce(requests.run_id, (select a.run_id from actions a where a.id = requests.action_id))';
 const ASK = `id, case_id as "case", run_id as run, action_id as action, change_id as change, kind,
-  person, body, state, answer, answered_by as "answeredBy", at`;
+  person, body, state, answer, answered_by as "answeredBy", at,
+  (select title from cases c where c.id = requests.case_id) as "caseTitle",
+  (select r.agent_id from runs r where r.id = ${ASK_RUN}) as agent,
+  (select v.definition ->> 'name' from runs r join attribution_versions v
+     on v.attribution_id = r.attribution_id and v.version = r.attribution_version
+   where r.id = ${ASK_RUN}) as attribution`;
 const MESSAGE = 'id, case_id as "case", actor, text, run_id as run, at';
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
@@ -1151,6 +1163,24 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
     );
     return rows;
   }
+  /** The last facts of every case, the newest first. */
+  async function recent(tx: Scoped, limit = 20): Promise<(Fact & { caseTitle: string })[]> {
+    const { rows } = await tx.query<Fact & { caseTitle: string }>(
+      `select ${FACT}, (select title from cases c where c.id = facts.case_id) as "caseTitle"
+       from facts order by at desc, id limit $1`,
+      [Math.min(Math.max(limit, 1), 100)],
+    );
+    return rows;
+  }
+  /** What each agent has in hand now. One that is not here has nothing. */
+  async function busy(tx: Scoped): Promise<{ agent: string; running: number; ready: number }[]> {
+    const { rows } = await tx.query<{ agent: string; running: number; ready: number }>(
+      `select agent_id as agent, count(*) filter (where state = 'running')::int as running,
+         count(*) filter (where state = 'ready')::int as ready
+       from runs where state in ('ready', 'running') and agent_id is not null group by agent_id`,
+    );
+    return rows;
+  }
   /** Everything about one case, in the order it happened. */
   async function story(tx: Scoped, id: string) {
     const found = await tx.query<Case & { plan: Record<string, number> }>(
@@ -1216,6 +1246,8 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
     tidy,
     lose,
     cases,
+    recent,
+    busy,
     story,
   };
 }

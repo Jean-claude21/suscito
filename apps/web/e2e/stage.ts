@@ -1,0 +1,90 @@
+import { join } from 'node:path';
+import { type Browser, chromium, type Page } from 'playwright-core';
+import { loadPages } from '../../server/src/pages.ts';
+import { createWorld, PASSWORD, type World } from '../../server/test/world.ts';
+
+export type Person = Awaited<ReturnType<World['person']>>;
+export const DESK = { width: 1360, height: 850 };
+export const PHONE = { width: 390, height: 844 };
+export { PASSWORD };
+
+/** A real server, a real database, a real browser. The only stand-in is the program that thinks. */
+export async function createStage() {
+  const admin = process.env.KETE_TEST_DATABASE_URL;
+  if (!admin) throw new Error('KETE_TEST_DATABASE_URL is missing');
+  const pages = await loadPages(join(import.meta.dirname, '../dist'));
+  if (!pages) throw new Error('Build the screens first: pnpm --filter @suscito/web build');
+  const [world, browser]: [World, Browser] = await Promise.all([
+    createWorld(admin, pages),
+    chromium.launch({ channel: 'chrome' }),
+  ]);
+  /** What a browser complained about: nothing is expected here. */
+  const complaints: string[] = [];
+  const opened: Page[] = [];
+
+  async function open(
+    path: string,
+    {
+      as,
+      size = DESK,
+      lang = 'fr',
+      theme = 'light',
+    }: {
+      as?: Person;
+      size?: { width: number; height: number };
+      lang?: 'fr' | 'en';
+      theme?: string;
+    } = {},
+  ): Promise<Page> {
+    const context = await browser.newContext({
+      viewport: size,
+      locale: lang,
+      hasTouch: size.width < 500,
+      reducedMotion: 'reduce',
+      acceptDownloads: true,
+    });
+    const cookies = [
+      ['suscito_lang', lang],
+      ['suscito_theme', theme],
+      ...(as ? [as.jar.split(/=(.*)/s)] : []),
+    ];
+    await context.addCookies(
+      cookies.map(([name, value]) => ({ name: name!, value: value!, url: world.url })),
+    );
+    const page = await context.newPage();
+    page.setDefaultTimeout(10_000);
+    page.on('pageerror', (e) => complaints.push(`${page.url()} ${e.message}`));
+    page.on('console', (line) => {
+      if (['error', 'warning'].includes(line.type()))
+        complaints.push(`${page.url()} ${line.text()}`);
+    });
+    opened.push(page);
+    await page.goto(world.url + path);
+    return page;
+  }
+
+  /** A company with the first loop installed, and a machine that answers. */
+  async function company(owner: Person, name = 'Entreprise') {
+    const { body } = await owner.post('/v1/companies', { name });
+    const api = `/v1/c/${body.id}`;
+    await owner.post(`${api}/starter`);
+    return { id: body.id as string, api, at: `/c/${body.id}` };
+  }
+
+  return {
+    world,
+    open,
+    company,
+    complaints,
+    /** To understand a failure: what each page still open shows. */
+    async see(dir: string, name: string) {
+      for (const [i, page] of opened.entries())
+        if (!page.isClosed()) await page.screenshot({ path: `${dir}/${name}-${i}.png` });
+    },
+    async stop() {
+      await browser.close();
+      await world.stop();
+    },
+  };
+}
+export type Stage = Awaited<ReturnType<typeof createStage>>;

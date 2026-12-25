@@ -11,6 +11,8 @@ import { ACCESS, type Companies, type Role } from './companies.ts';
 import { createDoor } from './door.ts';
 import type { Engine } from './engine.ts';
 import type { Hub } from './hub.ts';
+import { installStarter } from './starter.ts';
+import type { Pages } from './pages.ts';
 
 export interface AppOptions {
   db: Database;
@@ -20,6 +22,8 @@ export interface AppOptions {
   hub: Hub;
   publicUrl: string;
   version: string;
+  /** The screens, when this server also gives them. */
+  pages?: Pages;
   log(message: string, error?: unknown): void;
 }
 type Env = { Variables: { account: Account; company: string; role: Role } };
@@ -124,24 +128,33 @@ export function createApp(options: AppOptions) {
     return c.body(null, 204);
   });
 
-  app.use('/v1/*', async (c, next) => {
+  const signedIn = async (c: Context) => {
     const token = getCookie(c, COOKIE);
-    const account = token ? await accounts.bySession(token) : null;
+    return token ? await accounts.bySession(token) : null;
+  };
+  const self = async (me: Account) => {
+    const machine = await companies.machine(me.id);
+    return {
+      ...me,
+      companies: await companies.of(me.id),
+      machine: machine && { ...machine, online: hub.present(`machine:${me.id}`) },
+    };
+  };
+  // A visitor is nobody, which is not an error: the public pages ask it too.
+  app.get('/auth/me', async (c) => {
+    const me = await signedIn(c);
+    return c.json(me && (await self(me)));
+  });
+
+  app.use('/v1/*', async (c, next) => {
+    const account = await signedIn(c);
     if (!account) throw new KeteError('unauthenticated', 401);
     if (!account.terms && !['/v1/me', '/v1/me/terms'].includes(c.req.path))
       throw new KeteError('terms_not_accepted', 403);
     c.set('account', account);
     await next();
   });
-  app.get('/v1/me', async (c) => {
-    const me = c.get('account');
-    const machine = await companies.machine(me.id);
-    return c.json({
-      ...me,
-      companies: await companies.of(me.id),
-      machine: machine && { ...machine, online: hub.present(`machine:${me.id}`) },
-    });
-  });
+  app.get('/v1/me', async (c) => c.json(await self(c.get('account'))));
   app.post('/v1/me/terms', async (c) => {
     if ((await json(c)).accepted !== true) throw new KeteError('terms_not_accepted');
     await accounts.acceptTerms(c.get('account').id);
@@ -308,9 +321,17 @@ export function createApp(options: AppOptions) {
         agents: await work.agents(tx),
         attributions: await work.attributions(tx),
         actions: work.actions,
+        busy: await work.busy(tx),
       })),
     ),
   );
+  co.get('/recent', async (c) => c.json(await here(c, (tx) => work.recent(tx))));
+  /** Fills an empty company with a first loop, ready to try. */
+  co.post('/starter', may('manage'), async (c) => {
+    const { id: owner, locale } = c.get('account');
+    await here(c, (tx) => installStarter(tx, engine, owner, locale));
+    return c.body(null, 201);
+  });
   /** An agent thinks with someone's subscription: only they, or no one, decide of it. */
   co.post('/agents', may('manage'), async (c) => {
     const { id: known, definition } = await json(c);
@@ -499,8 +520,11 @@ export function createApp(options: AppOptions) {
         if (!queue.includes(e)) queue.push(e);
         wake();
       });
+      // Their open pages show that it is here, then that it left.
+      hub.tell(`person:${owner}`, 'machine');
       stream.onAbort(() => {
         off();
+        hub.tell(`person:${owner}`, 'machine');
         wake();
       });
       await pump(stream, queue, (w) => (wake = w));
@@ -560,6 +584,12 @@ export function createApp(options: AppOptions) {
     });
     if (how === 'signed_out') await companies.machineProblem(owner, 'signed_out');
     return c.body(null, 204);
+  });
+
+  // ---- the screens
+  app.notFound((c) => {
+    const page = c.req.method === 'GET' ? options.pages?.(c.req.path) : undefined;
+    return page ?? c.json({ error: { code: 'not_found' } }, 404);
   });
 
   return app;

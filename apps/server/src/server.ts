@@ -5,12 +5,14 @@ import { createCompanies } from './companies.ts';
 import { createEngine } from './engine.ts';
 import { createHub } from './hub.ts';
 import type { Mailer } from './mail.ts';
+import type { Pages } from './pages.ts';
 
 export interface ServerOptions {
   db: Database;
   mailer: Mailer;
   publicUrl: string;
   version: string;
+  pages?: Pages;
   log(message: string, error?: unknown): void;
 }
 

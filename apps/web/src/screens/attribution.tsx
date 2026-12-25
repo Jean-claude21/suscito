@@ -1,0 +1,361 @@
+import type { Attribution as Definition, Right } from '@kete/work';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
+import { type FormEvent, useState } from 'react';
+import { ApiError, type AttributionJ, call, useCompany, useDo } from '../api.ts';
+import { nodesOf } from '../diagram/canvas.tsx';
+import { takers } from '../diagram/layout.ts';
+import { t } from '../i18n/index.ts';
+import { Face, type Team, useTeam } from '../team.tsx';
+import {
+  type Draft,
+  FieldsEditor,
+  fromDrafts,
+  newDraft,
+  slug,
+  toDrafts,
+} from '../ui/fields-editor.tsx';
+import { Icon } from '../ui/icons.tsx';
+import {
+  Button,
+  Field,
+  FormError,
+  IconButton,
+  Loading,
+  PageHead,
+  Problem,
+  Seg,
+  Sure,
+} from '../ui/kit.tsx';
+import { tell } from '../ui/toast.tsx';
+import { RightsList } from './rights.tsx';
+
+export function Attribution() {
+  const { attribution: id } = useParams({ strict: false }) as { attribution: string };
+  const team = useTeam();
+  if (!team.loaded) return <Loading />;
+  const found = team.work!.attributions.find((a) => a.id === id);
+  if (id !== 'new' && !found) return <Problem error={new ApiError('attribution_unknown', 404)} />;
+  return <Form key={id} team={team} found={found} />;
+}
+
+function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) {
+  const { id: company, mayManage } = useCompany();
+  const go = useNavigate();
+  const d = found?.definition;
+  const [name, setName] = useState(d?.name ?? '');
+  const [purpose, setPurpose] = useState(d?.purpose ?? '');
+  const [wakes, setWakes] = useState(d?.wake.facts ?? []);
+  const [mode, setMode] = useState<'any' | 'all'>(d?.wake.mode ?? 'any');
+  const [holder, setHolder] = useState(d?.holder.id ?? '');
+  const [title, setTitle] = useState(d ? team.factName(d.result.fact) : '');
+  const [review, setReview] = useState(d?.result.review ?? false);
+  const [rights, setRights] = useState<Record<string, Right>>(d?.rights ?? {});
+  const [enabled, setEnabled] = useState(found?.enabled ?? true);
+  const [fields, setFields] = useState<Draft[]>(() =>
+    d
+      ? toDrafts(d.result.fields)
+      : [{ ...newDraft(), label: t('default_field'), required: true, long: true } as Draft],
+  );
+  const [removing, remove] = useState(false);
+
+  const list = team.work!.attributions;
+  const others = list.filter((a) => a.id !== found?.id);
+  const facts = [...team.outsideFacts, ...others.map((a) => a.definition.result.fact)];
+  const w = team.who(holder);
+  const next = found ? takers(nodesOf(others), found.definition.result.fact) : [];
+
+  const save = useDo<object, AttributionJ>(
+    (path, input) => call('POST', `${path}/attributions`, input),
+    { then: ['work'], quiet: true },
+  );
+  const gone = useDo<void>((path) => call('DELETE', `${path}/attributions/${found!.id}`), {
+    then: ['work'],
+  });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!w || !wakes.length || !fields.some((f) => f.label.trim())) return;
+    // The short name never changes: what already happened bears it.
+    const fact = d?.result.fact ?? slug(title, [...facts, 'message'], 'result');
+    const definition: Definition = {
+      name,
+      purpose,
+      holder: { kind: w.kind, id: w.id },
+      wake: { facts: wakes, mode },
+      result: {
+        fact,
+        title,
+        fields: fromDrafts(fields) as Definition['result']['fields'],
+        review: w.kind === 'agent' && review,
+      },
+      rights: w.kind === 'agent' ? rights : {},
+    };
+    save.mutate(
+      { ...(found ? { id: found.id } : {}), enabled, definition },
+      {
+        onSuccess: () => {
+          tell(t('saved'));
+          void go({ to: '/c/$company/diagram', params: { company } });
+        },
+      },
+    );
+  };
+  const ready =
+    name.trim() &&
+    purpose.trim() &&
+    title.trim() &&
+    w &&
+    wakes.length &&
+    fields.some((f) => f.label.trim());
+  const free = facts.filter((f) => !wakes.includes(f));
+
+  return (
+    <>
+      <PageHead
+        title={found ? d!.name : t('new_attribution')}
+        back={
+          <Link
+            className="ib"
+            to="/c/$company/diagram"
+            params={{ company }}
+            aria-label={t('back_diagram')}
+            title={t('back_diagram')}
+          >
+            <Icon name="left" />
+          </Link>
+        }
+      >
+        {found && mayManage && (
+          <IconButton icon="trash" name={t('delete')} onClick={() => remove(true)} />
+        )}
+      </PageHead>
+      <div className="sc">
+        <div className="nw">
+          <form className="fm" onSubmit={submit}>
+            <fieldset disabled={!mayManage} className="plain">
+              <div className="q">
+                <Field label={t('what_must_be_done')}>
+                  <input
+                    className="inp"
+                    required
+                    maxLength={80}
+                    value={name}
+                    placeholder={t('what_must_be_done_ex')}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                </Field>
+              </div>
+              <div className="q">
+                <Field label={t('when_well_done')} help={t('when_well_done_tip')}>
+                  <textarea
+                    className="inp"
+                    required
+                    rows={4}
+                    maxLength={4000}
+                    value={purpose}
+                    onChange={(e) => setPurpose(e.target.value)}
+                  />
+                </Field>
+              </div>
+              <div className="q">
+                <h2>{t('what_wakes_it')}</h2>
+                {wakes.map((f) => {
+                  const from = others.find((a) => a.definition.result.fact === f);
+                  const lost = !from && !team.outsideFacts.includes(f);
+                  return (
+                    <div key={f} className="lk">
+                      <span className="xt">
+                        <Icon name={f === 'message' ? 'mail' : 'arrow'} size={13} />
+                      </span>
+                      <span>
+                        <b>{team.factName(f)}</b>
+                        <i className={lost ? 'warn' : ''}>
+                          {from
+                            ? `${team.who(from.definition.holder.id)?.name ?? ''}, ${from.definition.name}`
+                            : lost
+                              ? t('nobody_gives')
+                              : t('from_outside')}
+                        </i>
+                      </span>
+                      <IconButton
+                        small
+                        icon="x"
+                        name={t('remove_wake', { name: team.factName(f) })}
+                        onClick={() => setWakes(wakes.filter((x) => x !== f))}
+                      />
+                    </div>
+                  );
+                })}
+                {free.length > 0 && wakes.length < 8 && (
+                  <select
+                    className="inp"
+                    aria-label={t('add_wake')}
+                    value=""
+                    required={!wakes.length}
+                    onChange={(e) => e.target.value && setWakes([...wakes, e.target.value])}
+                  >
+                    <option value="">{wakes.length ? t('add_wake') : t('choose')}</option>
+                    {free.map((f) => (
+                      <option key={f} value={f}>
+                        {team.factName(f)}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {wakes.length > 1 && (
+                  <Seg
+                    name={t('when_to_start')}
+                    value={mode}
+                    onChange={setMode}
+                    options={[
+                      ['any', t('wake_any')],
+                      ['all', t('wake_all')],
+                    ]}
+                  />
+                )}
+              </div>
+              <div className="q">
+                <h2>{t('who_takes_it')}</h2>
+                <div className="wh" role="group" aria-label={t('who_takes_it')}>
+                  {team.all
+                    .filter((x) => x.kind === 'agent' || x.member.role !== 'reader')
+                    .map((x) => (
+                      <button
+                        key={x.id}
+                        type="button"
+                        className={x.id === holder ? 'on' : ''}
+                        aria-pressed={x.id === holder}
+                        onClick={() => setHolder(x.id)}
+                      >
+                        <Face who={x} size={30} awake={x.id === holder} />
+                        <span>{x.name}</span>
+                      </button>
+                    ))}
+                </div>
+                {!team.agents.length && (
+                  <Link
+                    className="lnk"
+                    to="/c/$company/agents/$agent"
+                    params={{ company, agent: 'new' }}
+                  >
+                    {t('new_agent')}
+                  </Link>
+                )}
+              </div>
+              <div className="q">
+                <Field label={t('what_it_gives')} help={t('what_it_gives_tip')}>
+                  <input
+                    className="inp"
+                    required
+                    maxLength={60}
+                    value={title}
+                    placeholder={t('what_it_gives_ex')}
+                    onChange={(e) => setTitle(e.target.value)}
+                  />
+                </Field>
+              </div>
+              <div className="q">
+                <h2>{t('what_to_fill')}</h2>
+                <FieldsEditor drafts={fields} onChange={setFields} />
+              </div>
+              {w?.kind === 'agent' && (
+                <div className="q">
+                  <h2>{t('its_rights_here')}</h2>
+                  <RightsList
+                    inherited={w.agent.definition.rights}
+                    value={rights}
+                    onChange={setRights}
+                  />
+                  <label className="yes">
+                    <input
+                      type="checkbox"
+                      checked={review}
+                      onChange={(e) => setReview(e.target.checked)}
+                    />
+                    {t('review_result')}
+                  </label>
+                </div>
+              )}
+              {found && (
+                <label className="yes">
+                  <input
+                    type="checkbox"
+                    checked={enabled}
+                    onChange={(e) => setEnabled(e.target.checked)}
+                  />
+                  {t('is_on')}
+                </label>
+              )}
+              <FormError error={save.error} />
+              {mayManage && (
+                <div className="row">
+                  <Button type="submit" kind="pri" busy={save.isPending} disabled={!ready}>
+                    {t(found ? 'save' : 'add_to_diagram')}
+                  </Button>
+                  {found && <p className="tx">{t('next_cases_only')}</p>}
+                </div>
+              )}
+            </fieldset>
+          </form>
+          <aside className="pvw">
+            <h2>{t('its_place')}</h2>
+            <div className={`pv ${wakes.length ? '' : 'gh'}`}>
+              <span className="xt">
+                <Icon name={wakes[0] === 'message' ? 'mail' : 'arrow'} size={14} />
+              </span>
+              <span>
+                <b>{wakes.length ? wakes.map(team.factName).join(', ') : t('its_wake')}</b>
+                <i>{wakes.length ? t('wakes_it') : t('to_choose')}</i>
+              </span>
+            </div>
+            <span className="vv" />
+            <div className="pv mid">
+              {w ? <Face who={w} size={34} awake /> : <span className="xt">?</span>}
+              <span>
+                <b>{name || t('your_attribution')}</b>
+                <i>{title ? t('gives', { what: title }) : t('result_to_write')}</i>
+              </span>
+            </div>
+            <span className="vv" />
+            {next.length ? (
+              next.map((n) => {
+                const a = others.find((x) => x.id === n.id)!.definition;
+                return (
+                  <div key={n.id} className="pv">
+                    <Face who={team.who(a.holder.id)} size={26} />
+                    <span>
+                      <b>{a.name}</b>
+                      <i>{team.who(a.holder.id)?.name}</i>
+                    </span>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="pv gh">
+                <span className="xt">
+                  <Icon name="flag" size={14} />
+                </span>
+                <span>
+                  <b>{t('path_ends')}</b>
+                  <i>{t('path_ends_tip')}</i>
+                </span>
+              </div>
+            )}
+          </aside>
+        </div>
+      </div>
+      {removing && (
+        <Sure
+          title={t('delete_attribution')}
+          text={t('delete_attribution_tip')}
+          action={t('delete')}
+          onClose={() => remove(false)}
+          onYes={() =>
+            gone.mutate(undefined, {
+              onSuccess: () => void go({ to: '/c/$company/diagram', params: { company } }),
+            })
+          }
+        />
+      )}
+    </>
+  );
+}

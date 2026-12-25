@@ -1,0 +1,158 @@
+import { Link } from '@tanstack/react-router';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { type AttributionJ, useCompany, useRequests } from '../api.ts';
+import { t } from '../i18n/index.ts';
+import { Face, moodText, type Team } from '../team.tsx';
+import { Icon } from '../ui/icons.tsx';
+import { BOX, type Doubt, layout, type Node } from './layout.ts';
+
+export const nodesOf = (list: AttributionJ[]): Node[] =>
+  list.map((a) => ({
+    id: a.id,
+    holder: a.definition.holder.id,
+    wakes: a.definition.wake.facts,
+    gives: a.definition.result.fact,
+  }));
+
+/** One lane per agent or person, time flows down, the wires are computed. */
+export function Canvas({
+  team,
+  list,
+  path,
+  found = [],
+  fit,
+}: {
+  team: Team;
+  list: AttributionJ[];
+  path?: { id: string; from: string | null }[] | undefined;
+  found?: Doubt[];
+  fit?: boolean;
+}) {
+  const { id: company } = useCompany();
+  const { data: requests } = useRequests();
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 1000, height: 700 });
+  useLayoutEffect(() => {
+    const watch = new ResizeObserver(([e]) => {
+      const { width, height } = e!.contentRect;
+      setSize({ width, height });
+    });
+    watch.observe(box.current!);
+    return () => watch.disconnect();
+  }, []);
+
+  const holders = team.all.filter((w) => list.some((a) => a.definition.holder.id === w.id));
+  const nodes = nodesOf(list);
+  const lanes = holders.map((h) => h.id);
+  let g = layout(nodes, lanes, size.width - 4);
+  const zoom = fit ? Math.min(1, Math.max(0.45, (size.height - 90) / (g.height + 60), 0)) : 1;
+  if (zoom < 1) g = layout(nodes, lanes, (size.width - 4) / zoom);
+  const lit = (from: string, to: string) => path?.some((s) => s.id === to && s.from === from);
+
+  return (
+    <div className="sv" ref={box} tabIndex={0} role="region" aria-label={t('diagram_label')}>
+      <div className="cv" style={{ width: g.width, zoom }}>
+        <div className="heads">
+          {holders.map((w) => (
+            <Link
+              key={w.id}
+              className="hd"
+              style={{ width: g.lane }}
+              to={w.kind === 'agent' ? '/c/$company/agents/$agent' : '/c/$company/today'}
+              params={{ company, agent: w.id }}
+            >
+              <Face who={w} size={38} />
+              <span>
+                <b>{w.name.split(' ')[0]}</b>
+                <i>{moodText(w)}</i>
+              </span>
+            </Link>
+          ))}
+        </div>
+        <div className={`lanes ${path ? 'dim' : ''}`} style={{ height: g.height }}>
+          {lanes.map((id, i) => (
+            <div
+              key={id}
+              className={`lane ${i % 2 ? 'odd' : ''}`}
+              style={{ left: i * g.lane, width: g.lane }}
+            />
+          ))}
+          <svg className="ws" width={g.width} height={g.height} aria-hidden="true">
+            <defs>
+              <marker
+                id="tip"
+                viewBox="0 0 8 8"
+                refX="6.5"
+                refY="4"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto"
+                markerUnits="userSpaceOnUse"
+              >
+                <path d="M1 1l5.5 3L1 7z" fill="context-stroke" />
+              </marker>
+            </defs>
+            {g.wires.map((w) => (
+              <path
+                key={`${w.from}>${w.to}`}
+                className={`w ${lit(w.from, w.to) ? 'lit' : ''}`}
+                d={w.d}
+                markerEnd="url(#tip)"
+              />
+            ))}
+          </svg>
+          {list.map((a) => {
+            const p = g.places.get(a.id)!;
+            const step = path?.findIndex((s) => s.id === a.id) ?? -1;
+            const off = (path && step < 0) || !a.enabled ? 'off' : '';
+            const doubt = found.find((d) => d.id === a.id);
+            const waits = requests?.some((r) => r.attribution === a.definition.name);
+            return (
+              <div key={a.id}>
+                <Link
+                  className={`bx ${off}`}
+                  style={{ left: p.x - g.box / 2, top: p.y, width: g.box, height: BOX.height }}
+                  to="/c/$company/diagram/$attribution"
+                  params={{ company, attribution: a.id }}
+                >
+                  <span className={`wk ${doubt ? 'warn' : ''}`}>
+                    <Icon
+                      name={
+                        doubt
+                          ? 'alert'
+                          : a.definition.wake.facts.includes('message')
+                            ? 'mail'
+                            : 'arrow'
+                      }
+                      size={13}
+                    />
+                    <i>{a.definition.wake.facts.map(team.factName).join(', ')}</i>
+                  </span>
+                  <b>{a.definition.name}</b>
+                  {step >= 0 ? (
+                    <em className="nb">{step + 1}</em>
+                  ) : (
+                    waits && (
+                      <em
+                        className="dt"
+                        role="img"
+                        aria-label={t('waits_for_someone')}
+                        title={t('waits_for_someone')}
+                      />
+                    )
+                  )}
+                </Link>
+                <span
+                  className={`fx ${off} ${nodes.some((n) => n.wakes.includes(a.definition.result.fact)) ? '' : 'fin'}`}
+                  style={{ left: p.x, top: p.y + BOX.height - 3, maxWidth: g.box - 4 }}
+                >
+                  <i>{team.factName(a.definition.result.fact)}</i>
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

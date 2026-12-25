@@ -20,28 +20,48 @@ async function mcp(method, params) {
 const tool = async (name, args = {}) =>
   (await mcp('tools/call', { name, arguments: args })).content[0].text;
 
+/** The address alone, out of « Name <address> ». */
+const address = (from) => /[^\s<>]+@[^\s<>]+/.exec(from)[0];
+
 async function work(prompt) {
   await mcp('initialize', { protocolVersion: '2025-06-18', capabilities: {} });
-  const names = (await mcp('tools/list', {})).tools.map((t) => t.name);
+  const { tools } = await mcp('tools/list', {});
+  const names = tools.map((t) => t.name);
+  // The first loop of the starter asks for more than the one of the tests.
+  const full =
+    'need' in (tools.find((t) => t.name === 'publish_result')?.inputSchema.properties ?? {});
   const read = JSON.parse(await tool('read_case'));
   const fact = (name) => read.facts.find((f) => f.name === name)?.values;
-  if (prompt.startsWith('You are Nora')) {
-    const { from, text } = fact('message');
+  if (prompt.startsWith('You are Nora') && fact('message')) {
+    const { from: sender, text } = fact('message');
+    const from = address(sender);
     const [person] = JSON.parse(await tool('describe_models'));
     const known = JSON.parse(await tool('search_records', { text: from }));
-    if (!known.length)
-      await tool('save_record', {
-        model: person.id,
-        values: { title: from.split('@')[0], email: from },
-        sources: { email: { how: 'read', from: 'message' } },
-      });
-    await tool('publish_result', { what: text });
+    let contact = known[0]?.id;
+    if (!contact)
+      contact = JSON.parse(
+        await tool('save_record', {
+          model: person.id,
+          values: { title: from.split('@')[0], email: from },
+          sources: { email: { how: 'read', from: 'message' } },
+        }),
+      ).record;
+    await tool(
+      'publish_result',
+      full ? { need: text, contact, missing: 'nothing' } : { what: text },
+    );
     return '';
   }
-  if (prompt.startsWith('You are Paul')) {
+  if (/^You are (Paul|Basile)/.test(prompt) && fact('message')) {
     const { from, subject } = fact('message');
-    const body = `About: ${fact('need').what}`;
-    await tool('act_send_message', { to: from, subject: `Re: ${subject}`, text: body });
+    const about = fact('need')?.what ?? fact('request').need;
+    const remark = read.answer_from_a_person?.answer;
+    const body = `About: ${about}${remark ? `\n${remark}` : ''}`;
+    await tool('act_send_message', {
+      to: address(from),
+      subject: `Re: ${subject || 'your message'}`,
+      text: body,
+    });
     await tool('publish_result', { summary: 'answered' });
     return '';
   }
