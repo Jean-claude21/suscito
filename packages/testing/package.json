@@ -1,0 +1,19 @@
+{
+  "name": "@kete/testing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Throwaway databases for tests.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "pg": "^8.23.0"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1"
+  }
+}

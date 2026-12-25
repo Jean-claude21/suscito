@@ -1,0 +1,21 @@
+{
+  "name": "@kete/base",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Models a person defines, their records, and a history that can be undone.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kete/core": "workspace:*",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@kete/testing": "workspace:*",
+    "@types/pg": "^8.23.1"
+  }
+}

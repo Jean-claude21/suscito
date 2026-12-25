@@ -1,0 +1,21 @@
+{
+  "name": "@kete/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Database scopes, migrations and coded errors shared by the Kete modules.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "pg": "^8.23.0",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@kete/testing": "workspace:*",
+    "@types/pg": "^8.23.1"
+  }
+}
