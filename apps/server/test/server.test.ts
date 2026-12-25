@@ -5,7 +5,7 @@ import { testDatabaseUrl } from '@kete/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { NotSent } from '../src/mail.ts';
 import { loadPages } from '../src/pages.ts';
-import { createWorld, PASSWORD, until, type World } from './world.ts';
+import { createWorld, standIn, PASSWORD, until, type World } from './world.ts';
 
 const url = testDatabaseUrl();
 
@@ -290,11 +290,57 @@ describe.skipIf(!url)('server', () => {
     const back = startMachine({
       server: w.url,
       token: lost.token,
-      program: { command: process.execPath, args: [`${import.meta.dirname}/agent.mjs`] },
+      agents: [standIn()],
     });
     await oneRequest(p, c.path);
     await back.stop();
     expect((await p.get('/v1/me')).body.machine.problem).toBeNull();
+  });
+
+  it('goes on with the next subscription when the first is at its limit', async () => {
+    const p = await w.person('two');
+    const c = await w.company(p);
+    const { body } = await p.post('/v1/me/machine');
+    const { startMachine } = await import('@suscito/machine');
+    const log: string[] = [];
+    const machine = startMachine({
+      server: w.url,
+      token: body.token,
+      agents: [standIn({ LIMIT: '1' }, 'first'), standIn({}, 'second')],
+      log: (line) => log.push(line),
+    });
+    try {
+      await deliver(c.door, { from: 'a@b.org', subject: 's', text: 't' });
+      await oneRequest(p, c.path);
+      expect((await p.get('/v1/me')).body.machine).toMatchObject({
+        agents: ['first', 'second'],
+        problem: null,
+      });
+      // Tried once, then left alone until it comes back.
+      expect(log.filter((l) => l === 'first: limit')).toHaveLength(1);
+    } finally {
+      await machine.stop();
+    }
+  });
+
+  it('does not begin twice what one subscription left half done', async () => {
+    const p = await w.person('half');
+    const c = await w.company(p);
+    const { body } = await p.post('/v1/me/machine');
+    const { startMachine } = await import('@suscito/machine');
+    const machine = startMachine({
+      server: w.url,
+      token: body.token,
+      agents: [standIn({ LIMIT: 'late' }, 'first'), standIn({}, 'second')],
+    });
+    try {
+      const at = await deliver(c.door, { from: 'a@b.org', subject: 's', text: 't' });
+      await oneRequest(p, c.path);
+      const { runs } = (await p.get(`${c.path}/cases/${at.body.case}`)).body;
+      expect(runs).toHaveLength(2);
+    } finally {
+      await machine.stop();
+    }
   });
 
   it('answers in a conversation', async () => {

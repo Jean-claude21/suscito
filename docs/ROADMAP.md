@@ -3,6 +3,8 @@
 Écrite le 25 décembre 2026, **après** les specs 001 à 005 : jusque-là, l'ordre n'était écrit nulle part.
 À partir de 006, chaque spec suit la méthode de la [constitution](../.specify/memory/constitution.md).
 
+020 et 021 passent avant 006, à la demande de l'auteur : elles gardent leur numéro.
+
 ✅ dans `staging` · 🔨 en cours · ⏳ à faire. Rien n'est encore en production. L'ordre après 008 est
 une proposition.
 
@@ -23,11 +25,13 @@ une proposition.
 
 ## P2 · Pour de vrai
 
-| Spec               | Ce que cela apporte                                                             | État |
-| ------------------ | ------------------------------------------------------------------------------- | ---- |
-| 006 online         | Staging en ligne, vrais e-mails, mise à jour à chaque fusion                    | 🔨   |
-| 007 remote-machine | L'abonnement relié sur une machine distante : plus de terminal chez la personne | ⏳   |
-| 008 volume         | Trente messages avec un vrai agent, et le taux de réussite mesuré               | ⏳   |
+| Spec                                            | Ce que cela apporte                                                                                                                             | État |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| [020 any-agent](../specs/020-any-agent/spec.md) | N'importe quel programme ACP : Antigravity et Codex éprouvés, plusieurs abonnements à la suite                                                  | ✅   |
+| 021 base-diagram                                | Le diagramme de la base : les modèles, leurs champs, leurs liens                                                                                | ⏳   |
+| 006 online                                      | Staging en ligne, vrais e-mails, mise à jour à chaque fusion                                                                                    | 🔨   |
+| 007 places                                      | Où pensent les agents : ordinateur, serveur de la personne, ou sandbox fournie. Plusieurs machines par personne, un abonnement choisi par agent | ⏳   |
+| 008 volume                                      | Trente messages avec un vrai agent, et le taux de réussite mesuré                                                                               | ⏳   |
 
 ## P3 · Relier
 
@@ -49,11 +53,10 @@ une proposition.
 
 ## P5 · Plus loin
 
-| Spec          | Ce que cela apporte                                                         | État |
-| ------------- | --------------------------------------------------------------------------- | ---- |
-| 017 groups    | Plusieurs agents et personnes discutent, et finissent par une décision      | ⏳   |
-| 018 knowledge | Ce qu'un agent apprend, avec sa source, relu par une personne               | ⏳   |
-| 019 calls     | Parler de vive voix à un agent, pendant que l'écran bouge                   | ⏳   |
-| 020 claude    | Un deuxième agent que Codex, si les conditions du fournisseur le permettent | ⏳   |
+| Spec          | Ce que cela apporte                                                    | État |
+| ------------- | ---------------------------------------------------------------------- | ---- |
+| 017 groups    | Plusieurs agents et personnes discutent, et finissent par une décision | ⏳   |
+| 018 knowledge | Ce qu'un agent apprend, avec sa source, relu par une personne          | ⏳   |
+| 019 calls     | Parler de vive voix à un agent, pendant que l'écran bouge              | ⏳   |
 
 La production (`staging` → `main`) vient après 008, avec l'accord de l'auteur.

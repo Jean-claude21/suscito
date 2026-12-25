@@ -114,7 +114,7 @@ export const en: Record<keyof typeof fr, string> = {
   machine_away_tip: 'The work waits, and goes on as soon as it is back.',
   machine_signed_out: 'Your subscription is signed out.',
   machine_signed_out_tip:
-    'Sign in again on your machine, with codex login. The work goes on by itself when the program restarts.',
+    'Sign in again on your machine: the Connections screen says how. The work goes on by itself when the program restarts.',
   // requests
   ask_send: 'Send this e-mail to {to}?',
   ask_action: '{what}?',
@@ -374,22 +374,38 @@ export const en: Record<keyof typeof fr, string> = {
   // connections
   your_ai: 'Your AI',
   your_ai_tip:
-    'Your agents think with the ChatGPT subscription you already have, through the Codex program, on your computer. Suscito never sees your password.',
-  codex: 'Codex, with your ChatGPT subscription',
+    'Your agents think with the subscription you already have, on your computer. Suscito never sees your password.',
+  ai_codex: 'Codex, with your ChatGPT subscription',
+  ai_antigravity: 'Google Antigravity, with your Google account',
+  ai_other: 'Another program',
+  ai_none: 'No program',
+  ai_waiting: 'Waiting for your program',
+  ai_choose: 'Which subscription?',
+  ai_change: 'See the steps',
+  ai_order: 'Tried as number {n}, when the one before is at its limit',
+  ai_other_tip:
+    'Any program that speaks ACP will do. Suscito refuses all that does not go through it, but only Codex and Antigravity were put to the test.',
+  ai_several:
+    'Several subscriptions? Separate their names with a comma, for example antigravity,codex. When one reaches its limit, the next takes the work.',
   machine_state_none: 'Not connected yet',
   machine_state_online: 'Connected, ready to work',
   machine_state_away: 'Off: the work waits',
-  machine_state_signed_out: 'Subscription signed out: run codex login, then restart the program',
+  machine_state_signed_out: 'Subscription signed out: sign in again, then restart the program',
   how_machine: 'Connect your computer',
-  how_machine_1: 'Install Codex and Node 22.18 or later, then sign in from a terminal:',
+  how_codex: 'Install Codex and Node 22.18 or later, then sign in from a terminal:',
+  how_antigravity:
+    'Install Antigravity CLI, 1.6 or later, and Node 22.18 or later. Then sign in from a terminal:',
+  how_other: 'Install your program and Node 22.18 or later, then sign in to your subscription.',
   how_machine_2: 'Get the Suscito program, once.',
-  how_machine_3: 'In its folder, create a file named suscito.env with these two lines.',
+  how_machine_3: 'In its folder, create a file named suscito.env with these lines.',
+  how_machine_same: 'In suscito.env, keep your key and put this.',
   how_machine_4: 'Run it, and leave it open. This page changes as soon as it is connected.',
   key_first: 'Your key appears here when you press “Connect”.',
   shown_once: 'Shown only once: keep it now.',
   command: 'Command',
   machine_limits:
     'The agent has no terminal and no access to your files: it can only act through Suscito.',
+  limits_antigravity: 'Antigravity can also search the web, with Google, without asking.',
   new_key: 'New key',
   new_key_tip:
     'The old key stops working at once. You will need to put the new one on your machine.',
@@ -506,7 +522,7 @@ export const en: Record<keyof typeof fr, string> = {
     'You say who does what, what wakes them and what they must provide. The diagram draws itself. A person can hold an attribution, just like an agent.',
   land_need: 'What you need',
   land_need_1:
-    'A ChatGPT subscription. Your agents think with it, through the Codex program. Suscito does not see your password.',
+    'A ChatGPT subscription, through the Codex program, or a Google Antigravity account. Your agents think with it. Suscito does not see your password.',
   land_need_2:
     'A computer that is on. The Suscito program runs there, and the work waits when it is off.',
   land_need_3: 'Knowing how to open a terminal, to install it. This is still needed today.',

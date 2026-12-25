@@ -6,6 +6,29 @@ export interface Program {
   args: string[];
   /** Added to the few variables a program needs to start. Nothing else of ours is passed on. */
   env?: Record<string, string>;
+  /** Names of variables of this machine it may read, beyond the usual ones: where it keeps its sign-in. */
+  keeps?: string[];
+  /** The mode in which it asks before it acts. Without it, whatever mode it starts in. */
+  mode?: string;
+  /**
+   * Agents do not all announce a tool the same way. Gives the name of the tool when the call is one of
+   * the door; judged on what the program itself writes, never on words its model chose.
+   */
+  tool?(call: ToolCall): string | undefined;
+  /** Something of its own it needs in order to use the door, and that shows it nothing else. */
+  needs?(call: ToolCall): boolean;
+}
+
+export interface ToolCall {
+  toolCallId?: string;
+  title?: string;
+  kind?: string;
+  status?: string;
+  /** The program's own name for the tool, and what it is called with. */
+  name?: string;
+  args?: Record<string, unknown>;
+  rawInput?: Record<string, unknown>;
+  _meta?: { is_mcp_tool_call?: boolean; mcp?: { server?: string; tool?: string } } | null;
 }
 
 export interface PassInput {
@@ -21,7 +44,7 @@ export interface PassInput {
   signal?: AbortSignal;
   onStep?: (step: Step) => void;
 }
-export type Step = { kind: 'tool'; name: string } | { kind: 'text'; text: string };
+export type Step = { kind: 'tool'; name: string; ours: boolean } | { kind: 'text'; text: string };
 
 export type PassEnd =
   | { how: 'done'; said: string }
@@ -31,8 +54,11 @@ export type PassEnd =
   | { how: 'signed_out'; said: string }
   | { how: 'error'; said: string; problem: string };
 
-/** The name of the door: the permission gate lets its tools through, and only those. */
-export const DOOR = 'work';
+/**
+ * The name of the door: the permission gate lets its tools through, and only those. The person may have
+ * servers of their own in the same program: none would be called this.
+ */
+export const DOOR = 'kete_door';
 
 const KEPT = [
   'PATH',
@@ -51,8 +77,10 @@ const KEPT = [
   'HOMEPATH',
   'ComSpec',
   'PATHEXT',
-  'CODEX_HOME',
 ];
+
+/** What an agent does by itself, outside any door. A title never makes up for one of these. */
+const OWN = ['execute', 'edit', 'delete', 'move', 'fetch', 'read', 'search'];
 
 interface SessionOption {
   id: string;
@@ -61,35 +89,49 @@ interface SessionOption {
 }
 interface Update {
   sessionUpdate: string;
-  toolCallId?: string;
-  title?: string;
   content?: { text?: string };
+}
+
+/** The usual ways to announce a tool of a server. What the program marks counts before the title. */
+function usual({ kind, title, rawInput, _meta }: ToolCall): string | undefined {
+  if (_meta?.mcp) return _meta.mcp.server === DOOR ? _meta.mcp.tool : undefined;
+  if (_meta?.is_mcp_tool_call && rawInput?.server)
+    return rawInput.server === DOOR ? String(rawInput.tool) : undefined;
+  if (OWN.includes(kind ?? '')) return undefined;
+  return title?.startsWith(`${DOOR}: `) ? title.slice(DOOR.length + 2) : undefined;
 }
 
 /** Runs one pass from start to end, in its own process. It never throws: it says how it ended. */
 export async function runPass(input: PassInput): Promise<PassEnd> {
+  const { program } = input;
   let said = '';
   if (input.signal?.aborted) return { how: 'error', said, problem: 'stopped' };
   const env = Object.fromEntries(
-    KEPT.flatMap((k) => (process.env[k] === undefined ? [] : [[k, process.env[k]!]])),
+    [...KEPT, ...(program.keeps ?? [])].flatMap((k) =>
+      process.env[k] === undefined ? [] : [[k, process.env[k]!]],
+    ),
   );
-  const child = spawn(input.program.command, input.program.args, {
+  const child = spawn(program.command, program.args, {
     cwd: input.cwd,
-    env: { ...env, ...input.program.env },
+    env: { ...env, ...program.env },
     stdio: ['pipe', 'pipe', 'pipe'],
     windowsHide: true,
   });
   child.stderr.resume();
 
-  const titles = new Map<string, string>();
+  const ofDoor = program.tool ?? usual;
+  const calls = new Map<string, ToolCall>();
+  const allowed = new Set<string>();
   const rpc = connect(child.stdout, child.stdin, {
     asked(method, params) {
       if (method !== 'session/request_permission') return undefined;
-      // The request does not name the tool: its call, announced just before, does.
-      const { toolCallId } = params.toolCall as { toolCallId: string };
+      const asked = params.toolCall as ToolCall;
+      // The usual request does not name the tool: its call, announced just before, does.
+      const call = program.tool ? asked : { ...asked, ...calls.get(asked.toolCallId ?? '') };
       const options = params.options as { optionId: string; kind: string }[];
       const once = options.find((o) => o.kind === 'allow_once');
-      const ours = titles.get(toolCallId)?.startsWith(`${DOOR}: `);
+      const ours = !!ofDoor(call) || !!program.needs?.(call);
+      if (ours && once) allowed.add(asked.toolCallId ?? '');
       return {
         outcome:
           ours && once
@@ -99,10 +141,20 @@ export async function runPass(input: PassInput): Promise<PassEnd> {
     },
     told(method, params) {
       if (method !== 'session/update') return;
-      const u = params.update as Update;
-      if (u.toolCallId && u.title && !titles.has(u.toolCallId)) {
-        titles.set(u.toolCallId, u.title);
-        input.onStep?.({ kind: 'tool', name: u.title.replace(`${DOOR}: `, '') });
+      const u = params.update as Update & ToolCall;
+      if (u.toolCallId) {
+        // What was first announced stands: a later word cannot turn a command into a tool of ours.
+        const known = calls.get(u.toolCallId);
+        const call = { ...u, ...known };
+        calls.set(u.toolCallId, call);
+        const name = ofDoor(call);
+        if (!known && !program.needs?.(call))
+          input.onStep?.({ kind: 'tool', name: name ?? call.title ?? '?', ours: !!name });
+        // It acted without asking: whatever it says next can no longer be trusted. A search by its own
+        // provider is the one thing let go: it reads the web, and touches nothing here.
+        const own = OWN.includes(call.kind ?? '') && call.kind !== 'search';
+        if (!name && own && u.status === 'completed' && !allowed.has(u.toolCallId))
+          rpc.close(new Error('left_the_door'));
       }
       if (u.sessionUpdate === 'agent_message_chunk' && u.content?.text) {
         said += u.content.text;
@@ -123,21 +175,26 @@ export async function runPass(input: PassInput): Promise<PassEnd> {
       clientInfo: { name: 'kete', version: '0.1.0' },
     });
     if (protocolVersion !== 1) return { how: 'error', said, problem: 'protocol' };
-    const session = await rpc.call<{ sessionId: string; configOptions?: SessionOption[] }>(
-      'session/new',
-      {
-        cwd: input.cwd,
-        mcpServers: [
-          {
-            type: 'http',
-            name: DOOR,
-            url: input.door.url,
-            headers: [{ name: 'Authorization', value: `Bearer ${input.door.token}` }],
-          },
-        ],
-      },
-    );
+    const session = await rpc.call<{
+      sessionId: string;
+      configOptions?: SessionOption[];
+      modes?: { currentModeId: string } | null;
+    }>('session/new', {
+      cwd: input.cwd,
+      mcpServers: [
+        {
+          type: 'http',
+          name: DOOR,
+          url: input.door.url,
+          headers: [{ name: 'Authorization', value: `Bearer ${input.door.token}` }],
+        },
+      ],
+    });
     const { sessionId } = session;
+    // Its person may have told it to accept everything elsewhere: not here.
+    const { mode } = program;
+    if (mode && session.modes?.currentModeId !== mode)
+      await rpc.call('session/set_mode', { sessionId, modeId: mode });
     const choice = session.configOptions?.find((o) => o.id === 'model');
     const offered = choice?.options?.flatMap(
       (o) => o.options?.map((x) => x.value) ?? o.value ?? [],
@@ -184,7 +241,7 @@ const detail = (error: unknown) =>
 /** Tells a limit or a lost sign-in from a failure: they do not call for the same thing. */
 function readEnd(error: unknown, said: string): PassEnd {
   const text = detail(error);
-  if (/usage.?limit|rate.?limit|quota|too many requests/i.test(text)) {
+  if (/usage.?limit|rate.?limit|quota|resource.?exhausted|too many requests/i.test(text)) {
     const data =
       error instanceof RpcError ? (error.data as Record<string, unknown> | undefined) : undefined;
     const at = Number(data?.resetsAt ?? data?.resets_at);

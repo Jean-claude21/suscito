@@ -55,3 +55,33 @@ it('stops when it is told to', async () => {
   setTimeout(() => stop.abort(), 200);
   expect(await pass('hang', { signal: stop.signal })).toMatchObject({ problem: 'stopped' });
 });
+
+const command = process.execPath;
+const args = [join(import.meta.dirname, 'fixtures/agent.mjs')];
+
+it('is not fooled by a name', async () => {
+  expect(await pass('tricks')).toEqual({
+    how: 'done',
+    said: 'cancelled,cancelled,selected,cancelled,cancelled,selected',
+  });
+});
+
+it('stops an agent that acts without asking', async () => {
+  expect(await pass('alone')).toMatchObject({ how: 'error', problem: 'left_the_door' });
+});
+
+it('puts back the mode that asks, and works in no other', async () => {
+  const there = await pass('go', { program: { command, args, mode: 'ask' } });
+  expect(JSON.parse(there.said).mode).toBe('ask');
+  expect((await pass('go', { program: { command, args, mode: 'gone' } })).how).toBe('error');
+});
+
+it('learns how a program announces its tools', async () => {
+  const program: PassInput['program'] = {
+    command,
+    args,
+    tool: (c) => (c.name === 'call' && c.args?.on === 'door' ? 'read_case' : undefined),
+  };
+  expect((await pass('dialect door', { program })).said).toBe('selected');
+  expect((await pass('dialect mail', { program })).said).toBe('cancelled');
+});

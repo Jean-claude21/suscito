@@ -1,7 +1,7 @@
 // The whole loop with a real agent and a real subscription. Run by hand, never in CI:
-//   KETE_TEST_DATABASE_URL=… CODEX_PATH=… node apps/server/trial/real.ts
+//   KETE_TEST_DATABASE_URL=… SUSCITO_AGENTS=… node apps/server/trial/real.ts
 import { startMachine } from '@suscito/machine';
-import { codex } from '@suscito/machine/codex';
+import { readAgents } from '@suscito/machine/agents';
 import { createWorld } from '../test/world.ts';
 
 const admin = process.env.KETE_TEST_DATABASE_URL;
@@ -88,11 +88,13 @@ const deliver = async (body: object) =>
     ).json()) as { case: string }
   ).case;
 
+const agents = readAgents(process.env);
+for (const a of agents) await a.prepare?.();
 const { token } = (await p.post('/v1/me/machine')).body;
 const machine = startMachine({
   server: w.url,
   token,
-  program: codex(process.env.CODEX_PATH),
+  agents,
   models: (process.env.SUSCITO_MODELS ?? 'gpt-6-luna,gpt-5.6-luna').split(','),
   hands: 4,
   log: (m) => log(m),

@@ -503,6 +503,10 @@ export function createApp(options: AppOptions) {
     companies.byMachine(/^Bearer (.+)$/.exec(c.req.header('authorization') ?? '')?.[1] ?? '');
   app.get('/machine/events', async (c) => {
     const owner = await machine(c);
+    const agents = (c.req.query('agents') ?? '')
+      .split(',')
+      .filter((id) => /^[a-z][a-z0-9-]{0,39}$/.test(id));
+    await companies.machineAgents(owner, agents.slice(0, 8));
     if ((await companies.machine(owner))?.problem) {
       await companies.machineProblem(owner, null);
       await inSystem(db, (tx) =>

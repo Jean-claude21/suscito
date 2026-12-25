@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./codex": "./src/codex.ts",
+    "./agents": "./src/agents.ts",
     ".": "./src/machine.ts"
   },
   "scripts": {
