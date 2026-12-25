@@ -11,6 +11,8 @@ import { ACCESS, type Companies, type Role } from './companies.ts';
 import { createDoor } from './door.ts';
 import type { Engine } from './engine.ts';
 import type { Hub } from './hub.ts';
+import { installStarter } from './starter.ts';
+import type { Pages } from './pages.ts';
 
 export interface AppOptions {
   db: Database;
@@ -20,6 +22,8 @@ export interface AppOptions {
   hub: Hub;
   publicUrl: string;
   version: string;
+  /** The screens, when this server also gives them. */
+  pages?: Pages;
   log(message: string, error?: unknown): void;
 }
 type Env = { Variables: { account: Account; company: string; role: Role } };
@@ -308,9 +312,17 @@ export function createApp(options: AppOptions) {
         agents: await work.agents(tx),
         attributions: await work.attributions(tx),
         actions: work.actions,
+        busy: await work.busy(tx),
       })),
     ),
   );
+  co.get('/recent', async (c) => c.json(await here(c, (tx) => work.recent(tx))));
+  /** Fills an empty company with a first loop, ready to try. */
+  co.post('/starter', may('manage'), async (c) => {
+    const { id: owner, locale } = c.get('account');
+    await here(c, (tx) => installStarter(tx, engine, owner, locale));
+    return c.body(null, 201);
+  });
   /** An agent thinks with someone's subscription: only they, or no one, decide of it. */
   co.post('/agents', may('manage'), async (c) => {
     const { id: known, definition } = await json(c);
@@ -560,6 +572,12 @@ export function createApp(options: AppOptions) {
     });
     if (how === 'signed_out') await companies.machineProblem(owner, 'signed_out');
     return c.body(null, 204);
+  });
+
+  // ---- the screens
+  app.notFound((c) => {
+    const page = c.req.method === 'GET' ? options.pages?.(c.req.path) : undefined;
+    return page ?? c.json({ error: { code: 'not_found' } }, 404);
   });
 
   return app;

@@ -52,6 +52,8 @@ export const Attribution = z.object({
   }),
   result: z.object({
     fact: Slug,
+    /** How people call it, when the short name is not enough. */
+    title: z.string().trim().max(60).default(''),
     fields: Fields.min(1),
     /** A person reads it, corrects it and accepts it before it wakes anyone. */
     review: z.boolean().default(false),

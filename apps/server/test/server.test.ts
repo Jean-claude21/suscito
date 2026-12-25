@@ -1,6 +1,10 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { testDatabaseUrl } from '@kete/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { NotSent } from '../src/mail.ts';
+import { loadPages } from '../src/pages.ts';
 import { createWorld, PASSWORD, until, type World } from './world.ts';
 
 const url = testDatabaseUrl();
@@ -305,6 +309,48 @@ describe.skipIf(!url)('server', () => {
       return s.messages[1]?.text;
     });
     expect(said).toContain('You said: Good morning');
+  });
+
+  it('installs a first loop once, ready to use', async () => {
+    const zoe = await w.person('zoe');
+    const { body } = await zoe.post('/v1/companies', { name: 'New' });
+    const c = `/v1/c/${body.id}`;
+    const twice = await Promise.all([zoe.post(`${c}/starter`), zoe.post(`${c}/starter`)]);
+    expect(twice.map((a) => a.status).sort()).toEqual([201, 409]);
+    await w.machine(zoe);
+    const at = await zoe.post(`${c}/messages`, { from: 'ann@example.org', text: 'A table?' });
+    const ask = await oneRequest(zoe, c);
+    expect(ask).toMatchObject({
+      caseTitle: 'A table?',
+      attribution: 'Prepare the reply',
+      body: { values: { to: 'ann@example.org' } },
+    });
+    const { agents, busy } = (await zoe.get(`${c}/work`)).body;
+    expect(agents.find((a: { id: string }) => a.id === ask.agent).definition.name).toBe('Basile');
+    expect(busy).toEqual([]);
+    const recent = (await zoe.get(`${c}/recent`)).body;
+    expect(recent.map((f: { name: string }) => f.name)).toEqual(['reply', 'request', 'message']);
+    // Sent back with a remark, it is prepared again with it.
+    await zoe.post(`${c}/requests/${ask.id}`, { do: 'refuse', text: 'Say hello first' });
+    const again = await until(async () => {
+      const open = (await oneRequest(zoe, c)) as typeof ask;
+      return open.id !== ask.id && open;
+    });
+    expect(again.body.values.text).toContain('Say hello first');
+    expect(at.body.case).toBe(again.case);
+  });
+
+  it('gives the screens at any of their addresses, and nothing else of the disk', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'pages-'));
+    await writeFile(join(dir, 'index.html'), '<title>Home</title>');
+    await writeFile(join(dir, 'secret.env'), 'no');
+    const pages = (await loadPages(dir))!;
+    expect(await pages('/c/1/today')!.text()).toContain('Home');
+    expect(pages('/')!.headers.get('content-security-policy')).toContain("default-src 'none'");
+    for (const path of ['/v1/nothing', '/health/x', '/secret.env', '/../package.json', '/a.js'])
+      expect(pages(path)).toBeUndefined();
+    await rm(dir, { recursive: true });
+    expect(await loadPages(dir)).toBeNull();
   });
 
   it('exports what a person sees', async () => {
