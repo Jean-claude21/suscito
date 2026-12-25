@@ -44,12 +44,15 @@ une proposition.
 
 ## P4 · Mieux travailler ensemble
 
-| Spec               | Ce que cela apporte                                                            | État |
-| ------------------ | ------------------------------------------------------------------------------ | ---- |
-| 013 rich-talk      | Fichiers, images et voix dans la discussion                                    | ⏳   |
-| 014 intelligent-ui | Module réutilisable : l'agent répond par des pièces que l'on corrige sur place | ⏳   |
-| 015 clock          | Une attribution se réveille à une heure, ou quand une fiche change             | ⏳   |
-| 016 dry-run        | Essayer une boucle à blanc avant de la mettre en service                       | ⏳   |
+| Spec               | Ce que cela apporte                                                                                                                                                                             | État |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| 013 rich-talk      | Fichiers, images et voix dans la discussion                                                                                                                                                     | ⏳   |
+| 014 intelligent-ui | Module réutilisable : l'agent répond ou demande par des pièces que l'on corrige sur place, formulaire compris. Un accord offre d'autres issues, comme « garder en brouillon »                   | ⏳   |
+| 015 wakes          | Un seul système de réveil, le même partout : un résultat, un message, une fiche qui change, une heure, un délai. Il démarre une attribution, reprend un agent qui attend, prévient une personne | ⏳   |
+| 016 dry-run        | Essayer une boucle à blanc avant de la mettre en service                                                                                                                                        | ⏳   |
+| 022 views          | Des vues enregistrées sur tout modèle : filtres, colonnes par étape, calendrier                                                                                                                 | ⏳   |
+| 023 base-rules     | Champ unique et règles de validation, essayées sur de vraies fiches ; elles tiennent pour les personnes et pour les agents                                                                      | ⏳   |
+| 024 agent-review   | Le bilan de chaque agent : passages, durée, échecs, consommation quand le programme la donne                                                                                                    | ⏳   |
 
 ## P5 · Plus loin
 
