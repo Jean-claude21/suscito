@@ -35,7 +35,32 @@ import {
 import { tell } from '../ui/toast.tsx';
 import { Input, Shown } from '../ui/values.tsx';
 
-const live = (m: ModelJ) => m.fields.filter((f) => !f.archived) as FieldT[];
+export const live = (m: ModelJ) => m.fields.filter((f) => !f.archived) as FieldT[];
+
+/** The same base, by its records or by its drawing. */
+export function BaseViews({ at }: { at: 'records' | 'diagram' }) {
+  const { id: company } = useCompany();
+  return (
+    <nav className="seg" aria-label={t('base_views')}>
+      <Link
+        className={at === 'records' ? 'on' : ''}
+        aria-current={at === 'records' ? 'page' : undefined}
+        to="/c/$company/base"
+        params={{ company }}
+      >
+        {t('base_records')}
+      </Link>
+      <Link
+        className={at === 'diagram' ? 'on' : ''}
+        aria-current={at === 'diagram' ? 'page' : undefined}
+        to="/c/$company/base/diagram"
+        params={{ company }}
+      >
+        {t('base_diagram')}
+      </Link>
+    </nav>
+  );
+}
 
 /** The models, and what is kept in each. */
 export function Base() {
@@ -50,6 +75,7 @@ export function Base() {
     <>
       <header className="ph">
         <h1>{t('nav_base')}</h1>
+        <BaseViews at="records" />
         <nav className="tabs" aria-label={t('models')}>
           {models.data.map((m) => (
             <Link
@@ -311,7 +337,16 @@ function RecordForm({
   );
 }
 
-function ModelForm({ model, onClose }: { model?: ModelJ; onClose(): void }) {
+export function ModelForm({
+  model,
+  onClose,
+  onDone,
+}: {
+  model?: ModelJ;
+  onClose(): void;
+  /** Where to go once saved. By default, to its records. */
+  onDone?(id: string): void;
+}) {
   const { id: company } = useCompany();
   const go = useNavigate();
   const [name, setName] = useState(model?.name ?? '');
@@ -348,6 +383,7 @@ function ModelForm({ model, onClose }: { model?: ModelJ; onClose(): void }) {
         : { kind: 'model.create', ...shape },
       (change) => {
         tell(t('saved'));
+        if (onDone) return onDone(change.effects[0]!.id);
         void go({
           to: '/c/$company/base/$model',
           params: { company, model: change.effects[0]!.id },
@@ -399,9 +435,8 @@ function ModelForm({ model, onClose }: { model?: ModelJ; onClose(): void }) {
           action={t('delete')}
           onClose={() => remove(false)}
           onYes={() =>
-            send(
-              { kind: 'model.delete', model: model!.id },
-              () => void go({ to: '/c/$company/base', params: { company } }),
+            send({ kind: 'model.delete', model: model!.id }, () =>
+              onDone ? onDone('') : void go({ to: '/c/$company/base', params: { company } }),
             )
           }
         />

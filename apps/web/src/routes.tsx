@@ -18,6 +18,7 @@ import { Administration } from './screens/administration.tsx';
 import { Agent } from './screens/agent.tsx';
 import { Attribution } from './screens/attribution.tsx';
 import { Base, ModelPage, Record } from './screens/base.tsx';
+import { BaseDiagram } from './screens/base-diagram.tsx';
 import { Case, Cases } from './screens/cases.tsx';
 import { Connections } from './screens/connections.tsx';
 import { Diagram } from './screens/diagram.tsx';
@@ -129,6 +130,7 @@ const tree = root.addChildren([
       createRoute({ getParentRoute: under, path: 'diagram', component: Diagram }),
       createRoute({ getParentRoute: under, path: 'diagram/$attribution', component: Attribution }),
       createRoute({ getParentRoute: under, path: 'agents/$agent', component: Agent }),
+      createRoute({ getParentRoute: under, path: 'base/diagram', component: BaseDiagram }),
       base.addChildren([
         createRoute({ getParentRoute: () => base, path: '$model', component: ModelPage }),
       ]),

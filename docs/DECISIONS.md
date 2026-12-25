@@ -28,7 +28,7 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | P-20 | Des agents qui apprennent, une personne accepte ce qu'ils retiennent                                                                                    | À faire, 018                                                                                  |
 | P-21 | Des appels en direct, l'écran bouge pendant que l'on parle                                                                                              | À faire, 019                                                                                  |
 | P-22 | La création d'agents par un agent est limitée                                                                                                           | Aujourd'hui, aucun agent ne peut en créer                                                     |
-| P-23 | La base se voit en diagramme : ses modèles et leurs liens                                                                                               | À faire, 021                                                                                  |
+| P-23 | La base se voit en diagramme : ses modèles et leurs liens                                                                                               | Fait, 021                                                                                     |
 
 ## 2. Décisions techniques
 

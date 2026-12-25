@@ -987,6 +987,105 @@ tr:last-child td {
 .off {
   opacity: 0.32;
 }
+/* The base, drawn. */
+.md {
+  position: relative;
+  margin: 0 auto;
+}
+.mo {
+  position: absolute;
+  background: var(--card);
+  border: 1px solid var(--b2);
+  border-radius: var(--r3);
+  overflow: hidden;
+  transition:
+    border-color 0.15s,
+    opacity 0.2s;
+}
+.mo:hover,
+.mo.on {
+  border-color: var(--acc-ink);
+}
+.mo > button {
+  display: block;
+  width: 100%;
+  padding: 0 12px;
+  overflow: hidden;
+  background: var(--sec);
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mo.on > button {
+  background: var(--soft);
+  color: var(--acc-ink);
+}
+.mo > button:focus-visible {
+  outline-offset: -2px;
+}
+.mo li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+.mo li span,
+.mo li i {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mo li span {
+  flex: 0 1 auto;
+}
+.mo li i {
+  flex: 0 1 auto;
+  color: var(--t3);
+  font-size: 12px;
+  text-align: right;
+}
+.mo li.cites i {
+  color: var(--acc-ink);
+  font-weight: 550;
+}
+.mo li.cites .ic {
+  margin-right: 4px;
+  vertical-align: -1px;
+}
+.mo > p {
+  padding: 0 12px;
+  color: var(--t3);
+  font-size: 12px;
+}
+.aside {
+  position: absolute;
+}
+.ml {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.ml li > i {
+  display: block;
+  color: var(--t3);
+  font-size: 12.5px;
+}
+.seg a {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: var(--r1);
+  color: var(--t2);
+  font-weight: 550;
+  white-space: nowrap;
+}
+.seg a:hover {
+  color: var(--text);
+}
 .sp {
   border-left: 1px solid var(--b1);
   overflow: auto;
