@@ -112,7 +112,7 @@ export const fr = {
   machine_away_tip: 'Le travail attend, et reprendra dès qu’elle reviendra.',
   machine_signed_out: 'Votre abonnement est déconnecté.',
   machine_signed_out_tip:
-    'Reconnectez-vous sur votre machine, avec codex login. Le travail reprendra tout seul au redémarrage du programme.',
+    'Reconnectez-vous sur votre machine : l’écran Connexions dit comment. Le travail reprendra tout seul au redémarrage du programme.',
   // requests
   ask_send: 'Envoyer cet e-mail à {to} ?',
   ask_action: '{what} ?',
@@ -374,23 +374,40 @@ export const fr = {
   // connections
   your_ai: 'Votre IA',
   your_ai_tip:
-    'Vos agents réfléchissent avec l’abonnement ChatGPT que vous avez déjà, par le programme Codex, sur votre ordinateur. Suscito ne voit jamais votre mot de passe.',
-  codex: 'Codex, avec votre abonnement ChatGPT',
+    'Vos agents réfléchissent avec l’abonnement que vous avez déjà, sur votre ordinateur. Suscito ne voit jamais votre mot de passe.',
+  ai_codex: 'Codex, avec votre abonnement ChatGPT',
+  ai_antigravity: 'Google Antigravity, avec votre compte Google',
+  ai_other: 'Un autre programme',
+  ai_none: 'Aucun programme',
+  ai_waiting: 'En attente de votre programme',
+  ai_choose: 'Quel abonnement ?',
+  ai_change: 'Voir les étapes',
+  ai_order: 'Essayé en {n}, si le précédent est à sa limite',
+  ai_other_tip:
+    'Tout programme qui parle ACP convient. Suscito refuse tout ce qui ne passe pas par lui, mais seuls Codex et Antigravity ont été éprouvés.',
+  ai_several:
+    'Plusieurs abonnements ? Séparez leurs noms par une virgule, par exemple antigravity,codex. Quand l’un atteint sa limite, le suivant prend le travail.',
   machine_state_none: 'Pas encore relié',
   machine_state_online: 'Relié, prêt à travailler',
   machine_state_away: 'Éteint : le travail attend',
   machine_state_signed_out:
-    'Abonnement déconnecté : lancez codex login, puis redémarrez le programme',
+    'Abonnement déconnecté : reconnectez-vous, puis redémarrez le programme',
   how_machine: 'Relier votre ordinateur',
-  how_machine_1: 'Installez Codex et Node 22.18 ou plus, puis connectez-vous dans un terminal :',
+  how_codex: 'Installez Codex et Node 22.18 ou plus, puis connectez-vous dans un terminal :',
+  how_antigravity:
+    'Installez Antigravity CLI, 1.6 ou plus, et Node 22.18 ou plus. Puis connectez-vous dans un terminal :',
+  how_other:
+    'Installez votre programme et Node 22.18 ou plus, puis connectez-vous à votre abonnement.',
   how_machine_2: 'Prenez le programme de Suscito, une seule fois.',
-  how_machine_3: 'Dans son dossier, créez un fichier nommé suscito.env avec ces deux lignes.',
+  how_machine_3: 'Dans son dossier, créez un fichier nommé suscito.env avec ces lignes.',
+  how_machine_same: 'Dans suscito.env, gardez votre clé et mettez ceci.',
   how_machine_4: 'Lancez-le, et laissez-le ouvert. Cette page change dès qu’il est relié.',
   key_first: 'Votre clé apparaît ici quand vous appuyez sur « Relier ».',
   shown_once: 'Affiché une seule fois : gardez-le maintenant.',
   command: 'Commande',
   machine_limits:
     'L’agent n’a ni terminal, ni accès à vos fichiers : il ne peut agir que par Suscito.',
+  limits_antigravity: 'Antigravity peut en plus chercher sur le web, avec Google, sans demander.',
   new_key: 'Nouvelle clé',
   new_key_tip:
     'L’ancienne clé cesse de marcher tout de suite. Il faudra mettre la nouvelle sur votre machine.',
@@ -507,7 +524,7 @@ export const fr = {
     'Vous dites qui fait quoi, ce qui le réveille et ce qu’il doit fournir. Le schéma se dessine tout seul. Une personne peut tenir une attribution, comme un agent.',
   land_need: 'Ce qu’il vous faut',
   land_need_1:
-    'Un abonnement ChatGPT. Vos agents réfléchissent avec, par le programme Codex. Suscito ne voit pas votre mot de passe.',
+    'Un abonnement ChatGPT, par le programme Codex, ou un compte Google Antigravity. Vos agents réfléchissent avec. Suscito ne voit pas votre mot de passe.',
   land_need_2:
     'Un ordinateur allumé. Le programme de Suscito y tourne, et le travail attend quand il est éteint.',
   land_need_3: 'Savoir ouvrir un terminal, pour l’installer. C’est encore nécessaire aujourd’hui.',

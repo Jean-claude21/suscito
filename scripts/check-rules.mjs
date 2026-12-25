@@ -1,6 +1,7 @@
 // Keeps the shape described in docs/ARCHITECTURE.md. Fails the CI when:
 //  1. a module imports one it must not know (base never knows work, work never knows an application);
 //  2. a Kete module names a trade: a use case is data, never code;
+//     nor a provider of AI: the program that thinks is given by the application;
 //  3. a migration creates a table without enabling and forcing row level security;
 //  4. the screens import more than types from a module;
 //  5. a module lacks its README.md or exposes more than index.ts.
@@ -29,6 +30,17 @@ export const TRADE = [
   'atelier',
   'furniture',
   'crm',
+];
+
+/** Providers, their programs and their models. */
+export const PROVIDER = [
+  'openai',
+  'codex',
+  'anthropic',
+  'claude',
+  'google',
+  'gemini',
+  'antigravity',
 ];
 
 const CODE = /\.(ts|tsx|mjs)$/;
@@ -76,6 +88,9 @@ export function checkRules(root) {
           problems.push(`${path}: ${name} must not know ${used}`);
       }
       if (/from\s+['"][./]+\/apps\//.test(source)) problems.push(`${path}: imports an application`);
+      for (const word of PROVIDER)
+        if (new RegExp(`(?<![a-z])${word}`, 'i').test(bare(source)))
+          problems.push(`${path}: names a provider (« ${word} »)`);
       if (!test)
         for (const word of TRADE)
           if (new RegExp(`\\b${word}s?\\b`, 'i').test(bare(source)))

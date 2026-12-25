@@ -204,13 +204,22 @@ export function createCompanies(db: Database, mailer: Mailer, publicUrl: string)
       if (!rows[0]) throw new KeteError('unauthenticated', 401);
       return rows[0].id;
     },
-    async machine(account: string): Promise<{ problem: string | null } | null> {
+    async machine(account: string): Promise<{ problem: string | null; agents: string[] } | null> {
       const { rows } = await inSystem(db, (tx) =>
-        tx.query<{ problem: string | null }>('select problem from machines where account_id = $1', [
-          account,
-        ]),
+        tx.query<{ problem: string | null; agents: string[] }>(
+          'select problem, agents from machines where account_id = $1',
+          [account],
+        ),
       );
       return rows[0] ?? null;
+    },
+    async machineAgents(account: string, agents: string[]): Promise<void> {
+      await inSystem(db, (tx) =>
+        tx.query(
+          'update machines set agents = $2 where account_id = $1 and agents is distinct from $2',
+          [account, agents],
+        ),
+      );
     },
     async machineProblem(account: string, problem: string | null): Promise<void> {
       await inSystem(db, (tx) =>

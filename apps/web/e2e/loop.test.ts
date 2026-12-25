@@ -109,6 +109,12 @@ describe('the loop', () => {
     await page.getByText('Relié, prêt à travailler').waitFor();
     await machine.stop();
     await page.getByText('Éteint : le travail attend').waitFor();
+    // Each program has its own steps, and the key is never asked again to change program.
+    await page.getByRole('button', { name: 'Codex', exact: true }).click();
+    await page.getByText('codex login').waitFor();
+    await page.getByRole('button', { name: 'Antigravity', exact: true }).click();
+    await page.getByText('agy acp --login').waitFor();
+    await page.getByText('SUSCITO_AGENTS=antigravity').waitFor();
     await page.getByRole('link', { name: 'Aujourd’hui' }).first().click();
     await page.getByText('Votre machine est éteinte.').waitFor();
   });

@@ -2725,6 +2725,16 @@ section + section > h2:first-child {
   gap: 12px;
   margin-top: 16px;
 }
+/* A command is read whole, however narrow the screen. */
+.copy textarea {
+  field-sizing: content;
+}
+p.more {
+  margin-top: 10px;
+}
+.how > .seg {
+  justify-self: start;
+}
 ol.num {
   display: grid;
   gap: 14px;

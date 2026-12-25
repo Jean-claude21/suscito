@@ -1,1 +1,9 @@
-export { DOOR, type PassEnd, type PassInput, type Program, runPass, type Step } from './pass.ts';
+export {
+  DOOR,
+  type PassEnd,
+  type PassInput,
+  type Program,
+  runPass,
+  type Step,
+  type ToolCall,
+} from './pass.ts';

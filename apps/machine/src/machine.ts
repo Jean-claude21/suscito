@@ -1,12 +1,14 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { type PassEnd, type Program, runPass } from '@kete/agents';
+import { type PassEnd, runPass } from '@kete/agents';
+import type { Agent } from './agents.ts';
 
 export interface MachineOptions {
   server: string;
   token: string;
-  program: Program;
+  /** The programs that think here, in the order they are tried. */
+  agents: Agent[];
   models?: string[];
   /** Matters worked on at the same time. */
   hands?: number;
@@ -19,12 +21,18 @@ interface Job {
   door: { url: string; token: string };
 }
 
+/** Without a time given, how long before a program that reached its limit is tried again. */
+const REST = 30 * 60_000;
+
 /** Listens for work, does it with the person's own agent, and says how it ended. Until stopped. */
 export function startMachine(options: MachineOptions): { stop(): Promise<void> } {
-  const { server, token, program, models, hands = 2, log = () => {} } = options;
+  const { server, token, agents, models, hands = 2, log = () => {} } = options;
   const stopping = new AbortController();
   const at = new Set<Promise<void>>();
   let more = false;
+  /** Those that cannot work now, and until when. Signed out: until this program starts again. */
+  const out = new Map<string, number>();
+  const able = () => agents.filter((a) => (out.get(a.id) ?? 0) <= Date.now());
 
   const post = (path: string, body: unknown = {}, signal?: AbortSignal) =>
     fetch(`${server}/machine/${path}`, {
@@ -45,10 +53,31 @@ export function startMachine(options: MachineOptions): { stop(): Promise<void> }
       log(`ends ${job.run}: ${end.how}`);
       await report(job, end);
       // Nothing else would go through until the person or the clock acts.
-      if (end.how === 'signed_out' || end.how === 'limit') return;
+      if (!able().length) return;
     }
   }
+  /** The first program able to, then the next when it is out of breath. */
   async function pass(job: Job): Promise<PassEnd> {
+    let end: PassEnd | undefined;
+    for (const agent of agents) {
+      if (!able().includes(agent)) continue;
+      let begun = false;
+      end = await passWith(agent, job, () => (begun = true));
+      if (end.how !== 'limit' && end.how !== 'signed_out') return end;
+      const until = end.how === 'limit' ? (end.until?.getTime() ?? Date.now() + REST) : Infinity;
+      out.set(agent.id, until);
+      log(`${agent.id}: ${end.how}`);
+      // What it began stays its own: another one would do part of it twice.
+      if (begun) break;
+    }
+    const back = Math.min(...agents.map((a) => out.get(a.id) ?? 0));
+    if (end?.how === 'error') return end;
+    // Another can go on at once with the rest; this one waits for the first that comes back.
+    return back === Infinity
+      ? { how: 'signed_out', said: '' }
+      : { how: 'limit', said: end?.said ?? '', until: new Date(Math.max(back, Date.now())) };
+  }
+  async function passWith({ id, program }: Agent, job: Job, onBegun: () => void) {
     // A folder of its own, empty: nothing of a matter is left for the next one.
     const cwd = await mkdtemp(join(tmpdir(), 'suscito-'));
     try {
@@ -58,7 +87,11 @@ export function startMachine(options: MachineOptions): { stop(): Promise<void> }
         door: job.door,
         prompt: job.prompt,
         signal: stopping.signal,
-        onStep: (step) => step.kind === 'tool' && log(`${job.run.slice(0, 8)} ${step.name}`),
+        onStep(step) {
+          if (step.kind !== 'tool') return;
+          if (step.ours) onBegun();
+          log(`${job.run.slice(0, 8)} ${id} ${step.ours ? '' : 'by itself: '}${step.name}`);
+        },
         ...(models ? { models } : {}),
       });
     } finally {
@@ -96,7 +129,7 @@ export function startMachine(options: MachineOptions): { stop(): Promise<void> }
   async function listen() {
     for (let missed = 0; !stopping.signal.aborted; missed++) {
       try {
-        const answer = await fetch(`${server}/machine/events`, {
+        const answer = await fetch(`${server}/machine/events?agents=${agents.map((a) => a.id)}`, {
           headers: { authorization: `Bearer ${token}` },
           signal: stopping.signal,
         });

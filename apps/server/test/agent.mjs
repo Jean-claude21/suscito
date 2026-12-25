@@ -78,6 +78,16 @@ createInterface({ input: process.stdin }).on('line', async (line) => {
   }
   if (process.env.SIGNED_OUT)
     return send({ id: m.id, error: { code: -32000, message: 'Authentication required' } });
+  const limit = () =>
+    send({ id: m.id, error: { code: -32603, message: 'usage limit', data: { resetsAt: 1.9e9 } } });
+  if (process.env.LIMIT === '1') return limit();
+  if (process.env.LIMIT) {
+    const call = { toolCallId: 'a', title: 'kete_door: read_case' };
+    send({ method: 'session/update', params: { update: { sessionUpdate: 'tool_call', ...call } } });
+    await mcp('initialize', { protocolVersion: '2025-06-18', capabilities: {} });
+    await tool('read_case');
+    return limit();
+  }
   const text = await work(m.params.prompt[0].text);
   const update = { sessionUpdate: 'agent_message_chunk', content: { text } };
   if (text) send({ method: 'session/update', params: { sessionId: 's', update } });

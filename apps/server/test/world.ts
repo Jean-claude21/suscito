@@ -134,7 +134,7 @@ export async function createWorld(adminUrl: string, pages?: Pages) {
       const machine = startMachine({
         server: url,
         token: body.token,
-        program: { command: process.execPath, args: [join(import.meta.dirname, 'agent.mjs')], env },
+        agents: [standIn(env)],
       });
       machines.push(machine);
       return { ...machine, token: body.token as string };
@@ -150,6 +150,11 @@ export async function createWorld(adminUrl: string, pages?: Pages) {
     },
   };
 }
+/** The program that thinks, in the trials. */
+export const standIn = (env: Record<string, string> = {}, id = 'stand-in') => ({
+  id,
+  program: { command: process.execPath, args: [join(import.meta.dirname, 'agent.mjs')], env },
+});
 export type World = Awaited<ReturnType<typeof createWorld>>;
 
 export async function until<T>(what: () => Promise<T | undefined | false | null>): Promise<T> {

@@ -4,51 +4,54 @@
 
 Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraiment.
 
-| N°   | Décision                                                                                  | Où cela en est                                                             |
-| ---- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| P-01 | Trame est pour le quotidien d'une personne ; Suscito pour une entreprise et ses agents    | Tenu                                                                       |
-| P-02 | Une application nouvelle, dans son propre dépôt ; ses modules resservent ailleurs         | Fait, 001 à 003                                                            |
-| P-03 | Tout est générique : aucun métier dans le moteur                                          | Fait, vérifié en CI                                                        |
-| P-04 | Un agent entier avec des compétences ; jamais de sous-agent                               | Fait, 002                                                                  |
-| P-05 | Une attribution est permanente : un réveil, un résultat, un titulaire, agent ou personne  | Fait, 002                                                                  |
-| P-06 | Un résultat réveille ceux qui l'attendent, dans le même dossier                           | Fait, 002                                                                  |
-| P-07 | L'entreprise se voit en vrais schémas : architecture, trajet, en direct                   | Fait, 005                                                                  |
-| P-08 | Trois droits par action : seul, avec accord, jamais                                       | Fait, 002 et 005                                                           |
-| P-09 | La base se remplit au fil du travail des agents, et tout s'exporte                        | Fait, 001 et 005                                                           |
-| P-10 | Les agents passent par ACP, avec les abonnements de la personne                           | Fait avec Codex, 004 ; un autre agent : 020                                |
-| P-11 | Une machine en ligne par personne                                                         | **Pas encore** : le programme tourne sur l'ordinateur de la personne ; 007 |
-| P-12 | Plusieurs personnes, invitées, avec des rôles ; une personne seule peut aussi s'en servir | Fait, 003 et 005                                                           |
-| P-13 | Des résultats structurés, vérifiés avant de réveiller la suite                            | Fait, 002                                                                  |
-| P-14 | MCP dans les deux sens : des outils pour les agents, et Suscito pour les autres IA        | À faire, 009 et 012                                                        |
-| P-15 | Des notifications par plusieurs canaux                                                    | E-mail seulement ; 011                                                     |
-| P-16 | Une discussion riche : fichiers, images, voix                                             | Texte seulement ; 013                                                      |
-| P-17 | Intelligent UI : un module clé, générique, réutilisable dans toutes les applications      | À faire, 014                                                               |
-| P-18 | Se réveiller à une heure ; un événement extérieur réveille                                | Événement extérieur : fait, 003 ; heure : 015                              |
-| P-19 | Des groupes libres d'agents et de personnes, qui finissent par une décision               | À faire, 017                                                               |
-| P-20 | Des agents qui apprennent, une personne accepte ce qu'ils retiennent                      | À faire, 018                                                               |
-| P-21 | Des appels en direct, l'écran bouge pendant que l'on parle                                | À faire, 019                                                               |
-| P-22 | La création d'agents par un agent est limitée                                             | Aujourd'hui, aucun agent ne peut en créer                                  |
+| N°   | Décision                                                                                                                                                | Où cela en est                                                                                |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| P-01 | Trame est pour le quotidien d'une personne ; Suscito pour une entreprise et ses agents                                                                  | Tenu                                                                                          |
+| P-02 | Une application nouvelle, dans son propre dépôt ; ses modules resservent ailleurs                                                                       | Fait, 001 à 003                                                                               |
+| P-03 | Tout est générique : aucun métier dans le moteur                                                                                                        | Fait, vérifié en CI                                                                           |
+| P-04 | Un agent entier avec des compétences ; jamais de sous-agent                                                                                             | Fait, 002                                                                                     |
+| P-05 | Une attribution est permanente : un réveil, un résultat, un titulaire, agent ou personne                                                                | Fait, 002                                                                                     |
+| P-06 | Un résultat réveille ceux qui l'attendent, dans le même dossier                                                                                         | Fait, 002                                                                                     |
+| P-07 | L'entreprise se voit en vrais schémas : architecture, trajet, en direct                                                                                 | Fait, 005                                                                                     |
+| P-08 | Trois droits par action : seul, avec accord, jamais                                                                                                     | Fait, 002 et 005                                                                              |
+| P-09 | La base se remplit au fil du travail des agents, et tout s'exporte                                                                                      | Fait, 001 et 005                                                                              |
+| P-10 | Les agents passent par ACP, avec les abonnements de la personne, quels qu'ils soient                                                                    | Fait : Codex (004), Google Antigravity (020), ou tout programme ACP dont on donne la commande |
+| P-11 | Trois lieux au choix : l'ordinateur de la personne, son serveur, ou une sandbox fournie. Une personne peut avoir plusieurs machines et plusieurs agents | **En partie** : l'ordinateur ; une seule machine par personne ; la suite en 007               |
+| P-12 | Plusieurs personnes, invitées, avec des rôles ; une personne seule peut aussi s'en servir                                                               | Fait, 003 et 005                                                                              |
+| P-13 | Des résultats structurés, vérifiés avant de réveiller la suite                                                                                          | Fait, 002                                                                                     |
+| P-14 | MCP dans les deux sens : des outils pour les agents, et Suscito pour les autres IA                                                                      | À faire, 009 et 012                                                                           |
+| P-15 | Des notifications par plusieurs canaux                                                                                                                  | E-mail seulement ; 011                                                                        |
+| P-16 | Une discussion riche : fichiers, images, voix                                                                                                           | Texte seulement ; 013                                                                         |
+| P-17 | Intelligent UI : un module clé, générique, réutilisable dans toutes les applications                                                                    | À faire, 014                                                                                  |
+| P-18 | Se réveiller à une heure ; un événement extérieur réveille                                                                                              | Événement extérieur : fait, 003 ; heure : 015                                                 |
+| P-19 | Des groupes libres d'agents et de personnes, qui finissent par une décision                                                                             | À faire, 017                                                                                  |
+| P-20 | Des agents qui apprennent, une personne accepte ce qu'ils retiennent                                                                                    | À faire, 018                                                                                  |
+| P-21 | Des appels en direct, l'écran bouge pendant que l'on parle                                                                                              | À faire, 019                                                                                  |
+| P-22 | La création d'agents par un agent est limitée                                                                                                           | Aujourd'hui, aucun agent ne peut en créer                                                     |
+| P-23 | La base se voit en diagramme : ses modèles et leurs liens                                                                                               | À faire, 021                                                                                  |
 
 ## 2. Décisions techniques
 
-| N°    | Date       | Décision                                                                                              |
-| ----- | ---------- | ----------------------------------------------------------------------------------------------------- |
-| D-001 | 2026-12-25 | Un dépôt : l'application Suscito et les modules Kete, séparés par des frontières vérifiées en CI      |
-| D-002 | 2026-12-25 | La base est incluse dès la première minute ; relier un outil existant est un choix, plus tard         |
-| D-003 | 2026-12-25 | Les agents se branchent par ACP, avec l'abonnement de la personne, sur sa propre machine              |
-| D-004 | 2026-12-25 | Les filtres et les tris sont faits par la base de données, jamais après tout avoir chargé             |
-| D-005 | 2026-12-25 | Une proposition est appliquée telle qu'elle a été montrée, sinon elle est refusée (`changed_since`)   |
-| D-006 | 2026-12-25 | Un champ retiré est archivé avec son genre, pour qu'une ancienne valeur se lise toujours              |
-| D-007 | 2026-12-25 | Un agent complet avec des compétences ; jamais de sous-agent                                          |
-| D-008 | 2026-12-25 | Le code TypeScript est lu par Node tel quel : seule la syntaxe qui s'efface est permise               |
-| D-009 | 2026-12-25 | Un état donné à un agent est écrit en clair (« retiré, jamais envoyé »), pas par un seul mot de code  |
-| D-010 | 2026-12-25 | Une machine limite ses passes simultanées, 2 par défaut                                               |
-| D-011 | 2026-12-25 | Les écrans sont une application servie par le serveur lui-même : une seule adresse, un seul programme |
-| D-012 | 2026-12-25 | Rien d'extérieur ne se charge dans une page : ni script, ni image, ni police, ni appel                |
-| D-013 | 2026-12-25 | Le serveur dit ce qui a bougé ; une page ne redemande jamais à intervalles                            |
-| D-014 | 2026-12-25 | Un départ prêt à l'emploi : deux agents, une boucle, dans une entreprise vide seulement               |
-| D-015 | 2026-12-25 | Les écrans ne prennent des modules que leurs types, vérifié en CI                                     |
-| D-016 | 2026-12-25 | Spec Kit : spec, plan et tâches avant le code, à partir de 006                                        |
+| N°    | Date       | Décision                                                                                                            |
+| ----- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| D-001 | 2026-12-25 | Un dépôt : l'application Suscito et les modules Kete, séparés par des frontières vérifiées en CI                    |
+| D-002 | 2026-12-25 | La base est incluse dès la première minute ; relier un outil existant est un choix, plus tard                       |
+| D-003 | 2026-12-25 | Les agents se branchent par ACP, avec l'abonnement de la personne, sur sa propre machine                            |
+| D-004 | 2026-12-25 | Les filtres et les tris sont faits par la base de données, jamais après tout avoir chargé                           |
+| D-005 | 2026-12-25 | Une proposition est appliquée telle qu'elle a été montrée, sinon elle est refusée (`changed_since`)                 |
+| D-006 | 2026-12-25 | Un champ retiré est archivé avec son genre, pour qu'une ancienne valeur se lise toujours                            |
+| D-007 | 2026-12-25 | Un agent complet avec des compétences ; jamais de sous-agent                                                        |
+| D-008 | 2026-12-25 | Le code TypeScript est lu par Node tel quel : seule la syntaxe qui s'efface est permise                             |
+| D-009 | 2026-12-25 | Un état donné à un agent est écrit en clair (« retiré, jamais envoyé »), pas par un seul mot de code                |
+| D-010 | 2026-12-25 | Une machine limite ses passes simultanées, 2 par défaut                                                             |
+| D-011 | 2026-12-25 | Les écrans sont une application servie par le serveur lui-même : une seule adresse, un seul programme               |
+| D-012 | 2026-12-25 | Rien d'extérieur ne se charge dans une page : ni script, ni image, ni police, ni appel                              |
+| D-013 | 2026-12-25 | Le serveur dit ce qui a bougé ; une page ne redemande jamais à intervalles                                          |
+| D-014 | 2026-12-25 | Un départ prêt à l'emploi : deux agents, une boucle, dans une entreprise vide seulement                             |
+| D-015 | 2026-12-25 | Les écrans ne prennent des modules que leurs types, vérifié en CI                                                   |
+| D-016 | 2026-12-25 | Spec Kit : spec, plan et tâches avant le code, à partir de 006                                                      |
+| D-017 | 2026-12-25 | Les programmes d'IA sont un catalogue dans `apps/machine` ; aucun fournisseur nommé dans `packages/`, vérifié en CI |
+| D-018 | 2026-12-25 | Un travail commencé par un abonnement n'est jamais fini par un autre : rien n'est fait deux fois                    |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 

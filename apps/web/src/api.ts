@@ -27,7 +27,7 @@ export interface Me {
   locale: 'fr' | 'en';
   terms: boolean;
   companies: { id: string; name: string; role: Role }[];
-  machine: { online: boolean; problem: string | null } | null;
+  machine: { online: boolean; problem: string | null; agents: string[] } | null;
 }
 export interface Member {
   id: string;
