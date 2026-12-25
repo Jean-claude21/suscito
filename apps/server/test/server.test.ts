@@ -183,6 +183,8 @@ describe.skipIf(!url)('server', () => {
     expect((await w.call('', 'POST', '/auth/reset', reset)).status).toBe(204);
     expect((await w.call('', 'POST', '/auth/reset', reset)).status).toBe(400);
     expect((await p.get('/v1/me')).status).toBe(401);
+    // A page may ask who is there: nobody is an answer.
+    expect(await p.get('/auth/me')).toMatchObject({ status: 200, body: null });
     const signIn = (password: string) =>
       w.call('', 'POST', '/auth/sign-in', { email: p.email, password });
     expect((await signIn(PASSWORD)).status).toBe(401);
@@ -325,9 +327,12 @@ describe.skipIf(!url)('server', () => {
       attribution: 'Prepare the reply',
       body: { values: { to: 'ann@example.org' } },
     });
-    const { agents, busy } = (await zoe.get(`${c}/work`)).body;
+    // The request is seen while the agent ends its pass: at work, then at rest.
+    const { agents } = await until(async () => {
+      const now = (await zoe.get(`${c}/work`)).body;
+      return !now.busy.length && now;
+    });
     expect(agents.find((a: { id: string }) => a.id === ask.agent).definition.name).toBe('Basile');
-    expect(busy).toEqual([]);
     const recent = (await zoe.get(`${c}/recent`)).body;
     expect(recent.map((f: { name: string }) => f.name)).toEqual(['reply', 'request', 'message']);
     // Sent back with a remark, it is prepared again with it.

@@ -128,24 +128,33 @@ export function createApp(options: AppOptions) {
     return c.body(null, 204);
   });
 
-  app.use('/v1/*', async (c, next) => {
+  const signedIn = async (c: Context) => {
     const token = getCookie(c, COOKIE);
-    const account = token ? await accounts.bySession(token) : null;
+    return token ? await accounts.bySession(token) : null;
+  };
+  const self = async (me: Account) => {
+    const machine = await companies.machine(me.id);
+    return {
+      ...me,
+      companies: await companies.of(me.id),
+      machine: machine && { ...machine, online: hub.present(`machine:${me.id}`) },
+    };
+  };
+  // A visitor is nobody, which is not an error: the public pages ask it too.
+  app.get('/auth/me', async (c) => {
+    const me = await signedIn(c);
+    return c.json(me && (await self(me)));
+  });
+
+  app.use('/v1/*', async (c, next) => {
+    const account = await signedIn(c);
     if (!account) throw new KeteError('unauthenticated', 401);
     if (!account.terms && !['/v1/me', '/v1/me/terms'].includes(c.req.path))
       throw new KeteError('terms_not_accepted', 403);
     c.set('account', account);
     await next();
   });
-  app.get('/v1/me', async (c) => {
-    const me = c.get('account');
-    const machine = await companies.machine(me.id);
-    return c.json({
-      ...me,
-      companies: await companies.of(me.id),
-      machine: machine && { ...machine, online: hub.present(`machine:${me.id}`) },
-    });
-  });
+  app.get('/v1/me', async (c) => c.json(await self(c.get('account'))));
   app.post('/v1/me/terms', async (c) => {
     if ((await json(c)).accepted !== true) throw new KeteError('terms_not_accepted');
     await accounts.acceptTerms(c.get('account').id);
@@ -511,8 +520,11 @@ export function createApp(options: AppOptions) {
         if (!queue.includes(e)) queue.push(e);
         wake();
       });
+      // Their open pages show that it is here, then that it left.
+      hub.tell(`person:${owner}`, 'machine');
       stream.onAbort(() => {
         off();
+        hub.tell(`person:${owner}`, 'machine');
         wake();
       });
       await pump(stream, queue, (w) => (wake = w));

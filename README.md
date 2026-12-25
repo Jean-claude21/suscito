@@ -17,8 +17,8 @@ ailleurs : il ne connaît ni Suscito, ni un métier.
 | `apps/machine`     | Le programme qui tourne sur la machine d'une personne et fait agir l'agent |
 | `apps/web`         | Les écrans                                                                 |
 
-> En construction : les modules, le serveur et la machine sont faits et essayés avec un vrai agent. Les
-> écrans (`apps/web`) restent à faire.
+> En construction : les modules, le serveur, la machine et les écrans sont faits et essayés. Rien n'est
+> encore en ligne.
 
 ## Démarrer
 
@@ -30,6 +30,10 @@ cp .env.example .env
 pnpm check
 pnpm test
 ```
+
+Pour voir les écrans : `pnpm --filter @suscito/web build`, puis lancer le serveur, qui les sert. Pour
+les modifier : `pnpm --filter @suscito/web dev` à côté du serveur. Leurs essais demandent Chrome :
+`pnpm --filter @suscito/web e2e`.
 
 `KETE_TEST_DATABASE_URL` doit pointer un serveur Postgres où l'on peut créer des bases ; sans elle,
 les essais qui touchent la base sont sautés sur un poste, et refusés en CI.

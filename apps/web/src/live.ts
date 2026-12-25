@@ -1,0 +1,26 @@
+import { useEffect } from 'react';
+import { client } from './api.ts';
+
+/** What each thing said by the server makes old. */
+const MOVES: Record<string, string[]> = {
+  case: ['cases', 'recent', 'work', 'requests', 'request'],
+  request: ['requests', 'request', 'cases', 'case'],
+  base: ['models', 'records', 'record', 'changes'],
+};
+
+/** Follows one company while it is on the screen. Nothing is ever asked at intervals. */
+export function useLive(company: string) {
+  useEffect(() => {
+    const line = new EventSource(`/v1/c/${company}/events`);
+    line.onmessage = ({ data }: MessageEvent<string>) => {
+      // Listening from now on: what happened just before, or while the line was cut, was not heard.
+      if (data === 'hello') return void client.invalidateQueries();
+      if (data === 'machine') return void client.invalidateQueries({ queryKey: ['me'] });
+      const [what = '', id] = data.split(':');
+      for (const key of MOVES[what] ?? [])
+        void client.invalidateQueries({ queryKey: [company, key] });
+      if (id) void client.invalidateQueries({ queryKey: [company, 'case', id] });
+    };
+    return () => line.close();
+  }, [company]);
+}

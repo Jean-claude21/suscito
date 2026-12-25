@@ -2,7 +2,8 @@
 //  1. a module imports one it must not know (base never knows work, work never knows an application);
 //  2. a Kete module names a trade: a use case is data, never code;
 //  3. a migration creates a table without enabling and forcing row level security;
-//  4. a module lacks its README.md or exposes more than index.ts.
+//  4. the screens import more than types from a module;
+//  5. a module lacks its README.md or exposes more than index.ts.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -81,6 +82,10 @@ export function checkRules(root) {
             problems.push(`${path}: names a trade (« ${word} »)`);
     }
   }
+  // The screens know the modules by their types only: no engine ever reaches a browser.
+  for (const file of walk(join(root, 'apps/web/src')).filter((f) => CODE.test(f)))
+    if (/import\s+(?!type\b)[^;]*?['"]@(kete|suscito)\//.test(readFileSync(file, 'utf8')))
+      problems.push(`${relative(root, file).split(sep).join('/')}: imports more than types`);
   return problems;
 }
 

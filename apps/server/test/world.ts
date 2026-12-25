@@ -7,12 +7,13 @@ import { createTestDatabase } from '@kete/testing';
 import { WORK_MIGRATIONS } from '@kete/work';
 import { startMachine } from '@suscito/machine';
 import type { Mail, Mailer } from '../src/mail.ts';
+import type { Pages } from '../src/pages.ts';
 import { createServer } from '../src/server.ts';
 
 export const PASSWORD = 'a long password';
 
 /** A whole installation on a real port, with a database of its own. */
-export async function createWorld(adminUrl: string) {
+export async function createWorld(adminUrl: string, pages?: Pages) {
   const test = await createTestDatabase(adminUrl);
   const db = createDatabase(test.url);
   await runMigrations(db, [
@@ -40,6 +41,7 @@ export async function createWorld(adminUrl: string) {
     mailer,
     publicUrl: url,
     version: 'test',
+    ...(pages && { pages }),
     log: (message, error) => errors.push(`${message} ${String(error ?? '')}`),
   });
   handle = (r) => app.fetch(r);
@@ -63,9 +65,9 @@ export async function createWorld(adminUrl: string) {
     return { status: answer.status, body: read, cookie: answer.headers.get('set-cookie') };
   }
   /** Someone signed in, with short ways to ask. */
-  async function person(name: string) {
+  async function person(name: string, locale: 'fr' | 'en' = 'en') {
     const email = `${name}@example.org`;
-    const form = { email, name, password: PASSWORD, confirm: PASSWORD, terms: true, locale: 'en' };
+    const form = { email, name, password: PASSWORD, confirm: PASSWORD, terms: true, locale };
     const { body, cookie } = await call('', 'POST', '/auth/sign-up', form);
     const jar = cookie!.split(';')[0]!;
     return {
