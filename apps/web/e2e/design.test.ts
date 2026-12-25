@@ -94,7 +94,7 @@ describe('designing the company', () => {
     form = page.getByRole('dialog');
     await form.getByLabel('Nom').fill('Table ronde');
     await form.getByRole('button', { name: 'Enregistrer' }).click();
-    await page.getByRole('heading', { name: 'Table ronde' }).waitFor();
+    await page.getByRole('heading', { name: 'Table ronde', level: 1 }).waitFor();
     await page.locator('summary', { hasText: 'Changement fait' }).first().click();
     await page.getByRole('button', { name: 'Annuler ce changement' }).first().click();
     await page.getByRole('heading', { name: 'Table', exact: true }).waitFor();
