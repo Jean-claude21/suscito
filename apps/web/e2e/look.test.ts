@@ -42,6 +42,7 @@ beforeAll(async () => {
       `agents/${work.agents[0].id}`,
       'agents/new',
       `base/${models[0].id}`,
+      'base/diagram',
       `base/${models[0].id}/${record.id}`,
       'connections',
       'administration',

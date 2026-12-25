@@ -64,7 +64,7 @@ export function rowsOf(nodes: Node[]): Map<string, number> {
 
 type Point = [number, number];
 /** A line of straight segments, its corners rounded. */
-function rounded(points: Point[], radius = 8): string {
+export function rounded(points: Point[], radius = 8): string {
   const p = points.filter((a, i) => !i || a[0] !== points[i - 1]![0] || a[1] !== points[i - 1]![1]);
   let d = `M${p[0]}`;
   for (let i = 1; i < p.length - 1; i++) {
