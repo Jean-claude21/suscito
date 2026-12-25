@@ -1,5 +1,48 @@
 # 002 — Work
 
+**Branche** : `002-work` | **Créée** : 2026-12-25 | **État** : dans `staging`
+
+> Mise au format Spec Kit le 2026-12-25, **après le code** : au départ, seuls les critères étaient écrits
+> avant les essais. Les récits et les exigences décrivent ce qui est fait.
+
+Les attributions, les dossiers et ce qui les fait avancer.
+
+## Récits
+
+### Récit 1 — Une affaire avance seule (P1)
+
+Un message réveille une attribution, dont le résultat réveille la suivante.
+
+1. **Étant donné** deux attributions reliées, **quand** un message arrive, **alors** la seconde commence quand la première a rendu son résultat.
+
+### Récit 2 — Rien ne part sans accord (P1)
+
+Une action demandée attend une personne, qui accepte, corrige ou refuse.
+
+1. **Étant donné** une action sans règle, **quand** l'agent la demande, **alors** une personne est consultée.
+
+### Récit 3 — L'affaire change en route (P1)
+
+Une nouvelle information retire ce qui est devenu faux.
+
+1. **Étant donné** une demande en attente, **quand** le besoin change, **alors** elle est retirée et refaite.
+
+### Récit 4 — Quand cela coince (P2)
+
+Une personne est prévenue, avec une issue.
+
+1. **Étant donné** trois résultats refusés, **alors** une personne peut réessayer, répondre ou passer.
+
+## Exigences
+
+- **FR-001** : Un fait a un nom, une version, une source et des champs vérifiés.
+- **FR-002** : Une attribution attend un seul fait ou tous.
+- **FR-003** : Trois droits par action : seul, avec accord, jamais.
+- **FR-004** : Une même action ne part jamais deux fois.
+- **FR-005** : Un dossier finit avec les attributions de son début.
+
+## Critères et résultats
+
 Critères écrits avant l'application ; preuve : `packages/work/*.test.ts`, sur une vraie base Postgres.
 
 | N°  | Critère                                                                                   | État   |

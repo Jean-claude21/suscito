@@ -1,4 +1,41 @@
-# 003 — Agents, serveur et machine
+# 003 — Serveur et machine
+
+**Branche** : `003-server` | **Créée** : 2026-12-25 | **État** : dans `staging`
+
+> Mise au format Spec Kit le 2026-12-25, **après le code** : au départ, seuls les critères étaient écrits
+> avant les essais. Les récits et les exigences décrivent ce qui est fait.
+
+L'application : comptes, entreprises, arrivée des messages, machine d'une personne.
+
+## Récits
+
+### Récit 1 — Entrer chez soi (P1)
+
+Une personne crée un compte, une entreprise, et invite.
+
+1. **Étant donné** une invitation, **quand** une autre adresse s'en sert, **alors** elle est refusée.
+
+### Récit 2 — Un message entre (P1)
+
+Un message déposé à l'adresse de l'entreprise ouvre un dossier.
+
+1. **Étant donné** un message livré deux fois, **alors** un seul dossier existe.
+
+### Récit 3 — Ma machine travaille (P1)
+
+Le programme prend le travail et fait agir l'agent par ACP.
+
+1. **Étant donné** un travail rendu, **quand** sa clé sert encore, **alors** elle est refusée.
+
+## Exigences
+
+- **FR-001** : Trois rôles : administre, participe, lit.
+- **FR-002** : Mot de passe oublié, conditions acceptées et datées.
+- **FR-003** : Le serveur ne garde de la clé d'une machine que son empreinte.
+- **FR-004** : L'agent n'a ni terminal, ni fichier, ni variable du serveur.
+- **FR-005** : Au repos, aucune question à la base.
+
+## Critères et résultats
 
 Critères écrits avant les essais. Preuve : `packages/agents/*.test.ts` et `apps/server/test/*.test.ts`,
 par de vraies requêtes HTTP, sur une vraie base Postgres.

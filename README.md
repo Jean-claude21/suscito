@@ -38,5 +38,5 @@ les modifier : `pnpm --filter @suscito/web dev` à côté du serveur. Leurs essa
 `KETE_TEST_DATABASE_URL` doit pointer un serveur Postgres où l'on peut créer des bases ; sans elle,
 les essais qui touchent la base sont sautés sur un poste, et refusés en CI.
 
-À lire : [architecture](docs/ARCHITECTURE.md), [règles d'exécution](docs/RULES.md),
+À lire : [feuille de route](docs/ROADMAP.md), [constitution](.specify/memory/constitution.md), [architecture](docs/ARCHITECTURE.md), [règles d'exécution](docs/RULES.md),
 [décisions](docs/DECISIONS.md), et les critères de chaque étape dans `specs/`.
