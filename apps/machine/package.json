@@ -1,0 +1,18 @@
+{
+  "name": "@suscito/machine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./codex": "./src/codex.ts",
+    ".": "./src/machine.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "start": "node src/main.ts"
+  },
+  "dependencies": {
+    "@agentclientprotocol/codex-acp": "2.18.0",
+    "@kete/agents": "workspace:*"
+  }
+}

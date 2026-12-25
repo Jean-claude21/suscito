@@ -1,0 +1,591 @@
+import { ACCESS_NAMES, type Allowed } from './access.ts';
+import { type Entry, everyRecord, toCsv } from '@kete/base';
+import { type Database, inSpace, inSystem, KeteError, type Scoped, toErrorBody } from '@kete/core';
+import { type Context, Hono, type MiddlewareHandler } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
+import { streamSSE } from 'hono/streaming';
+import { z } from 'zod';
+import { type Account, type Accounts, SESSION_DAYS } from './accounts.ts';
+import { ACCESS, type Companies, type Role } from './companies.ts';
+import { createDoor } from './door.ts';
+import type { Engine } from './engine.ts';
+import type { Hub } from './hub.ts';
+
+export interface AppOptions {
+  db: Database;
+  engine: Engine;
+  accounts: Accounts;
+  companies: Companies;
+  hub: Hub;
+  publicUrl: string;
+  version: string;
+  log(message: string, error?: unknown): void;
+}
+type Env = { Variables: { account: Account; company: string; role: Role } };
+
+const COOKIE = 'suscito_session';
+const Incoming = z.object({
+  /** The sender's own id for it: the same message received twice counts once. */
+  id: z.string().min(1).max(150).optional(),
+  from: z.string().trim().min(1).max(300),
+  subject: z.string().trim().max(500).default(''),
+  text: z.string().trim().min(1).max(20_000),
+  case: z.uuid().optional(),
+});
+
+export function createApp(options: AppOptions) {
+  const { db, engine, accounts, companies, hub, publicUrl, version, log } = options;
+  const { base, work, tools } = engine;
+  const app = new Hono<Env>();
+  const origin = new URL(publicUrl).origin;
+  const cookie = {
+    path: '/',
+    httpOnly: true,
+    sameSite: 'Lax',
+    secure: publicUrl.startsWith('https:'),
+    maxAge: SESSION_DAYS * 86_400,
+  } as const;
+
+  app.onError((error, c) => {
+    const { status, body } = toErrorBody(error);
+    if (status >= 500) log(`${c.req.method} ${c.req.routePath}`, error);
+    return c.json(body, status as 400);
+  });
+  app.notFound((c) => c.json({ error: { code: 'not_found' } }, 404));
+  app.use(bodyLimit({ maxSize: 2 ** 20 }));
+  app.use(async (c, next) => {
+    await next();
+    c.header('x-content-type-options', 'nosniff');
+    c.header('referrer-policy', 'no-referrer');
+    c.header('x-frame-options', 'DENY');
+  });
+
+  app.get('/health', (c) => c.json({ ok: true, version }));
+  app.get('/health/db', async (c) => {
+    await db.query('select 1');
+    return c.json({ ok: true });
+  });
+
+  const json = async (c: Context) =>
+    ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+
+  // ---- people. A write must come from our own pages: another site can send neither JSON nor our origin.
+  const own: MiddlewareHandler = async (c, next) => {
+    if (c.req.method !== 'GET') {
+      const from = c.req.header('origin');
+      if (
+        !c.req.header('content-type')?.startsWith('application/json') ||
+        (from && from !== origin)
+      )
+        throw new KeteError('forbidden', 403);
+    }
+    await next();
+  };
+  /** Slows down whoever tries many passwords or addresses from one place. In memory. */
+  const tries = new Map<string, { n: number; until: number }>();
+  const slow: MiddlewareHandler = async (c, next) => {
+    const now = Date.now();
+    if (tries.size > 5000) for (const [k, t] of tries) if (t.until < now) tries.delete(k);
+    const key = String((await json(c)).email ?? '')
+      .toLowerCase()
+      .slice(0, 254);
+    const t = tries.get(key);
+    if (t && t.until > now && t.n >= 10) throw new KeteError('too_many_tries', 429);
+    tries.set(key, t && t.until > now ? { ...t, n: t.n + 1 } : { n: 1, until: now + 15 * 60_000 });
+    await next();
+    if (c.res.ok && c.req.path === '/auth/sign-in') tries.delete(key);
+  };
+  app.use('/auth/*', own);
+  app.use('/v1/*', own);
+  app.post('/auth/sign-up', async (c) => {
+    const { token, account } = await accounts.signUp(await json(c));
+    setCookie(c, COOKIE, token, cookie);
+    return c.json(account, 201);
+  });
+  app.post('/auth/sign-in', slow, async (c) => {
+    const { token, account } = await accounts.signIn(await json(c));
+    setCookie(c, COOKIE, token, cookie);
+    return c.json(account);
+  });
+  app.post('/auth/sign-out', async (c) => {
+    const token = getCookie(c, COOKIE);
+    if (token) await accounts.signOut(token);
+    deleteCookie(c, COOKIE, { path: '/' });
+    return c.body(null, 204);
+  });
+  app.post('/auth/forgot', slow, async (c) => {
+    // The same answer, at once, whether the address is known or not.
+    accounts.forgot(await json(c)).catch((error) => log('reset mail', error));
+    return c.body(null, 204);
+  });
+  app.post('/auth/reset', async (c) => {
+    await accounts.reset(await json(c));
+    return c.body(null, 204);
+  });
+
+  app.use('/v1/*', async (c, next) => {
+    const token = getCookie(c, COOKIE);
+    const account = token ? await accounts.bySession(token) : null;
+    if (!account) throw new KeteError('unauthenticated', 401);
+    if (!account.terms && !['/v1/me', '/v1/me/terms'].includes(c.req.path))
+      throw new KeteError('terms_not_accepted', 403);
+    c.set('account', account);
+    await next();
+  });
+  app.get('/v1/me', async (c) => {
+    const me = c.get('account');
+    const machine = await companies.machine(me.id);
+    return c.json({
+      ...me,
+      companies: await companies.of(me.id),
+      machine: machine && { ...machine, online: hub.present(`machine:${me.id}`) },
+    });
+  });
+  app.post('/v1/me/terms', async (c) => {
+    if ((await json(c)).accepted !== true) throw new KeteError('terms_not_accepted');
+    await accounts.acceptTerms(c.get('account').id);
+    return c.body(null, 204);
+  });
+  app.post('/v1/me/locale', async (c) => {
+    await accounts.setLocale(c.get('account').id, (await json(c)).locale);
+    return c.body(null, 204);
+  });
+  app.post('/v1/me/machine', async (c) =>
+    // Shown once: only its hash is kept.
+    c.json({ token: await companies.pairMachine(c.get('account').id) }, 201),
+  );
+  app.post('/v1/companies', async (c) =>
+    c.json(await companies.create(c.get('account'), (await json(c)).name), 201),
+  );
+  app.post('/v1/join', async (c) =>
+    c.json({ company: await companies.join(c.get('account'), (await json(c)).token) }),
+  );
+
+  // ---- one company
+  const co = new Hono<Env>();
+  co.use(async (c, next) => {
+    const company = c.req.param('company')!;
+    c.set('role', await companies.role(company, c.get('account').id));
+    c.set('company', company);
+    await next();
+  });
+  /** What a role may do, besides what the base allows it. */
+  const may =
+    (what: Allowed): MiddlewareHandler<Env> =>
+    async (c, next) => {
+      if (!ACCESS_NAMES[what].includes(c.get('role'))) throw new KeteError('not_allowed', 403);
+      await next();
+    };
+  const here = <T>(c: Context<Env>, job: (tx: Scoped) => Promise<T>) =>
+    inSpace(db, c.get('company'), job);
+  const access = (c: Context<Env>) => ACCESS[c.get('role')];
+  const me = (c: Context<Env>) => ({ kind: 'person', id: c.get('account').id }) as const;
+  const id = (c: Context) => {
+    const read = z.uuid().safeParse(c.req.param('id'));
+    if (!read.success) throw new KeteError('not_found', 404);
+    return read.data;
+  };
+
+  co.get('/events', (c) =>
+    streamSSE(c, async (stream) => {
+      const person = c.get('account').id;
+      const queue: string[] = [];
+      let wake = () => {};
+      const heard = (e: string) => {
+        if (!queue.includes(e)) queue.push(e);
+        wake();
+      };
+      const off = [
+        hub.listen(`company:${c.get('company')}`, heard),
+        hub.listen(`person:${person}`, heard),
+      ];
+      stream.onAbort(() => {
+        off.forEach((stop) => stop());
+        wake();
+      });
+      await pump(stream, queue, (w) => (wake = w));
+    }),
+  );
+
+  co.get('/members', async (c) => c.json(await companies.members(c.get('company'))));
+  co.post('/members', may('manage'), async (c) =>
+    c.json(
+      { link: await companies.invite(c.get('company'), c.get('account'), await json(c)) },
+      201,
+    ),
+  );
+  co.post('/members/:id', async (c) => {
+    const body = await json(c);
+    const self = id(c) === c.get('account').id;
+    // Everyone says when they are away; only who manages changes a role.
+    if (c.get('role') !== 'admin' && (!self || 'role' in body))
+      throw new KeteError('not_allowed', 403);
+    await companies.setMember(c.get('company'), id(c), body);
+    return c.body(null, 204);
+  });
+  co.delete('/members/:id', async (c) => {
+    if (c.get('role') !== 'admin' && id(c) !== c.get('account').id)
+      throw new KeteError('not_allowed', 403);
+    // Their agents would lose the machine that makes them think.
+    const held = await here(c, (tx) => work.agents(tx));
+    if (held.some((a) => a.owner === id(c))) throw new KeteError('member_has_agents', 409);
+    await companies.remove(c.get('company'), id(c));
+    return c.body(null, 204);
+  });
+  co.post('/door', may('manage'), async (c) =>
+    c.json({ url: await companies.openDoor(c.get('company')) }, 201),
+  );
+
+  // the base
+  co.get('/models', async (c) => c.json(await here(c, (tx) => base.models(tx, access(c)))));
+  co.post('/records/list', async (c) => {
+    const query = (await json(c)) as Parameters<typeof base.list>[2];
+    return c.json(await here(c, (tx) => base.list(tx, access(c), query)));
+  });
+  co.get('/records/:id', async (c) =>
+    c.json(await here(c, (tx) => base.get(tx, access(c), id(c)))),
+  );
+  co.get('/search', async (c) =>
+    c.json(await here(c, (tx) => base.search(tx, access(c), c.req.query('q') ?? ''))),
+  );
+  co.post('/changes', async (c) => {
+    const { ops, reason, once } = (await json(c)) as unknown as Parameters<typeof base.write>[2];
+    return c.json(
+      await here(c, (tx) =>
+        base.write(tx, access(c), {
+          actor: me(c),
+          via: 'app',
+          ops,
+          ...(reason ? { reason } : {}),
+          ...(once ? { once } : {}),
+        }),
+      ),
+    );
+  });
+  co.get('/changes', async (c) => {
+    const { record, before } = c.req.query();
+    return c.json(
+      await here(c, (tx) =>
+        base.history(tx, access(c), {
+          ...(record ? { record } : {}),
+          ...(before ? { before } : {}),
+        }),
+      ),
+    );
+  });
+  co.post('/changes/:id/undo', async (c) =>
+    c.json(await here(c, (tx) => base.undo(tx, access(c), id(c), me(c)))),
+  );
+  co.get('/export/:id', async (c) => {
+    const { model, csv } = await here(c, async (tx) => {
+      const model = (await base.models(tx, access(c))).find((m) => m.id === id(c));
+      if (!model) throw new KeteError('model_unknown', 404);
+      const records: Entry[] = [];
+      for await (const page of everyRecord(base, tx, access(c), model.id)) records.push(...page);
+      const links = model.fields.flatMap((f) =>
+        f.kind === 'link'
+          ? records.flatMap((r) => (r.values[f.key] ?? []) as string | string[])
+          : [],
+      );
+      const { rows } = await tx.query<{ id: string; title: string }>(
+        'select id, title from records where id = any($1::uuid[])',
+        [links],
+      );
+      return { model, csv: toCsv(model, records, new Map(rows.map((r) => [r.id, r.title]))) };
+    });
+    const name = encodeURIComponent(`${model.name}.csv`);
+    return c.body(csv, 200, {
+      'content-type': 'text/csv; charset=utf-8',
+      'content-disposition': `attachment; filename*=UTF-8''${name}`,
+    });
+  });
+
+  // the work
+  co.get('/work', async (c) =>
+    c.json(
+      await here(c, async (tx) => ({
+        agents: await work.agents(tx),
+        attributions: await work.attributions(tx),
+        actions: work.actions,
+      })),
+    ),
+  );
+  /** An agent thinks with someone's subscription: only they, or no one, decide of it. */
+  co.post('/agents', may('manage'), async (c) => {
+    const { id: known, definition } = await json(c);
+    const owner = known
+      ? await here(c, async (tx) => (await work.agent(tx, String(known))).owner)
+      : c.get('account').id;
+    const input = {
+      owner,
+      definition: definition as never,
+      ...(known ? { id: String(known) } : {}),
+    };
+    return c.json(await here(c, (tx) => work.saveAgent(tx, input)));
+  });
+  co.delete('/agents/:id', may('manage'), async (c) => {
+    await here(c, (tx) => work.removeAgent(tx, id(c)));
+    return c.body(null, 204);
+  });
+  co.post('/attributions', may('manage'), async (c) => {
+    const input = (await json(c)) as Parameters<typeof work.saveAttribution>[1];
+    const holder = input.definition?.holder;
+    if (holder?.kind === 'person') {
+      const role = await companies.role(c.get('company'), holder.id).catch(() => null);
+      if (!role || role === 'reader') throw new KeteError('bad_holder', 400);
+    }
+    return c.json(await here(c, (tx) => work.saveAttribution(tx, input)));
+  });
+  co.delete('/attributions/:id', may('manage'), async (c) => {
+    await here(c, (tx) => work.removeAttribution(tx, id(c)));
+    return c.body(null, 204);
+  });
+  co.get('/cases', async (c) => {
+    const { state, kind, before } = c.req.query();
+    const filter = {
+      ...(state ? { state } : {}),
+      ...(kind ? { kind } : {}),
+      ...(before ? { before } : {}),
+    };
+    return c.json(await here(c, (tx) => work.cases(tx, filter)));
+  });
+  co.get('/cases/:id', async (c) => c.json(await here(c, (tx) => work.story(tx, id(c)))));
+  /** A message written or pasted here enters by the same way as one from outside. */
+  co.post('/messages', may('work'), async (c) => {
+    const read = Incoming.safeParse(await json(c));
+    if (!read.success) throw new KeteError('bad_message');
+    return c.json({ case: await receive(c.get('company'), read.data) }, 201);
+  });
+  co.post('/talks', may('work'), async (c) => {
+    const { agent, text } = await json(c);
+    const said = String(text ?? '').trim();
+    if (!said || !z.uuid().safeParse(agent).success) throw new KeteError('empty_message');
+    return c.json(
+      await here(c, async (tx) => {
+        const talk = await work.openCase(tx, {
+          title: said.slice(0, 80),
+          by: me(c),
+          talkTo: String(agent),
+        });
+        await work.say(tx, { case: talk.id, actor: me(c), text: said });
+        return talk;
+      }),
+      201,
+    );
+  });
+  co.post('/cases/:id/say', may('work'), async (c) => {
+    const text = String((await json(c)).text ?? '');
+    return c.json(await here(c, (tx) => work.say(tx, { case: id(c), actor: me(c), text })), 201);
+  });
+  co.post('/cases/:id', may('work'), async (c) => {
+    const read = z
+      .object({
+        title: z.string().max(200).optional(),
+        state: z.enum(['open', 'closed']).optional(),
+      })
+      .safeParse(await json(c));
+    if (!read.success) throw new KeteError('bad_request');
+    const { title, state } = read.data;
+    await here(c, (tx) =>
+      work.setCase(tx, id(c), { ...(title ? { title } : {}), ...(state ? { state } : {}) }),
+    );
+    return c.body(null, 204);
+  });
+  co.post('/cases/:id/replan', may('manage'), async (c) => {
+    await here(c, (tx) => work.replan(tx, id(c)));
+    return c.body(null, 204);
+  });
+  co.get('/requests', async (c) => {
+    const mine = c.req.query('mine') ? { person: c.get('account').id } : {};
+    return c.json(await here(c, (tx) => work.requests(tx, { ...mine, state: 'open' })));
+  });
+  co.get('/requests/:id', async (c) => c.json(await here(c, (tx) => work.request(tx, id(c)))));
+  co.post('/requests/:id', may('work'), async (c) => {
+    const read = z
+      .object({
+        do: z.enum(['accept', 'refuse', 'reply', 'retry', 'skip']),
+        text: z.string().max(4000).optional(),
+        values: z.record(z.string(), z.unknown()).optional(),
+      })
+      .safeParse(await json(c));
+    if (!read.success) throw new KeteError('bad_answer');
+    const { text, values, do: what } = read.data;
+    await here(c, async (tx) => {
+      const asked = await work.request(tx, id(c));
+      // It was put to someone: they answer, or who manages the company.
+      if (asked.person !== c.get('account').id && c.get('role') !== 'admin')
+        throw new KeteError('not_yours', 403);
+      await work.answer(tx, asked.id, me(c), access(c), {
+        do: what,
+        ...(text ? { text } : {}),
+        ...(values ? { values } : {}),
+      });
+    });
+    return c.body(null, 204);
+  });
+
+  // Mounting copies the routes: only once they are all there.
+  app.route('/v1/c/:company', co);
+
+  // ---- messages from outside
+  app.post('/in/:token', async (c) => {
+    const company = await companies.byDoor(c.req.param('token'));
+    const read = Incoming.safeParse(await json(c));
+    if (!read.success) throw new KeteError('bad_message');
+    return c.json({ case: await receive(company, read.data) }, 202);
+  });
+  async function receive(space: string, m: z.infer<typeof Incoming>): Promise<string> {
+    return inSpace(db, space, async (tx) => {
+      const once = m.id ? `message:${m.id}` : undefined;
+      if (once) {
+        await tx.query('select pg_advisory_xact_lock(hashtextextended($1 || $2, 1))', [
+          space,
+          once,
+        ]);
+        const known = await tx.query<{ id: string }>(
+          'select case_id as id from facts where once = $1',
+          [once],
+        );
+        if (known.rows[0]) return known.rows[0].id;
+      }
+      const mark = /\[([0-9a-f]{8})\]/.exec(m.subject)?.[1];
+      let found = m.case;
+      if (!found && mark) {
+        // The mark alone is not proof: the sender must be someone this case already wrote to.
+        const { rows } = await tx.query<{ id: string }>(
+          `select c.id from cases c where c.kind = 'case' and left(c.id::text, 8) = $1 and exists (
+             select 1 from actions a where a.case_id = c.id and a.state = 'done'
+               and position(lower(a.input ->> 'to') in lower($2)) > 0) limit 1`,
+          [mark, m.from],
+        );
+        found = rows[0]?.id;
+      }
+      const by = { kind: 'system', id: 'message' } as const;
+      const target =
+        found ?? (await work.openCase(tx, { title: m.subject || m.text.slice(0, 80), by })).id;
+      await work.publish(tx, {
+        case: target,
+        name: 'message',
+        values: { from: m.from, subject: m.subject, text: m.text },
+        by,
+        outside: true,
+        ...(once ? { once } : {}),
+      });
+      return target;
+    });
+  }
+
+  // ---- machines
+  app.post('/mcp', createDoor(db, engine));
+  const machine = async (c: Context) =>
+    companies.byMachine(/^Bearer (.+)$/.exec(c.req.header('authorization') ?? '')?.[1] ?? '');
+  app.get('/machine/events', async (c) => {
+    const owner = await machine(c);
+    if ((await companies.machine(owner))?.problem) {
+      await companies.machineProblem(owner, null);
+      await inSystem(db, (tx) =>
+        tx.query(
+          `update runs set not_before = null where owner = $1 and state = 'ready' and problem = 'limit'`,
+          [owner],
+        ),
+      );
+    }
+    return streamSSE(c, async (stream) => {
+      // What became ready while it was away.
+      const queue = ['work'];
+      let wake = () => {};
+      const off = hub.listen(`machine:${owner}`, (e) => {
+        if (!queue.includes(e)) queue.push(e);
+        wake();
+      });
+      stream.onAbort(() => {
+        off();
+        wake();
+      });
+      await pump(stream, queue, (w) => (wake = w));
+    });
+  });
+  app.post('/machine/claim', async (c) => {
+    const owner = await machine(c);
+    const got = await inSystem(db, (tx) => work.claim(tx, owner)).catch((error: unknown) => {
+      if (error instanceof KeteError && error.code === 'busy') return null;
+      throw error;
+    });
+    if (!got) return c.body(null, 204);
+    hub.tell(`company:${got.space}`, `case:${got.run.case}`);
+    const { rows } = await inSystem(db, (tx) =>
+      tx.query<{ locale: string }>('select locale from accounts where id = $1', [owner]),
+    );
+    const language = rows[0]?.locale === 'en' ? 'English' : 'French';
+    const today = new Date().toISOString().slice(0, 10);
+    const prompt = await inSpace(db, got.space, async (tx) =>
+      tools.instructions(await work.current(tx, got.run.id), today, language),
+    );
+    return c.json({
+      run: got.run.id,
+      space: got.space,
+      prompt,
+      door: { url: `${publicUrl}/mcp`, token: got.token },
+    });
+  });
+  const End = z.object({
+    space: z.uuid(),
+    how: z.enum(['done', 'limit', 'signed_out', 'error']),
+    said: z.string().max(40_000).default(''),
+    until: z.coerce.date().optional(),
+    problem: z.string().max(1000).optional(),
+  });
+  app.post('/machine/runs/:id/end', async (c) => {
+    const owner = await machine(c);
+    const read = End.safeParse(await json(c));
+    if (!read.success) throw new KeteError('bad_request');
+    const { space, how, said, until, problem } = read.data;
+    await inSpace(db, space, async (tx) => {
+      const { rows } = await tx.query<{ owner: string }>('select owner from runs where id = $1', [
+        id(c),
+      ]);
+      if (rows[0]?.owner !== owner) throw new KeteError('run_unknown', 404);
+      await work.finish(tx, id(c), {
+        how: how === 'signed_out' ? 'limit' : how,
+        said,
+        // Signed out: it waits, and starts again as soon as the machine comes back.
+        ...(how === 'signed_out'
+          ? { until: new Date(Date.now() + 86_400_000) }
+          : until
+            ? { until }
+            : {}),
+        ...(problem ? { problem } : {}),
+      });
+    });
+    if (how === 'signed_out') await companies.machineProblem(owner, 'signed_out');
+    return c.body(null, 204);
+  });
+
+  return app;
+}
+
+/** Sends what is heard, and a sign of life now and then, from memory only. */
+async function pump(
+  stream: { aborted: boolean; closed: boolean; writeSSE(m: { data: string }): Promise<void> },
+  queue: string[],
+  onWait: (wake: () => void) => void,
+) {
+  await stream.writeSSE({ data: 'hello' });
+  while (!stream.aborted && !stream.closed) {
+    const next = queue.shift();
+    if (next) {
+      await stream.writeSSE({ data: next });
+      continue;
+    }
+    let timer: NodeJS.Timeout | undefined;
+    await new Promise<void>((ok) => {
+      onWait(ok);
+      timer = setTimeout(() => {
+        queue.push('alive');
+        ok();
+      }, 25_000);
+    });
+    clearTimeout(timer);
+  }
+}
