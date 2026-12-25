@@ -16,28 +16,43 @@ export function createDatabase(url: string, onError: (error: Error) => void = ()
   return pool;
 }
 
+const waiting = new WeakMap<Scoped, (() => void)[]>();
+
+/**
+ * Runs `then` once the transaction is committed, never if it fails: waking a machine or performing
+ * an action must not happen for something that was not written.
+ */
+export function afterCommit(tx: Scoped, then: () => void): void {
+  waiting.get(tx)?.push(then);
+}
+
 async function transaction<T>(
   db: Database,
   settings: Record<string, string>,
   work: (client: Scoped) => Promise<T>,
 ): Promise<T> {
   const client = await db.connect();
+  const then: (() => void)[] = [];
+  waiting.set(client, then);
   let broken: Error | undefined;
+  let result: T;
   try {
     await client.query('begin');
     // Local to the transaction: the pooled connection forgets them at commit or rollback.
     for (const [name, value] of Object.entries(settings))
       await client.query('select set_config($1, $2, true)', [name, value]);
-    const result = await work(client);
+    result = await work(client);
     await client.query('commit');
-    return result;
   } catch (error) {
     // A connection that cannot roll back is closed, never given to the next request.
     await client.query('rollback').catch((e: Error) => (broken = e));
     throw error;
   } finally {
+    waiting.delete(client);
     client.release(broken);
   }
+  for (const run of then) run();
+  return result;
 }
 
 /**

@@ -7,7 +7,12 @@ import { type StoredField, TITLE } from './fields.ts';
  */
 export interface Access {
   level: 'read' | 'propose' | 'write' | 'manage';
-  models?: Record<string, { see?: boolean; write?: boolean; hidden?: string[] }>;
+  models?:
+    | Record<
+        string,
+        { see?: boolean | undefined; write?: boolean | undefined; hidden?: string[] | undefined }
+      >
+    | undefined;
 }
 
 export const sees = (access: Access, model: string) => access.models?.[model]?.see !== false;
