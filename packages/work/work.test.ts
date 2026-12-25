@@ -179,7 +179,7 @@ describe.skipIf(!url)('work', () => {
     });
     await publish(run, { nope: 1 });
     expect((await publish(run, {})).text).toMatch(/Stop/);
-    expect((await publish(run, { what: 'late' })).text).toMatch(/over/);
+    expect(await publish(run, { what: 'late' })).toMatchObject({ refused: true });
     const [ask] = await asks();
     expect(ask).toMatchObject({ kind: 'trouble', body: { problem: 'result_refused' } });
     // The person does it by hand, and the rest goes on.
@@ -207,6 +207,9 @@ describe.skipIf(!url)('work', () => {
       await expect(answer(ask, { do: 'accept' })).rejects.toEqual(coded('on_hold'));
       await publish(await take(), { what: 'two tables' });
       await expect(answer(ask, { do: 'accept' })).rejects.toEqual(coded('outdated'));
+      const seen = await story(ask.case!);
+      expect(seen.requests.map((r) => r.state)).toEqual(['withdrawn']);
+      expect(seen.actions.map((a) => a.state)).toEqual(['withdrawn']);
       const again = await take();
       expect(again.woken).toEqual([{ name: 'need', version: 2 }]);
       expect((await call(again, 'act_send', { to: 'a@b.c', body: 'one table' })).text).toMatch(
@@ -227,7 +230,8 @@ describe.skipIf(!url)('work', () => {
       const id = await open('one');
       const run = await take();
       await message(id, 'two');
-      expect((await publish(run, { what: 'one' })).text).toMatch(/over/);
+      expect(await publish(run, { what: 'one' })).toMatchObject({ refused: true });
+      expect((await story(id)).runs[0]!.state).toBe('dropped');
       expect((await take()).woken).toEqual([{ name: 'message', version: 2 }]);
     });
   });
