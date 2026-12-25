@@ -29,7 +29,14 @@ export {
   type ValueProblem,
   type Values,
 } from './fields.ts';
-export type { Effect, ModelState, OpInput, RecordState, Source, Sources } from './ops.ts';
+export {
+  type Effect,
+  type ModelState,
+  type OpInput,
+  type RecordState,
+  Source,
+  type Sources,
+} from './ops.ts';
 export { Condition, Query } from './query.ts';
 
 export const BASE_MIGRATIONS: MigrationSource = {
