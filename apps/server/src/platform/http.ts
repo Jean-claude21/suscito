@@ -5,6 +5,7 @@ import { type Database, inSpace, KeteError, type Scoped } from '@kete/core';
 import type { Context, Hono, MiddlewareHandler } from 'hono';
 import { z } from 'zod';
 import type { Engine } from '../engine.ts';
+import type { Assistants } from '../features/assistants/index.ts';
 import type { Account, Accounts } from '../features/accounts/index.ts';
 import {
   ACCESS,
@@ -22,6 +23,7 @@ export interface Services {
   engine: Engine;
   accounts: Accounts;
   companies: Companies;
+  assistants: Assistants;
   places: Places;
   connections: Connections;
   push: Push;

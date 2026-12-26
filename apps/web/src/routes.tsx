@@ -1,3 +1,4 @@
+import { Allow } from './features/assistants/index.ts';
 import { useEffect } from 'react';
 import { Loading, Problem } from '@kete/ui';
 import {
@@ -150,6 +151,7 @@ const tree = root.addChildren([
   signed.addChildren([
     createRoute({ getParentRoute: () => signed, path: 'start', component: Start }),
     createRoute({ getParentRoute: () => signed, path: 'open', component: Open }),
+    createRoute({ getParentRoute: () => signed, path: 'allow', component: Allow }),
     inside.addChildren([
       createRoute({
         getParentRoute: under,

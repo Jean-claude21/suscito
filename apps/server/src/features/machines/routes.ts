@@ -5,6 +5,7 @@ import { isAloud } from '@kete/work';
 import { z } from 'zod';
 import { type App, id, json, type Services } from '../../platform/http.ts';
 import { pump } from '../../platform/line.ts';
+import { createAssistantDoor, isAssistant } from '../assistants/index.ts';
 import { createDoor } from './door.ts';
 
 /** The machines of a person, from their own pages. */
@@ -58,10 +59,11 @@ export function machineRoutes(app: App, services: Services & { machine?: Uint8Ar
     talk.private
       ? talk.members.filter((m) => m.kind === 'person').map((m) => `person:${m.id}`)
       : [`company:${space}`];
-  app.post(
-    '/mcp',
-    createDoor(db, engine, (space, at, tool) => hub.tell(`company:${space}`, `step:${at}:${tool}`)),
+  const door = createDoor(db, engine, (space, at, tool) =>
+    hub.tell(`company:${space}`, `step:${at}:${tool}`),
   );
+  const assistantDoor = createAssistantDoor(services);
+  app.post('/mcp', (c) => (isAssistant(c) ? assistantDoor : door)(c));
   const machine = (c: Context) =>
     places.byToken(/^Bearer (.+)$/.exec(c.req.header('authorization') ?? '')?.[1] ?? '');
   const names = (said: unknown) =>

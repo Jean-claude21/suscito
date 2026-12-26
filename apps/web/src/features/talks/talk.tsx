@@ -194,6 +194,7 @@ export function TalkRoom({ id }: { id: string }) {
         by: {
           id: m.actor.id,
           name: nameOf(m.actor),
+          ...(m.through && { note: t('through', { name: m.through }) }),
           face: <Face who={who(m.actor.id)} size={28} awake />,
         },
         mine: m.actor.id === me.id,

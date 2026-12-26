@@ -130,6 +130,8 @@ export interface Message {
   run: string | null;
   /** What a person thought of it, when an agent brought it by itself. */
   useful: boolean | null;
+  /** The program that wrote it in their name. */
+  through: string | null;
   position: number;
   at: Date;
 }
@@ -217,7 +219,7 @@ export const ASK = `id, case_id as "case", run_id as run, action_id as action, c
      on v.attribution_id = r.attribution_id and v.version = r.attribution_version
    where r.id = ${ASK_RUN}) as attribution`;
 export const MESSAGE =
-  'id, case_id as "case", actor, text, piece, run_id as run, useful, position::float8 as position, at';
+  'id, case_id as "case", actor, text, piece, run_id as run, useful, through, position::float8 as position, at';
 export const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 export const json = (value: unknown) => JSON.stringify(value);
 export const sorted = (values: Values) =>

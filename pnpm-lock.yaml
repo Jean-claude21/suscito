@@ -85,6 +85,9 @@ importers:
       '@kete/testing':
         specifier: workspace:*
         version: link:../../packages/testing
+      '@modelcontextprotocol/client':
+        specifier: ^2.6.0
+        version: 2.6.0
       '@suscito/machine':
         specifier: workspace:*
         version: link:../machine

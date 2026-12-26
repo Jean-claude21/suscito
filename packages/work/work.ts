@@ -77,6 +77,7 @@ export function createWork({
     say: words.say,
     requests: requests.requests,
     request: requests.request,
+    askChange: requests.askChange,
     answer: answers.answer,
     claim: passes.claim,
     byToken: passes.byToken,

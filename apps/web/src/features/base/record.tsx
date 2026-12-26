@@ -214,6 +214,9 @@ export function useUndo() {
   });
 }
 
+/** How a change says which assistant of a person made it. */
+const ASSISTANT = 'assistant:';
+
 /** Who changed what, by which door, and how to take it back. */
 export function History({ record }: { record?: string }) {
   const { mayWork, mayManage } = useCompany();
@@ -237,6 +240,8 @@ export function History({ record }: { record?: string }) {
               </time>
               <span>
                 {t(`change_${c.state}`)}
+                {c.via.startsWith(ASSISTANT) &&
+                  ` ${t('through', { name: c.via.slice(ASSISTANT.length) })}`}
                 {!record &&
                   ` · ${c.effects
                     .map((e) =>

@@ -8,6 +8,7 @@ import { companyRoutes, joinRoutes } from './features/companies/index.ts';
 import { fileRoutes, fileSending } from './features/files/index.ts';
 import { viewRoutes } from './features/views/index.ts';
 import { appRoutes } from './features/apps/index.ts';
+import { allowRoutes, assistantRoutes, oauthRoutes } from './features/assistants/index.ts';
 import { deviceRoutes } from './features/devices/index.ts';
 import { machineRoutes, ownMachineRoutes } from './features/machines/index.ts';
 import { doorRoutes, messageRoutes } from './features/messages/index.ts';
@@ -19,6 +20,7 @@ import { pump } from './platform/line.ts';
 import type { Pages } from './platform/pages.ts';
 
 export interface AppOptions extends Services {
+  secretsKey: string;
   /** The screens, when this server also gives them. */
   pages?: Pages;
   machine?: Uint8Array;
@@ -79,6 +81,7 @@ export function createApp(options: AppOptions) {
   accountRoutes(app, options);
   ownMachineRoutes(app, options);
   deviceRoutes(app, options);
+  allowRoutes(app, options);
   joinRoutes(app, options);
 
   // One company: whoever is not in it finds nothing there.
@@ -123,9 +126,11 @@ export function createApp(options: AppOptions) {
   toolRoutes(co, options);
   briefingRoutes(co, options);
   appRoutes(co, options);
+  assistantRoutes(co, options);
   // Mounting copies the routes: only once they are all there.
   app.route('/v1/c/:company', co);
 
+  oauthRoutes(app, options);
   doorRoutes(app, options);
   toolBack(app, options);
   machineRoutes(app, options);

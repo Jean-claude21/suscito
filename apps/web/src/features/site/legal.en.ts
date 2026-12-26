@@ -84,6 +84,7 @@ export const legalEn: LegalTexts = {
         '- A fingerprint of each new-password link, one hour, and of each invitation with the invited address, seven days.',
         '- A fingerprint of your machine’s key, and its state.',
         '- For each device you ask to be told on: its name, the address its browser gives and the key that seals for it. Erased when you remove it or sign out.',
+        '- For each assistant you let in: its name, where it comes from, what it may do and when it last came. All of it is erased when you take it away.',
         '- For each service you connect: its address, the list of its tools, the key or permission that opens it, sealed, and its last uses. All of it is erased when you remove the service.',
       ],
       [
@@ -95,6 +96,7 @@ export const legalEn: LegalTexts = {
         '- Neon keeps the base, in Frankfurt. Contabo runs the application and keeps the attached files, in Germany. Resend delivers the e-mails.',
         '- The provider of your AI subscription: when an agent works, the content of the case goes through your machine and that service, under your own account there.',
         '- The services you connect yourself: they receive what an agent asks of them or writes there, in your name.',
+        '- The assistants you let in yourself: they receive what they read here in your name, within the limit you chose.',
         '- The notification service of your browser (Google, Apple, Mozilla or Microsoft), if you ask to be told on a device: it carries sealed content it cannot read.',
         'Kete sells no data and shows no advertising.',
       ],

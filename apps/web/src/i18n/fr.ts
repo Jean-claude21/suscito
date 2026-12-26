@@ -1075,4 +1075,51 @@ export const fr = {
   error_model_unfit:
     'Ce modèle n’a pas les champs attendus. Choisissez-en un autre, ou créez le nouveau.',
   error_too_large: 'C’est trop lourd : 1 Mo au plus.',
+  // assistants
+  assistants: 'Vos assistants',
+  assistants_tip:
+    'L’assistant avec qui vous parlez déjà peut lire votre travail ici et avancer pour vous, dans la limite que vous choisissez.',
+  assistant_add: 'Relier un assistant',
+  assistant_used: 'venu {when}',
+  assistant_never: 'pas encore venu',
+  assistant_remove_tip:
+    'Il ne pourra plus rien lire ni faire ici, tout de suite. Ce qu’il a fait reste.',
+  assistant_how_1:
+    'Dans les réglages de votre assistant, ajoutez un connecteur (ou « serveur MCP ») et donnez-lui cette adresse :',
+  assistant_how_2:
+    'Il ouvre alors une page de Suscito : vous choisissez l’entreprise et ce qu’il peut faire.',
+  assistant_how_key: 'Créez une clé pour ce programme. Il l’envoie avec chaque demande.',
+  assistant_address: 'Adresse à donner',
+  assistant_by_key: 'Mon programme demande une clé',
+  assistant_make_key: 'Créer la clé',
+  assistant_key: 'Clé',
+  assistant_key_use:
+    'Le programme l’envoie dans l’en-tête « Authorization », après le mot « Bearer ».',
+  assistant_may: 'Ce qu’il peut faire',
+  may_read: 'Lire',
+  may_read_tip: 'Chercher, compter, suivre les dossiers. Il ne change rien.',
+  may_propose: 'Proposer',
+  may_propose_tip: 'Lire, et proposer des changements. Chacun attend votre accord.',
+  may_write: 'Agir pour vous',
+  may_write_tip:
+    'Lire, écrire des fiches et des messages en votre nom. Vous voyez toujours que c’est lui.',
+  may_reader: 'Vous lisez seulement dans cette entreprise : lui aussi.',
+  allow: 'Autoriser',
+  allow_title: '{name} veut entrer dans Suscito',
+  allow_here: 'La demande vient d’un programme de cet ordinateur.',
+  allow_host: 'Votre réponse sera envoyée à {host}. Refusez si vous ne venez pas de là.',
+  allow_where: 'Dans quelle entreprise',
+  allow_in: 'Dans l’entreprise {company}.',
+  allow_limits:
+    'Avec votre compte {email}, et jamais plus que vos propres droits. Il ne décide jamais à votre place. Vous le retirez quand vous voulez dans Connexions.',
+  allow_no_company:
+    'Il vous faut d’abord une entreprise. Créez-la, puis recommencez depuis votre assistant.',
+  allow_done: '{name} est autorisé',
+  allow_refused: '{name} n’entre pas',
+  allow_go_back: 'Vous pouvez retourner à votre assistant et fermer cette page.',
+  allow_broken_title: 'Cette demande n’est pas valable',
+  error_allow_broken:
+    'Recommencez depuis votre assistant. Si cela se répète, donnez-lui de nouveau l’adresse.',
+  error_assistant_unknown: 'Cet assistant est déjà retiré.',
+  through: 'avec {name}',
 };

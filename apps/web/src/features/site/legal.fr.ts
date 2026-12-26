@@ -84,6 +84,7 @@ export const legalFr: LegalTexts = {
         '- Une empreinte de chaque lien de nouveau mot de passe, une heure, et de chaque invitation avec l’adresse invitée, sept jours.',
         '- Une empreinte de la clé de votre machine, et son état.',
         '- Pour chaque appareil où vous demandez à être prévenu : son nom, l’adresse que donne son navigateur et la clé qui chiffre pour lui. Effacés quand vous le retirez ou vous déconnectez.',
+        '- Pour chaque assistant que vous laissez entrer : son nom, d’où il vient, ce qu’il peut faire et son dernier passage. Tout cela est effacé quand vous le retirez.',
         '- Pour chaque service que vous reliez : son adresse, la liste de ses outils, la clé ou l’autorisation qui l’ouvre, chiffrée, et ses derniers usages. Tout cela est effacé quand vous retirez le service.',
       ],
       [
@@ -95,6 +96,7 @@ export const legalFr: LegalTexts = {
         '- Neon garde la base, à Francfort. Contabo fait tourner l’application et garde les fichiers joints, en Allemagne. Resend achemine les e-mails.',
         '- Le fournisseur de votre abonnement d’IA : quand un agent travaille, le contenu du dossier passe par votre machine et par ce service, sous votre propre compte chez lui.',
         '- Les services que vous reliez vous-même : ils reçoivent ce qu’un agent leur demande ou y écrit, en votre nom.',
+        '- Les assistants que vous laissez entrer vous-même : ils reçoivent ce qu’ils lisent ici en votre nom, dans la limite que vous avez choisie.',
         '- Le service de notifications de votre navigateur (Google, Apple, Mozilla ou Microsoft), si vous demandez à être prévenu : il achemine un contenu chiffré qu’il ne peut pas lire.',
         'Kete ne vend aucune donnée et n’affiche aucune publicité.',
       ],

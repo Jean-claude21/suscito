@@ -1,4 +1,5 @@
 // What is asked of a person, and the trouble only a person can end.
+import type { Change } from '@kete/base';
 import { KeteError, type Scoped } from '@kete/core';
 import type { Holders } from './holders.ts';
 import { type Run, type RequestKind, type Ask, ASK, json, type Kit } from './model.ts';
@@ -35,6 +36,15 @@ export function createRequests({ signal, answersFor, definitionOf }: Kit & Holde
     await signal(tx, { kind: 'request.opened', request: rows[0]! });
     return rows[0]!;
   }
+  /** Puts to a person a change someone proposed in their name, outside any matter. */
+  const askChange = (tx: Scoped, person: string, change: Change) =>
+    ask(tx, {
+      case: null,
+      change: change.id,
+      kind: 'change',
+      person,
+      body: { title: change.reason, effects: change.effects },
+    });
   async function trouble(tx: Scoped, run: Run, problem: string, detail?: string): Promise<void> {
     await tx.query(
       `update runs set state = 'failed', problem = $2, ended_at = now(), token_hash = null where id = $1`,
@@ -88,6 +98,6 @@ export function createRequests({ signal, answersFor, definitionOf }: Kit & Holde
     );
   }
 
-  return { ask, trouble, requests, request, withdraw };
+  return { ask, askChange, trouble, requests, request, withdraw };
 }
 export type Requests = ReturnType<typeof createRequests>;

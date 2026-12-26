@@ -1,0 +1,50 @@
+.lvl {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.lvl legend {
+  padding: 0 0 6px;
+  font-weight: 600;
+}
+.lvl label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 10px 0;
+  cursor: pointer;
+}
+.lvl label + label {
+  border-top: 1px solid var(--b1);
+}
+.lvl label:has(:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+.lvl input {
+  margin: 3px 0 0;
+  accent-color: currentColor;
+}
+.lvl span {
+  display: grid;
+  gap: 2px;
+}
+.lvl b {
+  font-weight: 600;
+}
+.lvl i {
+  font-style: normal;
+  color: var(--t2);
+}
+.ask-from {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ask-from span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

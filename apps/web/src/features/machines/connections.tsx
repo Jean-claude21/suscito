@@ -2,6 +2,7 @@ import { Button, CopyLine, PageHead, Sure } from '@kete/ui';
 import { useState } from 'react';
 import { call, useCompany, useDo } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
+import { Assistants } from '../assistants/index.ts';
 import { Services } from '../tools/index.ts';
 import { Machines } from './machines.tsx';
 
@@ -14,6 +15,7 @@ export function Connections() {
         <div className="col w">
           <Services />
           <Machines />
+          <Assistants />
           {mayManage && <MessageDoor />}
         </div>
       </div>

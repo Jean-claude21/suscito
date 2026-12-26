@@ -119,6 +119,9 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-071 | 2026-12-26 | Ce qui vient d'ailleurs n'apporte aucune autorisation : tout geste vers le dehors redevient « demander ». Un second agent qui répondrait aux mêmes messages arrive en pause                                                       |
 | D-072 | 2026-12-26 | Retirer une application garde ce qui porte des fiches et ce qui les montre ; l'écran le dit avant, par le même calcul que le retrait                                                                                              |
 | D-073 | 2026-12-26 | Le départ d'une entreprise vide est une application prête comme les autres : un seul chemin installe tout                                                                                                                         |
+| D-074 | 2026-12-26 | L'assistant d'une personne entre par une seule adresse, avec l'accord donné sur une page de Suscito (OAuth 2.1) ; une clé n'est que pour les programmes qui ne savent pas le faire                                                |
+| D-075 | 2026-12-26 | Un assistant ne décide jamais : ce qui attend une personne lui est montré avec son lien, sans outil pour répondre. Ses droits sont ceux de la personne, relus à chaque appel, et au plus ceux qu'elle lui laisse                  |
+| D-076 | 2026-12-26 | Agents et assistants passent par les mêmes outils de la base. La page d'accord montre d'où vient la demande, et un logo seulement d'après cette adresse : un nom se prend, une adresse non                                        |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 
