@@ -1,3 +1,4 @@
+import { inSystem } from '@kete/core';
 import { startMachine } from '@suscito/machine';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fakeHost } from './host.ts';
@@ -156,6 +157,23 @@ describe.skipIf(!admin)('places', () => {
     expect(fake.told.filter((x) => x === 'wake').length).toBe(woken + 1);
     await is('asleep');
     expect(w.errors).toEqual([]);
+  });
+
+  it('makes again what a server left half made', async () => {
+    const p = await w.person('half-made');
+    fake.state.signedIn = true;
+    await inSystem(w.db, (tx) =>
+      tx.query(
+        `insert into machines (account_id, name, kind, token_hash)
+         values ($1, 'Sandbox', 'sandbox', 'lost')`,
+        [p.id],
+      ),
+    );
+    const made = fake.told.filter((x) => x === 'create').length;
+    await w.places.resume();
+    await w.places.resume();
+    await until(async () => ['on', 'asleep'].includes((await machines(p))[0].state));
+    expect(fake.told.filter((x) => x === 'create').length).toBe(made + 1);
   });
 
   it('says when a sandbox could not be made', async () => {

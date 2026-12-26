@@ -64,12 +64,14 @@ const { app, engine, places } = createServer({
   log,
 });
 await engine.start();
+// Late enough for the server this one replaces to be gone.
+setTimeout(() => void places.resume().catch((e: unknown) => log('resume', e)), 60_000).unref();
 const http = serve({ fetch: app.fetch, port: config.PORT }, ({ port }) => log(`open on ${port}`));
 
 process.once('SIGTERM', async () => {
   engine.stop();
   http.close();
-  await places.settle();
+  // What waits on a sandbox is not waited for: the next server takes it up.
   await engine.settle();
   await db.end();
   process.exit(0);
