@@ -6,8 +6,8 @@ ENV CI=true COREPACK_ENABLE_DOWNLOAD_PROMPT=0 NODE_OPTIONS=--dns-result-order=ip
 RUN corepack enable
 COPY . .
 RUN for try in 1 2 3; do timeout 120 corepack install && break; sleep 10; done && pnpm --version
-RUN pnpm install --frozen-lockfile --filter @suscito/web...
-RUN pnpm --filter @suscito/web build
+RUN pnpm install --frozen-lockfile --filter @suscito/web... --filter @suscito/machine...
+RUN pnpm --filter @suscito/web build && pnpm --filter @suscito/machine build
 # What the server needs to run, and nothing else.
 RUN rm -rf node_modules apps/*/node_modules packages/*/node_modules \
  && pnpm install --frozen-lockfile --prod --filter @suscito/server...
@@ -21,6 +21,7 @@ COPY --from=build /app/package.json ./
 COPY --from=build /app/packages ./packages
 COPY --from=build /app/apps/server ./apps/server
 COPY --from=build /app/apps/web/dist ./apps/web/dist
+COPY --from=build /app/apps/machine/dist/machine.tgz ./apps/machine/dist/machine.tgz
 USER node
 EXPOSE 3000
 # /health never touches the database. The host switches to a new release only once it answers.

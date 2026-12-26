@@ -9,13 +9,13 @@ export const PHONE = { width: 390, height: 844 };
 export { PASSWORD };
 
 /** A real server, a real database, a real browser. The only stand-in is the program that thinks. */
-export async function createStage() {
+export async function createStage(more?: Parameters<typeof createWorld>[2]) {
   const admin = process.env.KETE_TEST_DATABASE_URL;
   if (!admin) throw new Error('KETE_TEST_DATABASE_URL is missing');
   const pages = await loadPages(join(import.meta.dirname, '../dist'));
   if (!pages) throw new Error('Build the screens first: pnpm --filter @suscito/web build');
   const [world, browser]: [World, Browser] = await Promise.all([
-    createWorld(admin, pages),
+    createWorld(admin, pages, more),
     chromium.launch({ channel: 'chrome' }),
   ]);
   /** What a browser complained about: nothing is expected here. */

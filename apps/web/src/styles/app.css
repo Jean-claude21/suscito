@@ -3281,3 +3281,27 @@ ol.num.big > li::before {
     gap: 10px;
   }
 }
+
+/* The machines of a person */
+.mc .pg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 6px;
+  color: var(--t2);
+  font-size: 12.5px;
+}
+.mc .pg > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.row.more {
+  margin: 16px 0 10px;
+}
+ol.num > li > p > .btn {
+  margin-top: 8px;
+}
+[role='status']:empty {
+  display: none;
+}

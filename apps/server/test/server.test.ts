@@ -211,11 +211,11 @@ describe.skipIf(!url)('server', () => {
   it('closes a run with its token, and keeps machines apart', async () => {
     const p = await w.person('run');
     const c = await w.company(p);
-    const { body: mine } = await p.post('/v1/me/machine');
+    const { body: mine } = await p.post('/v1/me/machines', { name: 'Desk' });
     const q = await w.person('other-machine');
-    const { body: theirs } = await q.post('/v1/me/machine');
+    const { body: theirs } = await q.post('/v1/me/machines', { name: 'Desk' });
     await deliver(c.door, { from: 'a@b.org', text: 'x' });
-    const ask = (path: string, token: string, body: object = {}) =>
+    const ask = (path: string, token: string, body: object = { programs: ['x'], busy: false }) =>
       fetch(w.url + path, {
         method: 'POST',
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
@@ -279,7 +279,7 @@ describe.skipIf(!url)('server', () => {
     const c = await w.company(p);
     const lost = await w.machine(p, { SIGNED_OUT: '1' });
     const { body } = await deliver(c.door, { from: 'a@b.org', subject: 's', text: 't' });
-    await until(async () => (await p.get('/v1/me')).body.machine.problem === 'signed_out');
+    await until(async () => (await p.get('/v1/me')).body.machines[0].state === 'signed_out');
     expect((await p.get(`${c.path}/cases/${body.case}`)).body.runs[0]).toMatchObject({
       state: 'ready',
       attempts: 0,
@@ -294,13 +294,13 @@ describe.skipIf(!url)('server', () => {
     });
     await oneRequest(p, c.path);
     await back.stop();
-    expect((await p.get('/v1/me')).body.machine.problem).toBeNull();
+    expect((await p.get('/v1/me')).body.machines[0].state).toBe('away');
   });
 
   it('goes on with the next subscription when the first is at its limit', async () => {
     const p = await w.person('two');
     const c = await w.company(p);
-    const { body } = await p.post('/v1/me/machine');
+    const { body } = await p.post('/v1/me/machines', { name: 'Desk' });
     const { startMachine } = await import('@suscito/machine');
     const log: string[] = [];
     const machine = startMachine({
@@ -312,9 +312,9 @@ describe.skipIf(!url)('server', () => {
     try {
       await deliver(c.door, { from: 'a@b.org', subject: 's', text: 't' });
       await oneRequest(p, c.path);
-      expect((await p.get('/v1/me')).body.machine).toMatchObject({
+      expect((await p.get('/v1/me')).body.machines[0]).toMatchObject({
         agents: ['first', 'second'],
-        problem: null,
+        state: 'on',
       });
       // Tried once, then left alone until it comes back.
       expect(log.filter((l) => l === 'first: limit')).toHaveLength(1);
@@ -326,7 +326,7 @@ describe.skipIf(!url)('server', () => {
   it('does not begin twice what one subscription left half done', async () => {
     const p = await w.person('half');
     const c = await w.company(p);
-    const { body } = await p.post('/v1/me/machine');
+    const { body } = await p.post('/v1/me/machines', { name: 'Desk' });
     const { startMachine } = await import('@suscito/machine');
     const machine = startMachine({
       server: w.url,

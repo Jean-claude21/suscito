@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { serve } from '@hono/node-server';
 import { BASE_MIGRATIONS } from '@kete/base';
@@ -11,6 +12,7 @@ import { WORK_MIGRATIONS } from '@kete/work';
 import { loadConfig } from './config.ts';
 import { httpMailer, localMailer } from './mail.ts';
 import { loadPages } from './pages.ts';
+import { httpSandbox } from './sandbox.ts';
 import { createServer } from './server.ts';
 
 const config = loadConfig(process.env);
@@ -40,8 +42,21 @@ const mailer = config.MAIL_KEY
 
 const pages = await loadPages(join(import.meta.dirname, '../../web/dist'));
 if (!pages) log('no screens here: build apps/web to have them');
-const { app, engine } = createServer({
+const machine = await readFile(join(import.meta.dirname, '../../machine/dist/machine.tgz')).catch(
+  () => undefined,
+);
+if (!machine) log('no machine package here: build apps/machine to have it');
+const { SANDBOX_URL: url, SANDBOX_KEY: key, SANDBOX_TEMPLATE: template } = config;
+const invited = (config.SANDBOX_FOR ?? '').toLowerCase().split(/[\s,]+/);
+const { app, engine, places } = createServer({
   ...(pages ? { pages } : {}),
+  ...(machine ? { machine } : {}),
+  ...(machine && url && key && template
+    ? {
+        sandbox: httpSandbox({ url, key, template }),
+        sandboxFor: (email: string) => invited.includes(email.toLowerCase()),
+      }
+    : {}),
   db,
   mailer,
   publicUrl: config.PUBLIC_URL,
@@ -54,6 +69,7 @@ const http = serve({ fetch: app.fetch, port: config.PORT }, ({ port }) => log(`o
 process.once('SIGTERM', async () => {
   engine.stop();
   http.close();
+  await places.settle();
   await engine.settle();
   await db.end();
   process.exit(0);

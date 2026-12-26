@@ -16,6 +16,7 @@ export function useLive(company: string) {
       // Listening from now on: what happened just before, or while the line was cut, was not heard.
       if (data === 'hello') return void client.invalidateQueries();
       if (data === 'machine') return void client.invalidateQueries({ queryKey: ['me'] });
+      if (data === 'sign_in') return void client.invalidateQueries({ queryKey: ['sign-in'] });
       const [what = '', id] = data.split(':');
       for (const key of MOVES[what] ?? [])
         void client.invalidateQueries({ queryKey: [company, key] });

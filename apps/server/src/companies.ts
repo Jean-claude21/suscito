@@ -183,52 +183,6 @@ export function createCompanies(db: Database, mailer: Mailer, publicUrl: string)
       if (!rows[0]) throw new KeteError('not_found', 404);
       return rows[0].id;
     },
-
-    async pairMachine(account: string): Promise<string> {
-      const token = newToken();
-      await inSystem(db, (tx) =>
-        tx.query(
-          `insert into machines (account_id, token_hash) values ($1, $2)
-           on conflict (account_id) do update set token_hash = $2, created_at = now(), problem = null`,
-          [account, hash(token)],
-        ),
-      );
-      return token;
-    },
-    async byMachine(token: string): Promise<string> {
-      const { rows } = await inSystem(db, (tx) =>
-        tx.query<{ id: string }>('select account_id as id from machines where token_hash = $1', [
-          hash(token),
-        ]),
-      );
-      if (!rows[0]) throw new KeteError('unauthenticated', 401);
-      return rows[0].id;
-    },
-    async machine(account: string): Promise<{ problem: string | null; agents: string[] } | null> {
-      const { rows } = await inSystem(db, (tx) =>
-        tx.query<{ problem: string | null; agents: string[] }>(
-          'select problem, agents from machines where account_id = $1',
-          [account],
-        ),
-      );
-      return rows[0] ?? null;
-    },
-    async machineAgents(account: string, agents: string[]): Promise<void> {
-      await inSystem(db, (tx) =>
-        tx.query(
-          'update machines set agents = $2 where account_id = $1 and agents is distinct from $2',
-          [account, agents],
-        ),
-      );
-    },
-    async machineProblem(account: string, problem: string | null): Promise<void> {
-      await inSystem(db, (tx) =>
-        tx.query(
-          'update machines set problem = $2 where account_id = $1 and problem is distinct from $2',
-          [account, problem],
-        ),
-      );
-    },
   };
 }
 export type Companies = ReturnType<typeof createCompanies>;

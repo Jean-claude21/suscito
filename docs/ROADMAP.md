@@ -30,7 +30,7 @@ une proposition.
 | [020 any-agent](../specs/020-any-agent/spec.md)       | N'importe quel programme ACP : Antigravity et Codex éprouvés, plusieurs abonnements à la suite                                                  | ✅   |
 | [021 base-diagram](../specs/021-base-diagram/spec.md) | Le diagramme de la base : les modèles, leurs champs, leurs liens                                                                                | ✅   |
 | [006 online](../specs/006-online/spec.md)             | Staging en ligne, vrais e-mails, mise à jour à chaque fusion                                                                                    | ✅   |
-| 007 places                                            | Où pensent les agents : ordinateur, serveur de la personne, ou sandbox fournie. Plusieurs machines par personne, un abonnement choisi par agent | ⏳   |
+| [007 places](../specs/007-places/spec.md)             | Où pensent les agents : ordinateur, serveur de la personne, ou sandbox fournie. Plusieurs machines par personne, un abonnement choisi par agent | 🔨   |
 | 008 volume                                            | Trente messages avec un vrai agent, et le taux de réussite mesuré                                                                               | ⏳   |
 
 ## P3 · Relier

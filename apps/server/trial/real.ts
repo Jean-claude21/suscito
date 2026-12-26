@@ -90,7 +90,7 @@ const deliver = async (body: object) =>
 
 const agents = readAgents(process.env);
 for (const a of agents) await a.prepare?.();
-const { token } = (await p.post('/v1/me/machine')).body;
+const { token } = (await p.post('/v1/me/machines', { name: 'Trial' })).body;
 const machine = startMachine({
   server: w.url,
   token,

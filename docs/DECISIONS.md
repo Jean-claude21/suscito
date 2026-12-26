@@ -58,6 +58,10 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-018 | 2026-12-25 | Un travail commencé par un abonnement n'est jamais fini par un autre : rien n'est fait deux fois                    |
 | D-019 | 2026-12-26 | L'image contrôle elle-même sa santé, et ne reçoit ses adresses et ses clés qu'au démarrage                          |
 | D-020 | 2026-12-26 | Une fusion met en ligne par un appel signé vers l'hébergeur ; aucune clé d'administration chez GitHub               |
+| D-021 | 2026-12-26 | Un seul programme de machine pour les trois endroits, livré par le serveur en un paquet et lancé d'une seule ligne  |
+| D-022 | 2026-12-26 | La sandbox est derrière un contrat court ; son hébergeur est un réglage, jamais du code ni un nom dans le dépôt     |
+| D-023 | 2026-12-26 | Une sandbox est ouverte aux comptes autorisés seulement, une par personne, et dort dès qu'elle n'a plus de travail  |
+| D-024 | 2026-12-26 | Un agent réglé sur une machine retirée attend : il ne pense jamais ailleurs sans que sa personne le choisisse       |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 

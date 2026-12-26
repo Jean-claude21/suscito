@@ -22,11 +22,13 @@ export interface EngineOptions {
   hub: Hub;
   mailer: Mailer;
   publicUrl: string;
+  /** Work is ready for this person: calls the places where their agents think. */
+  wanted(owner: string): Promise<void>;
   log(message: string, error?: unknown): void;
 }
 
 /** Joins the modules to the world: wakes machines, performs what was accepted, tells people. */
-export function createEngine({ db, hub, mailer, publicUrl, log }: EngineOptions) {
+export function createEngine({ db, hub, mailer, publicUrl, wanted, log }: EngineOptions) {
   const base: Base = createBase({
     onChange: async (tx) => {
       const space = await spaceOf(tx);
@@ -52,7 +54,7 @@ export function createEngine({ db, hub, mailer, publicUrl, log }: EngineOptions)
     const space = (await spaceOf(tx)) ?? '';
     switch (signal.kind) {
       case 'run.ready':
-        return afterCommit(tx, () => hub.tell(`machine:${signal.owner}`, 'work'));
+        return afterCommit(tx, () => aside('call', () => wanted(signal.owner)));
       case 'case.moved':
         return afterCommit(tx, () => {
           hub.tell(`company:${space}`, `case:${signal.case}`);
@@ -163,7 +165,7 @@ export function createEngine({ db, hub, mailer, publicUrl, log }: EngineOptions)
       );
       for (const a of rows) aside('action', () => perform(a.space, a.id));
     }
-    for (const owner of left.ready) hub.tell(`machine:${owner}`, 'work');
+    for (const owner of left.ready) aside('call', () => wanted(owner));
     if (left.next) plan(left.next.getTime() - Date.now() + 200);
   }
 

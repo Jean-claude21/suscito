@@ -35,6 +35,13 @@ export const AgentDefinition = z.object({
     })
     .default({ level: 'write' }),
   rights: Rights.default({}),
+  /** Where it thinks, and with which program. Nothing said: wherever its owner has one ready. */
+  thinks: z
+    .object({
+      place: z.string().trim().min(1).max(80).optional(),
+      program: z.string().trim().min(1).max(40).optional(),
+    })
+    .default({}),
 });
 export type AgentDefinition = z.infer<typeof AgentDefinition>;
 

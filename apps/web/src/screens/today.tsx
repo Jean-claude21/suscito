@@ -1,6 +1,15 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
-import { call, type CaseJ, useCases, useCompany, useDo, useRecent, useRequests } from '../api.ts';
+import {
+  call,
+  type CaseJ,
+  useCases,
+  useCompany,
+  useDo,
+  useRecent,
+  useRequests,
+  ready,
+} from '../api.ts';
 import { doubts } from '../diagram/layout.ts';
 import { nodesOf } from '../diagram/canvas.tsx';
 import { fullDate, t, when } from '../i18n/index.ts';
@@ -194,8 +203,8 @@ export function MachineNotice() {
   const cases = useCases('case');
   const mine = agents.filter((a) => a.agent.owner === me.id);
   if (!mine.length || !work?.attributions.length) return null;
-  const m = me.machine;
-  if (m?.online && !m.problem) return null;
+  const m = me.machines.find((one) => one.state === 'signed_out') ?? me.machines[0];
+  if (me.machines.some((one) => ready(one) || one.state === 'preparing')) return null;
   // The first steps already ask for it, just below.
   if (!m && mayManage && cases.data && !cases.data.pages[0]!.length) return null;
   return (
@@ -204,18 +213,14 @@ export function MachineNotice() {
       <span>
         <b>
           {t(
-            !m
-              ? 'machine_none'
-              : m.problem === 'signed_out'
-                ? 'machine_signed_out'
-                : 'machine_away',
+            !m ? 'machine_none' : m.state === 'signed_out' ? 'machine_signed_out' : 'machine_away',
           )}
         </b>
         <p>
           {t(
             !m
               ? 'machine_none_tip'
-              : m.problem === 'signed_out'
+              : m.state === 'signed_out'
                 ? 'machine_signed_out_tip'
                 : 'machine_away_tip',
           )}
@@ -256,7 +261,7 @@ function FirstSteps() {
       ),
     },
     {
-      done: !!me.machine?.online,
+      done: me.machines.some(ready),
       title: t('step_machine'),
       text: t('step_machine_tip'),
       action: (

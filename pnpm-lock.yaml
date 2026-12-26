@@ -38,6 +38,10 @@ importers:
       '@kete/agents':
         specifier: workspace:*
         version: link:../../packages/agents
+    devDependencies:
+      rolldown:
+        specifier: ^1.6.0
+        version: 1.6.0
 
   apps/server:
     dependencies:

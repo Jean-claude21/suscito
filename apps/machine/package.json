@@ -9,10 +9,14 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "start": "node src/main.ts"
+    "start": "node src/main.ts",
+    "build": "node pack.ts"
   },
   "dependencies": {
     "@agentclientprotocol/codex-acp": "2.18.0",
     "@kete/agents": "workspace:*"
+  },
+  "devDependencies": {
+    "rolldown": "^1.6.0"
   }
 }
