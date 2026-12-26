@@ -2028,9 +2028,6 @@ details[open] > summary:not(.kh) {
   display: grid;
   gap: 16px;
 }
-.find1 {
-  width: min(320px, 100%);
-}
 .base table {
   min-width: 640px;
 }
@@ -2602,9 +2599,6 @@ ol.num.big > li::before {
   .cp select {
     flex: 1;
   }
-  .find1 {
-    width: 100%;
-  }
   .exs {
     gap: 10px;
   }
@@ -2944,4 +2938,274 @@ a.mem:hover,
 }
 .lnm a:hover {
   text-decoration: underline;
+}
+
+/* Views of the base, and the boards that gather them */
+.vtabs {
+  flex: none;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--b1);
+}
+.vtabs a,
+.vtabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  min-height: 32px;
+  padding: 5px 11px;
+  border-radius: var(--r2);
+  font-weight: 550;
+  color: var(--t2);
+  white-space: nowrap;
+}
+.vtabs button {
+  /* However many views there are, another can be made. */
+  position: sticky;
+  right: -14px;
+  background: var(--panel);
+}
+.vtabs button:hover {
+  background: var(--sec);
+}
+.vbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vbar .inp {
+  flex: 0 1 280px;
+}
+.day1 {
+  white-space: nowrap;
+}
+.btn.has {
+  color: var(--acc-ink);
+}
+.base {
+  grid-template-columns: minmax(0, 1fr);
+}
+.base > .btn {
+  justify-self: start;
+}
+.base tr.on {
+  background: var(--soft);
+}
+.base .tw .vw-n {
+  text-align: right !important;
+}
+.intime {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.smo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+}
+.filt {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.cond {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.cond .inp {
+  width: auto;
+  max-width: 220px;
+}
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.picks button {
+  min-height: 32px;
+  padding: 4px 11px;
+  border: 1px solid var(--b2);
+  border-radius: var(--r2);
+  color: var(--t2);
+}
+.picks button:hover {
+  background: var(--sec);
+}
+.picks .on {
+  border-color: var(--acc);
+  background: var(--soft);
+  color: var(--text);
+}
+.cut,
+.unsaved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.cut span,
+.unsaved > span {
+  margin-right: 6px;
+  color: var(--t2);
+}
+.cut span {
+  font-weight: 550;
+  color: var(--text);
+}
+.shps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 6px;
+}
+.shps legend,
+.flds legend {
+  margin-bottom: 6px;
+  font-weight: 550;
+}
+.shps button {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  padding: 11px 4px 9px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  font-size: 12.5px;
+  color: var(--t2);
+}
+.shps button:hover:enabled {
+  border-color: var(--b2);
+  color: var(--text);
+}
+.shps .on {
+  border-color: var(--acc);
+  background: var(--soft);
+  color: var(--text);
+}
+.shps button:disabled {
+  opacity: 0.45;
+}
+.brd {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.bviews {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.bview {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--card);
+}
+.bview h3 a:hover {
+  color: var(--acc-ink);
+}
+.bview.w2 {
+  grid-column: span 2;
+}
+.bview.w3 {
+  grid-column: span 3;
+}
+.bview.w4 {
+  grid-column: span 4;
+}
+.bview .arr {
+  padding-top: 10px;
+  border-top: 1px solid var(--b1);
+}
+.bview table {
+  min-width: 0;
+}
+.bview .tw {
+  max-height: 340px;
+}
+.adds {
+  display: grid;
+  gap: 16px;
+}
+.adds h3 {
+  margin-bottom: 6px;
+}
+.adds button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: var(--r2);
+  text-align: left;
+}
+.adds button:hover {
+  background: var(--sec);
+}
+.adds button span {
+  flex: 1;
+}
+.adds button i {
+  color: var(--t3);
+}
+/* The page of a team is narrower than a board. */
+.tm .bviews {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.tm .bview.w1 {
+  grid-column: span 1;
+}
+.tm .bview:not(.w1) {
+  grid-column: span 2;
+}
+@media (max-width: 1100px) {
+  .bviews {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bview:is(.w3, .w4) {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 720px) {
+  .vbar {
+    flex-wrap: wrap;
+  }
+  /* Searching and adding come first, the rest under them. */
+  .vbar .inp {
+    order: -2;
+    flex: 1 0 calc(100% - 130px);
+  }
+  .vbar .pri {
+    order: -1;
+  }
+  .ph > .seg ~ .acts {
+    order: 1;
+  }
+  .ph > .seg ~ .tabs {
+    order: 2;
+    flex: 1 0 100%;
+  }
+  .bviews,
+  .tm .bviews {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bview,
+  .tm .bview {
+    grid-column: 1 !important;
+  }
+  .base {
+    padding: 14px 14px 40px;
+  }
+}
+/* In a history, a picture is recalled, not shown again. */
+.fx1 .pics.one img {
+  max-height: 64px;
 }

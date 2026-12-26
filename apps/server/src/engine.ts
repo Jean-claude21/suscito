@@ -1,7 +1,9 @@
-import { type Base, createBase, Fields } from '@kete/base';
+import { type Base, createBase, Fields, type Named } from '@kete/base';
 import { afterCommit, type Database, inSpace, inSystem, type Scoped } from '@kete/core';
 import { createFiles, type FileStore } from '@kete/files';
+import { createViews } from '@kete/views';
 import { createTools, createWork, type Signal } from '@kete/work';
+import { peopleTools } from './features/companies/index.ts';
 import { fileTools } from './features/files/index.ts';
 import type { Hub } from './platform/hub.ts';
 import { type Mailer, NotSent } from './platform/mail.ts';
@@ -32,12 +34,12 @@ export interface EngineOptions {
 
 /** Joins the modules to the world: wakes machines, performs what was accepted, tells people. */
 export function createEngine({ db, hub, mailer, publicUrl, store, wanted, log }: EngineOptions) {
-  const base: Base = createBase({
-    onChange: async (tx) => {
-      const space = await spaceOf(tx);
-      afterCommit(tx, () => hub.tell(`company:${space}`, 'base'));
-    },
-  });
+  const heard = (what: string) => async (tx: Scoped) => {
+    const space = await spaceOf(tx);
+    afterCommit(tx, () => hub.tell(`company:${space}`, what));
+  };
+  const base: Base = createBase({ onChange: heard('base'), outside });
+  const views = createViews({ base, onChange: heard('views') });
   const work = createWork({ base, actions: ACTIONS, tell, answersFor, peopleNames });
   // A file of a talk is seen by those who see the talk; what comes from elsewhere, by all.
   const files = createFiles({
@@ -45,7 +47,7 @@ export function createEngine({ db, hub, mailer, publicUrl, store, wanted, log }:
     visible: `case p.on_kind when 'case' then exists (select 1 from cases c where c.id::text = p.on_id)
       when 'message' then false when 'run' then false else true end`,
   });
-  const tools = createTools(work, base, [fileTools(files)]);
+  const tools = createTools(work, base, [fileTools(files, base), peopleTools]);
   const busy = new Set<Promise<void>>();
   let timer: NodeJS.Timeout | undefined;
   let due = Infinity;
@@ -85,6 +87,26 @@ export function createEngine({ db, hub, mailer, publicUrl, store, wanted, log }:
           aside('notice', () => notify(space, signal.request.person, signal.request.id));
         });
     }
+  }
+
+  /** The files, people and agents a record names. A file named by a record is from then on kept there. */
+  async function outside(tx: Scoped, named: Named[]): Promise<Named[]> {
+    const { rows } = await tx.query<{ id: string }>(
+      `select account_id::text as id from members where company_id = kete_space()
+       union all select id::text from agents where deleted_at is null and space_id = kete_space()`,
+    );
+    const here = new Set(rows.map((r) => r.id));
+    const unknown: Named[] = [];
+    for (const n of named) {
+      if (n.kind === 'who') {
+        if (!here.has(n.id)) unknown.push(n);
+        continue;
+      }
+      const file = await files.get(tx, n.id).catch(() => undefined);
+      if (!file || (n.pictures && !file.type.startsWith('image/'))) unknown.push(n);
+      else await files.attach(tx, [n.id], [{ kind: 'record', id: n.record }]);
+    }
+    return unknown;
   }
 
   async function answersFor(tx: Scoped, person: string): Promise<string> {
@@ -196,6 +218,7 @@ export function createEngine({ db, hub, mailer, publicUrl, store, wanted, log }:
   return {
     base,
     files,
+    views,
     work,
     tools,
     start: () => tidy(true),

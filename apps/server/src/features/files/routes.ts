@@ -104,6 +104,7 @@ export function fileRoutes(co: App, { db, engine, hub }: Services) {
       }),
     );
   });
+  co.get('/files/:id/about', async (c) => c.json(await here(c, (tx) => files.get(tx, id(c)))));
   co.get('/links', async (c) => c.json(await here(c, (tx) => work.linked(tx, searched(c)))));
   co.get('/files/:id', async (c) => {
     const { file, bytes } = await here(c, async (tx) => ({

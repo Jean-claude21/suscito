@@ -34,5 +34,5 @@ export {
 export { Linked, linksIn } from './links.tsx';
 export { Markdown } from './markdown.tsx';
 export { Panel, Part } from './panel.tsx';
-export { type Locale, texts } from './texts.ts';
+export { type Locale, locale, texts } from './texts.ts';
 export { describeErrors, tell, Toaster } from './toast.tsx';

@@ -358,6 +358,189 @@ describe.skipIf(!url)('base', () => {
     expect(found).toHaveLength(1);
   });
 
+  describe('counting, adding up and sharing out', () => {
+    let plan: string;
+    const read = (more: object = {}, access = manage) =>
+      inSpace(db, space, (tx) => base.summary(tx, access, { model: plan, ...more }));
+    const groups = async (more: object) =>
+      (await read(more)).groups.map((g) => [...g.keys, g.count, g.value]);
+    beforeEach(async () => {
+      const id = (plan = randomUUID());
+      await say([
+        {
+          kind: 'model.create',
+          id,
+          name: 'Content',
+          fields: [
+            { kind: 'text', key: 'title', label: 'Name' },
+            { kind: 'choice', key: 'step', label: 'Step', options: ['idea', 'ready', 'out'] },
+            { kind: 'choice', key: 'on', label: 'On', options: ['web', 'mail'], multiple: true },
+            { kind: 'date', key: 'day', label: 'Day' },
+            { kind: 'date', key: 'at', label: 'At', time: true },
+            { kind: 'money', key: 'cost', label: 'Cost' },
+            { kind: 'number', key: 'read', label: 'Read' },
+            { kind: 'checkbox', key: 'paid', label: 'Paid' },
+            { kind: 'who', key: 'who', label: 'Who' },
+          ],
+        },
+        ...[
+          {
+            title: 'A',
+            step: 'out',
+            on: ['web', 'mail'],
+            day: '2026-12-01',
+            cost: '0.10',
+            read: 3,
+          },
+          { title: 'B', step: 'idea', on: ['web'], day: '2026-12-31', cost: '0.20', read: 4 },
+          {
+            title: 'C',
+            step: 'out',
+            day: '2027-01-02',
+            cost: '1000000000.05',
+            at: '2026-12-31T18:30',
+          },
+          { title: 'D', cost: { amount: '7', currency: 'USD' }, paid: true },
+        ].map((values) => ({ kind: 'record.create' as const, model: id, values })),
+      ]);
+    });
+
+    it('is exact, and never adds up two currencies', async () => {
+      const sum = await read({ measure: { of: 'sum', field: 'cost' } });
+      expect(sum.total).toEqual({ count: 4, value: '1000000000.35' });
+      expect(sum.apart).toBe(1);
+      expect((await read({ measure: { of: 'average', field: 'read' } })).total.value).toBe('3.50');
+      expect((await read({ measure: { of: 'max', field: 'day' } })).total.value).toBe('2027-01-02');
+      expect((await read()).total).toEqual({ count: 4, value: '4' });
+      await expect(read({ measure: { of: 'sum', field: 'step' } })).rejects.toEqual(
+        refused('bad_measure'),
+      );
+    });
+
+    it('shares out by choice, in the order they were given, by month and by both', async () => {
+      expect(await groups({ parts: [{ by: 'step' }] })).toEqual([
+        ['idea', 1, '1'],
+        ['out', 2, '2'],
+        [null, 1, '1'],
+      ]);
+      // In several at once: it counts in each.
+      expect(await groups({ parts: [{ by: 'on' }] })).toEqual([
+        ['web', 2, '2'],
+        ['mail', 1, '1'],
+        [null, 2, '2'],
+      ]);
+      expect(
+        await groups({
+          measure: { of: 'sum', field: 'cost' },
+          parts: [{ by: 'day', step: 'month' }, { by: 'step' }],
+        }),
+      ).toEqual([
+        ['2026-12-01', 'idea', 1, '0.20'],
+        ['2026-12-01', 'out', 1, '0.10'],
+        ['2027-01-01', 'out', 1, '1000000000.05'],
+        [null, null, 1, null],
+      ]);
+      expect(await groups({ parts: [{ by: 'paid' }] })).toEqual([
+        ['false', 3, '3'],
+        ['true', 1, '1'],
+      ]);
+      await expect(read({ parts: [{ by: 'step', step: 'month' }] })).rejects.toEqual(
+        refused('bad_part'),
+      );
+      await expect(read({ parts: [{ by: 'read' }] })).rejects.toEqual(refused('bad_part'));
+    });
+
+    it('knows what day it is for who asks, bounds included', async () => {
+      const titles = (is: string, value: string, field = 'day', day = '2026-12-31') =>
+        inSpace(db, space, async (tx) =>
+          (
+            await base.list(tx, manage, {
+              model: plan,
+              where: [{ field, is: is as 'from', value }],
+              asker: { day },
+              order: { by: 'title' },
+            })
+          ).records.map((r) => r.title),
+        );
+      expect(await titles('equal', 'month')).toEqual(['A', 'B']);
+      expect(await titles('equal', 'week')).toEqual(['B', 'C']);
+      expect(await titles('from', 'today')).toEqual(['B', 'C']);
+      expect(await titles('until', 'today')).toEqual(['A', 'B']);
+      expect(await titles('over', 'today')).toEqual(['C']);
+      expect(await titles('under', 'today')).toEqual(['A']);
+      expect(await titles('equal', 'today', 'day', '2027-01-02')).toEqual(['C']);
+      expect(await titles('not', 'month')).toEqual(['C', 'D']);
+      // An hour is inside its day, and compared as an hour when one is given.
+      expect(await titles('until', 'today', 'at')).toEqual(['C']);
+      expect(await titles('under', '2026-12-31T18:00', 'at')).toEqual([]);
+      await expect(titles('from', 'someday')).rejects.toEqual(refused('bad_condition'));
+    });
+
+    it('lets no count, group nor measure tell of a hidden field', async () => {
+      const hidden: Access = { level: 'read', models: { [plan]: { hidden: ['cost', 'step'] } } };
+      for (const more of [
+        { measure: { of: 'sum', field: 'cost' } },
+        { parts: [{ by: 'step' }] },
+        { where: [{ field: 'cost', is: 'over', value: 1 }] },
+        { where: [{ field: 'step', is: 'filled' }] },
+      ])
+        await expect(read(more, hidden)).rejects.toEqual(refused('unknown_field'));
+      await expect(read({}, { level: 'read', models: { [plan]: { see: false } } })).rejects.toEqual(
+        refused('model_unknown'),
+      );
+    });
+  });
+
+  it('asks the application whether a file or someone named exists, once for each', async () => {
+    const [ann, gone, photo] = [randomUUID(), randomUUID(), randomUUID()];
+    const asked: string[] = [];
+    const known = createBase({
+      outside: (_tx, named) => {
+        asked.push(...named.map((n) => `${n.kind}:${n.key}${n.pictures ? ':picture' : ''}`));
+        return Promise.resolve(named.filter((n) => n.id === gone));
+      },
+    });
+    const model = randomUUID();
+    const write = (ops: OpInput[]) =>
+      inSpace(db, space, (tx) => known.write(tx, manage, { actor: jean, via: 'app', ops }));
+    await write([
+      {
+        kind: 'model.create',
+        id: model,
+        name: 'Post',
+        fields: [
+          { kind: 'text', key: 'title', label: 'Name' },
+          { kind: 'who', key: 'who', label: 'Who', multiple: true },
+          { kind: 'file', key: 'photo', label: 'Photo', pictures: true },
+        ],
+      },
+    ]);
+    const made = await write([
+      { kind: 'record.create', model, values: { title: 'One', who: [ann], photo } },
+    ]);
+    expect(asked).toEqual(['who:who', 'file:photo:picture']);
+    const record = made.effects[0]!.id;
+    await expect(
+      write([{ kind: 'record.update', record, values: { who: [ann, gone] } }]),
+    ).rejects.toEqual(refused('who_unknown'));
+    asked.length = 0;
+    await write([{ kind: 'record.update', record, values: { title: 'Two' } }]);
+    expect(asked).toEqual([]);
+    const mine = (me: string) =>
+      inSpace(db, space, (tx) =>
+        known.count(tx, manage, {
+          model,
+          where: [{ field: 'who', is: 'any', value: ['me'] }],
+          asker: { me },
+        }),
+      );
+    expect([await mine(ann), await mine(gone)]).toEqual([1, 0]);
+    // Without an application to ask, no one is known.
+    await expect(
+      say([{ kind: 'record.create', model, values: { title: 'Three', who: [ann] } }]),
+    ).rejects.toEqual(refused('who_unknown'));
+  });
+
   it('stays quick with twenty thousand records', async () => {
     await inSpace(db, space, async (tx) => {
       await tx.query(
@@ -375,6 +558,13 @@ describe.skipIf(!url)('base', () => {
       await base.search(tx, manage, 'person 19999');
       expect(page.records).toHaveLength(50);
       expect(performance.now() - start).toBeLessThan(2000);
+      const counting = performance.now();
+      await base.summary(tx, manage, {
+        model: people.id,
+        measure: { of: 'average', field: 'age' },
+        parts: [{ by: 'tags' }],
+      });
+      expect(performance.now() - counting).toBeLessThan(2000);
     });
   });
 });

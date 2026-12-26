@@ -9,7 +9,10 @@ export {
   type ChangeState,
   createBase,
   type Entry,
+  type Group,
   type Model,
+  type Named,
+  type SummaryResult,
   type WriteRequest,
 } from './base.ts';
 export { everyRecord, toCsv } from './export.ts';
@@ -37,7 +40,8 @@ export {
   Source,
   type Sources,
 } from './ops.ts';
-export { Condition, Query } from './query.ts';
+export { type DayRange, dayRange } from './days.ts';
+export { Asker, Condition, Measure, Part, Query, Step, Summary } from './query.ts';
 
 export const BASE_MIGRATIONS: MigrationSource = {
   scope: 'base',

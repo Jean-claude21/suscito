@@ -16,6 +16,7 @@ const NAV = [
   ['cases', 'folder', 'nav_cases'],
   ['diagram', 'map', 'nav_diagram'],
   ['base', 'table', 'nav_base'],
+  ['boards', 'boards', 'nav_boards'],
 ] as const satisfies [string, IconName, Key][];
 /** What a thumb reaches first. The rest is one step further. */
 const DOCK = NAV.filter(([place]) => ['today', 'talks', 'files', 'cases'].includes(place));

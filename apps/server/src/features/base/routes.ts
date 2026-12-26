@@ -1,14 +1,32 @@
 import { type Entry, everyRecord, toCsv } from '@kete/base';
 import { KeteError } from '@kete/core';
-import { access, type App, id, inCompany, json, me, type Services } from '../../platform/http.ts';
+import {
+  access,
+  type App,
+  type Asked,
+  id,
+  inCompany,
+  json,
+  me,
+  type Services,
+} from '../../platform/http.ts';
 
 export function baseRoutes(co: App, { db, engine }: Services) {
   const { base } = engine;
   const here = inCompany(db);
+  /** Who asks is known here; the day it is where they are, they say. */
+  const asked = (c: Asked, { asker, ...query }: Record<string, unknown>) => ({
+    ...query,
+    asker: { ...(asker as object | undefined), me: c.get('account').id },
+  });
   co.get('/models', async (c) => c.json(await here(c, (tx) => base.models(tx, access(c)))));
   co.post('/records/list', async (c) => {
-    const query = (await json(c)) as Parameters<typeof base.list>[2];
+    const query = asked(c, await json(c)) as unknown as Parameters<typeof base.list>[2];
     return c.json(await here(c, (tx) => base.list(tx, access(c), query)));
+  });
+  co.post('/records/summary', async (c) => {
+    const query = asked(c, await json(c)) as unknown as Parameters<typeof base.summary>[2];
+    return c.json(await here(c, (tx) => base.summary(tx, access(c), query)));
   });
   co.get('/records/:id', async (c) =>
     c.json(await here(c, (tx) => base.get(tx, access(c), id(c)))),

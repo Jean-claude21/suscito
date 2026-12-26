@@ -5,7 +5,17 @@ import { t } from '../../i18n/index.ts';
 
 /** A field being written: its key is made from its name, once. `kept` ones keep their kind. */
 export type Draft = FieldInput & { kept?: boolean; id: string };
-const KINDS: FieldKind[] = ['text', 'number', 'money', 'date', 'choice', 'checkbox', 'link'];
+const KINDS: FieldKind[] = [
+  'text',
+  'number',
+  'money',
+  'date',
+  'choice',
+  'checkbox',
+  'link',
+  'who',
+  'file',
+];
 
 export const toDrafts = (fields: FieldInput[], kept = true): Draft[] =>
   fields.map((f) => ({ ...f, kept, id: f.key }));
@@ -45,10 +55,13 @@ export function FieldsEditor({
   drafts,
   onChange,
   locked = [],
+  without = [],
 }: {
   drafts: Draft[];
   onChange(next: Draft[]): void;
   locked?: string[];
+  /** Kinds that mean nothing here. */
+  without?: FieldKind[];
 }) {
   const { data: models = [] } = useModels();
   const set = (id: string, patch: Partial<Draft>) =>
@@ -98,13 +111,14 @@ export function FieldsEditor({
                   );
                 }}
               >
-                {KINDS.filter((k) => k !== 'link' || models.length || d.kind === 'link').map(
-                  (k) => (
-                    <option key={k} value={k}>
-                      {t(`kind_${k}`)}
-                    </option>
-                  ),
-                )}
+                {KINDS.filter(
+                  (k) =>
+                    k === d.kind || (!without.includes(k) && (k !== 'link' || models.length > 0)),
+                ).map((k) => (
+                  <option key={k} value={k}>
+                    {t(`kind_${k}`)}
+                  </option>
+                ))}
               </select>
             </Field>
             {!fixed ? (
@@ -163,14 +177,34 @@ export function FieldsEditor({
                     {t('field_long')}
                   </label>
                 )}
-                {(d.kind === 'choice' || d.kind === 'link') && !d.kept && (
+                {['choice', 'link', 'who', 'file'].includes(d.kind) && !d.kept && (
                   <label>
                     <input
                       type="checkbox"
-                      checked={d.multiple ?? false}
+                      checked={('multiple' in d && d.multiple) ?? false}
                       onChange={(e) => set(d.id, { multiple: e.target.checked })}
                     />
                     {t('field_multiple')}
+                  </label>
+                )}
+                {d.kind === 'file' && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={d.pictures ?? false}
+                      onChange={(e) => set(d.id, { pictures: e.target.checked })}
+                    />
+                    {t('field_pictures')}
+                  </label>
+                )}
+                {d.kind === 'date' && !d.kept && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={d.time ?? false}
+                      onChange={(e) => set(d.id, { time: e.target.checked })}
+                    />
+                    {t('field_time')}
                   </label>
                 )}
               </span>

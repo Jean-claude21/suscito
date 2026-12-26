@@ -12,7 +12,16 @@ import {
   type RecordState,
   type Sources,
 } from './ops.ts';
-import { conditionSql, pageSql, Params, Query, writeCursor } from './query.ts';
+import {
+  conditionSql,
+  measureSql,
+  pageSql,
+  Params,
+  partSql,
+  Query,
+  Summary,
+  writeCursor,
+} from './query.ts';
 
 export interface Model extends ModelState {
   id: string;
@@ -38,6 +47,33 @@ export interface Change {
   decidedBy: Actor | null;
   undoneBy: Actor | null;
 }
+
+/** A file, a person or an agent that a record names, and where. */
+export interface Named {
+  kind: 'file' | 'who';
+  id: string;
+  record: string;
+  key: string;
+  /** Only a picture is right there. */
+  pictures?: boolean;
+}
+export interface Group {
+  /** One per part. Null: nothing there. */
+  keys: (string | null)[];
+  count: number;
+  /** Exact, as text. Null when nothing could be measured. */
+  value: string | null;
+}
+export interface SummaryResult {
+  total: Omit<Group, 'keys'>;
+  /** Records left out of the measure, for their currency is another one. */
+  apart: number;
+  groups: Group[];
+  /** There are more groups than these. */
+  more: boolean;
+}
+/** Enough for a year of days; beyond, nobody reads it. */
+const GROUPS = 400;
 
 const WriteInput = z.object({
   actor: ActorSchema,
@@ -81,10 +117,15 @@ export interface BaseOptions {
    * with the change.
    */
   onChange?: (tx: Scoped, change: Change) => Promise<void>;
+  /**
+   * Hears of the files, people and agents newly named by records, and returns those that do not exist
+   * for who writes. Without it, there are none.
+   */
+  outside?: (tx: Scoped, named: Named[]) => Promise<Named[]>;
 }
 
 /** Every method runs inside a space (`inSpace`) and obeys the access it is given. */
-export function createBase({ onChange }: BaseOptions = {}) {
+export function createBase({ onChange, outside }: BaseOptions = {}) {
   const lockModel = async (tx: Scoped, access: Access, id: string, hold = true) => {
     const { rows } = await tx.query<ModelRow>(
       `select ${MODEL} from models where id = $1 ${hold ? 'for update' : ''}`,
@@ -264,6 +305,7 @@ export function createBase({ onChange }: BaseOptions = {}) {
     );
     const models = new Map(rows.map((m) => [m.id, m]));
     const wanted: { id: string; model: string; key: string }[] = [];
+    const named: Named[] = [];
     for (const e of effects) {
       if (!e.after) continue;
       if (e.on === 'model') {
@@ -274,10 +316,29 @@ export function createBase({ onChange }: BaseOptions = {}) {
       }
       for (const f of models.get(e.model)?.fields ?? []) {
         const now = e.after.values[f.key];
-        if (f.kind !== 'link' || now === undefined) continue;
-        if (isDeepStrictEqual(now, e.before?.values[f.key])) continue;
-        for (const id of [now].flat() as string[]) wanted.push({ id, model: f.model, key: f.key });
+        if (now === undefined || isDeepStrictEqual(now, e.before?.values[f.key])) continue;
+        if (f.kind === 'link')
+          for (const id of [now].flat() as string[])
+            wanted.push({ id, model: f.model, key: f.key });
+        if (f.kind === 'file' || f.kind === 'who') {
+          const before = [e.before?.values[f.key] ?? []].flat() as string[];
+          for (const id of [now].flat() as string[])
+            // Who was there and left stays written: only what is new is checked.
+            if (!before.includes(id))
+              named.push({
+                kind: f.kind,
+                id,
+                record: e.id,
+                key: f.key,
+                ...(f.kind === 'file' && f.pictures && { pictures: true }),
+              });
+        }
       }
+    }
+    if (named.length) {
+      const unknown = outside ? await outside(tx, named) : named;
+      if (unknown[0])
+        throw new KeteError(`${unknown[0].kind}_unknown`, 422, { key: unknown[0].key });
     }
     if (!wanted.length) return;
     const found = await tx.query<{ id: string; model: string }>(
@@ -463,19 +524,26 @@ export function createBase({ onChange }: BaseOptions = {}) {
     return show(access, fields, entry);
   }
 
-  async function filtered(tx: Scoped, access: Access, request: Query) {
-    const query = parse(Query, request);
+  async function filtered<Q extends z.infer<typeof Query> | z.infer<typeof Summary>>(
+    tx: Scoped,
+    access: Access,
+    query: Q,
+  ) {
     const model = await lockModel(tx, access, query.model, false);
     const fields = seenFields(access, model.id, model.fields);
     const params = new Params();
     const where = [`model_id = ${params.add(model.id)}::uuid`, 'deleted_at is null'];
-    for (const c of query.where) where.push(conditionSql(fields, c, params));
+    for (const c of query.where) where.push(conditionSql(fields, c, params, query.asker));
     return { query, model, fields, params, where: where.join(' and ') };
   }
 
   /** One page of records, filtered and sorted by the database. */
   async function list(tx: Scoped, access: Access, request: Query) {
-    const { query, model, fields, params, where } = await filtered(tx, access, request);
+    const { query, model, fields, params, where } = await filtered(
+      tx,
+      access,
+      parse(Query, request),
+    );
     const page = pageSql(fields, query.order, query.after, params);
     const { rows } = await tx.query<EntryRow & { cursor: string | null }>(
       `select ${ENTRY}, (${page.sort})::text as cursor from records
@@ -492,12 +560,57 @@ export function createBase({ onChange }: BaseOptions = {}) {
   }
 
   async function count(tx: Scoped, access: Access, request: Query): Promise<number> {
-    const { params, where } = await filtered(tx, access, request);
+    const { params, where } = await filtered(tx, access, parse(Query, request));
     const { rows } = await tx.query<{ n: number }>(
       `select count(*)::int as n from records where ${where}`,
       params.list,
     );
     return rows[0]!.n;
+  }
+
+  /** Counts, adds up and shares out, by the database: exact, and through the same door as `list`. */
+  async function summary(tx: Scoped, access: Access, request: Summary): Promise<SummaryResult> {
+    const { query, model, fields, params, where } = await filtered(
+      tx,
+      access,
+      parse(Summary, request),
+    );
+    const { value, apart } = measureSql(fields, query.measure, params);
+    const measured = `count(*)::int as count, ${value} as value`;
+    const totals = await tx.query<Omit<Group, 'keys'> & { apart: number }>(
+      `select ${measured}, ${apart} as apart from records where ${where}`,
+      params.list,
+    );
+    const { apart: left, ...total } = totals.rows[0]!;
+    if (!query.parts.length) return { total, apart: left, groups: [], more: false };
+    const parts = query.parts.map((p, i) => partSql(fields, p, `p${i}`, params));
+    const by = parts.map((_, i) => i + 1).join(', ');
+    const { rows } = await tx.query<{ [key: `k${number}`]: string | null } & Omit<Group, 'keys'>>(
+      `select ${parts.map((p, i) => `${p.key} as k${i}`).join(', ')}, ${measured}
+       from records ${parts.map((p) => p.from).join(' ')} where ${where}
+       group by ${by} order by ${by} limit ${GROUPS + 1}`,
+      params.list,
+    );
+    const groups = rows.slice(0, GROUPS).map((r) => ({
+      keys: parts.map((_, i) => r[`k${i}`] ?? null),
+      count: r.count,
+      value: r.value,
+    }));
+    // Choices keep the order they were given; what holds nothing comes last.
+    const ranks = query.parts.map(({ by }) => {
+      const f = model.fields.find((f) => f.key === by);
+      return f?.kind === 'choice' ? new Map(f.options.map((o, i) => [o, i])) : undefined;
+    });
+    const place = (g: Group, i: number) =>
+      g.keys[i] === null ? Infinity : (ranks[i]?.get(g.keys[i]!) ?? 0);
+    groups.sort((a, b) => {
+      for (const i of parts.keys()) {
+        const [x, y] = [place(a, i), place(b, i)];
+        if (x !== y) return x - y;
+      }
+      return 0;
+    });
+    return { total, apart: left, groups, more: rows.length > GROUPS };
   }
 
   /** Records that hold a text in something this access sees. Best first: the name begins with it. */
@@ -547,7 +660,7 @@ export function createBase({ onChange }: BaseOptions = {}) {
     };
   }
 
-  return { write, decide, undo, models, get, list, count, search, history };
+  return { write, decide, undo, models, get, list, count, summary, search, history };
 }
 export type Base = ReturnType<typeof createBase>;
 

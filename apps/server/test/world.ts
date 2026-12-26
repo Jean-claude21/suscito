@@ -3,14 +3,13 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { type ServerType, serve } from '@hono/node-server';
-import { BASE_MIGRATIONS } from '@kete/base';
-import { CORE_MIGRATIONS, createDatabase, runMigrations } from '@kete/core';
-import { diskStore, FILES_MIGRATIONS } from '@kete/files';
+import { createDatabase, runMigrations } from '@kete/core';
+import { diskStore } from '@kete/files';
 import { createTestDatabase } from '@kete/testing';
-import { WORK_MIGRATIONS } from '@kete/work';
 import { startMachine } from '@suscito/machine';
 import type { Mail, Mailer } from '../src/platform/mail.ts';
 import type { Pages } from '../src/platform/pages.ts';
+import { MIGRATIONS } from '../src/migrations.ts';
 import { createServer, type ServerOptions } from '../src/server.ts';
 
 export const PASSWORD = 'a long password';
@@ -23,13 +22,7 @@ export async function createWorld(
 ) {
   const test = await createTestDatabase(adminUrl);
   const db = createDatabase(test.url);
-  await runMigrations(db, [
-    CORE_MIGRATIONS,
-    BASE_MIGRATIONS,
-    WORK_MIGRATIONS,
-    FILES_MIGRATIONS,
-    { scope: 'app', dir: join(import.meta.dirname, '../migrations') },
-  ]);
+  await runMigrations(db, MIGRATIONS);
   const dir = await mkdtemp(join(tmpdir(), 'suscito-files-'));
   const sent: Mail[] = [];
   const errors: string[] = [];

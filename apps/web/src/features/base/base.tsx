@@ -8,12 +8,14 @@ import {
   IconButton,
   Loading,
   PageHead,
+  Panel,
+  Part,
   Problem,
   Sure,
   tell,
 } from '@kete/ui';
 import type { Field as FieldT, OpInput, Values } from '@kete/base';
-import { Link, Outlet, useNavigate, useParams } from '@tanstack/react-router';
+import { Link, Navigate, Outlet, useNavigate, useParams } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
 import {
   ApiError,
@@ -25,7 +27,6 @@ import {
   useDo,
   useModels,
   useRecord,
-  useRecords,
   useWrite,
   call,
 } from '../../shared/api.ts';
@@ -70,7 +71,9 @@ export function Base() {
   const [making, make] = useState(false);
   if (models.error) return <Problem error={models.error} retry={() => void models.refetch()} />;
   if (!models.data) return <Loading />;
-  const at = model ?? models.data[0]?.id;
+  const first = models.data[0]?.id;
+  if (!model && first)
+    return <Navigate to="/c/$company/base/$model" params={{ company, model: first }} replace />;
   return (
     <>
       <header className="ph">
@@ -80,8 +83,8 @@ export function Base() {
           {models.data.map((m) => (
             <Link
               key={m.id}
-              className={m.id === at ? 'on' : ''}
-              aria-current={m.id === at ? 'page' : undefined}
+              className={m.id === model ? 'on' : ''}
+              aria-current={m.id === model ? 'page' : undefined}
               to="/c/$company/base/$model"
               params={{ company, model: m.id }}
             >
@@ -111,151 +114,14 @@ export function Base() {
           </div>
         </div>
       )}
-      {model ? <Outlet /> : at && <Records key={at} id={at} />}
+      {model && <Outlet />}
       {making && <ModelForm onClose={() => make(false)} />}
     </>
   );
 }
 
-export function ModelPage() {
-  const { model } = useParams({ strict: false }) as { model: string };
-  return <Records key={model} id={model} />;
-}
-
-function Records({ id }: { id: string }) {
-  const { id: company, path, mayWork, mayManage } = useCompany();
-  const model = useModels().data?.find((m) => m.id === id);
-  const go = useNavigate();
-  const [text, setText] = useState('');
-  const [order, setOrder] = useState<{ by: string; down: boolean }>({ by: 'created', down: true });
-  const [adding, add] = useState(false);
-  const [shaping, shape] = useState(false);
-  const list = useRecords(
-    {
-      model: id,
-      order,
-      ...(text.trim()
-        ? { where: [{ field: 'title', is: 'contains' as const, value: text.trim() }] }
-        : {}),
-    },
-    !!model,
-  );
-  if (!model) return <Problem error={new ApiError('model_unknown', 404)} />;
-  const fields = live(model);
-  const shown = fields.filter((f) => !(f.kind === 'text' && f.long)).slice(0, 6);
-  const rows = list.data?.pages.flatMap((p) => p.records) ?? [];
-  return (
-    <div className="sc">
-      <div className="base">
-        <div className="row sb">
-          <input
-            className="inp find1"
-            type="search"
-            aria-label={t('search_in', { name: model.name })}
-            placeholder={t('search_in', { name: model.name })}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
-          <span className="row">
-            <a className="btn gh" href={`${path}/export/${id}`} download>
-              {t('export')}
-            </a>
-            {mayManage && (
-              <Button icon="pen" onClick={() => shape(true)}>
-                {t('its_fields')}
-              </Button>
-            )}
-            {mayWork && (
-              <Button kind="pri" icon="plus" onClick={() => add(true)}>
-                {t('record')}
-              </Button>
-            )}
-          </span>
-        </div>
-        {model.description && <p className="tx">{model.description}</p>}
-        {list.error && <Problem error={list.error} retry={() => void list.refetch()} />}
-        {list.isPending && <Loading />}
-        {list.data && !rows.length && <Empty>{t(text ? 'nothing_found' : 'no_record')}</Empty>}
-        {rows.length > 0 && (
-          <div className="tw" tabIndex={0} role="region" aria-label={model.name}>
-            <table>
-              <thead>
-                <tr>
-                  {shown.map((f) => {
-                    const by = order.by === f.key;
-                    const sorts = f.kind !== 'link' && !('multiple' in f && f.multiple);
-                    return (
-                      <th
-                        key={f.key}
-                        aria-sort={by ? (order.down ? 'descending' : 'ascending') : undefined}
-                      >
-                        {sorts ? (
-                          <button
-                            type="button"
-                            onClick={() => setOrder({ by: f.key, down: by && !order.down })}
-                          >
-                            {f.label}
-                            {by && <Icon name={order.down ? 'down' : 'up'} size={12} />}
-                          </button>
-                        ) : (
-                          f.label
-                        )}
-                      </th>
-                    );
-                  })}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.id}>
-                    {shown.map((f) => (
-                      <td key={f.key}>
-                        {f.key === 'title' ? (
-                          <Link
-                            className="lnk"
-                            to="/c/$company/base/$model/$record"
-                            params={{ company, model: id, record: r.id }}
-                          >
-                            {r.title}
-                          </Link>
-                        ) : r.values[f.key] === undefined ? (
-                          ''
-                        ) : (
-                          <Shown field={f} value={r.values[f.key]} />
-                        )}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {list.hasNextPage && (
-          <Button busy={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
-            {t('more_rows')}
-          </Button>
-        )}
-      </div>
-      {adding && (
-        <RecordForm
-          model={model}
-          onClose={() => add(false)}
-          onDone={(record) =>
-            void go({
-              to: '/c/$company/base/$model/$record',
-              params: { company, model: id, record },
-            })
-          }
-        />
-      )}
-      {shaping && <ModelForm model={model} onClose={() => shape(false)} />}
-    </div>
-  );
-}
-
 /** Creates a record, or corrects one. Only what changed is written, and never over someone else. */
-function RecordForm({
+export function RecordForm({
   model,
   record,
   onClose,
@@ -445,19 +311,150 @@ export function ModelForm({
   );
 }
 
+/** Each value of a record, and where it comes from. */
+export function RecordValues({
+  record,
+  model,
+  brief,
+}: {
+  record: EntryJ;
+  model: ModelJ;
+  /** Only the sources that ask for something, or that quote. */
+  brief?: boolean;
+}) {
+  const { mayWork } = useCompany();
+  const confirm = useConfirm(record.id);
+  return (
+    <dl className="rec">
+      {live(model).map((f) => {
+        const source = record.sources[f.key];
+        const value = record.values[f.key];
+        return (
+          <div key={f.key}>
+            <dt>{f.label}</dt>
+            <dd>
+              <Shown field={f} value={value} />
+              {source &&
+                value !== undefined &&
+                (!brief || source.how !== 'said' || source.excerpt) && (
+                  <span className={`src h-${source.how}`} title={source.excerpt}>
+                    {t(`source_${source.how}`)}
+                    {source.excerpt && <q>{source.excerpt}</q>}
+                    {mayWork && UNSURE.includes(source.how) && (
+                      <button type="button" className="lnk" onClick={() => confirm.go([f.key])}>
+                        {t('confirm')}
+                        <span className="sr"> {f.label}</span>
+                      </button>
+                    )}
+                  </span>
+                )}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+const UNSURE = ['read', 'deduced'];
+function useConfirm(record: string) {
+  const write = useWrite();
+  return {
+    busy: write.isPending,
+    go: (keys: string[]) => write.mutate({ ops: [{ kind: 'record.confirm', record, keys }] }),
+  };
+}
+
+/** What can be done with a record: confirm, correct, delete. */
+function RecordActs({ record, model, onGone }: { record: EntryJ; model: ModelJ; onGone(): void }) {
+  const { mayWork } = useCompany();
+  const confirm = useConfirm(record.id);
+  const write = useWrite();
+  const undo = useUndo();
+  const [editing, edit] = useState(false);
+  const unsure = live(model).filter(
+    (f) => record.values[f.key] !== undefined && UNSURE.includes(record.sources[f.key]?.how ?? ''),
+  );
+  if (!mayWork) return null;
+  return (
+    <>
+      {unsure.length > 1 && (
+        <Button busy={confirm.busy} onClick={() => confirm.go(unsure.map((f) => f.key))}>
+          {t('confirm_all')}
+        </Button>
+      )}
+      <Button kind="pri" icon="pen" onClick={() => edit(true)}>
+        {t('correct')}
+      </Button>
+      <IconButton
+        icon="trash"
+        name={t('delete')}
+        onClick={() =>
+          write.mutate(
+            { ops: [{ kind: 'record.delete', record: record.id }] },
+            {
+              onSuccess: (change) => {
+                tell(t('record_deleted'), () => undo.mutate(change.id));
+                onGone();
+              },
+            },
+          )
+        }
+      />
+      {editing && <RecordForm model={model} record={record} onClose={() => edit(false)} />}
+    </>
+  );
+}
+
+/** A record beside the page it was found in. */
+export function RecordPanel({
+  id,
+  model,
+  onClose,
+}: {
+  id: string;
+  model: ModelJ;
+  onClose(): void;
+}) {
+  const { id: company } = useCompany();
+  const { data: record, error, refetch } = useRecord(id);
+  return (
+    <Panel title={record?.title ?? t('record')} onClose={onClose}>
+      {error ? (
+        <Problem error={error} retry={() => void refetch()} />
+      ) : !record ? (
+        <Loading />
+      ) : (
+        <>
+          <div className="row">
+            <RecordActs record={record} model={model} onGone={onClose} />
+            <Link
+              className="btn gh"
+              to="/c/$company/base/$model/$record"
+              params={{ company, model: model.id, record: id }}
+            >
+              {t('whole_record')}
+            </Link>
+          </div>
+          <RecordValues record={record} model={model} brief />
+          <Part title={t('history')}>
+            <History record={id} />
+          </Part>
+        </>
+      )}
+    </Panel>
+  );
+}
+
 /** One record: each value, where it comes from, and what it was before. */
 export function Record() {
   const { model: modelId, record: id } = useParams({ strict: false }) as {
     model: string;
     record: string;
   };
-  const { id: company, mayWork } = useCompany();
+  const { id: company } = useCompany();
   const { data: record, error, refetch } = useRecord(id);
   const model = useModels().data?.find((m) => m.id === modelId);
   const go = useNavigate();
-  const write = useWrite();
-  const undo = useUndo();
-  const [editing, edit] = useState(false);
   const back = (
     <Link
       className="ib"
@@ -476,88 +473,31 @@ export function Record() {
       </>
     );
   if (!record || !model) return <Loading />;
-  const fields = live(model);
-  const unsure = fields.filter(
-    (f) =>
-      record.values[f.key] !== undefined &&
-      ['read', 'deduced'].includes(record.sources[f.key]?.how ?? ''),
-  );
-  const confirm = (keys: string[]) =>
-    write.mutate({ ops: [{ kind: 'record.confirm', record: id, keys }] });
   return (
     <>
       <PageHead title={record.title} back={back}>
-        {mayWork && (
-          <>
-            {unsure.length > 1 && (
-              <Button busy={write.isPending} onClick={() => confirm(unsure.map((f) => f.key))}>
-                {t('confirm_all')}
-              </Button>
-            )}
-            <Button kind="pri" icon="pen" onClick={() => edit(true)}>
-              {t('correct')}
-            </Button>
-            <IconButton
-              icon="trash"
-              name={t('delete')}
-              onClick={() =>
-                write.mutate(
-                  { ops: [{ kind: 'record.delete', record: id }] },
-                  {
-                    onSuccess: (change) => {
-                      tell(t('record_deleted'), () => undo.mutate(change.id));
-                      void go({
-                        to: '/c/$company/base/$model',
-                        params: { company, model: modelId },
-                      });
-                    },
-                  },
-                )
-              }
-            />
-          </>
-        )}
+        <RecordActs
+          record={record}
+          model={model}
+          onGone={() =>
+            void go({ to: '/c/$company/base/$model', params: { company, model: modelId } })
+          }
+        />
       </PageHead>
       <div className="sc">
         <div className="cv2">
-          <dl className="rec">
-            {fields.map((f) => {
-              const source = record.sources[f.key];
-              const value = record.values[f.key];
-              return (
-                <div key={f.key}>
-                  <dt>{f.label}</dt>
-                  <dd>
-                    <Shown field={f} value={value} />
-                    {source && value !== undefined && (
-                      <span className={`src h-${source.how}`} title={source.excerpt}>
-                        {t(`source_${source.how}`)}
-                        {source.excerpt && <q>{source.excerpt}</q>}
-                        {mayWork && ['read', 'deduced'].includes(source.how) && (
-                          <button type="button" className="lnk" onClick={() => confirm([f.key])}>
-                            {t('confirm')}
-                            <span className="sr"> {f.label}</span>
-                          </button>
-                        )}
-                      </span>
-                    )}
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
+          <RecordValues record={record} model={model} />
           <aside>
             <h2>{t('history')}</h2>
             <History record={id} />
           </aside>
         </div>
       </div>
-      {editing && <RecordForm model={model} record={record} onClose={() => edit(false)} />}
     </>
   );
 }
 
-function useUndo() {
+export function useUndo() {
   return useDo<string>((path, id) => call('POST', `${path}/changes/${id}/undo`), {
     then: ['models', 'records', 'record', 'changes'],
   });

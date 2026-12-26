@@ -248,7 +248,7 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
               </div>
               <div className="q">
                 <h2>{t('what_to_fill')}</h2>
-                <FieldsEditor drafts={fields} onChange={setFields} />
+                <FieldsEditor drafts={fields} onChange={setFields} without={['file', 'who']} />
               </div>
               {w?.kind === 'agent' && (
                 <div className="q">

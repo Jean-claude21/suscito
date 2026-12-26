@@ -10,7 +10,8 @@ const MOVES: Record<string, string[]> = {
   // One read a conversation, here or on another screen.
   read: ['cases'],
   files: ['files'],
-  base: ['models', 'records', 'record', 'changes'],
+  base: ['models', 'records', 'record', 'changes', 'views', 'files'],
+  views: ['views', 'boards'],
 };
 
 /** Follows one company while it is on the screen. Nothing is ever asked at intervals. */

@@ -3,7 +3,7 @@
 //  2. a Kete module names a trade: a use case is data, never code;
 //     nor a provider of AI: the program that thinks is given by the application;
 //  3. a migration creates a table without enabling and forcing row level security;
-//  4. the screens import more than types from a module, `ui` and `chat` excepted;
+//  4. the screens import more than types from a module, `ui`, `chat` and `displays` excepted;
 //  5. a feature of an application is reached by another only through its index.ts;
 //  6. a module lacks its README.md or exposes more than index.ts;
 //  7. an application gives its own meaning to a class name a module already uses.
@@ -16,14 +16,16 @@ export const MAY_USE = {
   core: [],
   base: ['core'],
   work: ['core', 'base'],
+  views: ['core', 'base'],
   files: ['core'],
   agents: ['core'],
   testing: [],
   ui: [],
   chat: ['ui'],
+  displays: ['ui'],
 };
 /** What it may know by its types alone. */
-export const MAY_READ = { ui: ['base', 'files'] };
+export const MAY_READ = { ui: ['base', 'files'], displays: ['base', 'views'] };
 
 /** Words of a trade, folded. Tests and comments may use them as examples. */
 export const TRADE = [
@@ -122,7 +124,7 @@ export function checkRules(root) {
   // The screens know the modules by their types only: no engine ever reaches a browser.
   for (const file of walk(join(root, 'apps/web/src')).filter((f) => CODE.test(f)))
     if (
-      /import\s+(?!type\b)[^;]*?['"]@(kete\/(?!(ui|chat)['"])|suscito\/)/.test(
+      /import\s+(?!type\b)[^;]*?['"]@(kete\/(?!(ui|chat|displays)['"])|suscito\/)/.test(
         readFileSync(file, 'utf8'),
       )
     )
