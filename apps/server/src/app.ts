@@ -9,6 +9,7 @@ import { fileRoutes, fileSending } from './features/files/index.ts';
 import { viewRoutes } from './features/views/index.ts';
 import { appRoutes } from './features/apps/index.ts';
 import { allowRoutes, assistantRoutes, oauthRoutes } from './features/assistants/index.ts';
+import { noticeRoutes } from './features/notices/index.ts';
 import { deviceRoutes } from './features/devices/index.ts';
 import { machineRoutes, ownMachineRoutes } from './features/machines/index.ts';
 import { doorRoutes, messageRoutes } from './features/messages/index.ts';
@@ -81,6 +82,7 @@ export function createApp(options: AppOptions) {
   accountRoutes(app, options);
   ownMachineRoutes(app, options);
   deviceRoutes(app, options);
+  noticeRoutes(app, options);
   allowRoutes(app, options);
   joinRoutes(app, options);
 

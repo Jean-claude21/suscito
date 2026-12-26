@@ -36,7 +36,10 @@ export async function createStage(more?: Parameters<typeof createWorld>[2]) {
         p
           .evaluate(() => {
             const box = document.querySelector('textarea');
-            return `${location.pathname}\n${document.body.innerText}\nwritten: ${box?.value ?? ''}`;
+            const pressed = [...document.querySelectorAll('[aria-pressed=true]')]
+              .map((b) => b.textContent)
+              .join(', ');
+            return `${location.pathname}\n${document.body.innerText}\nwritten: ${box?.value ?? ''}\npressed: ${pressed}`;
           })
           .catch(String),
       ),

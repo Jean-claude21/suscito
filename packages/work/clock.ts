@@ -51,6 +51,23 @@ function wall(at: number, timeZone: string): number {
   return Date.UTC(n('year'), n('month') - 1, n('day'), n('hour'), n('minute'), n('second'));
 }
 
+/** From one hour to another, on these days. Past midnight, it belongs to the day it began. */
+export const Hours = z
+  .object({
+    from: z.number().int().min(0).max(23),
+    to: z.number().int().min(0).max(23),
+    days: z.array(z.number().int().min(1).max(7)).min(1).max(7),
+  })
+  .refine((h) => h.from !== h.to, 'it never ends');
+export type Hours = z.infer<typeof Hours>;
+
+export function isWithin({ from, to, days }: Hours, timeZone: string, at: Date): boolean {
+  const there = new Date(wall(at.getTime(), timeZone));
+  const [hour, day] = [there.getUTCHours(), there.getUTCDay() || 7];
+  if (from < to) return hour >= from && hour < to && days.includes(day);
+  return hour >= from ? days.includes(day) : hour < to && days.includes(day === 1 ? 7 : day - 1);
+}
+
 /** The moment a clock there shows this. An hour that spring skips is the one after. */
 export function momentOf(shown: number, timeZone: string): number {
   const away = (at: number) => wall(at, timeZone) - at;

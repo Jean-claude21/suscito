@@ -16,7 +16,7 @@ import {
 import { doubts, nodesOf } from '../attributions/index.ts';
 import { fullDate, t, when } from '../../i18n/index.ts';
 import { LatestBriefings } from '../briefings/index.ts';
-import { InviteDevice } from '../devices/index.ts';
+import { InviteDevice } from '../notices/index.ts';
 import { RequestCard } from '../requests/index.ts';
 import { kept } from '../talks/index.ts';
 import { Face, moodText, useTeam } from '../../shared/team.tsx';

@@ -15,7 +15,7 @@ export {
 } from './domain.ts';
 export { type BaseTools, createBaseTools, type Hand, say, schema } from './base-tools.ts';
 export { type Briefing, BriefingDefinition, type Brought } from './briefings.ts';
-export { nextTime, Time } from './clock.ts';
+export { Hours, isWithin, nextTime, Time } from './clock.ts';
 export { read } from './read.ts';
 export { isAloud } from './telling.ts';
 export type { Follows, Named, TalkMember } from './talks.ts';
