@@ -5,7 +5,8 @@ import { type ModelJ, useCompany, useModels } from '../../shared/api.ts';
 import { layoutModels, MODEL } from './models.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
-import { BaseViews, live, ModelForm } from './base.tsx';
+import { BaseViews, live } from './base.tsx';
+import { ModelForm } from './forms.tsx';
 
 const cites = (m: ModelJ, id?: string) =>
   live(m).filter((f) => f.kind === 'link' && (id === undefined || f.model === id));

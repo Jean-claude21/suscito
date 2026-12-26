@@ -97,7 +97,10 @@ describe('designing the company', () => {
     await form.getByLabel('Nom').fill('Table ronde');
     await form.getByRole('button', { name: 'Enregistrer' }).click();
     await page.getByRole('heading', { name: 'Table ronde', level: 1 }).waitFor();
-    await page.locator('summary', { hasText: 'Changement fait' }).first().click();
+    // The correction is told above the writing: only it can be taken back.
+    const told = page.locator('summary', { hasText: 'Changement fait' });
+    await expect.poll(() => told.count()).toBe(2);
+    await told.first().click();
     await page.getByRole('button', { name: 'Annuler ce changement' }).first().click();
     await page.getByRole('heading', { name: 'Table', exact: true }).waitFor();
     expect(s.complaints.splice(0)).toEqual([]);

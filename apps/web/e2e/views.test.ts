@@ -211,7 +211,8 @@ describe('views', () => {
     const page = await s.open(show('Calendrier'), { as: anne });
     await page.getByLabel(/Jour à changer/).fill(day(12));
     await expect.poll(async () => (await read(id)).values.jour).toBe(day(12));
-    const event = page.locator('.vw-ev', { hasText: 'Jour à changer' });
+    const event = page.locator(`[data-drop="${day(12)}"] .vw-ev`, { hasText: 'Jour à changer' });
+    await event.waitFor();
     // Far from the edges, where holding it would scroll.
     await event.evaluate((e) => e.scrollIntoView({ block: 'center' }));
     await page.mouse.move(...(await middle(page, event)));

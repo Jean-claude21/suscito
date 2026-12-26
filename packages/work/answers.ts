@@ -1,0 +1,219 @@
+// What a person decides, and what becomes of an action once accepted.
+import type { Access, Values } from '@kete/base';
+import { type Actor, KeteError, type Scoped } from '@kete/core';
+import { standing } from './domain.ts';
+import type { Requests } from './requests.ts';
+import type { Matters } from './matters.ts';
+import type { Holders } from './holders.ts';
+import {
+  type Action,
+  type RequestKind,
+  type Ask,
+  ACTION,
+  ASK,
+  json,
+  checked,
+  type Kit,
+} from './model.ts';
+
+export function createAnswers({
+  base,
+  kinds,
+  signal,
+  request,
+  ask,
+  lockCase,
+  runById,
+  facts,
+  runs,
+  restart,
+  publish,
+  skip,
+  moved,
+  definitionOf,
+}: Kit & Requests & Matters & Holders) {
+  /**
+   * A person answers. `accept` with `values`: as they corrected it. `refuse` with a `text`: the agent
+   * takes it up again with that remark. `text` alone answers a question.
+   */
+  async function answer(
+    tx: Scoped,
+    id: string,
+    by: Actor,
+    access: Access,
+    given: {
+      do: 'accept' | 'refuse' | 'reply' | 'retry' | 'skip';
+      text?: string;
+      values?: Record<string, unknown>;
+    },
+  ): Promise<void> {
+    if (by.kind !== 'person') throw new KeteError('person_needed', 403);
+    const first = await request(tx, id);
+    if (first.case) await lockCase(tx, first.case);
+    const { rows } = await tx.query<Ask>(`select ${ASK} from requests where id = $1 for update`, [
+      id,
+    ]);
+    const asked = rows[0]!;
+    if (asked.state === 'withdrawn') throw new KeteError('outdated', 409);
+    if (asked.state === 'answered') throw new KeteError('already_decided', 409);
+    const run = asked.run ? await runById(tx, asked.run) : null;
+    if (run?.attribution && asked.kind !== 'change' && asked.kind !== 'trouble') {
+      const where = standing(await facts(tx, run.case), await runs(tx, run.case)).get(run.id);
+      // Something it rests on is being worked out again: wait for it rather than decide on sand.
+      if (where === 'held') throw new KeteError('on_hold', 409);
+      if (where === 'stale') throw new KeteError('outdated', 409);
+    }
+    const allowed: Record<RequestKind, string[]> = {
+      action: ['accept', 'refuse'],
+      change: ['accept', 'refuse'],
+      result: ['accept', 'refuse'],
+      question: ['reply'],
+      trouble: ['accept', 'retry', 'skip'],
+    };
+    if (!allowed[asked.kind].includes(given.do)) throw new KeteError('bad_answer', 400);
+    const text = given.text?.trim().slice(0, 4000) ?? '';
+    const again = async (question: string) => {
+      if (run) await restart(tx, run, asked.id, { question, answer: text });
+    };
+
+    switch (asked.kind) {
+      case 'action': {
+        const action = (
+          await tx.query<Action>(`select ${ACTION} from actions where id = $1`, [asked.action])
+        ).rows[0]!;
+        if (given.do === 'accept') {
+          const input = given.values
+            ? checked(kinds.get(action.name)!.fields, { ...action.input, ...given.values })
+            : action.input;
+          await tx.query(`update actions set state = 'ready', input = $2 where id = $1`, [
+            action.id,
+            json(input),
+          ]);
+          await signal(tx, { kind: 'action.ready', action: action.id });
+        } else {
+          await tx.query(
+            `update actions set state = 'refused', ended_at = now(), problem = $2 where id = $1`,
+            [action.id, text || null],
+          );
+          if (text) await again(`Refused: ${action.name}`);
+        }
+        break;
+      }
+      case 'change':
+        await base.decide(tx, access, asked.change!, { by, accept: given.do === 'accept' });
+        if (given.do === 'refuse' && text) await again('Your change was refused');
+        break;
+      case 'question':
+        if (!text) throw new KeteError('bad_answer', 400);
+        await again(String(asked.body.title ?? ''));
+        break;
+      case 'result':
+      case 'trouble': {
+        if (asked.action) {
+          await close();
+          // `accept`: it did happen. `retry`: it did not, do it. `skip`: leave it.
+          if (given.do === 'accept') return ended(tx, asked.action, { state: 'done' });
+          if (given.do === 'retry') {
+            await tx.query(
+              `update actions set state = 'ready', problem = null, ended_at = null
+               where id = $1 and state in ('failed', 'unsure')`,
+              [asked.action],
+            );
+            await signal(tx, { kind: 'action.ready', action: asked.action });
+          }
+          break;
+        }
+        if (given.do === 'accept') {
+          if (!run?.attribution) throw new KeteError('bad_answer', 400);
+          const { result } = await definitionOf(tx, run.attribution, run.attributionVersion!);
+          const values = checked(result.fields, {
+            ...((asked.body.values as Values | undefined) ?? {}),
+            ...given.values,
+          });
+          await tx.query(`update runs set state = 'done', ended_at = now() where id = $1`, [
+            run.id,
+          ]);
+          await close();
+          await publish(tx, { case: run.case, name: result.fact, values, by, run: run.id });
+          return;
+        }
+        if (given.do === 'refuse') {
+          // Someone who holds an attribution does it; only an agent's work can be sent back.
+          if (!run?.agent || !text) throw new KeteError('bad_answer', 400);
+          await again('Your result was sent back');
+        } else if (given.do === 'retry') await again(text ? 'Try again' : '');
+        else if (run) await skip(tx, run);
+        break;
+      }
+    }
+    await close();
+    if (asked.case) await moved(tx, asked.case);
+
+    async function close() {
+      await tx.query(
+        `update requests set state = 'answered', answer = $2, answered_by = $3, answered_at = now()
+         where id = $1`,
+        [
+          id,
+          json({
+            do: given.do,
+            ...(text ? { text } : {}),
+            ...(given.values ? { values: given.values } : {}),
+          }),
+          json(by),
+        ],
+      );
+    }
+  }
+  /** Takes an accepted action to perform it. Null when it is no longer to be done. */
+  async function begin(tx: Scoped, id: string): Promise<Action | null> {
+    const { rows } = await tx.query<Action>(
+      `update actions set state = 'doing' where id = $1 and state = 'ready' returning ${ACTION}`,
+      [id],
+    );
+    return rows[0] ?? null;
+  }
+  /** `unsure`: nobody knows whether it happened, so nobody does it again without a person. */
+  async function ended(
+    tx: Scoped,
+    id: string,
+    end: { state: 'done' | 'failed' | 'unsure'; result?: Values; problem?: string },
+  ): Promise<void> {
+    const found = await tx.query<Action>(`select ${ACTION} from actions where id = $1`, [id]);
+    const action = found.rows[0];
+    if (!action) throw new KeteError('action_unknown', 404);
+    await lockCase(tx, action.case);
+    const done = await tx.query(
+      `update actions set state = $2, result = $3, problem = $4, ended_at = now()
+       where id = $1 and state in ('doing', 'unsure', 'failed')`,
+      [id, end.state, end.result ? json(end.result) : null, end.problem?.slice(0, 1000) ?? null],
+    );
+    if (!done.rowCount) return;
+    const run = await runById(tx, action.run);
+    if (end.state === 'done')
+      await publish(tx, {
+        case: action.case,
+        name: `${action.name}_done`,
+        values: { ...action.input, ...end.result },
+        by: { kind: 'system', id: action.name },
+        once: `action:${id}`,
+      });
+    else
+      await ask(tx, {
+        case: action.case,
+        action: id,
+        kind: 'trouble',
+        person: run.owner!,
+        body: {
+          title: kinds.get(action.name)?.title ?? action.name,
+          problem: end.state === 'unsure' ? 'action_unsure' : 'action_failed',
+          detail: end.problem ?? '',
+          values: action.input,
+        },
+      });
+    await moved(tx, action.case);
+  }
+
+  return { answer, begin, ended };
+}
+export type Answers = ReturnType<typeof createAnswers>;

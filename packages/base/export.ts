@@ -1,6 +1,7 @@
 import type { Scoped } from '@kete/core';
 import type { Access } from './access.ts';
-import type { Base, Entry, Model } from './base.ts';
+import type { Base } from './base.ts';
+import type { Entry, Model } from './model.ts';
 import type { Field, Value } from './fields.ts';
 
 /** Every record of a model this access sees, a page at a time. */

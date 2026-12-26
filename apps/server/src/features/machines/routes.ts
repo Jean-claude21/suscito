@@ -1,6 +1,7 @@
-import { inSpace, inSystem, KeteError } from '@kete/core';
+import { type Actor, inSpace, inSystem, KeteError } from '@kete/core';
 import type { Context } from 'hono';
 import { streamSSE } from 'hono/streaming';
+import { isAloud } from '@kete/work';
 import { z } from 'zod';
 import { type App, id, json, type Services } from '../../platform/http.ts';
 import { pump } from '../../platform/line.ts';
@@ -45,6 +46,18 @@ export function ownMachineRoutes(app: App, { places, publicUrl, version }: Servi
 export function machineRoutes(app: App, services: Services & { machine?: Uint8Array }) {
   const { db, engine, places, hub, publicUrl, version } = services;
   const { work, tools } = engine;
+  /** Who hears an agent while it writes, by run: known when the work is taken, forgotten when it ends. */
+  const writing = new Map<string, { owner: string; case: string; to: string[] }>();
+  const heeds = (run: string, owner: string, at: string, to: string[]) => {
+    writing.set(run, { owner, case: at, to });
+    // One that never ended does not stay for ever.
+    if (writing.size > 500) writing.delete(writing.keys().next().value!);
+  };
+  /** A private talk is heard by its people, the others by the company. */
+  const listeners = (space: string, talk: { private: boolean; members: Actor[] }) =>
+    talk.private
+      ? talk.members.filter((m) => m.kind === 'person').map((m) => `person:${m.id}`)
+      : [`company:${space}`];
   app.post(
     '/mcp',
     createDoor(db, engine, (space, at, tool) => hub.tell(`company:${space}`, `step:${at}:${tool}`)),
@@ -116,9 +129,11 @@ export function machineRoutes(app: App, services: Services & { machine?: Uint8Ar
     );
     const language = rows[0]?.locale === 'en' ? 'English' : 'French';
     const today = new Date().toISOString().slice(0, 10);
-    const prompt = await inSpace(db, got.space, async (tx) =>
-      tools.instructions(await work.current(tx, got.run.id), today, language),
-    );
+    const { prompt, aloud } = await inSpace(db, got.space, async (tx) => {
+      const now = await work.current(tx, got.run.id);
+      if (isAloud(now)) heeds(got.run.id, owner, got.run.case, listeners(got.space, now.case));
+      return { prompt: await tools.brief(tx, now, today, language), aloud: isAloud(now) };
+    });
     const program = await inSpace(
       db,
       got.space,
@@ -129,8 +144,22 @@ export function machineRoutes(app: App, services: Services & { machine?: Uint8Ar
       ...(program && { program }),
       space: got.space,
       prompt,
+      aloud,
       door: { url: `${publicUrl}/mcp`, token: got.token },
     });
+  });
+  /**
+   * What an agent is writing, before it is said. Whoever sees the talk sees it come; it goes by, and is
+   * kept nowhere: what counts is what it says in the end.
+   */
+  app.post('/machine/runs/:id/said', async (c) => {
+    const { owner } = await machine(c);
+    const { text } = z.object({ text: z.string().max(40_000) }).parse(await json(c));
+    const run = id(c);
+    const heard = writing.get(run);
+    if (heard?.owner === owner)
+      for (const to of heard.to) hub.tell(to, `saying:${heard.case}:${run}:${text}`);
+    return c.body(null, 204);
   });
   const End = z.object({
     space: z.uuid(),
@@ -144,6 +173,7 @@ export function machineRoutes(app: App, services: Services & { machine?: Uint8Ar
     const read = End.safeParse(await json(c));
     if (!read.success) throw new KeteError('bad_request');
     const { space, how, said, until, problem } = read.data;
+    writing.delete(id(c));
     const elsewhere = (how === 'limit' || how === 'signed_out') && (await places.another(place));
     await inSpace(db, space, async (tx) => {
       const { rows } = await tx.query<{ owner: string; thinks?: object }>(

@@ -9,17 +9,24 @@ import { Face, moodText, useTeam, type Who } from './shared/team.tsx';
 import { useUnread } from './shared/talks.tsx';
 import { Mark } from './shared/mark.tsx';
 
-const NAV = [
+type Page = readonly [string, IconName, Key];
+/** Three needs: talk to one another, work, know. */
+const TALK = [
   ['today', 'home', 'nav_today'],
   ['talks', 'chat', 'nav_talks'],
-  ['files', 'image', 'nav_files'],
-  ['cases', 'folder', 'nav_cases'],
-  ['diagram', 'map', 'nav_diagram'],
-  ['base', 'table', 'nav_base'],
+] as const satisfies Page[];
+const WORK = [
   ['boards', 'boards', 'nav_boards'],
-] as const satisfies [string, IconName, Key][];
+  ['base', 'table', 'nav_base'],
+  ['cases', 'folder', 'nav_cases'],
+] as const satisfies Page[];
+const KNOW = [
+  ['files', 'image', 'nav_files'],
+  ['diagram', 'map', 'nav_diagram'],
+] as const satisfies Page[];
+const NAV = [...TALK, ...WORK, ...KNOW];
 /** What a thumb reaches first. The rest is one step further. */
-const DOCK = NAV.filter(([place]) => ['today', 'talks', 'files', 'cases'].includes(place));
+const DOCK = NAV.filter(([place]) => ['today', 'talks', 'boards', 'base'].includes(place));
 type Place = (typeof NAV)[number][0] | 'teams' | 'connections' | 'administration' | 'account';
 
 /** French or English, at the top of every page. `saved`: also kept in the account. */
@@ -94,9 +101,10 @@ export function Shell() {
       {...to(place)}
       className={`${big ? '' : 'nv '}${current(place) ? 'on' : ''}`}
       aria-current={current(place) ? 'page' : undefined}
+      aria-label={big && place === 'boards' ? t(key) : undefined}
     >
       <Icon name={icon} size={big ? 19 : 16} />
-      <span>{t(key)}</span>
+      <span>{t(big && place === 'boards' ? 'nav_boards_short' : key)}</span>
       {place === 'talks' && unread.talks > 0 && (
         <em aria-label={t('n_talks_unread', { n: unread.talks })}>{unread.talks}</em>
       )}
@@ -145,7 +153,7 @@ export function Shell() {
           <Icon name="down" size={14} />
         </Link>
         <nav aria-label={t('main_menu')}>
-          {NAV.map(([place, icon, key]) => nav(place, icon, key))}
+          {TALK.map(([place, icon, key]) => nav(place, icon, key))}
         </nav>
         <h2 className="sh">
           <Link {...to('teams')} aria-current={at === 'teams' ? 'page' : undefined}>
@@ -200,7 +208,22 @@ export function Shell() {
             ),
           )}
         </div>
-        <nav aria-label={t('settings')}>{rest}</nav>
+        {(
+          [
+            ['nav_work', WORK],
+            ['nav_know', KNOW],
+          ] as const
+        ).map(([title, pages]) => (
+          <nav key={title} aria-labelledby={title}>
+            <h2 className="sh" id={title}>
+              {t(title)}
+            </h2>
+            {pages.map(([place, icon, key]) => nav(place, icon, key))}
+          </nav>
+        ))}
+        <nav className="low" aria-label={t('settings')}>
+          {rest}
+        </nav>
       </aside>
       <header id="top">
         <Link className="brand mob" {...to('today')} aria-label={t('home')}>

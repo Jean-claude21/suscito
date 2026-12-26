@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { ApiError, client } from './shared/api.ts';
 import { has, t, useLocale } from './i18n/index.ts';
 import { router } from './routes.tsx';
-import './styles/app.css';
+import './styles/index.css';
 
 describeErrors((error) => {
   const key = `error_${error instanceof ApiError ? error.code : 'internal'}`;

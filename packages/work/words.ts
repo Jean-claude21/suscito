@@ -1,0 +1,131 @@
+// What is said, and which agents hear it.
+import { type Actor, KeteError, type Scoped } from '@kete/core';
+import {
+  markSeen,
+  type Named,
+  namedIn,
+  openTalk,
+  type TalkMember,
+  teamTalk,
+  type Who,
+} from './talks.ts';
+import type { Current } from './passes.ts';
+import type { Holders } from './holders.ts';
+import type { Matters } from './matters.ts';
+import { type Case, type Message, CALLS, CASE, MESSAGE, json, type Kit } from './model.ts';
+
+export function createWords({
+  signal,
+  peopleNames,
+  agents,
+  agent,
+  lockCase,
+  moved,
+}: Kit & Holders & Matters) {
+  /** A talk between people and agents, or the one of a team. Only those who are in it see it. */
+  async function open(
+    tx: Scoped,
+    input: { by: Actor } & (
+      { team: string } | { with: Who[]; title?: string | undefined; group?: boolean | undefined }
+    ),
+  ): Promise<Case> {
+    const id =
+      'team' in input ? await teamTalk(tx, input.team, input.by) : await openTalk(tx, input);
+    await signal(tx, { kind: 'case.moved', case: id });
+    const { rows } = await tx.query<Case>(`select ${CASE} from cases where id = $1`, [id]);
+    return rows[0]!;
+  }
+  /** Changes who is in a talk, or what they are told of. */
+  async function inTalk(tx: Scoped, id: string, change: () => Promise<void>): Promise<void> {
+    await change();
+    await signal(tx, { kind: 'case.moved', case: id });
+  }
+  async function seen(tx: Scoped, id: string, who: string): Promise<void> {
+    if (await markSeen(tx, id, who)) await signal(tx, { kind: 'talk.seen', case: id, who });
+  }
+  /** Those who are in a talk, by name. One who left the company is not called any more. */
+  async function present(tx: Scoped, members: TalkMember[]): Promise<Named[]> {
+    const people = members.filter((m) => m.kind === 'person').map((m) => m.id);
+    const names = new Map([
+      ...(await agents(tx)).map((a) => [a.id, a.definition.name] as const),
+      ...((await peopleNames?.(tx, people)) ?? []),
+    ]);
+    return members.flatMap(({ kind, id }) =>
+      names.has(id) ? [{ kind, id, name: names.get(id)! }] : [],
+    );
+  }
+  /** Says something in a case. In a talk, every agent present is told, as it chose to be. */
+  async function say(
+    tx: Scoped,
+    input: {
+      case: string;
+      actor: Actor;
+      text: string;
+      run?: string;
+      /** Something else than words comes with it: they may be missing. */
+      bare?: boolean;
+    },
+  ): Promise<Message> {
+    if (!input.text.trim() && !input.bare) throw new KeteError('empty_message');
+    const held = await lockCase(tx, input.case);
+    const { rows } = await tx.query<Message>(
+      `insert into messages (space_id, case_id, actor, text, run_id)
+       values (kete_space(), $1, $2, $3, $4) returning ${MESSAGE}`,
+      [held.id, json(input.actor), input.text.trim().slice(0, 40_000), input.run ?? null],
+    );
+    if (held.kind === 'talk') {
+      await markSeen(tx, held.id, input.actor.id);
+      await call(tx, held, rows[0]!);
+    }
+    await moved(tx, held.id);
+    return rows[0]!;
+  }
+  /**
+   * Tells the agents of a talk. Alone with a person, or named, an agent answers; otherwise it reads and
+   * may stay silent. What an agent says calls only those it names, and not for ever.
+   */
+  async function call(tx: Scoped, talk: Case, said: Message): Promise<void> {
+    if (talk.agent && (await agent(tx, talk.agent)).gone) throw new KeteError('agent_unknown', 404);
+    const byPerson = said.actor.kind === 'person';
+    const named = new Set(namedIn(said.text, await present(tx, talk.members)).map((n) => n.id));
+    if (!byPerson) {
+      if (!named.size) return;
+      const { rows } = await tx.query<{ n: number }>(
+        `select count(*)::int as n from runs where case_id = $1 and created_at > coalesce(
+           (select max(at) from messages where case_id = $1 and actor ->> 'kind' = 'person'),
+           '-infinity')`,
+        [talk.id],
+      );
+      if (rows[0]!.n >= CALLS) return;
+    }
+    const there = new Map((await agents(tx)).map((a) => [a.id, a]));
+    for (const { id, follows } of talk.members) {
+      const to = there.get(id);
+      const must = talk.agent === id || named.has(id);
+      if (!to || id === said.actor.id || !(must || (byPerson && follows === 'all'))) continue;
+      // Several messages in a row make one reading.
+      const waiting = await tx.query(
+        `update runs set must = must or $3
+         where case_id = $1 and agent_id = $2 and state = 'ready' and note is null`,
+        [talk.id, id, must],
+      );
+      if (waiting.rowCount) continue;
+      await tx.query(
+        `insert into runs (space_id, case_id, agent_id, owner, state, must, key)
+         values (kete_space(), $1, $2, $3, 'ready', $4, $5)`,
+        [talk.id, id, to.owner, must, `talk|${said.id}|${id}`],
+      );
+    }
+  }
+  /** It read, and has nothing to add. */
+  async function silent(tx: Scoped, now: Current): Promise<void> {
+    await tx.query(
+      `update runs set state = 'skipped', ended_at = now(), token_hash = null where id = $1`,
+      [now.run.id],
+    );
+    await moved(tx, now.run.case);
+  }
+
+  return { open, inTalk, seen, present, say, silent };
+}
+export type Words = ReturnType<typeof createWords>;

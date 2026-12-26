@@ -1,14 +1,8 @@
-export { Input, RecordName, Shown, ValueList } from './values.tsx';
-export {
-  Base,
-  History,
-  live,
-  ModelForm,
-  Record,
-  RecordForm,
-  RecordPanel,
-  useUndo,
-} from './base.tsx';
+export { Input } from './inputs.tsx';
+export { RecordName, Shown, ValueList } from './values.tsx';
+export { Base, live } from './base.tsx';
+export { ModelForm, RecordForm } from './forms.tsx';
+export { History, Record, RecordPanel, useUndo } from './record.tsx';
 export { BaseDiagram } from './base-diagram.tsx';
 export {
   type Draft,

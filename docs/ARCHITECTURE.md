@@ -26,7 +26,7 @@ flowchart BT
 
 La flèche se lit « connaît ». Elle ne remonte jamais. `scripts/check-rules.mjs` le vérifie dans la CI,
 ainsi que d'autres règles : un module ne nomme aucun métier, chaque table est protégée par ligne,
-chaque module n'expose que `index.ts`.
+chaque module n'expose que `index.ts`, aucun fichier ne dépasse 500 lignes.
 
 ## 2. Les modules
 
@@ -57,6 +57,24 @@ apps/server/src/     main, server, app (assemble), engine (relie les modules au 
 
 Une fonctionnalité n'entre dans une autre que par son `index.ts`. Une nouvelle application garde les
 modules et n'écrit que ses propres `features/`.
+
+### Où ranger
+
+Avant d'écrire une ligne, on lui trouve sa place :
+
+| Ce que l'on écrit                                   | Où                                                                   |
+| --------------------------------------------------- | -------------------------------------------------------------------- |
+| Utile à deux applications, sans rien savoir d'elles | un module de `packages/`                                             |
+| Un besoin de cette application                      | `features/<nom>/`, écran, style et adresses compris                  |
+| Un geste que plusieurs besoins partagent            | `shared/` ou `platform/`                                             |
+| Un usage, un métier                                 | des données : modèles, attributions, compétences. Jamais du code     |
+| Un style                                            | à côté de son écran ; dans `styles/` seulement s'il sert à plusieurs |
+
+- Un fichier porte une seule responsabilité, dite par sa première ligne quand son nom ne suffit pas.
+- Au-delà de 500 lignes, il en porte plusieurs : on le découpe par ce qu'il contient, pas au milieu. La CI
+  refuse la fusion. Les essais et les textes ne sont pas comptés.
+- Une fonctionnalité qui part emporte son dossier, et rien d'autre ne casse.
+- Ce qui ne sert plus est retiré dans la même fusion.
 
 ## 4. Une machine par personne
 

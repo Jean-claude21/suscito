@@ -1,0 +1,138 @@
+em.s-wait {
+  color: var(--wait);
+}
+em.s-now {
+  color: var(--acc-ink);
+}
+em.s-done {
+  color: var(--ok);
+}
+.kl > li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 14px;
+  position: relative;
+  padding-bottom: 20px;
+}
+.kl > li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 28px;
+  bottom: -4px;
+  width: 1.5px;
+  background: var(--b2);
+}
+.kl .k-done:not(:last-child)::before {
+  background: var(--acc);
+}
+.k-done .kd {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: #fff;
+}
+.kh {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 32px;
+  opacity: 1;
+}
+.kh > span {
+  min-width: 0;
+}
+.kh b,
+.kh i {
+  display: block;
+  line-height: 1.4;
+}
+.kh i {
+  font-size: 12.5px;
+  color: var(--t3);
+}
+.k-next .kh b {
+  font-weight: 500;
+  color: var(--t2);
+}
+.k-next .fc {
+  opacity: 0.45;
+}
+.kh:not(:disabled):hover b {
+  color: var(--acc-ink);
+}
+.kl li > div > p,
+.kl .row {
+  margin: 7px 0 0 35px;
+}
+.kl li > div > p {
+  color: var(--t2);
+  max-width: 60ch;
+}
+@media (max-width: 860px) {
+  .kl .row,
+  .kl li > div > p {
+    margin-left: 0;
+  }
+}
+.kh:disabled {
+  opacity: 1;
+}
+.kh > span:not(.hu) {
+  flex: 1;
+}
+.kh > .hu {
+  flex: none;
+}
+/* A case */
+.k-in .kd,
+.k-done .kd {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: #fff;
+}
+.k-in .kd {
+  background: var(--panel);
+  color: var(--acc-ink);
+}
+.k-failed .kd {
+  background: var(--wait-bg);
+  border-color: var(--wait);
+  color: var(--wait);
+}
+.k-old {
+  opacity: 0.75;
+}
+.kl details > :not(summary) {
+  margin-left: 35px;
+}
+.k-in > div > :not(.kh) {
+  margin-left: 0;
+}
+.kl .why {
+  margin: 8px 0 0 35px;
+}
+.a-done .ic {
+  color: var(--ok);
+}
+.a-failed .ic,
+.a-unsure .ic {
+  color: var(--wait);
+}
+.kl > li > div {
+  grid-template-columns: minmax(0, 1fr);
+}
+.kl > li > div {
+  min-width: 0;
+}
+.kh b,
+.kh i,
+.kl summary {
+  overflow-wrap: anywhere;
+}
+.k-in details > :not(summary) {
+  margin-left: 0;
+}
+.kh time {
+  color: var(--t3);
+}

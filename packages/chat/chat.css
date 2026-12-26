@@ -151,7 +151,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.doing p {
+.doing > div > p {
   display: flex;
   align-items: baseline;
   gap: 10px;

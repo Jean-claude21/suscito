@@ -1,0 +1,47 @@
+.dh {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 16px;
+}
+.dh > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.dh b,
+.dh i {
+  display: block;
+}
+.dh b {
+  font-size: 14px;
+}
+.dh i {
+  color: var(--t3);
+  font-size: 12.5px;
+}
+.dh time {
+  color: var(--t3);
+}
+.dh:hover b {
+  color: var(--acc-ink);
+}
+/* What is decided */
+.dc .dh i {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fx1 {
+  display: grid;
+  gap: 8px;
+}
+.fx1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dh b {
+  overflow-wrap: anywhere;
+}
+/* In a history, a picture is recalled, not shown again. */
+.fx1 .pics.one img {
+  max-height: 64px;
+}

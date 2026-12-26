@@ -15,6 +15,7 @@ export type { Follows, Named, TalkMember } from './talks.ts';
 export type { Team } from './teams.ts';
 export {
   createTools,
+  isAloud,
   type Tool,
   type ToolAnswer,
   toolError,
@@ -26,23 +27,22 @@ export {
   type ActionKind,
   type ActionState,
   type Agent,
-  type RankedAgent,
   type Ask,
   type Case,
-  createWork,
-  type Current,
   type Fact,
   type HeldAttribution,
   LEASE_MINUTES,
+  type Listed,
   type Message,
+  type RankedAgent,
   type RequestKind,
   type Run,
   type RunState,
-  type Listed,
   type Signal,
-  type Work,
   type WorkOptions,
-} from './work.ts';
+} from './model.ts';
+export type { Current } from './passes.ts';
+export { createWork, type Work } from './work.ts';
 
 export const WORK_MIGRATIONS: MigrationSource = {
   scope: 'work',

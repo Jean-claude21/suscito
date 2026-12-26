@@ -6,7 +6,8 @@
 //  4. the screens import more than types from a module, `ui`, `chat` and `displays` excepted;
 //  5. a feature of an application is reached by another only through its index.ts;
 //  6. a module lacks its README.md or exposes more than index.ts;
-//  7. an application gives its own meaning to a class name a module already uses.
+//  7. an application gives its own meaning to a class name a module already uses;
+//  8. a file grew too long to be read at once: it holds several things, each worth its own file.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -51,6 +52,9 @@ export const PROVIDER = [
   'gemini',
   'antigravity',
 ];
+
+/** Tests tell a story and texts are a list: only what is read to be changed counts. */
+export const LONGEST = 500;
 
 const CODE = /\.(ts|tsx|mjs)$/;
 const walk = (dir) =>
@@ -155,6 +159,14 @@ export function checkRules(root) {
             .split(sep)
             .join('/'),
         );
+  for (const file of [...walk(join(root, 'packages')), ...walk(join(root, 'apps'))]) {
+    const path = relative(root, file).split(sep).join('/');
+    if (!/\.(ts|tsx|mjs|css)$/.test(path) || /\.test\.|\/(test|e2e|i18n|trial)\//.test(path))
+      continue;
+    const long = readFileSync(file, 'utf8').trimEnd().split('\n').length;
+    if (long > LONGEST)
+      problems.push(`${path}: ${long} lines, more than ${LONGEST}: split it by what it holds`);
+  }
   return problems;
 }
 

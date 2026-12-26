@@ -1,7 +1,7 @@
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { type PassInput, runPass } from './index.ts';
+import { type PassInput, runPass, start } from './index.ts';
 
 const pass = (prompt: string, more: Partial<PassInput> = {}) =>
   runPass({
@@ -58,6 +58,17 @@ it('stops when it is told to', async () => {
 
 const command = process.execPath;
 const args = [join(import.meta.dirname, 'fixtures/agent.mjs')];
+
+it('uses a program started ahead, once', async () => {
+  const program = { command, args };
+  const ready = start(program, tmpdir());
+  await ready.met;
+  expect((await pass('go', { program, ready })).how).toBe('done');
+  expect((await pass('go', { program, ready })).how).toBe('error');
+  // One that fell while it waited says so, like any other.
+  const fallen = start({ command: 'no-such-program', args: [] }, tmpdir());
+  expect((await pass('go', { ready: fallen })).how).toBe('error');
+});
 
 it('is not fooled by a name', async () => {
   expect(await pass('tricks')).toEqual({

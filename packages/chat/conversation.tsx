@@ -57,6 +57,8 @@ export interface Working {
   /** What it did before, oldest first. */
   before?: string[];
   since?: string | undefined;
+  /** What it is writing, as far as it went. */
+  said?: string | undefined;
 }
 
 /** Said within this time by the same person, messages stand together. */
@@ -248,7 +250,7 @@ function Message({ said, more, names }: { said: Said; more: boolean; names: stri
   );
 }
 
-function Doing({ face, text, before = [], since }: Working) {
+function Doing({ face, text, before = [], since, said }: Working) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (!since) return;
@@ -259,6 +261,12 @@ function Doing({ face, text, before = [], since }: Working) {
     <div className="mg doing">
       <span className="mg-f">{face}</span>
       <div>
+        {/* Read aloud once it is said, not at each word. */}
+        {said && (
+          <div className="cv-writing" aria-hidden="true">
+            <Markdown text={said} />
+          </div>
+        )}
         <p>
           {/* Said once each time it changes; the time that passes is for the eyes. */}
           <span role="status">{text}</span>
