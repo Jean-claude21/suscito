@@ -81,7 +81,8 @@ test('a person sees who asks and how far, says yes, and is sent back', async () 
   await page.keyboard.press('ArrowDown');
   expect(await page.getByRole('radio', { name: 'Agir pour vous' }).isChecked()).toBe(true);
   await page.keyboard.press('Enter');
-  await expect.poll(() => came.length).toBe(1);
+  await page.waitForURL(`${back}?*`);
+  expect(came.length).toBe(1);
   expect(came[0]!.searchParams.get('state')).toBe('abc');
   const answer = await fetch(`${s.world.url}/oauth/token`, {
     method: 'POST',
@@ -98,7 +99,8 @@ test('a person sees who asks and how far, says yes, and is sent back', async () 
 test('no is no, and a broken request says so without sending anyone away', async () => {
   await page.goto(await asking());
   await page.getByRole('button', { name: 'Refuser' }).click();
-  await expect.poll(() => came.length).toBe(2);
+  await page.waitForURL(`${back}?*`);
+  expect(came.length).toBe(2);
   expect(came[1]!.searchParams.get('error')).toBe('access_denied');
   await page.goto(`${s.world.url}/allow?client_id=x`);
   await page.getByRole('heading', { name: 'Cette demande n’est pas valable' }).waitFor();
