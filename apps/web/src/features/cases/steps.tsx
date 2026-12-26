@@ -6,6 +6,7 @@ import { actionName, Face, useTeam } from '../../shared/team.tsx';
 import { nodesOf, trail, useWakes } from '../attributions/index.ts';
 import { ValueList } from '../base/index.ts';
 import { comesBack, Return } from './return.tsx';
+import { Would } from './tried.tsx';
 
 type Step = { at: string } & (
   { kind: 'fact'; fact: Story['facts'][number] } | { kind: 'run'; run: RunJ }
@@ -14,17 +15,25 @@ type Step = { at: string } & (
 /** What entered, who was woken by it, what they did and gave. In order, nothing hidden. */
 export function Steps({ story }: { story: Story }) {
   const team = useTeam();
+  const noted = new Set(
+    story.tried.flatMap((one) => (one.kind === 'action' ? [`${one.body.name}_done`] : [])),
+  );
   const steps: Step[] = [
     // A fact given by a run is shown with it.
-    ...story.facts.filter((f) => !f.run).map((fact): Step => ({ kind: 'fact', at: fact.at, fact })),
+    // In a trial, what an action would have done is told by the run that asked for it.
+    ...story.facts
+      .filter((f) => !f.run && !noted.has(f.name))
+      .map((fact): Step => ({ kind: 'fact', at: fact.at, fact })),
     ...story.runs.map((run): Step => ({ kind: 'run', at: run.created, run })),
   ].sort((a, b) => a.at.localeCompare(b.at));
   const wakesOf = useWakes(team.factName);
   const met = new Set(story.runs.map((r) => r.attribution));
   const list = team.work!.attributions.filter((a) => a.enabled);
+  const tries = team.work!.attributions.find((a) => a.id === story.case.tries);
+  const first = tries ? tries.definition.result.fact : story.facts[0]?.name;
   const next =
     story.case.state === 'open' && story.ownPlan
-      ? trail(nodesOf(list), story.facts[0]?.name ?? 'message').filter((s) => !met.has(s.id))
+      ? trail(nodesOf(list), first ?? 'message').filter((s) => !met.has(s.id))
       : [];
   if (!steps.length) return <p className="tx">{t('nothing_yet')}</p>;
   return (
@@ -236,6 +245,11 @@ function RunStep({ run, story }: { run: RunJ; story: Story }) {
                 <ValueList fields={attribution.definition.result.fields} values={f.values} />
               )}
             </div>
+          ))}
+        {story.tried
+          .filter((one) => one.run === run.id)
+          .map((one) => (
+            <Would key={one.id} one={one} />
           ))}
         {acted.map((a) => (
           <p key={a.id} className={`act a-${a.state}`}>

@@ -186,7 +186,8 @@ export function createBriefings({
       `select q.id, q.kind, q.at, left(q.body ->> 'title', 300) as title, q.case_id as "case",
          c.title as "case_title", q.at <= $2 as "already_waited_last_time"
        from requests q left join cases c on c.id = q.case_id
-       where q.state = 'open' and q.person = $1 and (c.id is null or not c.private)
+       where q.state = 'open' and q.person = $1
+         and (c.id is null or (not c.private and c.kind <> 'trial'))
        order by q.at limit 30`,
       [asked.person, since],
     );

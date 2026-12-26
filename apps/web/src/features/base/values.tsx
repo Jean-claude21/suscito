@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react';
 import { type FileCard, FileRow } from '@kete/ui';
 import type { Field, Value, Values } from '@kete/base';
 import { Link } from '@tanstack/react-router';
@@ -11,9 +12,14 @@ export const fieldLabel = (f: Field, own = false) => {
   return own && has(key) ? t(key) : f.label;
 };
 
+/** Records that a trial made, and that are nowhere else: their names. */
+export const TriedRecords = createContext<ReadonlyMap<string, string>>(new Map());
+
 export function RecordLink({ id }: { id: string }) {
   const { id: company } = useCompany();
-  const { data, isError } = useRecord(id);
+  const tried = useContext(TriedRecords).get(id);
+  const { data, isError } = useRecord(tried === undefined ? id : undefined);
+  if (tried !== undefined) return <span>{tried}</span>;
   if (isError) return <span className="tx">{t('record_gone')}</span>;
   if (!data) return <span>…</span>;
   return (
@@ -42,8 +48,9 @@ export function Someone({ id }: { id: string }) {
 
 /** The name of what an id leads to, for where only words fit. */
 export function RecordName({ id }: { id: string }) {
-  const { data, isError } = useRecord(id);
-  return <>{isError ? t('record_gone') : (data?.title ?? '…')}</>;
+  const tried = useContext(TriedRecords).get(id);
+  const { data, isError } = useRecord(tried === undefined ? id : undefined);
+  return <>{tried !== undefined ? tried : isError ? t('record_gone') : (data?.title ?? '…')}</>;
 }
 
 export function OneFile({ id, act }: { id: string; act?: (file: FileCard) => React.ReactNode }) {

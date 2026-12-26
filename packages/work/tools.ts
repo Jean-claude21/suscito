@@ -15,6 +15,7 @@ import { BriefingDefinition } from './briefings.ts';
 import { momentOf, Time } from './clock.ts';
 import { rightOf } from './domain.ts';
 import { read } from './read.ts';
+import { triedBase } from './tried.ts';
 import { createTelling, mayBeSilent } from './telling.ts';
 import type { Current } from './passes.ts';
 import type { Work } from './work.ts';
@@ -208,14 +209,18 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
     }
     const extra = extras.find((e) => e.list(now).some((t) => t.name === name));
     if (extra) return extra.call(tx, now, name, raw);
-    const done = await inBase.call(
+    const trial = now.case.kind === 'trial';
+    const seen = trial ? triedBase(base, now.case, now.run.id) : base;
+    const done = await (trial ? createBaseTools(seen) : inBase).call(
       tx,
       {
         access,
         actor,
         via: 'agent',
         asker: { me: agent.id },
-        proposed: (tx, change) => work.showChange(tx, now, change),
+        proposed: async (tx, change) => {
+          if (!trial) await work.showChange(tx, now, change);
+        },
       },
       name,
       raw,
@@ -242,6 +247,10 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
         if (!(moment > Date.now()) || moment > Date.now() + YEAR)
           return { text: 'Refused: choose a moment to come, within a year.', refused: true };
         await work.later(tx, now, new Date(moment), why);
+        if (trial)
+          return {
+            text: 'Noted. This is a trial, nobody waits: go on as if that moment had come.',
+          };
         return { text: now.attribution ? `You will be called then. ${OVER}` : 'Noted.' };
       }
       case 'what_changed':
@@ -299,8 +308,7 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
       for (const [i, { about }] of piece.points.entries())
         if (about && !(await isThere(tx, now, about)))
           throw wrong(`points.${i}.about`, `no such ${about.kind} here: leave it out`);
-    if (piece.kind === 'form')
-      await work.linksExist(tx, now.agent, piece.fields, piece.values as Values);
+    if (piece.kind === 'form') await work.linksExist(tx, now, piece.fields, piece.values as Values);
     return piece;
   }
 

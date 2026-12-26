@@ -130,15 +130,30 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
         ...(m.useful === null ? {} : { they_found_it: m.useful ? 'useful' : 'not useful' }),
         ...(m.piece ? { shown: m.piece } : {}),
       })),
-      actions: story.actions.map((a) => ({
-        name: a.name,
-        what_became_of_it:
-          (a.state === 'done' &&
-            work.actions.find((k) => k.name === a.name)?.others?.find((o) => o.name === a.way)
-              ?.told) ||
-          OUTCOME[a.state],
-        input: a.input,
-      })),
+      actions: [
+        ...story.actions.map((a) => ({
+          name: a.name,
+          what_became_of_it:
+            (a.state === 'done' &&
+              work.actions.find((k) => k.name === a.name)?.others?.find((o) => o.name === a.way)
+                ?.told) ||
+            OUTCOME[a.state],
+          input: a.input,
+        })),
+        ...story.tried.flatMap((t) =>
+          t.kind === 'action'
+            ? [
+                {
+                  name: t.body.name,
+                  what_became_of_it: work.actions.find((k) => k.name === t.body.name)?.answers
+                    ? 'noted, not done: this is a trial'
+                    : OUTCOME.done,
+                  input: t.body.input,
+                },
+              ]
+            : [],
+        ),
+      ],
       ...Object.assign({}, ...(await Promise.all(extras.map((e) => e.about?.(tx, now))))),
     };
   }

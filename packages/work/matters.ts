@@ -248,7 +248,7 @@ export function createMatters({
   /** Takes the present attributions, and wakes those that what is already known concerns. */
   async function replan(tx: Scoped, id: string): Promise<void> {
     const held = await lockCase(tx, id);
-    if (held.kind === 'talk') throw new KeteError('not_a_case', 409);
+    if (held.kind !== 'case') throw new KeteError('not_a_case', 409);
     held.plan = await presentPlan(tx);
     await tx.query('update cases set plan = $2 where id = $1', [id, json(held.plan)]);
     for (const name of latest(await facts(tx, id)).keys()) await wake(tx, held, name);

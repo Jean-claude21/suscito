@@ -1,17 +1,8 @@
-import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { type Actor, ActorSchema, KeteError, type Scoped } from '@kete/core';
-import { z } from 'zod';
+import { type Actor, KeteError, type Scoped } from '@kete/core';
 import { type Access, hiddenKeys, requireWrite, seenFields, sees } from './access.ts';
 import { applyValues, fieldsProblem, type StoredField, TITLE, type Values } from './fields.ts';
-import {
-  type Effect,
-  type ModelState,
-  Op,
-  type OpInput,
-  type RecordState,
-  type Sources,
-} from './ops.ts';
+import { type Effect, type ModelState, Op, type RecordState, type Sources } from './ops.ts';
 import {
   type Model,
   type Entry,
@@ -40,26 +31,8 @@ import {
   search,
   history,
 } from './reading.ts';
-
-const WriteInput = z.object({
-  actor: ActorSchema,
-  /** The door it came through, such as `app`, `mcp` or `import`. */
-  via: z.string().min(1).max(40),
-  reason: z.string().max(400).default(''),
-  once: z.string().min(1).max(200).optional(),
-  /** Wait for a person even when the access would allow writing now. */
-  propose: z.boolean().default(false),
-  ops: z.array(Op).min(1).max(200),
-});
-
-export interface WriteRequest {
-  actor: Actor;
-  via: string;
-  reason?: string;
-  once?: string;
-  propose?: boolean;
-  ops: OpInput[];
-}
+import { named, saveEntry, saveModel } from './saving.ts';
+import { createTrying, waitsFor, withIds, WriteInput, type WriteRequest } from './trying.ts';
 
 const modelState = (m: Model): ModelState => ({
   name: m.name,
@@ -314,15 +287,10 @@ export function createBase({ onChange, outside }: BaseOptions = {}) {
       ]);
       if (before.rows[0]) return view(before.rows[0], access)!;
     }
-    // Ids are chosen now: a proposal shown today is the one applied tomorrow.
-    const ops = input.ops.map((op) =>
-      op.kind === 'model.create' || op.kind === 'record.create'
-        ? { ...op, id: op.id ?? randomUUID() }
-        : op,
-    );
+    const ops = withIds(input.ops);
     await tx.query('savepoint attempt');
     const { effects, ask } = await run(tx, access, input.actor, ops);
-    const waits = (ask || input.propose || access.level === 'propose') && effects.length > 0;
+    const waits = waitsFor(access, input, ask) && effects.length > 0;
     await tx.query(waits ? 'rollback to savepoint attempt' : 'release savepoint attempt');
     const { rows } = await tx.query<ChangeRow>(
       `insert into changes (space_id, state, actor, via, reason, once, ops, effects)
@@ -410,7 +378,23 @@ export function createBase({ onChange, outside }: BaseOptions = {}) {
     return view(rows[0]!, access)!;
   }
 
-  return { write, decide, undo, models, get, list, count, matches, summary, search, history };
+  const { preview, asIf } = createTrying(run);
+
+  return {
+    write,
+    preview,
+    asIf,
+    decide,
+    undo,
+    models,
+    get,
+    list,
+    count,
+    matches,
+    summary,
+    search,
+    history,
+  };
 }
 
 export type Base = ReturnType<typeof createBase>;
@@ -439,42 +423,7 @@ function sourcesOf(
   return next;
 }
 
-async function saveModel(tx: Scoped, id: string, state: ModelState | null) {
-  await (state
-    ? tx.query(
-        `update models set name = $2, description = $3, fields = $4, version = version + 1,
-           updated_at = now(), deleted_at = null where id = $1`,
-        [id, state.name, state.description, JSON.stringify(state.fields)],
-      )
-    : tx.query(
-        'update models set deleted_at = now(), version = version + 1, updated_at = now() where id = $1',
-        [id],
-      ));
-}
-
-async function saveEntry(tx: Scoped, id: string, state: RecordState | null) {
-  await (state
-    ? tx.query(
-        `update records set title = $2, values = $3, sources = $4, version = version + 1,
-           updated_at = now(), deleted_at = null where id = $1`,
-        [id, state.values[TITLE], JSON.stringify(state.values), JSON.stringify(state.sources)],
-      )
-    : tx.query(
-        'update records set deleted_at = now(), version = version + 1, updated_at = now() where id = $1',
-        [id],
-      ));
-}
-
 const plain = (value: unknown) => JSON.parse(JSON.stringify(value)) as unknown;
-
-/** What the database refuses, said with a code. */
-function named(error: unknown): never {
-  const { constraint } = error as { constraint?: string };
-  if (constraint === 'models_name') throw new KeteError('name_taken', 409);
-  if (constraint === 'models_pkey' || constraint === 'records_pkey')
-    throw new KeteError('id_taken', 409);
-  throw error;
-}
 
 const lockChange = async (tx: Scoped, access: Access, id: string) => {
   const { rows } = await tx.query<ChangeRow>(

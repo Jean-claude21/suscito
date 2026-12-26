@@ -2,7 +2,8 @@ import { join } from 'node:path';
 import type { MigrationSource } from '@kete/core';
 
 export { type Access, hiddenKeys, seenFields, sees } from './access.ts';
-export { type Base, type BaseOptions, createBase, type WriteRequest } from './base.ts';
+export { type Base, type BaseOptions, createBase } from './base.ts';
+export type { Preview, WriteRequest } from './trying.ts';
 export type { Change, ChangeState, Entry, Model } from './model.ts';
 export type { Group, Named, SummaryResult } from './reading.ts';
 export { everyRecord, toCsv } from './export.ts';
@@ -26,6 +27,7 @@ export {
 export {
   type Effect,
   type ModelState,
+  type Op,
   type OpInput,
   type RecordState,
   Source,

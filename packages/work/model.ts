@@ -22,7 +22,8 @@ export interface HeldAttribution {
 }
 export interface Case {
   id: string;
-  kind: 'case' | 'talk';
+  /** A trial works for real, and nothing it does leaves nor stays. */
+  kind: 'case' | 'talk' | 'trial';
   title: string;
   state: 'open' | 'closed';
   /** The one agent a person talks to. In a group there may be several: see `members`. */
@@ -32,6 +33,8 @@ export interface Case {
   moved: Date;
   /** Only those who are in it know of it. */
   private: boolean;
+  /** The attribution a trial tries. */
+  tries: string | null;
   /** The talk of a team. */
   team: string | null;
   /** Several people and agents, chosen freely: one may come in, go, and rename it. */
@@ -117,6 +120,8 @@ export interface Ask {
   at: Date;
   /** Where it comes from, to say who asks. */
   caseTitle: string | null;
+  /** It comes from a trial: nothing of it is for real. */
+  trial: boolean;
   agent: string | null;
   attribution: string | null;
 }
@@ -152,6 +157,8 @@ export interface Gate {
   person: string;
   /** In a few words, what the person decides. */
   title: string;
+  /** False in a trial, for what would have been done without asking. */
+  asks?: boolean;
 }
 /** What the application is told, inside the transaction. Reach outside only `afterCommit`. */
 export type Signal =
@@ -195,7 +202,7 @@ export const CALLS = 6;
 export const BACKS = 12;
 export const AGENT = 'id, owner, definition';
 export const CASE = `id, kind, title, state, agent_id as agent, created_by as by,
-  created_at as created, moved_at as moved, private, team_id as team,
+  created_at as created, moved_at as moved, private, team_id as team, tries,
   (kind = 'talk' and agent_id is null and team_id is null and pair is null) as "group",
   (select coalesce(jsonb_agg(jsonb_build_object('kind', t.kind, 'id', t.id, 'follows', t.follows,
      'seen', t.seen) order by t.position), '[]') from talk_members t where t.case_id = cases.id) as members`;
@@ -214,6 +221,7 @@ export const ASK_RUN =
 export const ASK = `id, case_id as "case", run_id as run, action_id as action, change_id as change, kind,
   person, body, state, answer, answered_by as "answeredBy", at,
   (select title from cases c where c.id = requests.case_id) as "caseTitle",
+  coalesce((select c.kind = 'trial' from cases c where c.id = requests.case_id), false) as trial,
   (select r.agent_id from runs r where r.id = ${ASK_RUN}) as agent,
   (select v.definition ->> 'name' from runs r join attribution_versions v
      on v.attribution_id = r.attribution_id and v.version = r.attribution_version
