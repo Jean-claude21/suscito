@@ -1,6 +1,7 @@
 import { type FileCard, tell } from '@kete/ui';
-import type { Change, Entry, Model, OpInput, Query } from '@kete/base';
+import type { Change, Entry, Model, OpInput, Query, Summary, SummaryResult } from '@kete/base';
 import type { FileGroup, StoredFile } from '@kete/files';
+import type { KeptBoard, KeptView } from '@kete/views';
 import type {
   ActionKind,
   Ask,
@@ -17,6 +18,7 @@ import {
   QueryClient,
   useInfiniteQuery,
   useMutation,
+  useQueries,
   useQuery,
 } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
@@ -197,6 +199,19 @@ export const useModels = () => useRead<ModelJ[]>(['models'], '/models');
 export const useRecord = (id: string | undefined) =>
   useRead<EntryJ>(['record', id], `/records/${id}`, !!id);
 
+/** The names of several records, those gone aside. */
+export function useTitles(ids: string[]): Map<string, string> {
+  const { id, path } = useCompany();
+  return useQueries({
+    queries: ids.map((one) => ({
+      queryKey: [id, 'record', one],
+      queryFn: () => call<EntryJ>('GET', `${path}/records/${one}`),
+    })),
+    combine: (all) => new Map(all.flatMap(({ data }) => (data ? [[data.id, data.title]] : []))),
+  });
+}
+/** What a file is, without its bytes. */
+export const useFile = (id: string) => useRead<FileJ>(['file', id], `/files/${id}/about`);
 /** The files on these places. */
 export const useFilesOn = (places: string[]) =>
   useRead<FileJ[]>(['files', 'on', ...places], `/files?on=${places.join(',')}`, places.length > 0);
@@ -266,7 +281,25 @@ export function useCases(
 /** The conversations one is in. */
 export const useMyTalks = () => useCases('talk', [], { mine: '1' });
 
-export function useRecords(query: Query, enabled = true) {
+/** The day it is here: what `today` means for who asks. */
+const dayHere = () => new Date().toLocaleDateString('sv');
+export type KeptViewJ = Json<KeptView>;
+export type KeptBoardJ = Json<KeptBoard>;
+export const useViews = () => useRead<KeptViewJ[]>(['views'], '/views');
+export const useBoards = () => useRead<KeptBoardJ[]>(['boards'], '/boards');
+export function useSummary(query: Summary, enabled = true) {
+  const { id, path } = useCompany();
+  const asked = { ...query, asker: { day: dayHere() } };
+  return useQuery({
+    queryKey: [id, 'records', 'summary', asked],
+    queryFn: () => call<SummaryResult>('POST', `${path}/records/summary`, asked),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+}
+
+export function useRecords(given: Query, enabled = true) {
+  const query = { ...given, asker: { day: dayHere() } };
   const { id, path } = useCompany();
   return useInfiniteQuery({
     queryKey: [id, 'records', query],

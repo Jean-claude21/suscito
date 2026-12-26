@@ -48,6 +48,16 @@ export const Field = z.discriminatedUnion('kind', [
     model: z.uuid(),
     multiple: z.boolean().default(false),
   }),
+  // What these two name lives in the application, that says whether it exists.
+  z.object({
+    ...base,
+    kind: z.literal('file'),
+    multiple: z.boolean().default(false),
+    /** Only pictures. */
+    pictures: z.boolean().default(false),
+  }),
+  /** A person or an agent. */
+  z.object({ ...base, kind: z.literal('who'), multiple: z.boolean().default(false) }),
 ]);
 export type Field = z.infer<typeof Field>;
 export type FieldInput = z.input<typeof Field>;
@@ -117,6 +127,12 @@ export function expected(field: Field): string {
       return 'true or false';
     case 'link':
       return field.multiple ? 'list of record ids' : 'record id';
+    case 'file': {
+      const what = field.pictures ? 'picture' : 'file';
+      return field.multiple ? `list of ids of ${what}s` : `id of a ${what}`;
+    }
+    case 'who':
+      return field.multiple ? 'list of ids of people or agents' : 'id of a person or an agent';
   }
 }
 
@@ -167,9 +183,11 @@ export function readValue(field: Field, raw: unknown): Value | undefined {
     }
     case 'checkbox':
       return typeof raw === 'boolean' ? raw : undefined;
+    case 'file':
+    case 'who':
     case 'link': {
       const list = field.multiple ? raw : [raw];
-      if (!Array.isArray(list) || !list.length) return undefined;
+      if (!Array.isArray(list) || !list.length || list.length > 200) return undefined;
       if (!list.every((x) => typeof x === 'string' && UUID.test(x))) return undefined;
       const ids = [...new Set((list as string[]).map((x) => x.toLowerCase()))];
       return field.multiple ? ids : ids[0]!;
@@ -242,6 +260,8 @@ export function asJsonSchema(fields: Field[]): Record<string, unknown> {
           ? { type: 'array', items: option, description: text }
           : { ...option, description: text };
       }
+      case 'file':
+      case 'who':
       case 'link':
         return f.multiple
           ? { type: 'array', items: { type: 'string' }, description: text }

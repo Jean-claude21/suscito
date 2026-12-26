@@ -1,6 +1,7 @@
 import type { Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { until } from '../../server/test/world.ts';
+import { content } from './content.ts';
 import { createStage, DESK, type Person, PHONE, type Stage } from './stage.ts';
 
 let s: Stage;
@@ -42,6 +43,7 @@ beforeAll(async () => {
     })
   ).body;
   const [record] = await get(`/search?q=example`);
+  const c = await content(s, anne, api, anne.id, work.agents[0].id);
   inside.push(
     ...[
       'today',
@@ -65,6 +67,10 @@ beforeAll(async () => {
       'connections',
       'administration',
       'account',
+      'boards',
+      `boards/${c.board}`,
+      ...Object.values(c.views).map((v) => `base/${c.posts}?view=${v}`),
+      `base/${c.posts}?view=${c.views['Par canal']}&part=Blog`,
     ].map((p) => `${at}/${p}`),
     '/start',
   );
@@ -107,7 +113,7 @@ const faults = (page: Page) =>
       if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
       const box = e.getBoundingClientRect();
       if (e.closest('.sr, .skip, svg') || !box.width) continue;
-      if (box.right > innerWidth + 1 && !e.closest('.tw, .sv, .tabs, pre'))
+      if (box.right > innerWidth + 1 && !e.closest('.tw, .sv, .tabs, .vw-cols, .vw-tl, pre'))
         found.push(`out ${name(e)}`);
       if (e.matches('button, a, input, select, textarea') && !e.closest('label')) {
         const said =
@@ -156,7 +162,7 @@ describe('14. what it looks like', () => {
       expect(wrong).toEqual({});
       expect(s.complaints.splice(0)).toEqual([]);
     },
-    60_000,
+    120_000,
   );
 });
 

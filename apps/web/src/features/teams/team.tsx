@@ -6,6 +6,7 @@ import { t } from '../../i18n/index.ts';
 import { useTeam } from '../../shared/team.tsx';
 import { Documents, Held, Lately, Made, Now, Skills } from '../agents/index.ts';
 import { TeamTalk } from '../talks/index.ts';
+import { TeamBoards } from '../views/index.ts';
 import { TeamForm, useTeamSave } from './form.tsx';
 import { MemberCard } from './member.tsx';
 
@@ -83,6 +84,7 @@ function One({ team, which }: { team: TeamJ; which: ReactNode }) {
                 <p className="tx">{t('no_member')}</p>
               )}
             </Part>
+            <TeamBoards team={team.id} name={name} />
             {agents.length > 0 && <Now page agents={agents} />}
             <Documents page place={`team:${team.id}`} help={t('team_documents_tip')} />
             {agents.length > 0 && <Made page agents={agents} />}

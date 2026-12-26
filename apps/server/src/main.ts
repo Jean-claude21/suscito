@@ -1,19 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { serve } from '@hono/node-server';
-import { BASE_MIGRATIONS } from '@kete/base';
-import {
-  bypassesRowLevelSecurity,
-  CORE_MIGRATIONS,
-  createDatabase,
-  runMigrations,
-} from '@kete/core';
-import { diskStore, FILES_MIGRATIONS } from '@kete/files';
-import { WORK_MIGRATIONS } from '@kete/work';
+import { bypassesRowLevelSecurity, createDatabase, runMigrations } from '@kete/core';
+import { diskStore } from '@kete/files';
 import { loadConfig } from './platform/config.ts';
 import { httpMailer, localMailer } from './platform/mail.ts';
 import { loadPages } from './platform/pages.ts';
 import { httpSandbox } from './features/machines/index.ts';
+import { MIGRATIONS } from './migrations.ts';
 import { createServer } from './server.ts';
 
 const config = loadConfig(process.env);
@@ -23,13 +17,7 @@ const log = (message: string, error?: unknown) =>
   );
 
 const owner = createDatabase(config.DATABASE_OWNER_URL ?? config.DATABASE_URL);
-await runMigrations(owner, [
-  CORE_MIGRATIONS,
-  BASE_MIGRATIONS,
-  WORK_MIGRATIONS,
-  FILES_MIGRATIONS,
-  { scope: 'app', dir: join(import.meta.dirname, '../migrations') },
-]);
+await runMigrations(owner, MIGRATIONS);
 await owner.end();
 
 const db = createDatabase(config.DATABASE_URL, (error) => log('database', error));

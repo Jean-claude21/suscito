@@ -6,6 +6,7 @@ import { accountRoutes, whoIs } from './features/accounts/index.ts';
 import { baseRoutes } from './features/base/index.ts';
 import { companyRoutes, joinRoutes } from './features/companies/index.ts';
 import { fileRoutes, fileSending } from './features/files/index.ts';
+import { viewRoutes } from './features/views/index.ts';
 import { machineRoutes, ownMachineRoutes } from './features/machines/index.ts';
 import { doorRoutes, messageRoutes } from './features/messages/index.ts';
 import { workRoutes } from './features/work/index.ts';
@@ -101,6 +102,7 @@ export function createApp(options: AppOptions) {
 
   companyRoutes(co, options);
   baseRoutes(co, options);
+  viewRoutes(co, options);
   fileRoutes(co, options);
   workRoutes(co, options);
   messageRoutes(co, options);

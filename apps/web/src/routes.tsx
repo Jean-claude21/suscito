@@ -23,13 +23,14 @@ import {
 import { PublicFrame, Landing, Legal } from './features/site/index.ts';
 import { Administration } from './features/administration/index.ts';
 import { Attribution, Diagram } from './features/attributions/index.ts';
-import { Base, ModelPage, Record, BaseDiagram } from './features/base/index.ts';
+import { Base, Record, BaseDiagram } from './features/base/index.ts';
 import { Case, Cases } from './features/cases/index.ts';
 import { Files } from './features/files/index.ts';
 import { Connections } from './features/machines/index.ts';
 import { OneRequest } from './features/requests/index.ts';
 import { AgentTalk, type Beside, NoTalk, PersonTalk, Talk, Talks } from './features/talks/index.ts';
 import { Team, Teams } from './features/teams/index.ts';
+import { Boards, ModelPage } from './features/views/index.ts';
 import { Today } from './features/today/index.ts';
 import { Shell } from './shell.tsx';
 
@@ -182,8 +183,24 @@ const tree = root.addChildren([
       }),
       createRoute({ getParentRoute: under, path: 'base/diagram', component: BaseDiagram }),
       base.addChildren([
-        createRoute({ getParentRoute: () => base, path: '$model', component: ModelPage }),
+        createRoute({
+          getParentRoute: () => base,
+          path: '$model',
+          component: ModelPage,
+          validateSearch: (search): { view?: string; record?: string; part?: string | null } => {
+            const [view, record] = [text(search.view), text(search.record)];
+            // A part named `true` or `2026` is read by the address as something else than a text.
+            const part = search.part;
+            return {
+              ...(view ? { view } : {}),
+              ...(record ? { record } : {}),
+              ...(part === undefined ? {} : { part: part === null ? null : String(part) }),
+            };
+          },
+        }),
       ]),
+      createRoute({ getParentRoute: under, path: 'boards', component: Boards }),
+      createRoute({ getParentRoute: under, path: 'boards/$board', component: Boards }),
       createRoute({ getParentRoute: under, path: 'base/$model/$record', component: Record }),
       createRoute({ getParentRoute: under, path: 'connections', component: Connections }),
       createRoute({ getParentRoute: under, path: 'administration', component: Administration }),

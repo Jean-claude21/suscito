@@ -8,13 +8,17 @@ flowchart BT
   base[base] --> core
   work[work] --> base
   work --> core
+  views[views] --> base
   files[files] --> core
   agents[agents, ACP] --> core
   server[apps/server] --> work
   server --> files
+  server --> views
   machine[apps/machine] --> agents
   chat[chat, écrans] --> ui[ui, écrans]
+  displays[displays, écrans] --> ui
   web[apps/web] --> chat
+  web --> displays
   web --> ui
   web -. HTTP .-> server
   machine -. HTTP + MCP .-> server
@@ -26,14 +30,16 @@ chaque module n'expose que `index.ts`.
 
 ## 2. Les modules
 
-| Module   | Reçoit de l'application                                      | Rend                                                                        |
-| -------- | ------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| `base`   | un espace, un accès (niveau, champs cachés)                  | modèles, fiches, historique, annonce des changements                        |
-| `work`   | une base, une façon de prévenir                              | dossiers, travaux à faire, demandes, faits                                  |
-| `files`  | un espace, un rangement (écrire, lire, retirer)              | des fichiers, leurs endroits, leur texte                                    |
-| `agents` | une commande d'agent, une porte MCP, une consigne            | le déroulé et la fin d'un passage                                           |
-| `ui`     | des données et des gestes, jamais une adresse ni une requête | les composants, un lecteur de Markdown, un lecteur de fichiers              |
-| `chat`   | des messages et des gestes                                   | la discussion entière, avec ses fichiers et ce qui est en train de se faire |
+| Module     | Reçoit de l'application                                      | Rend                                                                           |
+| ---------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `base`     | un espace, un accès (niveau, champs cachés)                  | modèles, fiches, historique, annonce des changements                           |
+| `work`     | une base, une façon de prévenir                              | dossiers, travaux à faire, demandes, faits                                     |
+| `files`    | un espace, un rangement (écrire, lire, retirer)              | des fichiers, leurs endroits, leur texte                                       |
+| `agents`   | une commande d'agent, une porte MCP, une consigne            | le déroulé et la fin d'un passage                                              |
+| `views`    | une base                                                     | des vues enregistrées et des tableaux de bord, avec ce qui en reste utilisable |
+| `ui`       | des données et des gestes, jamais une adresse ni une requête | les composants, un lecteur de Markdown, un lecteur de fichiers                 |
+| `chat`     | des messages et des gestes                                   | la discussion entière, avec ses fichiers et ce qui est en train de se faire    |
+| `displays` | des fiches, des champs et des gestes                         | table, colonnes, calendrier, frise, galerie, graphique, chiffre                |
 
 Une fonction entre dans un module quand deux applications en ont besoin. Avant, elle reste dans
 l'application.

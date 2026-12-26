@@ -4,7 +4,9 @@ import {
   Condition,
   type Fields,
   type Model,
+  Measure,
   ModelFields,
+  Part,
   Source,
 } from '@kete/base';
 import { KeteError, type Scoped } from '@kete/core';
@@ -41,6 +43,12 @@ const List = z.object({
   model: z.uuid(),
   where: z.array(Condition).max(10).default([]),
   after: z.string().max(2000).optional(),
+});
+const Count = z.object({
+  model: z.uuid(),
+  where: z.array(Condition).max(10).default([]),
+  measure: Measure.default({ of: 'count' }),
+  parts: z.array(Part).max(2).default([]),
 });
 const Read = z.object({ record: z.uuid() });
 const Save = z.object({
@@ -129,8 +137,15 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
       },
       {
         name: 'list_records',
-        description: 'Lists the records of a model, with conditions on its fields.',
+        description:
+          'Lists the records of a model, with conditions on its fields. A date takes a day, or `today`, `week`, `month`, `year` and what is around, such as `today+7`. `me` is you.',
         inputSchema: schema(List),
+      },
+      {
+        name: 'summarize_records',
+        description:
+          'Counts, adds up or averages the records of a model, shared out by up to two fields (a date by day, week, month, quarter or year). Always use it for a total: never add up a list yourself.',
+        inputSchema: schema(Count),
       },
       { name: 'read_record', description: 'Reads one record.', inputSchema: schema(Read) },
     ];
@@ -145,7 +160,7 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
         {
           name: 'propose_model',
           description:
-            'Proposes a new model (give `name`) or new fields on one (give `model`), when something worth keeping has no place. A person decides. Each field: key (a-z, 0-9, _), label, kind (text, number, money, date, choice with options, checkbox, link with model).',
+            'Proposes a new model (give `name`) or new fields on one (give `model`), when something worth keeping has no place. A person decides. Each field: key (a-z, 0-9, _), label, kind (text, number, money, date, choice with options, checkbox, link with model, file with pictures true or false, who for a person or an agent).',
           inputSchema: schema(Shape),
         },
       );
@@ -217,11 +232,16 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
         const page = await base.list(tx, access, {
           model,
           where,
+          asker: { me: agent.id },
           limit: 50,
           ...(after ? { after } : {}),
         });
         return say({ records: page.records.map(brief), next: page.next });
       }
+      case 'summarize_records':
+        return say(
+          await base.summary(tx, access, { ...read(Count, raw), asker: { me: agent.id } }),
+        );
       case 'read_record':
         return say(brief(await base.get(tx, access, read(Read, raw).record)));
       case 'save_record': {

@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@kete/chat": "workspace:*",
+    "@kete/displays": "workspace:*",
     "@kete/ui": "workspace:*",
     "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-router": "^1.172.1",
@@ -21,6 +22,7 @@
     "@kete/base": "workspace:*",
     "@kete/core": "workspace:*",
     "@kete/files": "workspace:*",
+    "@kete/views": "workspace:*",
     "@kete/work": "workspace:*",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

@@ -78,7 +78,7 @@ describe('designing the company', () => {
       .first()
       .waitFor();
 
-    // The new record is open; its table is one step back.
+    // The new record is open beside its table.
     await page.getByRole('link', { name: 'Commandes' }).first().click();
     const link = await page.getByRole('link', { name: 'Exporter en CSV' }).getAttribute('href');
     expect((await anne.get(link!)).body).toMatch(/Table.*1200\.5/s);
@@ -88,7 +88,9 @@ describe('designing the company', () => {
     ]);
     expect(await readFile(await file.path(), 'utf8')).toMatch(/Table.*1200\.5/s);
 
-    await page.getByRole('link', { name: 'Table' }).click();
+    // Beside its table first, then on a page of its own.
+    await page.getByRole('cell').getByText('Table', { exact: true }).click();
+    await page.getByRole('link', { name: 'Ouvrir en grand' }).click();
     await page.getByText('Écrit par une personne ou un agent').first().waitFor();
     await page.getByRole('button', { name: 'Corriger' }).click();
     form = page.getByRole('dialog');

@@ -1,0 +1,667 @@
+/* The colours that tell values apart. Checked together for colour blindness, in each theme. */
+:root {
+  --vw-1: #0082a6;
+  --vw-2: #f47230;
+  --vw-3: #6a4ce2;
+  --vw-4: #f2a600;
+  --vw-5: #ee7fac;
+  --vw-6: #008a17;
+}
+[data-theme='dark'] {
+  --vw-1: #1f94ae;
+  --vw-2: #e76624;
+  --vw-3: #9887ef;
+  --vw-4: #d28e05;
+  --vw-5: #e24d8b;
+  --vw-6: #0aac23;
+}
+.vw-no {
+  color: var(--t3);
+  font-size: 13px;
+  padding: 10px 2px;
+}
+.tw .vw-n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A record in little */
+.vw-card {
+  display: grid;
+  gap: 7px;
+  align-content: start;
+  padding: 10px 11px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--card);
+}
+.vw-card:hover {
+  border-color: var(--b2);
+}
+.vw-card.may,
+.vw-ev.may {
+  cursor: grab;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.vw-card.gone,
+.vw-ev.gone {
+  opacity: 0.35;
+}
+.vw-ghost {
+  position: fixed;
+  z-index: 60;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  box-shadow: var(--pop);
+  cursor: grabbing;
+}
+.vw-t {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.vw-open {
+  flex: 1;
+  min-width: 0;
+  min-height: 24px;
+  text-align: left;
+  font-weight: 550;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.vw-open:hover {
+  color: var(--acc-ink);
+}
+.vw-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  font-size: 12.5px;
+  color: var(--t2);
+}
+.vw-facts > div,
+.vw-facts dd {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+/* The menu that moves: an icon to see, the browser's own list to use. */
+.mvt {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r2);
+  color: var(--t3);
+}
+.mvt:hover {
+  background: var(--sec-h);
+  color: var(--text);
+}
+.mvt:focus-within {
+  outline: 2px solid var(--acc-ink);
+}
+.mvt select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Columns */
+.vw-cols {
+  /* What is only said aloud scrolls with its column, rather than widening the page. */
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(248px, 1fr);
+  gap: 12px;
+  min-height: 0;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+.vw-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 180px;
+  border-radius: var(--r3);
+  background: var(--sec);
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  transition: outline-color 0.15s;
+}
+.vw-col.over {
+  outline-color: var(--acc);
+}
+.vw-col > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 6px;
+}
+.vw-col h3 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.vw-stack {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 4px 8px 10px;
+}
+
+/* Time */
+.vw-time {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.vw-time h2 {
+  min-width: 150px;
+  text-align: center;
+}
+.vw-time h2::first-letter {
+  text-transform: uppercase;
+}
+.vw-time .btn {
+  margin-left: 8px;
+}
+.vw-cal {
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--card);
+}
+.vw-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.vw-week + .vw-week {
+  border-top: 1px solid var(--b1);
+}
+.vw-names span {
+  padding: 7px 9px;
+  font-size: 12px;
+  color: var(--t3);
+}
+.vw-day {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  min-height: 104px;
+  padding: 5px;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+.vw-day + .vw-day {
+  border-left: 1px solid var(--b1);
+}
+.vw-day.out {
+  background: var(--lane);
+}
+.vw-day.over {
+  outline-color: var(--acc);
+}
+.vw-day header {
+  display: flex;
+  justify-content: flex-end;
+}
+.vw-day header b {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  font-size: 12.5px;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+  color: var(--t2);
+}
+.vw-day.out header b {
+  color: var(--t3);
+}
+.vw-day.now header b {
+  border-radius: 50%;
+  background: var(--acc);
+  color: var(--on);
+  font-weight: 600;
+}
+.vw-long {
+  display: none;
+}
+.vw-ev {
+  position: relative;
+  padding: 2px 6px;
+  border-radius: var(--r2);
+  background: var(--soft);
+  font-size: 12.5px;
+}
+.vw-ghost.vw-ev {
+  background: var(--card);
+}
+.vw-ev:hover {
+  background: color-mix(in srgb, var(--soft), var(--acc) 12%);
+}
+.vw-ev .vw-open {
+  display: block;
+  width: 100%;
+  font-weight: 500;
+}
+.vw-ev time {
+  margin-right: 5px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--t2);
+}
+.vw-ev .vw-facts {
+  font-size: 12px;
+}
+/* The day is written there for whoever does not carry: seen when it is reached. */
+.vw-ev input.mvt {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: var(--card);
+  opacity: 0;
+}
+.vw-ev input.mvt::-webkit-datetime-edit {
+  display: none;
+}
+.vw-ev input.mvt::-webkit-calendar-picker-indicator {
+  margin: 0;
+  padding: 4px;
+}
+.vw-ev:hover input.mvt,
+.vw-ev:focus-within input.mvt {
+  opacity: 1;
+}
+
+/* A line of time */
+.vw-tl {
+  overflow-x: auto;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--card);
+}
+.vw-tl-in {
+  min-width: 720px;
+  container-type: inline-size;
+  --vw-w: 100cqw;
+}
+.vw-tl-h {
+  position: relative;
+  height: 32px;
+  border-bottom: 1px solid var(--b1);
+}
+.vw-tl-h span {
+  position: absolute;
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--t3);
+}
+.vw-tl-h span::first-letter {
+  text-transform: uppercase;
+}
+.vw-tl ul {
+  position: relative;
+  min-height: 60px;
+  padding: 8px 0;
+}
+.vw-rule {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--b1);
+}
+.vw-rule.now {
+  width: 2px;
+  background: var(--acc);
+}
+.vw-line {
+  position: relative;
+  height: 32px;
+}
+.vw-line button {
+  position: absolute;
+  top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  white-space: nowrap;
+}
+.vw-line i {
+  flex: none;
+  min-width: 5px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--vw-1);
+}
+.vw-line .cut-a i {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.vw-line .cut-b i {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.vw-line span {
+  /* Read over a line of the frame. */
+  background: var(--card);
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.vw-line button:hover span {
+  color: var(--acc-ink);
+}
+.vw-line small {
+  margin-left: 8px;
+  font-weight: 400;
+  color: var(--t3);
+}
+
+/* Pictures */
+.vw-gal {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(188px, 1fr));
+  gap: 14px;
+}
+.vw-gal .vw-card {
+  overflow: hidden;
+}
+.vw-cov {
+  display: grid;
+  place-items: center;
+  margin: -10px -11px 3px;
+  aspect-ratio: 4 / 3;
+  background: var(--sec);
+  color: var(--t3);
+  cursor: pointer;
+}
+.vw-cov img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Charts */
+.vw-chart {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  min-width: 0;
+}
+.vw-ch-h {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 12px;
+}
+/* Alone, the button sits beside the first bar rather than on a line of its own. */
+.vw-ch-h:not(:has(ul)):has(+ .vw-lie) {
+  height: 0;
+  z-index: 1;
+}
+.vw-leg {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12.5px;
+  color: var(--t2);
+}
+.vw-leg li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.vw-leg i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.vw-leg i.ln {
+  width: 14px;
+  height: 2px;
+}
+.vw-chart figcaption {
+  font-size: 12.5px;
+  color: var(--t3);
+}
+.vw-lie {
+  display: grid;
+  gap: 2px;
+}
+.vw-lie li {
+  position: relative;
+}
+.vw-lie li > * {
+  display: grid;
+  grid-template-columns: minmax(72px, 30%) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 30px;
+  border-radius: var(--r2);
+  text-align: left;
+}
+.vw-lie button:hover,
+.vw-lie button:focus-visible {
+  background: var(--sec);
+}
+.vw-lab {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--t2);
+}
+.vw-trk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vw-trk b {
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.vw-bar {
+  display: flex;
+  gap: 2px;
+  height: 16px;
+  min-width: 2px;
+}
+.vw-bar i {
+  flex-basis: 0;
+  min-width: 1px;
+}
+.vw-bar i:last-child,
+.vw-each i {
+  border-radius: 0 4px 4px 0;
+}
+.vw-each {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+}
+.vw-each i {
+  height: 8px;
+}
+.vw-std {
+  position: relative;
+  min-width: 0;
+}
+.vw-std svg {
+  display: block;
+}
+.vw-grid {
+  stroke: var(--b1);
+}
+.vw-cross {
+  stroke: var(--t3);
+}
+.vw-tick {
+  font-size: 11.5px;
+  fill: var(--t3);
+  font-variant-numeric: tabular-nums;
+}
+.vw-hit {
+  fill: transparent;
+}
+.vw-band.may {
+  cursor: pointer;
+}
+.vw-band.on .vw-hit {
+  fill: var(--sec);
+}
+.vw-band:focus-visible {
+  outline: 2px solid var(--acc-ink);
+  outline-offset: -2px;
+}
+.vw-path {
+  pointer-events: none;
+}
+.vw-path path {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.vw-path circle {
+  stroke: var(--panel);
+  stroke-width: 2;
+}
+.vw-tip {
+  position: absolute;
+  z-index: 4;
+  display: none;
+  gap: 3px;
+  max-width: 260px;
+  padding: 8px 11px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--card);
+  box-shadow: var(--pop);
+  font-size: 12.5px;
+  color: var(--t2);
+  pointer-events: none;
+}
+.vw-tip b {
+  color: var(--text);
+}
+.vw-tip.up {
+  display: grid;
+  top: 12px;
+}
+.vw-lie .vw-tip {
+  left: calc(30% + 12px);
+  top: calc(100% - 2px);
+  grid-template-columns: none;
+  min-height: 0;
+  width: max-content;
+}
+.vw-lie li:hover .vw-tip,
+.vw-lie button:focus-visible .vw-tip {
+  display: grid;
+}
+.vw-tr {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.vw-tr i {
+  width: 12px;
+  height: 3px;
+}
+.vw-fig {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.vw-fig strong,
+.vw-fig button {
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.vw-fig button:hover {
+  color: var(--acc-ink);
+}
+.vw-fig p {
+  color: var(--t3);
+  font-size: 13px;
+}
+
+@media (max-width: 720px) {
+  .vw-cols {
+    grid-auto-columns: min(82vw, 320px);
+    scroll-snap-type: x proximity;
+  }
+  /* It would pull back what the finger brings. */
+  .vw-cols.moving {
+    scroll-snap-type: none;
+  }
+  .vw-col {
+    scroll-snap-align: start;
+  }
+  /* A month is seven columns too many: its days, one under the other. */
+  .vw-week.vw-names,
+  .vw-day.bare,
+  .vw-day.out {
+    display: none;
+  }
+  .vw-week {
+    display: block;
+  }
+  .vw-week + .vw-week {
+    border: 0;
+  }
+  .vw-day,
+  .vw-day + .vw-day {
+    min-height: 0;
+    padding: 10px 12px;
+    border-left: 0;
+    border-bottom: 1px solid var(--b1);
+  }
+  .vw-day header b {
+    display: none;
+  }
+  .vw-day header {
+    justify-content: flex-start;
+  }
+  .vw-long {
+    display: block;
+    font-size: 12.5px;
+    color: var(--t3);
+  }
+  .vw-long::first-letter {
+    text-transform: uppercase;
+  }
+  .vw-no.vw-long {
+    padding: 14px 12px;
+  }
+  .vw-ev {
+    padding: 6px 38px 6px 10px;
+    font-size: 14px;
+  }
+  .vw-ev input.mvt {
+    opacity: 1;
+    right: 5px;
+    top: 5px;
+    background: none;
+  }
+}

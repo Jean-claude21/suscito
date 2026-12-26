@@ -165,6 +165,16 @@ export function createFiles({ store, room = 2 * 2 ** 30, visible = 'true' }: Fil
   const isOn = async (tx: Scoped, id: string, places: FilePlace[]) =>
     (await on(tx, places)).some((f) => f.id === id);
 
+  /** Everywhere it is attached. */
+  const places = async (tx: Scoped, id: string): Promise<FilePlace[]> =>
+    (
+      await tx.query<FilePlace>(
+        `select on_kind as kind, on_id as id from file_places
+         where file_id = $1 and space_id = kete_space() order by position`,
+        [id],
+      )
+    ).rows;
+
   /** Takes a file off one place. Attached nowhere any more, it is gone for good. */
   async function detach(tx: Scoped, id: string, place: FilePlace): Promise<void> {
     await get(tx, id);
@@ -210,6 +220,6 @@ export function createFiles({ store, room = 2 * 2 ** 30, visible = 'true' }: Fil
     return rows.length;
   }
 
-  return { add, find, get, attach, on, list, isOn, detach, clear, bytes, text, tidy };
+  return { add, find, get, attach, on, list, isOn, places, detach, clear, bytes, text, tidy };
 }
 export type Files = ReturnType<typeof createFiles>;

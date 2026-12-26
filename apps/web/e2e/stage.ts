@@ -74,6 +74,7 @@ export async function createStage(more?: Parameters<typeof createWorld>[2]) {
   return {
     world,
     open,
+    blank: () => browser.newPage(),
     company,
     complaints,
     /** To understand a failure: what each page still open shows. */
