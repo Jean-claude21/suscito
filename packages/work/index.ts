@@ -11,11 +11,11 @@ export {
   TeamDefinition,
 } from './domain.ts';
 export { read } from './read.ts';
+export { isAloud } from './telling.ts';
 export type { Follows, Named, TalkMember } from './talks.ts';
 export type { Team } from './teams.ts';
 export {
   createTools,
-  isAloud,
   type Tool,
   type ToolAnswer,
   toolError,

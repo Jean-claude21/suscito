@@ -13,6 +13,7 @@
     "@kete/base": "workspace:*",
     "@kete/core": "workspace:*",
     "@kete/files": "workspace:*",
+    "@kete/pieces": "workspace:*",
     "@kete/views": "workspace:*",
     "@kete/work": "workspace:*",
     "hono": "^4.13.12",

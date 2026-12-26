@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { applyValues, type Base, type Fields, type Values } from '@kete/base';
 import { type Actor, KeteError, type Scoped } from '@kete/core';
+import type { Piece } from '@kete/pieces';
 import type { z } from 'zod';
 import { AgentDefinition, Attribution, type FactRef } from './domain.ts';
 import type { TalkMember } from './talks.ts';
@@ -85,6 +86,8 @@ export interface Action {
   input: Values;
   key: string;
   state: ActionState;
+  /** Done otherwise than asked: one of its `others`, chosen by a person. */
+  way: string | null;
   result: unknown;
   problem: string | null;
   at: Date;
@@ -113,6 +116,8 @@ export interface Message {
   case: string;
   actor: Actor;
   text: string;
+  /** Something to look at. */
+  piece: Piece | null;
   run: string | null;
   position: number;
   at: Date;
@@ -122,6 +127,8 @@ export interface ActionKind {
   /** What it does, in words an agent and a person understand. */
   title: string;
   fields: z.output<typeof Fields>;
+  /** What a person may have done instead. `told`: what the agent then reads. */
+  others?: { name: string; told: string }[];
 }
 /** What the application is told, inside the transaction. Reach outside only `afterCommit`. */
 export type Signal =
@@ -162,7 +169,7 @@ export const RUN = `id, case_id as "case", attribution_id as attribution,
   attempts, must, not_before as "notBefore", problem, created_at as created, started_at as started,
   ended_at as ended`;
 export const ACTION =
-  'id, case_id as "case", run_id as run, name, input, key, state, result, problem, at';
+  'id, case_id as "case", run_id as run, name, input, key, state, way, result, problem, at';
 /** Trouble with an action knows the action, not its run. */
 export const ASK_RUN =
   'coalesce(requests.run_id, (select a.run_id from actions a where a.id = requests.action_id))';
@@ -174,7 +181,7 @@ export const ASK = `id, case_id as "case", run_id as run, action_id as action, c
      on v.attribution_id = r.attribution_id and v.version = r.attribution_version
    where r.id = ${ASK_RUN}) as attribution`;
 export const MESSAGE =
-  'id, case_id as "case", actor, text, run_id as run, position::float8 as position, at';
+  'id, case_id as "case", actor, text, piece, run_id as run, position::float8 as position, at';
 export const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 export const json = (value: unknown) => JSON.stringify(value);
 export const sorted = (values: Values) =>

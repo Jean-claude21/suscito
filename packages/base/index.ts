@@ -11,6 +11,7 @@ export {
   asJsonSchema,
   exactAmount,
   expected,
+  readValue,
   Field,
   type FieldInput,
   type FieldKind,

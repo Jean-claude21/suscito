@@ -13,6 +13,7 @@
   "dependencies": {
     "@kete/base": "workspace:*",
     "@kete/core": "workspace:*",
+    "@kete/pieces": "workspace:*",
     "zod": "^4.6.6"
   },
   "devDependencies": {

@@ -9,6 +9,9 @@ flowchart BT
   work[work] --> base
   work --> core
   views[views] --> base
+  pieces[pieces] --> base
+  pieces --> sums[sums]
+  work --> pieces
   files[files] --> core
   agents[agents, ACP] --> core
   server[apps/server] --> work
@@ -17,7 +20,10 @@ flowchart BT
   machine[apps/machine] --> agents
   chat[chat, écrans] --> ui[ui, écrans]
   displays[displays, écrans] --> ui
+  iui[intelligent-ui, écrans] --> displays
+  iui --> sums
   web[apps/web] --> chat
+  web --> iui
   web --> displays
   web --> ui
   web -. HTTP .-> server
@@ -30,16 +36,19 @@ chaque module n'expose que `index.ts`, aucun fichier ne dépasse 500 lignes.
 
 ## 2. Les modules
 
-| Module     | Reçoit de l'application                                      | Rend                                                                           |
-| ---------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| `base`     | un espace, un accès (niveau, champs cachés)                  | modèles, fiches, historique, annonce des changements                           |
-| `work`     | une base, une façon de prévenir                              | dossiers, travaux à faire, demandes, faits                                     |
-| `files`    | un espace, un rangement (écrire, lire, retirer)              | des fichiers, leurs endroits, leur texte                                       |
-| `agents`   | une commande d'agent, une porte MCP, une consigne            | le déroulé et la fin d'un passage                                              |
-| `views`    | une base                                                     | des vues enregistrées et des tableaux de bord, avec ce qui en reste utilisable |
-| `ui`       | des données et des gestes, jamais une adresse ni une requête | les composants, un lecteur de Markdown, un lecteur de fichiers                 |
-| `chat`     | des messages et des gestes                                   | la discussion entière, avec ses fichiers et ce qui est en train de se faire    |
-| `displays` | des fiches, des champs et des gestes                         | table, colonnes, calendrier, frise, galerie, graphique, chiffre                |
+| Module           | Reçoit de l'application                                      | Rend                                                                           |
+| ---------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `base`           | un espace, un accès (niveau, champs cachés)                  | modèles, fiches, historique, annonce des changements                           |
+| `work`           | une base, une façon de prévenir                              | dossiers, travaux à faire, demandes, faits                                     |
+| `files`          | un espace, un rangement (écrire, lire, retirer)              | des fichiers, leurs endroits, leur texte                                       |
+| `agents`         | une commande d'agent, une porte MCP, une consigne            | le déroulé et la fin d'un passage                                              |
+| `views`          | une base                                                     | des vues enregistrées et des tableaux de bord, avec ce qui en reste utilisable |
+| `ui`             | des données et des gestes, jamais une adresse ni une requête | les composants, un lecteur de Markdown, un lecteur de fichiers                 |
+| `chat`           | des messages et des gestes                                   | la discussion entière, avec ses fichiers et ce qui est en train de se faire    |
+| `displays`       | des fiches, des champs et des gestes                         | table, colonnes, calendrier, frise, galerie, graphique, chiffre                |
+| `sums`           | des colonnes et des lignes                                   | colonnes calculées et totaux, exacts, les mêmes au serveur et à l'écran        |
+| `pieces`         | la description d'un agent, puis la réponse d'une personne    | la pièce vérifiée, la réponse vérifiée, ce qui a changé                        |
+| `intelligent-ui` | une pièce, et comment remplir un champ ou trouver une image  | la pièce à lire ou à corriger sur place                                        |
 
 Une fonction entre dans un module quand deux applications en ont besoin. Avant, elle reste dans
 l'application.

@@ -37,7 +37,12 @@ describe.skipIf(!url)('work', () => {
   const work = createWork({
     base,
     actions: [
-      { name: 'send', title: 'Sends a message', fields: Fields.parse([text('to'), text('body')]) },
+      {
+        name: 'send',
+        title: 'Sends a message',
+        fields: Fields.parse([text('to'), text('body')]),
+        others: [{ name: 'kept', told: 'kept by a person: not sent' }],
+      },
     ],
     tell: (_tx, s) => {
       signals.push(s);
@@ -311,6 +316,88 @@ describe.skipIf(!url)('work', () => {
     await expect(answer(ask!, { do: 'accept' })).rejects.toEqual(coded('bad_answer'));
     await answer(ask!, { do: 'reply', text: 'L' });
     expect((await take()).note).toEqual({ question: 'Which size?', answer: 'L' });
+  });
+
+  const table = {
+    kind: 'table',
+    title: 'What it costs',
+    columns: [
+      { key: 'what', label: 'What' },
+      { key: 'n', label: 'Number', kind: 'number', editable: true },
+      { key: 'price', label: 'Price', kind: 'money' },
+      {
+        key: 'sum',
+        label: 'Sum',
+        kind: 'money',
+        calc: { do: 'multiply', of: ['n', 'price'] },
+        total: true,
+      },
+    ],
+    rows: [{ what: 'Oak', n: 2, price: 10.5 }],
+  };
+
+  it('asks with a piece, and goes on with the version of the person', async () => {
+    await setup();
+    await open();
+    const run = await take();
+    // Described badly: nothing is asked, and the reason comes back.
+    const wrong = await call(run, 'ask_person', {
+      question: 'Right?',
+      piece: { ...table, rows: [{ n: 'two' }] },
+    });
+    expect(wrong).toMatchObject({ refused: true, text: expect.stringMatching(/rows\.0\.n/) });
+    const elsewhere = await call(run, 'ask_person', {
+      question: 'Right?',
+      piece: { kind: 'picture', file: randomUUID() },
+    });
+    expect(elsewhere).toMatchObject({ refused: true, text: expect.stringMatching(/picture/) });
+    expect(await asks()).toEqual([]);
+
+    await call(run, 'ask_person', { question: 'Right?', piece: table });
+    const [ask] = await asks();
+    const cheap = [{ row: 0, values: { what: 'Oak', n: 2, price: 1 } }];
+    await expect(answer(ask!, { do: 'reply', piece: cheap })).rejects.toEqual(coded('bad_values'));
+    const three = [{ row: 0, values: { what: 'Oak', n: 3, price: 10.5 } }];
+    await answer(ask!, { do: 'reply', piece: three, text: 'One more' });
+    const { note } = await take();
+    expect(note!.answer).toMatch(/^One more\n/);
+    expect(JSON.parse(note!.answer.split('\n')[1]!)).toEqual({
+      their_version: {
+        rows: [
+          {
+            what: 'Oak',
+            n: 3,
+            price: { amount: '10.50', currency: 'EUR' },
+            sum: { amount: '31.50', currency: 'EUR' },
+          },
+        ],
+        totals: { sum: { amount: '31.50', currency: 'EUR' } },
+      },
+      what_they_changed: ['line 1, Number: 2 → 3'],
+    });
+  });
+
+  it('has something else done than what was asked, and says so to the agent', async () => {
+    await setup();
+    const id = await open();
+    await publish(await take(), { what: 'x' });
+    const run = await take();
+    await call(run, 'act_send', { to: 'a@b.c', body: 'Hey' });
+    await publish(run, { summary: 's' });
+    const [ask] = await asks();
+    await expect(answer(ask!, { do: 'other', other: 'burnt' })).rejects.toEqual(
+      coded('bad_answer'),
+    );
+    await answer(ask!, { do: 'other', other: 'kept', values: { body: 'Dear' } });
+    const { id: action } = (await story(id)).actions[0]!;
+    expect(await here((tx) => work.begin(tx, action))).toMatchObject({ way: 'kept' });
+    await here((tx) => work.ended(tx, action, { state: 'done' }));
+    const names = (await story(id)).facts.map((f) => f.name);
+    expect(names).toContain('send_kept');
+    expect(names).not.toContain('send_done');
+    await here((tx) => work.publish(tx, { case: id, name: 'message', values: {}, by: jean }));
+    const told = await call(await take(), 'read_case', {});
+    expect(told.text).toContain('kept by a person: not sent');
   });
 
   it('has a person read a result before it goes further', async () => {

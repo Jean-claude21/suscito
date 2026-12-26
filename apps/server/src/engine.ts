@@ -2,7 +2,7 @@ import { type Base, createBase, Fields, type Named } from '@kete/base';
 import { afterCommit, type Database, inSpace, inSystem, type Scoped } from '@kete/core';
 import { createFiles, type FileStore } from '@kete/files';
 import { createViews } from '@kete/views';
-import { createTools, createWork, type Signal } from '@kete/work';
+import { type Action, createTools, createWork, type Signal } from '@kete/work';
 import { peopleTools } from './features/companies/index.ts';
 import { fileTools } from './features/files/index.ts';
 import type { Hub } from './platform/hub.ts';
@@ -18,6 +18,7 @@ const ACTIONS = [
       { kind: 'text', key: 'subject', label: 'Subject', required: true },
       { kind: 'text', key: 'text', label: 'Text', long: true, required: true },
     ]),
+    others: [{ name: 'draft', told: 'kept as a draft by a person: it was not sent' }],
   },
 ];
 
@@ -160,6 +161,14 @@ export function createEngine({ db, hub, mailer, publicUrl, store, wanted, log }:
     const action = await inSpace(db, space, (tx) => work.begin(tx, id));
     if (!action) return;
     const { to, subject, text } = action.input as Record<string, string>;
+    if (action.way === 'draft') {
+      const problem = await inSpace(db, space, (tx) => keepDraft(tx, action)).then(
+        () => undefined,
+        (error: unknown) => String(error instanceof Error ? error.message : error),
+      );
+      const end = problem ? { state: 'failed' as const, problem } : { state: 'done' as const };
+      return inSpace(db, space, (tx) => work.ended(tx, id, end));
+    }
     // The answer to this message finds its case again.
     const mark = `[${action.case.slice(0, 8)}]`;
     let end: Parameters<typeof work.ended>[2];
@@ -178,6 +187,30 @@ export function createEngine({ db, hub, mailer, publicUrl, store, wanted, log }:
       };
     }
     await inSpace(db, space, (tx) => work.ended(tx, id, end));
+  }
+
+  /** Nothing leaves: the text is a document of the matter, to be sent by hand or never. */
+  async function keepDraft(tx: Scoped, action: Action) {
+    const { to, subject, text } = action.input as Record<string, string>;
+    const name = `${
+      subject!
+        .replace(/[\\/:*?"<>|\n]+/g, ' ')
+        .trim()
+        .slice(0, 100) || 'e-mail'
+    }.md`;
+    const file = await files.add(tx, {
+      name,
+      bytes: new TextEncoder().encode(`# ${subject}\n\n${to}\n\n${text}\n`),
+      actor: { kind: 'system', id: action.name },
+    });
+    await files.attach(
+      tx,
+      [file.id],
+      [
+        { kind: 'case', id: action.case },
+        { kind: 'run', id: action.run },
+      ],
+    );
   }
 
   /** One timer for the next thing due. When nothing is, nothing runs and the database sleeps. */

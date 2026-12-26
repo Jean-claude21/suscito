@@ -1,4 +1,5 @@
 import { Button, Icon, tell } from '@kete/ui';
+import type { Piece } from '@kete/pieces';
 import type { Effect, Field, Value, Values } from '@kete/base';
 import { Link } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
@@ -14,8 +15,10 @@ import {
 import { fullDate, has, t, when } from '../../i18n/index.ts';
 import { actionName, Face, useTeam } from '../../shared/team.tsx';
 import { Input, Shown, ValueList } from '../base/index.ts';
+import { PieceAsked, PieceShown } from './piece.tsx';
 
-type Do = 'accept' | 'refuse' | 'reply' | 'retry' | 'skip';
+type Do = 'accept' | 'refuse' | 'reply' | 'retry' | 'skip' | 'other';
+type Answer = { do: Do; text?: string; values?: Values; piece?: unknown; other?: string };
 interface Body {
   title?: string;
   purpose?: string;
@@ -26,7 +29,16 @@ interface Body {
   fields?: Field[];
   values?: Values;
   effects?: Json<Effect>[];
+  piece?: Piece;
+  /** What may be done instead of the action. */
+  others?: string[];
 }
+
+/** What may be done instead, as this application calls it. */
+const otherName = (name: string) => {
+  const key = `other_${name}`;
+  return has(key) ? t(key) : name;
+};
 
 /** What is asked, in one line. */
 export function requestTitle(ask: AskJ): string {
@@ -96,7 +108,7 @@ export function RequestCard({
       {open && (
         <div className="db">
           {ask.state !== 'open' ? (
-            <p className="tx">{t(ask.state === 'withdrawn' ? 'ask_withdrawn' : 'ask_answered')}</p>
+            <Answered ask={ask} />
           ) : may ? (
             <Decide key={ask.id} ask={ask} />
           ) : (
@@ -116,8 +128,23 @@ export function RequestCard({
   );
 }
 
+/** What was answered, as long as someone reads it again. */
+function Answered({ ask }: { ask: AskJ }) {
+  if (ask.state === 'withdrawn') return <p className="tx">{t('ask_withdrawn')}</p>;
+  const { piece } = ask.body as Body;
+  const { text, piece: given } = (ask.answer ?? {}) as Partial<Answer>;
+  if (!text && given === undefined) return <p className="tx">{t('ask_answered')}</p>;
+  return (
+    <>
+      {text && <p className="said">{text}</p>}
+      {piece && given !== undefined && <PieceShown piece={piece} value={given} />}
+    </>
+  );
+}
+
 function Content({ ask }: { ask: AskJ }) {
   const body = ask.body as Body;
+  if (body.piece) return <PieceShown piece={body.piece} />;
   if (ask.kind === 'change')
     return <Effects effects={body.effects ?? []} reason={body.title ?? ''} />;
   if (ask.kind === 'trouble') return <Trouble body={body} />;
@@ -245,22 +272,27 @@ function Decide({ ask }: { ask: AskJ }) {
   const [editing, edit] = useState(byHand);
   const [refusing, refuse] = useState(false);
   const [text, setText] = useState('');
-  const answer = useDo<{ do: Do; text?: string; values?: Values }>(
-    (path, given) => call('POST', `${path}/requests/${ask.id}`, given),
-    { then: ['requests', 'request', 'case', 'cases', 'models', 'records', 'record', 'changes'] },
-  );
-  const send = (what: Do, more: { text?: string; values?: Record<string, unknown> } = {}) =>
-    answer.mutate({ do: what, ...more } as { do: Do; text?: string; values?: Values }, {
-      onSuccess: () => tell(t(`did_${what}`)),
+  const answer = useDo<Answer>((path, given) => call('POST', `${path}/requests/${ask.id}`, given), {
+    then: ['requests', 'request', 'case', 'cases', 'models', 'records', 'record', 'changes'],
+  });
+  const send = (what: Do, more: Omit<Answer, 'do' | 'values'> & { values?: object } = {}) =>
+    answer.mutate({ do: what, ...more } as Answer, {
+      onSuccess: () => {
+        const key = `did_${more.other ?? what}`;
+        tell(has(key) ? t(key) : t('did_accept'));
+      },
       onError: (e) => e instanceof ApiError && e.code === 'bad_values' && edit(true),
     });
-  const accept = (e?: FormEvent) => {
-    e?.preventDefault();
-    if (!editing) return send('accept');
+  const corrected = () => {
+    if (!editing) return {};
     // A field emptied by hand is emptied, not left as it was proposed.
     const given: Record<string, unknown> = { ...values };
     for (const key of Object.keys(body.values ?? {})) given[key] ??= null;
-    send('accept', { values: given });
+    return { values: given };
+  };
+  const accept = (e?: FormEvent) => {
+    e?.preventDefault();
+    send('accept', corrected());
   };
   const busy = answer.isPending;
   const mail = body.action === 'send_message';
@@ -285,6 +317,15 @@ function Decide({ ask }: { ask: AskJ }) {
     </form>
   );
 
+  if (ask.kind === 'question' && body.piece)
+    return (
+      <PieceAsked
+        id={ask.id}
+        piece={body.piece}
+        busy={busy}
+        onSend={(given) => send('reply', given)}
+      />
+    );
   if (ask.kind === 'question')
     return (
       <form
@@ -406,6 +447,15 @@ function Decide({ ask }: { ask: AskJ }) {
               <Button onClick={() => edit(true)}>{t('correct')}</Button>
             )}
             {!byHand && <Button onClick={() => refuse(true)}>{t('send_back')}</Button>}
+            {body.others?.map((other) => (
+              <Button
+                key={other}
+                busy={busy}
+                onClick={() => send('other', { other, ...corrected() })}
+              >
+                {otherName(other)}
+              </Button>
+            ))}
             {['action', 'change'].includes(ask.kind) && (
               <Button kind="gh" busy={busy} onClick={() => send('refuse')}>
                 {mail ? t('do_not_send') : t('refuse')}

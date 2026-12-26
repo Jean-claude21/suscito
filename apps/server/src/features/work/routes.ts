@@ -1,4 +1,5 @@
 import { inSpace, KeteError, type Scoped } from '@kete/core';
+import { filesOf, type Piece } from '@kete/pieces';
 import { read, Someone, TeamDefinition } from '@kete/work';
 import { z } from 'zod';
 import {
@@ -231,23 +232,35 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
   co.post('/requests/:id', may('work'), async (c) => {
     const read = z
       .object({
-        do: z.enum(['accept', 'refuse', 'reply', 'retry', 'skip']),
+        do: z.enum(['accept', 'refuse', 'reply', 'retry', 'skip', 'other']),
+        other: z.string().max(40).optional(),
+        piece: z.unknown().optional(),
         text: z.string().max(4000).optional(),
         values: z.record(z.string(), z.unknown()).optional(),
       })
       .safeParse(await json(c));
     if (!read.success) throw new KeteError('bad_answer');
-    const { text, values, do: what } = read.data;
+    const { text, values, other, piece, do: what } = read.data;
     const asked = await here(c, (tx) => work.request(tx, id(c)));
     // It was put to someone: they answer, or who manages the company.
     if (asked.person !== c.get('account').id && c.get('role') !== 'admin')
       throw new KeteError('not_yours', 403);
+    // A file given in the answer is one of the matter from then on: the agent may read it.
+    const shown = asked.body.piece as Piece | undefined;
+    const given =
+      shown?.kind === 'form' && typeof piece === 'object' && piece
+        ? filesOf({ ...shown, values: piece as Record<string, unknown> }).map((f) => f.id)
+        : [];
+    if (given.length) await here(c, (tx) => files.find(tx, z.array(z.uuid()).parse(given)));
     await beyond(c, async (tx) => {
       await work.answer(tx, asked.id, me(c), access(c), {
         do: what,
         ...(text ? { text } : {}),
         ...(values ? { values } : {}),
+        ...(other ? { other } : {}),
+        ...(piece !== undefined ? { piece } : {}),
       });
+      if (asked.case) await files.attach(tx, given, [{ kind: 'case', id: asked.case }]);
     });
     return c.body(null, 204);
   });

@@ -1,0 +1,30 @@
+{
+  "name": "@kete/intelligent-ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Draws the pieces an agent describes, and gives back what the person made of them.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kete/displays": "workspace:*",
+    "@kete/sums": "workspace:*",
+    "@kete/ui": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@kete/base": "workspace:*",
+    "@kete/pieces": "workspace:*",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

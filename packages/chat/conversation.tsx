@@ -29,6 +29,8 @@ export interface Said {
   /** Said by who reads. */
   mine: boolean;
   text: string;
+  /** Something to look at, drawn by the application. */
+  shown?: ReactNode;
   /** Written by hand: shown as it is, not as Markdown. */
   plain?: boolean;
   files: FileCard[];
@@ -243,6 +245,7 @@ function Message({ said, more, names }: { said: Said; more: boolean; names: stri
           ) : (
             <Markdown text={text} />
           ))}
+        {said.shown}
         {!mine && files.length > 0 && <FileRow files={files} />}
         {!plain && text && <CopyButton text={text} />}
       </div>

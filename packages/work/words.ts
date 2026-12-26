@@ -9,6 +9,7 @@ import {
   teamTalk,
   type Who,
 } from './talks.ts';
+import type { Piece } from '@kete/pieces';
 import type { Current } from './passes.ts';
 import type { Holders } from './holders.ts';
 import type { Matters } from './matters.ts';
@@ -64,14 +65,22 @@ export function createWords({
       run?: string;
       /** Something else than words comes with it: they may be missing. */
       bare?: boolean;
+      /** Something to look at, already checked. */
+      piece?: Piece;
     },
   ): Promise<Message> {
-    if (!input.text.trim() && !input.bare) throw new KeteError('empty_message');
+    if (!input.text.trim() && !input.bare && !input.piece) throw new KeteError('empty_message');
     const held = await lockCase(tx, input.case);
     const { rows } = await tx.query<Message>(
-      `insert into messages (space_id, case_id, actor, text, run_id)
-       values (kete_space(), $1, $2, $3, $4) returning ${MESSAGE}`,
-      [held.id, json(input.actor), input.text.trim().slice(0, 40_000), input.run ?? null],
+      `insert into messages (space_id, case_id, actor, text, run_id, piece)
+       values (kete_space(), $1, $2, $3, $4, $5) returning ${MESSAGE}`,
+      [
+        held.id,
+        json(input.actor),
+        input.text.trim().slice(0, 40_000),
+        input.run ?? null,
+        input.piece ? json(input.piece) : null,
+      ],
     );
     if (held.kind === 'talk') {
       await markSeen(tx, held.id, input.actor.id);

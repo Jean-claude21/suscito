@@ -70,6 +70,9 @@ async function work(prompt) {
     await tool('stay_silent', {});
     return 'I have nothing to add.';
   }
+  // Called again with what a person answered.
+  const answer = read.answer_from_a_person?.answer;
+  if (answer) return `I received: ${answer}`;
   // Asked for a tool by its name: used, and its answer said as it is.
   const use = /^USE (\w+) (.+)$/.exec(read.conversation?.at(-1)?.text ?? '');
   if (use) return tool(use[1], JSON.parse(use[2]));
