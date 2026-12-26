@@ -60,6 +60,8 @@ export interface EngineOptions {
   store: FileStore;
   connections: Connections;
   push: Push;
+  /** Where a company is written to, when it has an address. */
+  mailOf(company: string): Promise<string | null>;
   /** Work is ready for this person: calls the places where their agents think. */
   wanted(owner: string): Promise<void>;
   log(message: string, error?: unknown): void;
@@ -67,7 +69,7 @@ export interface EngineOptions {
 
 /** Joins the modules to the world: wakes machines, performs what was accepted, tells people. */
 export function createEngine(options: EngineOptions) {
-  const { db, hub, mailer, publicUrl, store, connections, push, wanted, log } = options;
+  const { db, hub, mailer, publicUrl, store, connections, push, wanted, mailOf, log } = options;
   const heard = (what: string) => async (tx: Scoped) => {
     const space = await spaceOf(tx);
     afterCommit(tx, () => hub.tell(`company:${space}`, what));
@@ -298,12 +300,14 @@ export function createEngine(options: EngineOptions) {
     }
     // The answer to this message finds its case again.
     const mark = `[${action.case.slice(0, 8)}]`;
+    const replyTo = await mailOf(space);
     let end: Parameters<typeof work.ended>[2];
     try {
       await mailer.send({
         to: to!,
         subject: subject!.includes(mark) ? subject! : `${subject} ${mark}`,
         text: text!,
+        ...(replyTo ? { replyTo } : {}),
         key: `action:${id}`,
       });
       end = { state: 'done' };

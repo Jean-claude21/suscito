@@ -760,10 +760,10 @@ export const en: Record<keyof typeof fr, string> = {
   machine_limits:
     'The agent has no terminal and no access to your files: it can only act through Suscito.',
   limits_antigravity: 'Antigravity can also search the web, with Google, without asking.',
-  message_door: 'Address where messages arrive',
+  message_door: 'By another tool',
   message_door_tip:
     'Any tool that can send a web request can drop a message there: a form, an automation, your site.',
-  make_address: 'Create an address',
+  make_address: 'Create a web address',
   make_address_tip: 'If there was one, it stops working at once.',
   door_format: 'The message has this shape. The same id sent twice counts once.',
   // connected services
@@ -1105,4 +1105,20 @@ export const en: Record<keyof typeof fr, string> = {
     'Start again from your assistant. If it happens again, give it the address once more.',
   error_assistant_unknown: 'This assistant is already gone.',
   through: 'with {name}',
+  // messages from outside
+  ways_in: 'Messages from outside',
+  ways_in_tip:
+    'What your clients and partners write opens a case here, and your agents take care of it.',
+  by_mail: 'By e-mail',
+  by_mail_tip:
+    'An e-mail address of your company. Write to it, or forward your present mailbox to it.',
+  mail_address: 'E-mail address',
+  mail_address_tip:
+    'In your present mailbox, set the forwarding to this address. What Suscito sends carries it too: answers come back to their case.',
+  mail_make: 'Create the e-mail address',
+  mail_change: 'Change the address',
+  mail_change_tip: 'The present one stops working at once. Remember to correct your forwarding.',
+  mail_remove: 'Take away',
+  mail_remove_tip: 'No e-mail will come in by this address any more. The cases stay.',
+  files_left_out: 'Not kept, too heavy or unreadable: {list}',
 };

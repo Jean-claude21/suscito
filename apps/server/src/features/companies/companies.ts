@@ -1,5 +1,6 @@
 import type { Access } from '@kete/base';
 import { type Database, inSystem, KeteError } from '@kete/core';
+import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { type Account, hash, newToken } from '../accounts/index.ts';
 import type { Mailer } from '../../platform/mail.ts';
@@ -16,7 +17,7 @@ export const ACCESS: Record<Role, Access> = {
 
 const Name = z.string().trim().min(1).max(80);
 
-export function createCompanies(db: Database, mailer: Mailer, publicUrl: string) {
+export function createCompanies(db: Database, mailer: Mailer, publicUrl: string, domain?: string) {
   const members = async (company: string) => {
     const { rows } = await inSystem(db, (tx) =>
       tx.query<{ id: string; name: string; email: string; role: Role; replacedBy: string | null }>(
@@ -175,6 +176,54 @@ export function createCompanies(db: Database, mailer: Mailer, publicUrl: string)
         tx.query('update companies set door_hash = $2 where id = $1', [company, hash(token)]),
       );
       return `${publicUrl}/in/${token}`;
+    },
+    /** The address people write to; null when there is none, or nothing receives. */
+    async mailOf(company: string): Promise<string | null> {
+      if (!domain) return null;
+      const { rows } = await inSystem(db, (tx) =>
+        tx.query<{ box: string | null }>('select mail_box as box from companies where id = $1', [
+          company,
+        ]),
+      );
+      return rows[0]?.box ? `${rows[0].box}@${domain}` : null;
+    },
+    /** A new one; the one before stops working. It reads well, and is not to be guessed. */
+    async openMail(company: string): Promise<string> {
+      const box = await inSystem(db, async (tx) => {
+        const { rows } = await tx.query<{ name: string }>(
+          'select name from companies where id = $1',
+          [company],
+        );
+        const word = rows[0]!.name
+          .normalize('NFKD')
+          .toLowerCase()
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .slice(0, 24)
+          .replace(/^-+|-+$/g, '');
+        const made = `${word || 'mail'}-${randomBytes(5).toString('hex')}`;
+        await tx.query('update companies set mail_box = $2 where id = $1', [company, made]);
+        return made;
+      });
+      return `${box}@${domain}`;
+    },
+    async closeMail(company: string): Promise<void> {
+      await inSystem(db, (tx) =>
+        tx.query('update companies set mail_box = null where id = $1', [company]),
+      );
+    },
+    /** Whose address is among these. */
+    async byMail(to: string[]): Promise<string | null> {
+      const boxes = to.flatMap((one) => {
+        const [, box, at] = /([^\s<>@]+)@([^\s<>@]+)>?\s*$/.exec(one.toLowerCase()) ?? [];
+        return box && at === domain ? [box] : [];
+      });
+      const { rows } = await inSystem(db, (tx) =>
+        tx.query<{ id: string }>('select id from companies where mail_box = any($1) limit 1', [
+          boxes,
+        ]),
+      );
+      return rows[0]?.id ?? null;
     },
     async byDoor(token: string): Promise<string> {
       const { rows } = await inSystem(db, (tx) =>

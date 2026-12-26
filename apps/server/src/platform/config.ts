@@ -10,6 +10,10 @@ const Env = z.object({
   DATABASE_OWNER_URL: optional,
   MAIL_KEY: optional,
   MAIL_FROM: z.string().default('Suscito <suscito@mail.kete.digital>'),
+  /** Where e-mail comes in: the domain, what signs the news of it, and what reads it. All, or none. */
+  MAIL_IN_DOMAIN: z.preprocess((v) => v || undefined, z.string().toLowerCase().optional()),
+  MAIL_IN_SECRET: optional,
+  MAIL_IN_KEY: optional,
   /** The host of the sandboxes. Without a key, none is offered. */
   SANDBOX_URL: optional,
   SANDBOX_KEY: optional,

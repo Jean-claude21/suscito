@@ -2,6 +2,8 @@ export interface Mail {
   to: string;
   subject: string;
   text: string;
+  /** Where an answer goes, when it is not where it came from. */
+  replyTo?: string;
   /** The same key never sends twice, on services that support it. */
   key?: string;
 }
@@ -21,7 +23,13 @@ export function httpMailer(key: string, from: string, call: typeof fetch = fetch
           'content-type': 'application/json',
           ...(mail.key ? { 'idempotency-key': mail.key } : {}),
         },
-        body: JSON.stringify({ from, to: [mail.to], subject: mail.subject, text: mail.text }),
+        body: JSON.stringify({
+          from,
+          to: [mail.to],
+          subject: mail.subject,
+          text: mail.text,
+          ...(mail.replyTo ? { reply_to: mail.replyTo } : {}),
+        }),
         signal: AbortSignal.timeout(20_000),
       });
       if (answer.status >= 400 && answer.status < 500) throw new NotSent(`mail ${answer.status}`);

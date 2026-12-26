@@ -11,7 +11,7 @@ export function joinRoutes(app: App, { companies }: Services) {
   );
 }
 
-/** The people of a company, its door, and its first loop. */
+/** The people of a company, and its first loop. */
 export function companyRoutes(co: App, { db, engine, companies }: Services) {
   const { work } = engine;
   const here = inCompany(db);
@@ -45,7 +45,4 @@ export function companyRoutes(co: App, { db, engine, companies }: Services) {
     });
     return c.body(null, 204);
   });
-  co.post('/door', may('manage'), async (c) =>
-    c.json({ url: await companies.openDoor(c.get('company')) }, 201),
-  );
 }
