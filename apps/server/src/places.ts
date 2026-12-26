@@ -336,14 +336,15 @@ export type Places = ReturnType<typeof createPlaces>;
 
 const pause = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
 
-/** Starts the program there, unless it runs. */
-const START = `cd ~/suscito && (pgrep -f suscito/keep.sh >/dev/null || (nohup setsid sh ~/suscito/keep.sh >keep.log 2>&1 &))`;
+/** Starts the program there. A lock, and not a look at what runs, says whether it already does. */
+const START =
+  'cd ~/suscito && (nohup setsid flock -n keep.lock sh keep.sh >>keep.log 2>&1 </dev/null &)';
 /** Leaves there the key and a small script that keeps the program up, always in this server's version. */
 export function prepare(url: string, token: string): string {
   const keep = `cd ~/suscito
 while :; do
   v=$(node -e 'fetch(process.argv[1]).then((r) => r.json()).then((h) => console.log(h.version))' ${url}/health)
-  npm install --silent --no-audit --no-fund "${url}/machine.tgz?v=$v" && SUSCITO_FOLLOW=1 SUSCITO_AGENTS=codex node_modules/.bin/suscito ${url} "$(cat key)"
+  npm install --silent --no-audit --no-fund "${url}/machine.tgz?v=$v" && SUSCITO_URL=${url} SUSCITO_MACHINE_TOKEN=$(cat key) SUSCITO_FOLLOW=1 SUSCITO_AGENTS=codex node_modules/.bin/suscito
   sleep 5
 done
 `;
