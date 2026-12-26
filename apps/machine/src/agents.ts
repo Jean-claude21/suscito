@@ -109,6 +109,8 @@ const antigravity = (): Agent => {
         '--include-default-customizations=false',
       ],
       mode: 'default',
+      // As for Codex: its own setting is made for long work on code.
+      settings: { thought_level: 'low' },
       // It calls a tool of a server in two ways, as its model prefers.
       tool: ({ name, args }) => {
         if (name === 'call_mcp_tool' && args?.ServerName === DOOR) return String(args.ToolName);

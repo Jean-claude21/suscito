@@ -10,6 +10,8 @@ export interface Program {
   keeps?: string[];
   /** The mode in which it asks before it acts. Without it, whatever mode it starts in. */
   mode?: string;
+  /** What it is set to for this work, among what it offers: how long it thinks, for one. */
+  settings?: Record<string, string>;
   /**
    * Agents do not all announce a tool the same way. Gives the name of the tool when the call is one of
    * the door; judged on what the program itself writes, never on words its model chose.
@@ -226,10 +228,14 @@ export async function runPass(input: PassInput): Promise<PassEnd> {
     const { mode } = program;
     if (mode && session.modes?.currentModeId !== mode)
       await rpc.call('session/set_mode', { sessionId, modeId: mode });
-    const choice = session.configOptions?.find((o) => o.id === 'model');
-    const offered = choice?.options?.flatMap(
-      (o) => o.options?.map((x) => x.value) ?? o.value ?? [],
-    );
+    const offers = (id: string) => session.configOptions?.find((o) => o.id === id);
+    const among = (option: SessionOption | undefined) =>
+      option?.options?.flatMap((o) => o.options?.map((x) => x.value) ?? o.value ?? []);
+    for (const [configId, value] of Object.entries(program.settings ?? {}))
+      if (offers(configId)?.currentValue !== value && among(offers(configId))?.includes(value))
+        await rpc.call('session/set_config_option', { sessionId, configId, value });
+    const choice = offers('model');
+    const offered = among(choice);
     const wanted = input.models?.filter((m) => offered?.includes(m)) ?? [];
     // The agent's own choice first when nobody chose, then the others it offers: a default may name
     // a model the subscription no longer has.

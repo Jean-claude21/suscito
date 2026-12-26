@@ -3,9 +3,13 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { type PassInput, runPass, start } from './index.ts';
 
+const program = {
+  command: process.execPath,
+  args: [join(import.meta.dirname, 'fixtures/agent.mjs')],
+};
 const pass = (prompt: string, more: Partial<PassInput> = {}) =>
   runPass({
-    program: { command: process.execPath, args: [join(import.meta.dirname, 'fixtures/agent.mjs')] },
+    program,
     cwd: tmpdir(),
     door: { url: 'http://door', token: 't' },
     prompt,
@@ -35,6 +39,13 @@ it('lets only the tools of the door through, once each time', async () => {
 it('takes the model that was asked for', async () => {
   const end = await pass('go', { models: ['unknown', 'big'] });
   expect(JSON.parse(end.said).model).toBe('big');
+});
+
+it('is set for this work, among what it offers', async () => {
+  const set = async (settings: Record<string, string>) =>
+    JSON.parse((await pass('go', { program: { ...program, settings } })).said).thought;
+  expect(await set({ thought: 'low' })).toBe('low');
+  expect(await set({ thought: 'endless', unknown: 'x' })).toBe('high');
 });
 
 it('says how it ended', async () => {
