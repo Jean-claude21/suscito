@@ -101,7 +101,7 @@ const WRITES: Tool[] = [
   {
     name: 'propose_model',
     description:
-      'Proposes a new model (give `name`) or new fields on one (give `model`), when something worth keeping has no place. A person decides. Each field: key (a-z, 0-9, _), label, kind (text, number, money, date, choice with options, checkbox, link with model, file with pictures true or false, who for a person or an agent).',
+      'Proposes a new model (give `name`) or new fields on one (give `model`), when something worth keeping has no place. A person decides. Each field: key (a-z, 0-9, _), label, kind (text, number, money, date, choice with options and step true when it says how far the record is, checkbox, link with model, file with pictures true or false, who for a person or an agent).',
     inputSchema: schema(Shape),
   },
 ];

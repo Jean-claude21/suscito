@@ -87,7 +87,8 @@ describe.skipIf(!url)('on a device', () => {
     await write('A chair');
     const told = await until(async () => got().find((n) => n.path.includes('/requests/')));
     expect(told.title).toBe('Company\u00a0: une décision vous attend');
-    expect(told.text).not.toBe('');
+    // In the words of the matter, never the name of an action in another language.
+    expect(told.text).toBe('zoe@example.org · Re: A chair');
     expect(world.sent.length).toBe(before);
     phone.service.answers = 410;
     await write('A table');

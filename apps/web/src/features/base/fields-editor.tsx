@@ -187,6 +187,16 @@ export function FieldsEditor({
                     {t('field_multiple')}
                   </label>
                 )}
+                {d.kind === 'choice' && !d.multiple && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={d.step ?? false}
+                      onChange={(e) => set(d.id, { step: e.target.checked })}
+                    />
+                    {t('field_step')}
+                  </label>
+                )}
                 {d.kind === 'file' && (
                   <label>
                     <input

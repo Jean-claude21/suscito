@@ -124,7 +124,14 @@ export function contentTeam(locale: 'fr' | 'en'): AppFileInput {
         description: t.contentsAbout,
         fields: [
           { kind: 'text', key: 'title', label: t.title, required: true },
-          { kind: 'choice', key: 'state', label: t.state, options: t.states, required: true },
+          {
+            kind: 'choice',
+            key: 'state',
+            label: t.state,
+            options: t.states,
+            required: true,
+            step: true,
+          },
           { kind: 'choice', key: 'where', label: t.where, options: t.channels },
           { kind: 'date', key: 'day', label: t.day },
           { kind: 'who', key: 'who', label: t.who },
