@@ -104,6 +104,16 @@ createInterface({ input: process.stdin }).on('line', async (line) => {
     await tool('read_case');
     return limit();
   }
+  // Writes as a real one does: a word after another.
+  const slow = /"text":"SLOW ([^"]+)"/.exec(m.params.prompt[0].text)?.[1];
+  if (slow && !m.params.prompt[0].text.includes('stay_silent')) {
+    for (const word of slow.split(' ')) {
+      const update = { sessionUpdate: 'agent_message_chunk', content: { text: `${word} ` } };
+      send({ method: 'session/update', params: { sessionId: 's', update } });
+      await new Promise((ok) => setTimeout(ok, 250));
+    }
+    return reply({ stopReason: 'end_turn' });
+  }
   const text = await work(m.params.prompt[0].text);
   const update = { sessionUpdate: 'agent_message_chunk', content: { text } };
   if (text) send({ method: 'session/update', params: { sessionId: 's', update } });

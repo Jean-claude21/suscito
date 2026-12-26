@@ -85,7 +85,11 @@ export function createApp(options: AppOptions) {
       const queue: string[] = [];
       let wake = () => {};
       const heard = (e: string) => {
-        if (!queue.includes(e)) queue.push(e);
+        // Of what is being written, only the last state counts.
+        const same = e.startsWith('saying:') ? e.split(':', 3).join(':') : undefined;
+        const old = same ? queue.findIndex((q) => q.startsWith(same)) : -1;
+        if (old >= 0) queue[old] = e;
+        else if (!queue.includes(e)) queue.push(e);
         wake();
       };
       const off = [

@@ -1,0 +1,36 @@
+/* Everything that went by */
+.lib {
+  display: grid;
+  gap: 32px;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 22px 28px 72px;
+}
+.lib-by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.lib-by .row {
+  flex-wrap: nowrap;
+}
+.lib-by select {
+  max-width: 180px;
+}
+@media (max-width: 860px) {
+  .lib {
+    padding: 16px 16px 56px;
+  }
+  .lib-by .seg {
+    flex-wrap: wrap;
+  }
+  .lib-by .row {
+    width: 100%;
+  }
+  .lib-by select {
+    max-width: 42%;
+  }
+}

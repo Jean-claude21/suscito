@@ -41,6 +41,8 @@ export interface PassInput {
   /** Models to try, best first. Without one, or when none is offered, the agent's own choice. */
   models?: string[];
   minutes?: number;
+  /** This same program, started ahead. It is used up by this pass. */
+  ready?: Ready;
   signal?: AbortSignal;
   onStep?: (step: Step) => void;
 }
@@ -101,28 +103,63 @@ function usual({ kind, title, rawInput, _meta }: ToolCall): string | undefined {
   return title?.startsWith(`${DOOR}: `) ? title.slice(DOOR.length + 2) : undefined;
 }
 
-/** Runs one pass from start to end, in its own process. It never throws: it says how it ended. */
-export async function runPass(input: PassInput): Promise<PassEnd> {
-  const { program } = input;
-  let said = '';
-  if (input.signal?.aborted) return { how: 'error', said, problem: 'stopped' };
+type Rpc = ReturnType<typeof connect>;
+/** A program that is started and knows nothing of any work yet. It serves once. */
+export interface Ready {
+  program: Program;
+  rpc: Rpc;
+  handlers: Parameters<typeof connect>[2];
+  /** Settles once it has introduced itself. */
+  met: Promise<{ protocolVersion: number }>;
+  stop(): void;
+}
+
+/** Starts a program ahead of its work: that is a wait less for whoever asks. */
+export function start(program: Program, cwd: string): Ready {
   const env = Object.fromEntries(
     [...KEPT, ...(program.keeps ?? [])].flatMap((k) =>
       process.env[k] === undefined ? [] : [[k, process.env[k]!]],
     ),
   );
   const child = spawn(program.command, program.args, {
-    cwd: input.cwd,
+    cwd,
     env: { ...env, ...program.env },
     stdio: ['pipe', 'pipe', 'pipe'],
     windowsHide: true,
   });
   child.stderr.resume();
+  const handlers: Ready['handlers'] = { asked: () => undefined, told: () => {} };
+  const rpc = connect(child.stdout, child.stdin, {
+    asked: (method, params) => handlers.asked(method, params),
+    told: (method, params) => handlers.told(method, params),
+  });
+  child.on('error', (error) => rpc.close(error));
+  child.on('exit', (code) => rpc.close(new Error(`the agent stopped (${code ?? 'killed'})`)));
+  const met = rpc.call<{ protocolVersion: number }>('initialize', {
+    protocolVersion: 1,
+    clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
+    clientInfo: { name: 'kete', version: '0.1.0' },
+  });
+  // Whoever takes it hears of its failure; nobody may.
+  met.catch(() => {});
+  return { program, rpc, handlers, met, stop: () => void child.kill() };
+}
+
+/** Runs one pass from start to end, in its own process. It never throws: it says how it ended. */
+export async function runPass(input: PassInput): Promise<PassEnd> {
+  const { program } = input;
+  let said = '';
+  if (input.signal?.aborted) {
+    input.ready?.stop();
+    return { how: 'error', said, problem: 'stopped' };
+  }
+  const ready = input.ready ?? start(program, input.cwd);
+  const { rpc, handlers } = ready;
 
   const ofDoor = program.tool ?? usual;
   const calls = new Map<string, ToolCall>();
   const allowed = new Set<string>();
-  const rpc = connect(child.stdout, child.stdin, {
+  Object.assign(handlers, {
     asked(method, params) {
       if (method !== 'session/request_permission') return undefined;
       const asked = params.toolCall as ToolCall;
@@ -161,19 +198,13 @@ export async function runPass(input: PassInput): Promise<PassEnd> {
         input.onStep?.({ kind: 'text', text: u.content.text });
       }
     },
-  });
-  child.on('error', (error) => rpc.close(error));
-  child.on('exit', (code) => rpc.close(new Error(`the agent stopped (${code ?? 'killed'})`)));
+  } satisfies Ready['handlers']);
   const timer = setTimeout(() => rpc.close(new Error('too_long')), (input.minutes ?? 15) * 60_000);
   const stop = () => rpc.close(new Error('stopped'));
   input.signal?.addEventListener('abort', stop, { once: true });
 
   try {
-    const { protocolVersion } = await rpc.call<{ protocolVersion: number }>('initialize', {
-      protocolVersion: 1,
-      clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
-      clientInfo: { name: 'kete', version: '0.1.0' },
-    });
+    const { protocolVersion } = await ready.met;
     if (protocolVersion !== 1) return { how: 'error', said, problem: 'protocol' };
     const session = await rpc.call<{
       sessionId: string;
@@ -227,7 +258,7 @@ export async function runPass(input: PassInput): Promise<PassEnd> {
   } finally {
     clearTimeout(timer);
     input.signal?.removeEventListener('abort', stop);
-    child.kill();
+    ready.stop();
   }
 }
 

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { client } from './api.ts';
-import { stepped } from '../features/talks/index.ts';
+import { stepped, wrote } from '../features/talks/index.ts';
 
 /** What each thing said by the server makes old. */
 const MOVES: Record<string, string[]> = {
@@ -25,6 +25,8 @@ export function useLive(company: string) {
       if (data === 'sign_in') return void client.invalidateQueries({ queryKey: ['sign-in'] });
       const [what = '', id, tool] = data.split(':');
       if (what === 'step') return stepped(id!, tool!);
+      // saying:<case>:<run>:<text>, whose text may hold anything.
+      if (what === 'saying') return wrote(id!, tool!, data.split(':').slice(3).join(':'));
       for (const key of MOVES[what] ?? [])
         void client.invalidateQueries({ queryKey: [company, key] });
       if (id) void client.invalidateQueries({ queryKey: [company, 'case', id] });

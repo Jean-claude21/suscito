@@ -1,0 +1,155 @@
+.crew i {
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--t3);
+}
+.col.w > .seg + .bus {
+  margin-top: 18px;
+}
+.hi {
+  font-size: 24px;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+.sub {
+  color: var(--t2);
+  font-size: 15px;
+  margin-top: 4px;
+}
+.crew {
+  display: flex;
+  gap: 8px;
+  margin: 28px 0 0;
+  flex-wrap: wrap;
+}
+.crew a {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 14px 8px 10px;
+  flex: 1;
+  min-width: 92px;
+  border-radius: var(--r3);
+  border: 1px solid transparent;
+}
+.crew a:hover {
+  border-color: var(--b1);
+  background: var(--card);
+}
+.crew b {
+  margin-top: 8px;
+}
+.ck li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid var(--b1);
+}
+.ck li:last-child {
+  border-bottom: 1px solid var(--b1);
+}
+.ck li > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.ck b,
+.ck i {
+  display: block;
+}
+.ck i {
+  color: var(--t3);
+  font-size: 12.5px;
+}
+.ci {
+  color: var(--wait);
+}
+.bus li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 7px 0;
+  color: var(--t2);
+}
+.bus time {
+  color: var(--t3);
+  line-height: 20px;
+  min-width: 36px;
+}
+.bus li > span:last-child {
+  flex: 1;
+  min-width: 0;
+}
+.bus b {
+  color: var(--text);
+}
+.bus .ft {
+  margin-left: 7px;
+}
+@media (max-width: 860px) {
+  .crew {
+    overflow: auto;
+    flex-wrap: nowrap;
+    margin-right: -16px;
+  }
+  .crew a {
+    min-width: 84px;
+  }
+  .ck li {
+    flex-wrap: wrap;
+  }
+  .ck li > span:nth-child(2) {
+    flex-basis: calc(100% - 40px);
+  }
+  .ck .btn {
+    margin-left: 27px;
+  }
+  .ck .btn + .btn {
+    margin-left: 0;
+  }
+}
+.crew {
+  margin-top: 20px !important;
+}
+.gu {
+  display: flex;
+  gap: 13px;
+  background: var(--wait-bg);
+  border-radius: var(--r3);
+  padding: 15px 17px;
+}
+.gu b,
+.gu i {
+  display: block;
+}
+.gu i {
+  color: var(--t2);
+  margin: 3px 0;
+}
+.gu > .ic {
+  color: var(--wait);
+  margin-top: 1px;
+}
+/* Today */
+.crew a {
+  text-align: center;
+}
+.gu > span {
+  display: grid;
+  gap: 5px;
+  justify-items: start;
+}
+.gu .btn {
+  margin-top: 6px;
+}
+.gu + * {
+  margin-top: 22px;
+}
+/* Small settings */
+.sub + .gu {
+  margin-top: 22px;
+}
+.gu > .btn {
+  margin: 0 0 0 auto;
+  align-self: center;
+}

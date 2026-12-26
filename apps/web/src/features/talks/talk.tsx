@@ -14,7 +14,7 @@ import {
 import { has, t, when } from '../../i18n/index.ts';
 import { drafts } from '../../shared/keep.ts';
 import { RequestCard } from '../requests/index.ts';
-import { forget, useSteps } from './steps.ts';
+import { forget, useAtPen, useSteps, useWriting } from './steps.ts';
 import { actionName, Face, moodText, useTeam } from '../../shared/team.tsx';
 import { useTalkAs } from '../../shared/talks.tsx';
 
@@ -64,8 +64,10 @@ export function TalkRoom({ id }: { id: string }) {
     story?.runs.find((r) => r.state === 'running') ??
     story?.runs.findLast((r) => story.case.agent || r.state !== 'ready' || r.must);
   const running = run?.state === 'running';
+  const writing = useWriting(running ? run.id : undefined);
+  const atPen = useAtPen(id);
   useEffect(() => {
-    if (run && !running) forget(id);
+    if (run && !running) forget(id, run.id);
   }, [id, run, running]);
   // An address may name a message, by itself or by the run that said it. Shown, it leaves the address.
   const { message } = useSearch({ strict: false }) as { message?: string };
@@ -115,13 +117,16 @@ export function TalkRoom({ id }: { id: string }) {
     working = running
       ? {
           face,
-          text: steps.length
-            ? alone
-              ? stepText(steps.at(-1)!)
-              : `${name} · ${stepText(steps.at(-1)!)}`
-            : t('is_working', { name }),
-          before: steps.slice(0, -1).map(stepText),
+          text: atPen
+            ? t('is_writing', { name })
+            : steps.length
+              ? alone
+                ? stepText(steps.at(-1)!)
+                : `${name} · ${stepText(steps.at(-1)!)}`
+              : t('is_working', { name }),
+          before: (atPen ? steps : steps.slice(0, -1)).map(stepText),
           since: run.started ?? undefined,
+          said: writing,
         }
       : {
           face,

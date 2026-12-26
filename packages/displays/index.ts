@@ -1,4 +1,6 @@
 import './displays.css';
+import './time.css';
+import './figures.css';
 
 export { Calendar, Months } from './calendar.tsx';
 export { Chart, type ChartProps, Figure } from './chart.tsx';
