@@ -1,6 +1,6 @@
 import { startMachine } from '@suscito/machine';
 import type { Agent } from '@suscito/machine/agents';
-import type { Sandbox } from '../src/sandbox.ts';
+import type { Sandbox } from '../src/features/machines/index.ts';
 import { standIn } from './world.ts';
 
 /** A host of sandboxes in this very process: asleep, its program is stopped and its line is dead. */

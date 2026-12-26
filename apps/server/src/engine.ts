@@ -2,9 +2,9 @@ import { type Base, createBase, Fields } from '@kete/base';
 import { afterCommit, type Database, inSpace, inSystem, type Scoped } from '@kete/core';
 import { createFiles, type FileStore } from '@kete/files';
 import { createTools, createWork, type Signal } from '@kete/work';
-import { fileTools } from './file-tools.ts';
-import type { Hub } from './hub.ts';
-import { type Mailer, NotSent } from './mail.ts';
+import { fileTools } from './features/files/index.ts';
+import type { Hub } from './platform/hub.ts';
+import { type Mailer, NotSent } from './platform/mail.ts';
 
 /** What may leave the company. Each has a right, given to the agent or to the attribution. */
 const ACTIONS = [

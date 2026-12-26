@@ -6,5 +6,5 @@
   être vide quand il porte des fichiers. Une réponse d'outil peut porter une image.
 - `apps/server` : envoi en octets, lecture avec des en-têtes fermés, outils `list_files`, `read_file`,
   `write_file`, étapes dites par la ligne en direct.
-- `packages/ui` : composants de base sortis de `apps/web`, puis `chat/`.
+- `packages/ui` : composants de base sortis de `apps/web` ; `packages/chat` : la discussion.
 - En ligne : un volume monté sur `/data`, réglage `FILES_DIR`.

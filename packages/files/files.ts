@@ -91,13 +91,15 @@ export function createFiles({ store, room = 2 * 2 ** 30 }: FilesOptions) {
     await tx.query(
       `insert into file_places (file_id, space_id, on_kind, on_id)
        select f, kete_space(), p.kind, p.id
-       from unnest($1::uuid[]) f, jsonb_to_recordset($2::jsonb) p(kind text, id text)
+       from unnest($1::uuid[]) with ordinality g(f, n),
+         jsonb_to_recordset($2::jsonb) p(kind text, id text)
+       order by g.n
        on conflict do nothing`,
       [ids, JSON.stringify(places)],
     );
   }
 
-  /** What is attached to any of these places, oldest first, each with those of them it is on. */
+  /** What is attached to any of these places, in the order it was, each with those of them it is on. */
   async function on(
     tx: Scoped,
     places: FilePlace[],
@@ -108,7 +110,7 @@ export function createFiles({ store, room = 2 * 2 ** 30 }: FilesOptions) {
        from files f join file_places p on p.file_id = f.id
        join jsonb_to_recordset($1::jsonb) w(kind text, id text)
          on w.kind = p.on_kind and w.id = p.on_id
-       where p.space_id = kete_space() group by f.id order by f.at, f.id`,
+       where p.space_id = kete_space() group by f.id order by min(p.position)`,
       [JSON.stringify(places)],
     );
     return rows;

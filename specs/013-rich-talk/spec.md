@@ -18,8 +18,11 @@ recevoir un. Pendant qu'un agent travaille, on ne voit rien. Et le chat est écr
 ## Les modules
 
 - `@kete/files` : un fichier, ses endroits, son texte. Le rangement est un contrat.
-- `@kete/ui` : la discussion, l'écriture, les fichiers, le Markdown, les composants de base. Il reçoit
-  des données et des gestes ; il ne connaît ni adresse, ni requête, ni agent.
+- `@kete/ui` : les composants de base, le lecteur de Markdown, le lecteur de fichiers.
+- `@kete/chat` : la discussion et l'écriture. Comme `ui`, il reçoit des données et des gestes ; il ne
+  connaît ni adresse, ni requête, ni agent.
+
+L'application est rangée par besoin (`features/`), côté écrans et côté serveur (D-029).
 
 ## Critères
 

@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { type Browser, chromium, type Page } from 'playwright-core';
-import { loadPages } from '../../server/src/pages.ts';
+import { loadPages } from '../../server/src/platform/pages.ts';
 import { createWorld, PASSWORD, type World } from '../../server/test/world.ts';
 
 export type Person = Awaited<ReturnType<World['person']>>;

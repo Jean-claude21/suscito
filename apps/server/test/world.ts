@@ -9,8 +9,8 @@ import { diskStore, FILES_MIGRATIONS } from '@kete/files';
 import { createTestDatabase } from '@kete/testing';
 import { WORK_MIGRATIONS } from '@kete/work';
 import { startMachine } from '@suscito/machine';
-import type { Mail, Mailer } from '../src/mail.ts';
-import type { Pages } from '../src/pages.ts';
+import type { Mail, Mailer } from '../src/platform/mail.ts';
+import type { Pages } from '../src/platform/pages.ts';
 import { createServer, type ServerOptions } from '../src/server.ts';
 
 export const PASSWORD = 'a long password';

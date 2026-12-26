@@ -1,0 +1,244 @@
+/* What is written with marks */
+.md {
+  font-size: 14px;
+  line-height: 1.6;
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.md :is(h3, h4, h5, h6) {
+  margin-top: 8px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+}
+.md h3 {
+  font-size: 16px;
+}
+.md > :first-child {
+  margin-top: 0;
+}
+.md ul,
+.md ol {
+  display: grid;
+  gap: 4px;
+  padding-left: 20px;
+}
+.md ul {
+  list-style: disc;
+}
+.md ol {
+  list-style: decimal;
+}
+.md li::marker {
+  color: var(--t3);
+  font-variant-numeric: tabular-nums;
+}
+.md li > :is(ul, ol) {
+  margin-top: 4px;
+}
+.md .tick {
+  list-style: none;
+  margin-left: -20px;
+}
+.md .tick input {
+  margin-right: 8px;
+  accent-color: var(--acc);
+}
+.md em {
+  font-style: italic;
+}
+.md blockquote {
+  display: grid;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--sec);
+  border-radius: var(--r3);
+  color: var(--t2);
+}
+.md hr {
+  border: 0;
+  height: 1px;
+  background: var(--b1);
+}
+.md code {
+  font: 12.5px/1.55 var(--mono);
+  letter-spacing: 0;
+}
+.md :not(pre) > code {
+  padding: 1px 5px;
+  border-radius: var(--r1);
+  background: var(--sec);
+}
+.md pre code {
+  padding: 0;
+  background: none;
+}
+.md-code {
+  position: relative;
+}
+.md-code pre {
+  overflow: auto;
+  padding: 12px 44px 12px 14px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--card);
+  white-space: pre;
+}
+.md-code .cpy {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  margin: 0;
+  opacity: 1;
+}
+.md-table {
+  overflow: auto;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--card);
+}
+.md-table table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+}
+.md-table table :is(th, td) {
+  padding: 7px 12px;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--b1);
+}
+.md-table th {
+  border-top: 0;
+  color: var(--t2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.md-table table .r {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Files */
+.fi {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r2);
+  background: var(--soft);
+  color: var(--acc-ink);
+}
+.fcard {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 340px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--card);
+  text-align: left;
+}
+.fcard:hover {
+  border-color: var(--b2);
+}
+.fcard > button:first-child {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+}
+.fcard > button > span:last-child {
+  min-width: 0;
+  flex: 1;
+}
+.fcard :is(b, i) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+.fcard i {
+  color: var(--t3);
+  font-size: 12.5px;
+}
+.fcard > .ib {
+  margin-right: 6px;
+}
+.pics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 6px;
+  width: 100%;
+  max-width: 460px;
+}
+.pic {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+.pic > button:first-child {
+  display: block;
+  width: 100%;
+  border-radius: var(--r3);
+  overflow: hidden;
+  background: var(--sec);
+}
+.pic img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.pics.one {
+  display: flex;
+}
+.pics.one img {
+  width: auto;
+  max-width: 100%;
+  max-height: 320px;
+  min-height: 60px;
+  aspect-ratio: auto;
+}
+.pic > .ib {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  background: var(--card);
+  color: var(--text);
+}
+.fview {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.fbig {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  margin: 0 auto;
+}
+.fwords {
+  max-height: 68vh;
+  overflow: auto;
+  padding: 16px 18px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--card);
+}
+.fwords pre {
+  font: 12.5px/1.6 var(--mono);
+  letter-spacing: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}

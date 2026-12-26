@@ -16,6 +16,8 @@ create table file_places (
   space_id uuid not null,
   on_kind text not null check (length(on_kind) between 1 and 40),
   on_id text not null check (length(on_id) between 1 and 80),
+  -- The order they were given in.
+  position bigint generated always as identity,
   at timestamptz not null default now(),
   primary key (file_id, on_kind, on_id)
 );

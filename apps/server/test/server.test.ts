@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { testDatabaseUrl } from '@kete/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { NotSent } from '../src/mail.ts';
-import { loadPages } from '../src/pages.ts';
+import { NotSent } from '../src/platform/mail.ts';
+import { loadPages } from '../src/platform/pages.ts';
 import { createWorld, standIn, PASSWORD, until, type World } from './world.ts';
 
 const url = testDatabaseUrl();

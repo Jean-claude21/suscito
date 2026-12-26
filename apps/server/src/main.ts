@@ -10,10 +10,10 @@ import {
 } from '@kete/core';
 import { diskStore, FILES_MIGRATIONS } from '@kete/files';
 import { WORK_MIGRATIONS } from '@kete/work';
-import { loadConfig } from './config.ts';
-import { httpMailer, localMailer } from './mail.ts';
-import { loadPages } from './pages.ts';
-import { httpSandbox } from './sandbox.ts';
+import { loadConfig } from './platform/config.ts';
+import { httpMailer, localMailer } from './platform/mail.ts';
+import { loadPages } from './platform/pages.ts';
+import { httpSandbox } from './features/machines/index.ts';
 import { createServer } from './server.ts';
 
 const config = loadConfig(process.env);

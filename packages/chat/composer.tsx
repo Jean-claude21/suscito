@@ -1,0 +1,201 @@
+import {
+  type ClipboardEvent,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import { type FileCard, FileIcon, Icon, IconButton, isPicture, size } from '@kete/ui';
+import { t } from './texts.ts';
+
+export interface ComposerProps {
+  placeholder: string;
+  busy?: boolean;
+  /** What was being written: kept by the application, even after going elsewhere. */
+  draft: string;
+  onDraft(text: string): void;
+  /** Nothing is cleared until it has really left. */
+  onSend(message: { text: string; files: string[] }): Promise<unknown>;
+  /** Without it, no file can be joined. */
+  upload?: ((file: File) => Promise<FileCard>) | undefined;
+  /** Files at most, and the bytes of each. */
+  limits?: { files: number; bytes: number };
+  /** Between the box and the button. */
+  children?: ReactNode;
+  /** Takes files from elsewhere, as when they are dropped on the conversation. */
+  hand?: RefObject<{ take(files: Iterable<File>): void } | null> | undefined;
+  autoFocus?: boolean;
+}
+type Joined = { key: number; file: File; done?: FileCard; problem?: string };
+
+export function Composer({
+  placeholder,
+  busy,
+  draft,
+  onDraft,
+  onSend,
+  upload,
+  limits = { files: 10, bytes: 20 * 2 ** 20 },
+  children,
+  hand,
+  autoFocus,
+}: ComposerProps) {
+  const [text, setText] = useState(draft);
+  const [joined, setJoined] = useState<Joined[]>([]);
+  const [full, setFull] = useState(false);
+  const count = useRef(0);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    const e = box.current!;
+    e.style.height = 'auto';
+    e.style.height = `${Math.min(e.scrollHeight, 220)}px`;
+  }, [text]);
+
+  const change = (next: string) => {
+    setText(next);
+    onDraft(next);
+  };
+  const mark = (key: number, what: Partial<Joined>) =>
+    setJoined((all) => all.map((j) => (j.key === key ? { ...j, ...what } : j)));
+  const begin = ({ key, file }: Joined) => {
+    if (file.size > limits.bytes)
+      return mark(key, { problem: t('file_too_large', { size: size(limits.bytes) }) });
+    mark(key, { problem: '' });
+    upload!(file).then(
+      (done) => mark(key, { done }),
+      () => mark(key, { problem: t('file_failed') }),
+    );
+  };
+  const take = (files: Iterable<File>) => {
+    if (!upload) return;
+    const room = limits.files - joined.length;
+    const some = [...files];
+    setFull(some.length > room);
+    const added = some.slice(0, room).map((file) => ({ key: ++count.current, file }));
+    setJoined((all) => [...all, ...added]);
+    added.forEach(begin);
+    box.current?.focus();
+  };
+  useImperativeHandle(hand, () => ({ take }));
+
+  const ready = joined.every((j) => j.done);
+  const may = !busy && ready && (!!text.trim() || joined.length > 0);
+  const send = (e?: FormEvent) => {
+    e?.preventDefault();
+    if (!may) return;
+    onSend({ text: text.trim(), files: joined.map((j) => j.done!.id) }).then(
+      () => {
+        change('');
+        setJoined([]);
+        setFull(false);
+      },
+      () => {},
+    );
+  };
+  const key = (e: KeyboardEvent) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
+    // On a phone, Enter is a new line: the button sends.
+    if (matchMedia('(pointer: coarse)').matches) return;
+    send(e as unknown as FormEvent);
+  };
+  const paste = (e: ClipboardEvent) => {
+    if (!upload || !e.clipboardData.files.length) return;
+    e.preventDefault();
+    take(e.clipboardData.files);
+  };
+  return (
+    <form className="box" onSubmit={send}>
+      {joined.length > 0 && (
+        <ul className="tray">
+          {joined.map((j) => {
+            const { name } = j.file;
+            return (
+              <li key={j.key} className={j.problem ? 'no' : ''}>
+                {j.done && isPicture(j.done) ? (
+                  <img src={j.done.url} alt="" />
+                ) : (
+                  <span className="fi">
+                    <FileIcon file={j.done ?? j.file} size={18} />
+                  </span>
+                )}
+                <span>
+                  <b>{name}</b>
+                  <i role="status">
+                    {j.problem || (j.done ? size(j.file.size) : t('file_sending'))}
+                  </i>
+                </span>
+                {j.problem && j.file.size <= limits.bytes && (
+                  <IconButton
+                    small
+                    icon="undo"
+                    name={t('file_try_again', { name })}
+                    onClick={() => begin(j)}
+                  />
+                )}
+                <IconButton
+                  small
+                  icon="x"
+                  name={t('remove_file', { name })}
+                  onClick={() => {
+                    setJoined((all) => all.filter((x) => x.key !== j.key));
+                    setFull(false);
+                  }}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {full && (
+        <p className="bad" role="alert">
+          {t('files_max', { n: limits.files })}
+        </p>
+      )}
+      <textarea
+        ref={box}
+        rows={1}
+        maxLength={20_000}
+        autoFocus={autoFocus}
+        aria-label={placeholder}
+        placeholder={placeholder}
+        value={text}
+        onChange={(e) => change(e.target.value)}
+        onKeyDown={key}
+        onPaste={paste}
+      />
+      <div className="bt">
+        {upload && (
+          <>
+            <IconButton icon="clip" name={t('join_file')} onClick={() => picker.current!.click()} />
+            <input
+              ref={picker}
+              type="file"
+              multiple
+              hidden
+              onChange={(e) => {
+                take(e.target.files ?? []);
+                e.target.value = '';
+              }}
+            />
+          </>
+        )}
+        {children}
+        <span className="gr" />
+        <button
+          type="submit"
+          className="btn pri ico"
+          disabled={!may}
+          aria-label={t('send')}
+          title={t('send')}
+        >
+          <Icon name="send" />
+        </button>
+      </div>
+    </form>
+  );
+}

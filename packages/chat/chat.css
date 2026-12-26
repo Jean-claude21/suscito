@@ -1,0 +1,277 @@
+/* A conversation: `cv` is the whole, `mg` one message. */
+.cv {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.cv-room {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.cv-in {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 20px 24px 28px;
+}
+.cv-none {
+  min-height: 100%;
+  display: grid;
+  align-content: center;
+}
+.cv-foot {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 24px 18px;
+}
+.cv-day {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 14px;
+  color: var(--t3);
+  font-size: 12px;
+  font-weight: 550;
+}
+.cv-day::first-letter {
+  text-transform: uppercase;
+}
+.cv-day::before,
+.cv-day::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--b1);
+}
+.cv-i:first-child .cv-day {
+  margin-top: 0;
+}
+.cv-i > :not(.mg, .cv-day) {
+  margin: 18px 0;
+}
+.cv-down {
+  position: absolute;
+  left: 50%;
+  bottom: 104px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 13px 0 10px;
+  border: 1px solid var(--b2);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 4px 14px #0002;
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.cv-drop {
+  position: absolute;
+  inset: 10px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  border: 1.5px dashed var(--acc-ink);
+  border-radius: var(--r3);
+  background: color-mix(in srgb, var(--panel) 92%, var(--acc));
+  color: var(--acc-ink);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.mg {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-top: 20px;
+}
+.mg.more {
+  margin-top: 6px;
+}
+.cv-day + .mg {
+  margin-top: 0;
+}
+.mg-f {
+  flex: none;
+  width: 28px;
+  min-height: 1px;
+}
+.mg > div {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.mg.me > div {
+  flex: 0 1 auto;
+  max-width: min(560px, 86%);
+  margin-left: auto;
+  justify-items: end;
+}
+.mg.me .said {
+  background: var(--soft);
+  padding: 9px 14px;
+  border-radius: 12px 12px 4px 12px;
+  line-height: 1.55;
+  font-size: 14px;
+}
+.by {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  line-height: 20px;
+}
+.by time,
+.doing time {
+  color: var(--t3);
+}
+.mg .cpy {
+  margin-left: -6px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.mg:hover .cpy,
+.mg .cpy:focus-visible {
+  opacity: 1;
+}
+.said {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.doing p {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-height: 28px;
+  padding-top: 4px;
+  color: var(--t2);
+}
+.doing details {
+  color: var(--t3);
+  font-size: 12.5px;
+}
+.doing summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.doing ol {
+  padding: 6px 0 0 14px;
+  display: grid;
+  gap: 3px;
+}
+
+/* Where one writes */
+.box {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--b2);
+  border-radius: 10px;
+  background: var(--card);
+  padding: 10px 8px 8px 12px;
+}
+.box:focus-within {
+  border-color: var(--acc-ink);
+  box-shadow: 0 0 0 1px var(--acc-ink);
+}
+.box textarea {
+  width: 100%;
+  border: 0;
+  background: none;
+  outline: 0;
+  resize: none;
+  min-height: 24px;
+  line-height: 1.55;
+  font-size: 14px;
+  padding: 2px 4px 0 2px;
+  display: block;
+}
+.bt {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: -6px;
+}
+.gr {
+  flex: 1;
+}
+
+.tray li > span:not(.fi) {
+  min-width: 0;
+  flex: 1;
+}
+.tray :is(b, i) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+.tray i {
+  color: var(--t3);
+  font-size: 12.5px;
+}
+.me .pics {
+  width: 380px;
+  max-width: 100%;
+}
+.me .pics.one {
+  justify-content: flex-end;
+}
+.tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tray li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 224px;
+  max-width: 100%;
+  padding: 5px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--panel);
+}
+.tray img {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: var(--r2);
+  flex: none;
+}
+.tray .no i {
+  color: var(--bad);
+  white-space: normal;
+}
+@media (max-width: 860px) {
+  .cv-in {
+    padding: 16px 14px 22px;
+  }
+  .cv-foot {
+    padding: 0 12px 12px;
+  }
+  .box textarea {
+    font-size: 16px;
+  }
+  .mg-f {
+    width: 26px;
+  }
+  .mg {
+    gap: 9px;
+  }
+}
+@media (hover: none) {
+  .mg .cpy {
+    opacity: 1;
+  }
+}
