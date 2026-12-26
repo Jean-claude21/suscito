@@ -1,6 +1,6 @@
 import './chat.css';
 
-export { Composer, type ComposerProps } from './composer.tsx';
+export { Composer, type ComposerProps, type Dictation } from './composer.tsx';
 export {
   Conversation,
   type Item,

@@ -16,6 +16,12 @@ const fr = {
   conversation: 'Conversation',
   read_by: 'Lu par {names}',
   whom: 'Qui voulez-vous nommer ?',
+  dictate: 'Dicter',
+  dictating: 'Dictée en cours',
+  dictate_done: 'Terminer la dictée',
+  dictate_cancel: 'Annuler la dictée',
+  dictate_writing: 'Mise par écrit…',
+  nothing_heard: 'Rien n’a été entendu. Vérifiez votre micro, puis recommencez.',
 };
 const en: Record<keyof typeof fr, string> = {
   send: 'Send',
@@ -33,5 +39,11 @@ const en: Record<keyof typeof fr, string> = {
   conversation: 'Conversation',
   read_by: 'Read by {names}',
   whom: 'Who do you want to name?',
+  dictate: 'Dictate',
+  dictating: 'Dictating',
+  dictate_done: 'Finish dictating',
+  dictate_cancel: 'Cancel dictating',
+  dictate_writing: 'Writing it down…',
+  nothing_heard: 'Nothing was heard. Check your microphone, then try again.',
 };
 export const t = texts({ fr, en });

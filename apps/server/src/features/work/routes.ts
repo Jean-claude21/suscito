@@ -197,6 +197,8 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
     with: z.array(Someone).max(60).default([]),
     team: z.uuid().optional(),
     title: z.string().max(200).optional(),
+    /** To speak with it: the first words come after. */
+    call: z.boolean().default(false),
     group: z.boolean().optional(),
     text: z.string().max(40_000).default(''),
   });
@@ -208,11 +210,14 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
     const said = input.text.trim();
     await areThere(c, input.with);
     const alone = !team && !group && input.with.length === 1 && input.with[0]!.kind === 'agent';
-    if (alone && !(said || joined.length)) throw new KeteError('empty_message');
+    if (alone && !input.call && !(said || joined.length)) throw new KeteError('empty_message');
     return c.json(
       await here(c, async (tx) => {
         const named =
-          title ?? (alone ? said.slice(0, 80) || (await files.get(tx, joined[0]!)).name : '');
+          title ??
+          (alone
+            ? said.slice(0, 80) || (joined[0] ? (await files.get(tx, joined[0])).name : '')
+            : '');
         const talk = await work.open(
           tx,
           team ? { by: me(c), team } : { by: me(c), with: input.with, title: named, group },

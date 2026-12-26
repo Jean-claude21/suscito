@@ -58,6 +58,8 @@ export interface Me {
   machines: Machine[];
   /** Whether a sandbox can be asked for. */
   sandbox: boolean;
+  /** Whether one can speak instead of writing. */
+  voice: boolean;
 }
 export interface Member {
   id: string;

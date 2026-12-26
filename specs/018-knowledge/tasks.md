@@ -4,4 +4,4 @@
 - [x] T002 Corrections (6)
 - [x] T003 Écran (10)
 - [x] T004 Décisions, README, confidentialité
-- [ ] T005 En ligne (11)
+- [x] T005 En ligne (11)

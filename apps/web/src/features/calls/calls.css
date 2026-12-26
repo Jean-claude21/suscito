@@ -1,0 +1,73 @@
+.cb {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 8px 14px 8px 18px;
+  border-bottom: 1px solid var(--b1);
+  background: var(--soft);
+  flex: none;
+}
+.cb > div {
+  flex: 1;
+  min-width: 0;
+}
+.cb p {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.cb p a {
+  font-weight: 600;
+}
+.cb p > span {
+  color: var(--t2);
+  font-size: 13px;
+}
+.cb .cb-w {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cb:focus {
+  outline: 0;
+}
+.cb-f {
+  --loud: 0;
+  flex: none;
+  border-radius: 50%;
+  padding: 4px;
+  box-shadow: 0 0 0 calc(var(--loud) * 4px) color-mix(in srgb, var(--t2) 22%, transparent);
+}
+.cb-f.it {
+  box-shadow: 0 0 0 calc(var(--loud) * 4px) color-mix(in srgb, var(--acc) 40%, transparent);
+}
+.cb-x {
+  color: var(--bad);
+}
+.cld {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--t2);
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .cb {
+    padding: 8px 10px;
+  }
+  .cb .cb-w {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+  .cb .btn span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

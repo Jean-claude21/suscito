@@ -6,6 +6,8 @@ import { diskStore } from '@kete/files';
 import { loadConfig } from './platform/config.ts';
 import { httpMailer, localMailer } from './platform/mail.ts';
 import { httpMailIn } from './platform/mail-in.ts';
+import { twoWays } from './platform/line.ts';
+import { httpVoice } from './platform/voice.ts';
 import { loadPages } from './platform/pages.ts';
 import { httpSandbox } from './features/machines/index.ts';
 import { MIGRATIONS } from './migrations.ts';
@@ -47,7 +49,9 @@ const machine = await readFile(join(import.meta.dirname, '../../machine/dist/mac
 if (!machine) log('no machine package here: build apps/machine to have it');
 const { SANDBOX_URL: url, SANDBOX_KEY: key, SANDBOX_TEMPLATE: template } = config;
 const invited = (config.SANDBOX_FOR ?? '').toLowerCase().split(/[\s,]+/);
-const { app, engine, places } = createServer({
+const { VOICE_KEY: voiceKey, VOICE_NAME: name, VOICE_EAR: ear } = config;
+const models = config.VOICE_MODELS.split(/[\s,]+/).filter(Boolean);
+const { app, engine, places, calling } = createServer({
   ...(pages ? { pages } : {}),
   ...(machine ? { machine } : {}),
   ...(machine && url && key && template
@@ -56,6 +60,8 @@ const { app, engine, places } = createServer({
         sandboxFor: (email: string) => invited.includes(email.toLowerCase()),
       }
     : {}),
+  ...(voiceKey ? { voice: httpVoice({ key: voiceKey, models, name, ear }) } : {}),
+  voiceSeconds: config.VOICE_MINUTES * 60,
   db,
   // At home only: what is connected there is worth no key of its own.
   secretsKey: config.SECRETS_KEY ?? Buffer.alloc(32, 'suscito').toString('base64'),
@@ -69,10 +75,13 @@ const { app, engine, places } = createServer({
 await engine.start();
 // Late enough for the server this one replaces to be gone.
 setTimeout(() => void places.resume().catch((e: unknown) => log('resume', e)), 60_000).unref();
-const http = serve({ fetch: app.fetch, port: config.PORT }, ({ port }) => log(`open on ${port}`));
+const http = serve({ fetch: app.fetch, port: config.PORT, websocket: twoWays() }, ({ port }) =>
+  log(`open on ${port}`),
+);
 
 process.once('SIGTERM', async () => {
   engine.stop();
+  await calling.stop();
   http.close();
   // What waits on a sandbox is not waited for: the next server takes it up.
   await engine.settle();

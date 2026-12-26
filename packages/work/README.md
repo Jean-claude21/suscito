@@ -29,3 +29,7 @@ itself: the application does, after `begin`, and tells how it `ended`.
 A **briefing** is what a person asks an agent to bring them at an hour they chose: `whatChanged` tells the
 agent what moved since the last time, never what is private; it says what matters, or nothing. Between two, if they ask for it, `watchFor` plans one look
 at the next hour when something moved, and the agent speaks only of a problem that cannot wait.
+
+A **call** (`startCall`, `heard`, `endCall`) is a pass held by a person's line instead of a machine:
+same conversation, same tools, same rights. It is never begun again by itself, and what was said is kept
+as it is said. How the voice is heard and made belongs to the application.

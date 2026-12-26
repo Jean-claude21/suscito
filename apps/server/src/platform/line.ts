@@ -1,3 +1,5 @@
+import type { serve } from '@hono/node-server';
+import { WebSocketServer } from 'ws';
 /** A line kept open: what was heard is sent, and a sign of life now and then, from memory only. */
 export async function pump(
   stream: { aborted: boolean; closed: boolean; writeSSE(m: { data: string }): Promise<void> },
@@ -23,3 +25,10 @@ export async function pump(
     clearTimeout(timer);
   }
 }
+
+/** The other lines, that carry both ways: what `serve` needs to open them. */
+export const twoWays = () =>
+  // The two libraries describe the same thing in types that do not quite meet.
+  ({
+    server: new WebSocketServer({ noServer: true, maxPayload: 2 ** 16 }),
+  }) as unknown as NonNullable<Parameters<typeof serve>[0]['websocket']>;

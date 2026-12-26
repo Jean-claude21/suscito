@@ -20,6 +20,13 @@ const Env = z.object({
   SANDBOX_TEMPLATE: optional,
   /** Who may have one: addresses, separated by commas. */
   SANDBOX_FOR: optional,
+  /** The service that hears and speaks. Without a key, no one is called and nothing is dictated. */
+  VOICE_KEY: optional,
+  VOICE_MODELS: z.string().default('gemini-4-live,gemini-3.8-live'),
+  VOICE_NAME: z.string().default('Kore'),
+  VOICE_EAR: z.string().default('gemini-transcribe-1'),
+  /** Minutes of voice a company may use in a day. */
+  VOICE_MINUTES: z.coerce.number().int().min(1).default(60),
   /** Seals what opens the services people connect: 32 bytes, in base 64. */
   SECRETS_KEY: optional,
   /** The folder that keeps the files. It must outlive a new release. */

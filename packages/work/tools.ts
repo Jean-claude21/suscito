@@ -110,26 +110,28 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
         inputSchema: asJsonSchema(kind.fields),
       });
     }
-    tools.push({
-      name: 'ask_person',
-      description:
-        'Asks the person in charge something only they know, then stops your work until they answer. Only when you cannot go on without it, or when they want to choose, check or correct before you go on. When the answer is more than a few words, or when you already have a part of it, give a `piece`: they fill or correct it in place, and you receive their version. Do not repeat in the question what the piece shows.',
-      inputSchema: {
-        type: 'object',
-        properties: {
-          question: { type: 'string', maxLength: 1000 },
-          options: {
-            type: 'array',
-            items: { type: 'string', maxLength: 200 },
-            maxItems: 6,
-            description:
-              'Ready answers of a word or two, such as yes or no. To choose among things you propose, give a `piece` instead. Never both.',
+    // On a call, they are asked aloud: a question would end the work.
+    if (!now.run.call)
+      tools.push({
+        name: 'ask_person',
+        description:
+          'Asks the person in charge something only they know, then stops your work until they answer. Only when you cannot go on without it, or when they want to choose, check or correct before you go on. When the answer is more than a few words, or when you already have a part of it, give a `piece`: they fill or correct it in place, and you receive their version. Do not repeat in the question what the piece shows.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            question: { type: 'string', maxLength: 1000 },
+            options: {
+              type: 'array',
+              items: { type: 'string', maxLength: 200 },
+              maxItems: 6,
+              description:
+                'Ready answers of a word or two, such as yes or no. To choose among things you propose, give a `piece` instead. Never both.',
+            },
+            piece: pieceSchema(ASKS),
           },
-          piece: pieceSchema(ASKS),
+          required: ['question'],
         },
-        required: ['question'],
-      },
-    });
+      });
     tools.push({
       name: 'propose_lesson',
       description:

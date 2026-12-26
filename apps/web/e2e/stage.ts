@@ -23,7 +23,8 @@ export async function createStage(more?: Parameters<typeof createWorld>[2]) {
   if (!pages) throw new Error('Build the screens first: pnpm --filter @suscito/web build');
   const [world, browser]: [World, Browser] = await Promise.all([
     createWorld(admin, pages, more),
-    chromium.launch({ channel: 'chrome' }),
+    // A microphone that beeps, on machines that have none.
+    chromium.launch({ channel: 'chrome', args: ['--use-fake-device-for-media-stream'] }),
   ]);
   /** What a browser complained about: nothing is expected here. */
   const complaints: string[] = [];
@@ -54,11 +55,14 @@ export async function createStage(more?: Parameters<typeof createWorld>[2]) {
       size = DESK,
       lang = 'fr',
       theme = 'light',
+      mic = false,
     }: {
       as?: Person;
       size?: { width: number; height: number };
       lang?: 'fr' | 'en';
       theme?: string;
+      /** Whether this browser lets us hear. */
+      mic?: boolean;
     } = {},
   ): Promise<Page> {
     const context = await browser.newContext({
@@ -67,6 +71,7 @@ export async function createStage(more?: Parameters<typeof createWorld>[2]) {
       hasTouch: size.width < 500,
       reducedMotion: 'reduce',
       acceptDownloads: true,
+      permissions: mic ? ['microphone'] : [],
     });
     const cookies = [
       ['suscito_lang', lang],

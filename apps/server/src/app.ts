@@ -16,6 +16,8 @@ import { doorRoutes, messageRoutes } from './features/messages/index.ts';
 import { briefingRoutes } from './features/briefings/index.ts';
 import { workRoutes } from './features/work/index.ts';
 import { toolBack, toolRoutes } from './features/tools/index.ts';
+import { type Calling, callRoutes } from './features/calls/index.ts';
+import type { Voice } from './platform/voice.ts';
 import type { Env, Services } from './platform/http.ts';
 import { pump } from './platform/line.ts';
 import type { Pages } from './platform/pages.ts';
@@ -25,6 +27,9 @@ export interface AppOptions extends Services {
   /** The screens, when this server also gives them. */
   pages?: Pages;
   machine?: Uint8Array;
+  voice?: Voice;
+  voiceSeconds: number;
+  calling: Calling;
   /** How this application describes itself to the services people connect. */
   card: object;
 }
@@ -79,7 +84,7 @@ export function createApp(options: AppOptions) {
     c.set('account', account);
     await next();
   });
-  accountRoutes(app, options);
+  accountRoutes(app, { ...options, voice: !!options.voice });
   ownMachineRoutes(app, options);
   deviceRoutes(app, options);
   noticeRoutes(app, options);
@@ -124,6 +129,7 @@ export function createApp(options: AppOptions) {
   viewRoutes(co, options);
   fileRoutes(co, options);
   workRoutes(co, options);
+  callRoutes(co, options);
   messageRoutes(co, options);
   toolRoutes(co, options);
   briefingRoutes(co, options);

@@ -14,8 +14,10 @@ import type { Piece } from '@kete/pieces';
 import type { z } from 'zod';
 import { keepPass, type Used } from './review.ts';
 import { rightOf, wakeKey } from './domain.ts';
+import { lastPerson } from './talks.ts';
 import { teamsOf } from './teams.ts';
 import { note, triedBase, tryAct } from './tried.ts';
+import type { Calls } from './calls.ts';
 import type { Matters } from './matters.ts';
 import type { Holders } from './holders.ts';
 import type { Words } from './words.ts';
@@ -54,7 +56,8 @@ export function createPasses({
   trouble,
   ask,
   zoneOf,
-}: Kit & Matters & Holders & Words & Requests) {
+  endCall,
+}: Kit & Matters & Holders & Words & Requests & Calls) {
   /**
    * Gives the oldest run that this place of this person may take, with a token good for it alone. An
    * agent tied to a place or a program is left to them. Called across the person's spaces, so it runs
@@ -260,14 +263,6 @@ export function createPasses({
     await moved(tx, now.run.case);
     return { state: right === 'alone' ? ('going' as const) : ('asked' as const) };
   }
-  const lastPerson = async (tx: Scoped, talk: string) =>
-    (
-      await tx.query<{ id: string }>(
-        `select actor ->> 'id' as id from messages
-         where case_id = $1 and actor ->> 'kind' = 'person' order by position desc limit 1`,
-        [talk],
-      )
-    ).rows[0]?.id;
   /** Stops and waits for a person's word. The work resumes in a new pass, with the answer. */
   async function question(
     tx: Scoped,
@@ -474,6 +469,7 @@ export function createPasses({
       [id],
     );
     if (!rows[0]) return;
+    if (rows[0].call) return endCall(tx, id, { problem: 'lost' });
     await keepPass(tx, rows[0], { how: 'failed', problem: 'machine_silent' });
     await failed(tx, rows[0], 'machine_silent');
     await moved(tx, first.case);
