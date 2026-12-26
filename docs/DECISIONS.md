@@ -115,6 +115,10 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-067 | 2026-12-26 | Un appareil prévenu remplace l'e-mail ; sans appareil, ou si aucun ne répond, l'e-mail part. Une page cachée depuis une minute ne compte plus comme une présence                                                                  |
 | D-068 | 2026-12-26 | Les réponses et les messages ne préviennent que sur un appareil, jamais par e-mail ; dans un groupe, seulement ceux qu'ils nomment                                                                                                |
 | D-069 | 2026-12-26 | Les clés d'envoi des notifications sont tirées de la clé qui protège déjà les services reliés : un secret de moins à garder et à perdre                                                                                           |
+| D-070 | 2026-12-26 | Une application est un fichier de données : modèles, vues, tableaux, équipes, agents, attributions. Jamais une fiche, une personne ni un code ; ce qu'il cite est dedans, ou il est refusé en entier                              |
+| D-071 | 2026-12-26 | Ce qui vient d'ailleurs n'apporte aucune autorisation : tout geste vers le dehors redevient « demander ». Un second agent qui répondrait aux mêmes messages arrive en pause                                                       |
+| D-072 | 2026-12-26 | Retirer une application garde ce qui porte des fiches et ce qui les montre ; l'écran le dit avant, par le même calcul que le retrait                                                                                              |
+| D-073 | 2026-12-26 | Le départ d'une entreprise vide est une application prête comme les autres : un seul chemin installe tout                                                                                                                         |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 

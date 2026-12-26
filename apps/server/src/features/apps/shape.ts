@@ -1,0 +1,156 @@
+// The file of an application: what it holds, and how its parts name one another.
+import { type Condition, type Field, ModelFields } from '@kete/base';
+import { KeteError } from '@kete/core';
+import { View } from '@kete/views';
+import { AgentDefinition, Attribution, read, TeamDefinition } from '@kete/work';
+import { z } from 'zod';
+
+const Id = z.uuid();
+/** Stands for whoever installs it: a file names no one. */
+export const INSTALLER = 'installer';
+/** What happens in any company, whoever does the work. */
+export const EVERYWHERE = ['message'];
+
+export const AppFile = z.object({
+  /** The version of this format. */
+  suscito: z.literal(1),
+  name: z.string().trim().min(1).max(60),
+  about: z.string().trim().max(1000).default(''),
+  models: z
+    .array(
+      z.object({
+        id: Id,
+        name: z.string().trim().min(1).max(60),
+        description: z.string().trim().max(500).default(''),
+        fields: ModelFields,
+      }),
+    )
+    .max(40)
+    .default([]),
+  agents: z
+    .array(z.object({ id: Id, definition: AgentDefinition }))
+    .max(40)
+    .default([]),
+  teams: z
+    .array(z.object({ id: Id, definition: TeamDefinition }))
+    .max(20)
+    .default([]),
+  attributions: z
+    .array(z.object({ definition: Attribution, enabled: z.boolean().default(true) }))
+    .max(100)
+    .default([]),
+  views: z
+    .array(z.object({ id: Id, view: View }))
+    .max(200)
+    .default([]),
+  boards: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(60),
+        team: Id.optional(),
+        tiles: z.array(z.object({ view: Id, width: z.number().int().min(1).max(4) })).max(40),
+      }),
+    )
+    .max(40)
+    .default([]),
+});
+export type AppFile = z.infer<typeof AppFile>;
+export type AppFileInput = z.input<typeof AppFile>;
+export type Named = 'model' | 'agent' | 'team' | 'view';
+
+/** The same application, each thing named otherwise, everywhere it is named. */
+export function renamed(file: AppFile, to: (kind: Named, id: string) => string): AppFile {
+  const model = (id: string) => to('model', id);
+  const fields = <F extends Field>(list: F[]) =>
+    list.map((f) => (f.kind === 'link' ? { ...f, model: model(f.model) } : f));
+  return {
+    ...file,
+    models: file.models.map((m) => ({ ...m, id: model(m.id), fields: fields(m.fields) })),
+    agents: file.agents.map(({ id, definition: d }) => ({
+      id: to('agent', id),
+      definition: {
+        ...d,
+        access: {
+          ...d.access,
+          ...(d.access.models && {
+            models: Object.fromEntries(
+              Object.entries(d.access.models).map(([id, may]) => [model(id), may]),
+            ),
+          }),
+        },
+      },
+    })),
+    teams: file.teams.map(({ id, definition: d }) => ({
+      id: to('team', id),
+      definition: {
+        ...d,
+        members: d.members.map((m) => (m.kind === 'agent' ? { ...m, id: to('agent', m.id) } : m)),
+      },
+    })),
+    attributions: file.attributions.map(({ definition: d, enabled }) => {
+      const { start } = d.wake;
+      return {
+        enabled,
+        definition: {
+          ...d,
+          holder:
+            d.holder.kind === 'agent' ? { ...d.holder, id: to('agent', d.holder.id) } : d.holder,
+          wake: {
+            ...d.wake,
+            ...(start?.on === 'record' && { start: { ...start, model: model(start.model) } }),
+          },
+          result: { ...d.result, fields: fields(d.result.fields) },
+        },
+      };
+    }),
+    views: file.views.map(({ id, view }) => ({
+      id: to('view', id),
+      view: { ...view, model: model(view.model) },
+    })),
+    boards: file.boards.map(({ team, ...b }) => ({
+      ...b,
+      ...(team && { team: to('team', team) }),
+      tiles: b.tiles.map((t) => ({ ...t, view: to('view', t.view) })),
+    })),
+  };
+}
+
+/** Whether a condition names something of the company it comes from: a record, a file, someone. */
+export const isPersonal = (c: Condition, fields: Field[]): boolean => {
+  if (c.is === 'empty' || c.is === 'filled') return false;
+  const kind = fields.find((f) => f.key === c.field)?.kind;
+  if (kind === 'who') return [c.value].flat().some((v) => v !== 'me');
+  return kind === 'link' || kind === 'file';
+};
+
+const broken = (what: string) => new KeteError('app_broken', 422, { what });
+
+/** Reads a file. One that names what it does not hold is refused whole. */
+export function readApp(raw: unknown): AppFile {
+  if (!raw || typeof raw !== 'object' || !('suscito' in raw)) throw broken('not_an_app');
+  if (raw.suscito !== 1) throw broken('format');
+  const file = read(AppFile, raw);
+  const held: Record<Named, Set<string>> = {
+    model: new Set(file.models.map((m) => m.id)),
+    agent: new Set(file.agents.map((a) => a.id)),
+    team: new Set(file.teams.map((t) => t.id)),
+    view: new Set(file.views.map((v) => v.id)),
+  };
+  const lists = [file.models, file.agents, file.teams, file.views];
+  if (Object.values(held).some((ids, i) => ids.size !== lists[i]!.length)) throw broken('twice');
+  renamed(file, (kind, id) => {
+    if (!held[kind].has(id)) throw broken(kind);
+    return id;
+  });
+  const people = [
+    ...file.attributions.map((a) => a.definition.holder),
+    ...file.teams.flatMap((t) => t.definition.members),
+  ];
+  if (people.some((p) => p.kind === 'person' && p.id !== INSTALLER)) throw broken('person');
+  const facts = file.attributions.map((a) => a.definition.result.fact);
+  if (new Set(facts).size !== facts.length) throw broken('fact');
+  const known = new Set([...EVERYWHERE, ...facts]);
+  if (file.attributions.some((a) => a.definition.wake.facts.some((f) => !known.has(f))))
+    throw broken('fact');
+  return file;
+}

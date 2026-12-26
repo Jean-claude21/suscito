@@ -1,11 +1,12 @@
-import type { FieldInput } from '@kete/base';
-import { KeteError, type Scoped } from '@kete/core';
-import { randomUUID } from 'node:crypto';
-import type { Engine } from '../../engine.ts';
+import type { AppFileInput } from '../shape.ts';
+import { part } from './part.ts';
 
 /** A first loop any company can use: a message is understood and filed, then answered with an accord. */
 const TEXT = {
   fr: {
+    app: 'Première boucle',
+    aboutApp:
+      'Un message arrive : un agent le comprend et range le contact, un autre prépare la réponse, que vous acceptez avant qu’elle parte.',
     model: 'Contacts',
     about: 'Les personnes qui vous écrivent.',
     name: 'Nom',
@@ -32,6 +33,9 @@ const TEXT = {
     },
   },
   en: {
+    app: 'First loop',
+    aboutApp:
+      'A message arrives: one agent understands it and files the contact, another prepares the reply, which you accept before it leaves.',
     model: 'Contacts',
     about: 'The people who write to you.',
     name: 'Name',
@@ -59,65 +63,64 @@ const TEXT = {
   },
 };
 
-export async function installStarter(
-  tx: Scoped,
-  { base, work }: Engine,
-  owner: string,
-  locale: 'fr' | 'en',
-): Promise<void> {
-  // Twice at the same moment makes one: the second waits, then finds it filled.
-  await tx.query(`select pg_advisory_xact_lock(hashtextextended(kete_space()::text, 2))`);
-  if ((await work.attributions(tx)).length || (await work.agents(tx)).length)
-    throw new KeteError('not_empty', 409);
+const [CONTACTS, READER, WRITER] = [part(1), part(2), part(3)];
+
+export function firstLoop(locale: 'fr' | 'en'): AppFileInput {
   const t = TEXT[locale];
-  const model = randomUUID();
-  const fields: FieldInput[] = [
-    { kind: 'text', key: 'title', label: t.name, required: true },
-    { kind: 'text', key: 'email', label: t.email, format: 'email' },
-    { kind: 'text', key: 'phone', label: t.phone, format: 'phone' },
-    { kind: 'text', key: 'notes', label: t.notes, long: true },
-  ];
-  await base.write(
-    tx,
-    { level: 'manage' },
-    {
-      actor: { kind: 'person', id: owner },
-      via: 'app',
-      ops: [{ kind: 'model.create', id: model, name: t.model, description: t.about, fields }],
-    },
-  );
-  const reader = await work.saveAgent(tx, { owner, definition: t.reader });
-  const writer = await work.saveAgent(tx, { owner, definition: t.writer });
-  await work.saveAttribution(tx, {
-    definition: {
-      name: t.read.name,
-      purpose: t.read.purpose,
-      holder: { kind: 'agent', id: reader.id },
-      wake: { facts: ['message'] },
-      result: {
-        fact: 'request',
-        title: t.read.title,
+  return {
+    suscito: 1,
+    name: t.app,
+    about: t.aboutApp,
+    models: [
+      {
+        id: CONTACTS,
+        name: t.model,
+        description: t.about,
         fields: [
-          { kind: 'text', key: 'need', label: t.read.need, long: true, required: true },
-          { kind: 'link', key: 'contact', label: t.read.contact, model },
-          { kind: 'text', key: 'missing', label: t.read.missing, long: true, required: true },
+          { kind: 'text', key: 'title', label: t.name, required: true },
+          { kind: 'text', key: 'email', label: t.email, format: 'email' },
+          { kind: 'text', key: 'phone', label: t.phone, format: 'phone' },
+          { kind: 'text', key: 'notes', label: t.notes, long: true },
         ],
       },
-    },
-  });
-  await work.saveAttribution(tx, {
-    definition: {
-      name: t.answer.name,
-      purpose: t.answer.purpose,
-      holder: { kind: 'agent', id: writer.id },
-      wake: { facts: ['request'] },
-      result: {
-        fact: 'reply',
-        title: t.answer.title,
-        fields: [
-          { kind: 'text', key: 'summary', label: t.answer.summary, long: true, required: true },
-        ],
+    ],
+    agents: [
+      { id: READER, definition: t.reader },
+      { id: WRITER, definition: t.writer },
+    ],
+    attributions: [
+      {
+        definition: {
+          name: t.read.name,
+          purpose: t.read.purpose,
+          holder: { kind: 'agent', id: READER },
+          wake: { facts: ['message'] },
+          result: {
+            fact: 'request',
+            title: t.read.title,
+            fields: [
+              { kind: 'text', key: 'need', label: t.read.need, long: true, required: true },
+              { kind: 'link', key: 'contact', label: t.read.contact, model: CONTACTS },
+              { kind: 'text', key: 'missing', label: t.read.missing, long: true, required: true },
+            ],
+          },
+        },
       },
-    },
-  });
+      {
+        definition: {
+          name: t.answer.name,
+          purpose: t.answer.purpose,
+          holder: { kind: 'agent', id: WRITER },
+          wake: { facts: ['request'] },
+          result: {
+            fact: 'reply',
+            title: t.answer.title,
+            fields: [
+              { kind: 'text', key: 'summary', label: t.answer.summary, long: true, required: true },
+            ],
+          },
+        },
+      },
+    ],
+  };
 }

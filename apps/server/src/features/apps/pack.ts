@@ -1,0 +1,155 @@
+// Makes the file of an application from what a company has: only how it works, nothing of what it holds.
+import type { Field, Model } from '@kete/base';
+import { KeteError, type Scoped } from '@kete/core';
+import type { HeldAttribution } from '@kete/work';
+import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import type { Engine } from '../../engine.ts';
+import { type AppFile, EVERYWHERE, INSTALLER, isPersonal, readApp, renamed } from './shape.ts';
+
+const Ids = z.array(z.uuid()).max(100).default([]);
+export const Picked = z.object({
+  name: z.string().trim().min(1).max(60),
+  about: z.string().trim().max(1000).default(''),
+  models: Ids,
+  agents: Ids,
+  teams: Ids,
+  boards: Ids,
+});
+export type Picked = z.infer<typeof Picked>;
+
+const live = (m: Model) => m.fields.filter((f) => !f.archived) as Field[];
+const modelsOf = ({ definition: { wake, result } }: HeldAttribution) => [
+  ...(wake.start?.on === 'record' ? [wake.start.model] : []),
+  ...result.fields.flatMap((f) => (f.kind === 'link' ? [f.model] : [])),
+];
+
+export async function pack(
+  tx: Scoped,
+  { base, work, views }: Engine,
+  picked: Picked,
+): Promise<AppFile> {
+  const all = { level: 'manage' } as const;
+  const known = {
+    models: new Map((await base.models(tx, all)).map((m) => [m.id, m])),
+    agents: new Map((await work.agents(tx)).map((a) => [a.id, a])),
+    teams: new Map((await work.teams(tx)).map((t) => [t.id, t])),
+    // What one keeps for oneself stays theirs.
+    views: (await views.list(tx, all)).filter((v) => !v.private && !v.lost),
+    boards: (await views.boards(tx)).filter((b) => !b.private),
+    attributions: await work.attributions(tx),
+  };
+  for (const kind of ['models', 'agents', 'teams'] as const)
+    if (picked[kind].some((id) => !known[kind].has(id))) throw new KeteError('not_found', 404);
+  const boards = known.boards.filter((b) => picked.boards.includes(b.id));
+  if (boards.length !== new Set(picked.boards).size) throw new KeteError('not_found', 404);
+
+  // What was picked, then what it cannot work without, until nothing more is needed.
+  const agents = new Set(picked.agents);
+  const teams = new Set(picked.teams);
+  const models = new Set(picked.models);
+  const held = new Set<HeldAttribution>();
+  for (const b of boards) {
+    const team = b.about?.replace(/^team:/, '');
+    if (team && known.teams.has(team)) teams.add(team);
+    for (const t of b.tiles) {
+      const view = known.views.find((v) => v.id === t.view);
+      if (view) models.add(view.view.model);
+    }
+  }
+  for (const id of teams)
+    for (const m of known.teams.get(id)!.definition.members)
+      if (m.kind === 'agent' && known.agents.has(m.id)) agents.add(m.id);
+  for (let size = -1; size !== held.size;) {
+    size = held.size;
+    const awaited = new Set([...held].flatMap((a) => a.definition.wake.facts));
+    for (const a of known.attributions) {
+      const { holder, result } = a.definition;
+      if (!awaited.has(result.fact) && !(holder.kind === 'agent' && agents.has(holder.id)))
+        continue;
+      held.add(a);
+      if (holder.kind === 'agent') agents.add(holder.id);
+    }
+  }
+  for (const a of held) modelsOf(a).forEach((id) => known.models.has(id) && models.add(id));
+  for (const id of models)
+    for (const f of live(known.models.get(id)!))
+      if (f.kind === 'link' && known.models.has(f.model)) models.add(f.model);
+  if (!agents.size && !models.size) throw new KeteError('app_empty', 400);
+
+  const fieldsOf = (model: string) =>
+    known.models.has(model) ? live(known.models.get(model)!) : [];
+  const facts = new Set([...EVERYWHERE, ...[...held].map((a) => a.definition.result.fact)]);
+  const shown = known.views.filter((v) => models.has(v.view.model));
+  const file: AppFile = {
+    suscito: 1,
+    name: picked.name,
+    about: picked.about,
+    models: [...models].map((id) => {
+      const m = known.models.get(id)!;
+      return { id, name: m.name, description: m.description, fields: live(m) };
+    }),
+    agents: [...agents].map((id) => {
+      // Where it thinks is a machine of this company; what it may do is decided where it arrives.
+      const { access, ...d } = known.agents.get(id)!.definition;
+      const seen = Object.entries(access.models ?? {}).filter(([m]) => models.has(m));
+      return {
+        id,
+        definition: {
+          ...d,
+          thinks: {},
+          access: {
+            level: access.level,
+            ...(seen.length && { models: Object.fromEntries(seen) }),
+          },
+        },
+      };
+    }),
+    teams: [...teams].map((id) => {
+      const d = known.teams.get(id)!.definition;
+      const members = d.members.filter((m) => m.kind === 'agent' && agents.has(m.id));
+      return { id, definition: { ...d, members } };
+    }),
+    attributions: [...held].flatMap(({ definition: d, enabled }) => {
+      const { start } = d.wake;
+      const where = start?.on === 'record' ? start.where : [];
+      const kept = where.filter(
+        (c) => !isPersonal(c, fieldsOf((start as { model: string }).model)),
+      );
+      const awaited = d.wake.facts.filter((f) => facts.has(f));
+      // What woke it is gone from here too: it would never start.
+      if (!awaited.length && !start) return [];
+      return [
+        {
+          // Without one of its conditions it would start too often: someone completes it first.
+          enabled: enabled && kept.length === where.length,
+          definition: {
+            ...d,
+            holder: d.holder.kind === 'person' ? { ...d.holder, id: INSTALLER } : d.holder,
+            wake: {
+              ...d.wake,
+              facts: awaited,
+              ...(start?.on === 'record' && { start: { ...start, where: kept } }),
+            },
+          },
+        },
+      ];
+    }),
+    views: shown.map(({ id, view }) => ({
+      id,
+      view: { ...view, where: view.where.filter((c) => !isPersonal(c, fieldsOf(view.model))) },
+    })),
+    boards: boards.map((b) => {
+      const team = b.about?.replace(/^team:/, '');
+      return {
+        name: b.name,
+        ...(team && teams.has(team) && { team }),
+        tiles: b.tiles.filter((t) => shown.some((v) => v.id === t.view)),
+      };
+    }),
+  };
+  // Nothing in it leads back to the company it comes from.
+  const names = new Map<string, string>();
+  const other = (_: string, id: string) => names.get(id) ?? names.set(id, randomUUID()).get(id)!;
+  return readApp(renamed(file, other));
+}

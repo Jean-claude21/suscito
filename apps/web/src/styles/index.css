@@ -6,6 +6,7 @@
 @import './shell.css';
 @import '../features/agents/agents.css';
 @import '../features/administration/administration.css';
+@import '../features/apps/apps.css';
 @import '../features/attributions/attributions.css';
 @import '../features/base/base.css';
 @import '../features/briefings/briefings.css';
