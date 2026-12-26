@@ -14,6 +14,7 @@ import {
 } from '../../shared/api.ts';
 import { fullDate, has, t, when } from '../../i18n/index.ts';
 import { actionName, Face, useTeam } from '../../shared/team.tsx';
+import { ToolInput } from '../tools/index.ts';
 import { Input, Shown, ValueList } from '../base/index.ts';
 import { PieceAsked, PieceShown } from './piece.tsx';
 
@@ -32,7 +33,11 @@ interface Body {
   piece?: Piece;
   /** What may be done instead of the action. */
   others?: string[];
+  /** Theirs alone to decide: it is done in their name. */
+  only?: boolean;
 }
+/** Asked for a tool of a connected service. */
+const isTool = (body: Body) => body.action === 'use_tool';
 
 /** What may be done instead, as this application calls it. */
 const otherName = (name: string) => {
@@ -47,7 +52,9 @@ export function requestTitle(ask: AskJ): string {
     case 'action':
       return action === 'send_message'
         ? t('ask_send', { to: String(values?.to ?? '') })
-        : t('ask_action', { what: actionName(action ?? title) });
+        : action === 'use_tool'
+          ? t('ask_tool', { service: String(values?.service ?? ''), what: title })
+          : t('ask_action', { what: actionName(action ?? title) });
     case 'question':
       return title;
     case 'result':
@@ -55,6 +62,10 @@ export function requestTitle(ask: AskJ): string {
     case 'change':
       return t('ask_change');
     case 'trouble':
+      if (action === 'use_tool')
+        return t(problem === 'action_unsure' ? 'ask_unsure_tool' : 'ask_failed_tool', {
+          service: String(values?.service ?? ''),
+        });
       return problem === 'action_unsure'
         ? t('ask_unsure')
         : problem === 'action_failed'
@@ -79,7 +90,7 @@ export function RequestCard({
   const { who } = useTeam();
   const agent = who(ask.agent);
   const mine = ask.person === me.id;
-  const may = mayWork && (mine || mayManage);
+  const may = mayWork && (mine || (mayManage && !(ask.body as Body).only));
   const title = requestTitle(ask);
   const from = [agent?.name, ask.attribution ?? (inCase ? null : ask.caseTitle)]
     .filter(Boolean)
@@ -147,6 +158,7 @@ function Content({ ask }: { ask: AskJ }) {
   if (body.piece) return <PieceShown piece={body.piece} />;
   if (ask.kind === 'change')
     return <Effects effects={body.effects ?? []} reason={body.title ?? ''} />;
+  if (ask.kind === 'action' && isTool(body)) return <ToolInput values={body.values ?? {}} />;
   if (ask.kind === 'trouble') return <Trouble body={body} />;
   if (ask.kind === 'action' && body.action === 'send_message')
     return <Mail values={body.values ?? {}} />;
@@ -170,11 +182,13 @@ const Mail = ({ values }: { values: Values }) => (
 );
 
 function Trouble({ body }: { body: Body }) {
-  const key = `problem_${body.problem}`;
+  const tool = isTool(body);
+  const why = `error_${body.detail}`;
+  const key = tool && has(why) ? why : `problem_${body.problem}${tool ? '_tool' : ''}`;
   return (
     <>
       <p>{t(has(key) ? key : 'problem_agent_error')}</p>
-      {body.values && <Mail values={body.values} />}
+      {body.values && (tool ? <ToolInput values={body.values} /> : <Mail values={body.values} />)}
       {body.detail && (
         <details>
           <summary>{t('technical_detail')}</summary>
@@ -400,10 +414,10 @@ function Decide({ ask }: { ask: AskJ }) {
           onAction ? (
             <>
               <Button kind="pri" busy={busy} onClick={() => send('retry')}>
-                {t('send_again')}
+                {t(isTool(body) ? 'do_again' : 'send_again')}
               </Button>
               <Button busy={busy} onClick={() => send('accept')}>
-                {t('it_left')}
+                {t(isTool(body) ? 'its_done' : 'it_left')}
               </Button>
               <Button kind="gh" busy={busy} onClick={() => send('skip')}>
                 {t('leave_it')}
@@ -443,7 +457,7 @@ function Decide({ ask }: { ask: AskJ }) {
                 {mail ? t('send') : t('accept')}
               </Button>
             )}
-            {!byHand && !editing && ask.kind !== 'change' && (
+            {!byHand && !editing && ask.kind !== 'change' && !isTool(body) && (
               <Button onClick={() => edit(true)}>{t('correct')}</Button>
             )}
             {!byHand && <Button onClick={() => refuse(true)}>{t('send_back')}</Button>}

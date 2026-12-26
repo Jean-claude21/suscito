@@ -19,7 +19,9 @@ export const label = (name: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 const known = (key: string): Key | null => (has(key) ? key : null);
-export const actionName = (name: string) => {
+/** A tool of a service is called by the service and its own name. */
+export const actionName = (name: string, input: Record<string, unknown> = {}) => {
+  if (typeof input.service === 'string') return `${input.service} : ${String(input.tool)}`;
   const key = known(`action_${name}`);
   return key ? t(key) : label(name);
 };
@@ -61,7 +63,10 @@ export function useTeam() {
     return own ? t(own) : label(name);
   }
   /** Facts that come from no attribution: what enters, and what an action became. */
-  const outsideFacts = ['message', ...(work?.actions ?? []).map((a) => `${a.name}_done`)];
+  const outsideFacts = [
+    'message',
+    ...(work?.actions ?? []).filter((a) => !a.inner).map((a) => `${a.name}_done`),
+  ];
   const nameOf = (actor: { kind: string; id: string }) =>
     actor.kind === 'system' ? 'Suscito' : (who(actor.id)?.name ?? t('someone_gone'));
 

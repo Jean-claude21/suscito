@@ -16,6 +16,8 @@ const Env = z.object({
   SANDBOX_TEMPLATE: optional,
   /** Who may have one: addresses, separated by commas. */
   SANDBOX_FOR: optional,
+  /** Seals what opens the services people connect: 32 bytes, in base 64. */
+  SECRETS_KEY: optional,
   /** The folder that keeps the files. It must outlive a new release. */
   FILES_DIR: optional,
   APP_VERSION: z.string().default('dev'),

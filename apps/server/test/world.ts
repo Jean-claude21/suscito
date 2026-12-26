@@ -47,6 +47,8 @@ export async function createWorld(
     store: diskStore(dir),
     publicUrl: url,
     version: 'test',
+    secretsKey: Buffer.alloc(32, 'k').toString('base64'),
+    anywhere: true,
     ...(pages && { pages }),
     log: (message, error) => errors.push(`${message} ${String(error ?? '')}`),
   });

@@ -10,6 +10,7 @@ import type {
   HeldAttribution,
   Listed,
   RankedAgent,
+  Right,
   Team,
   Work,
 } from '@kete/work';
@@ -65,6 +66,25 @@ export type AgentJ = Json<RankedAgent>;
 export type TeamJ = Json<Team>;
 export type AttributionJ = Json<HeldAttribution>;
 export type AskJ = Json<Ask>;
+/** A service someone connected, and what may be done with it. */
+export interface ServiceJ {
+  id: string;
+  owner: string;
+  name: string;
+  host: string;
+  state: 'ready' | 'lost';
+  shared: boolean;
+  /** The agents that may use it. Null: all of them. */
+  agents: string[] | null;
+  tools: { name: string; title: string; description: string; reads: boolean; right: Right }[];
+}
+export interface ServiceUseJ {
+  id: string;
+  agent: string;
+  tool: string;
+  outcome: 'done' | 'refused' | 'failed';
+  at: string;
+}
 export type CaseJ = Json<Listed>;
 /** A talk, wherever it comes from. */
 export type TalkJ = Json<Case>;
@@ -193,6 +213,9 @@ function useRead<T>(key: unknown[], path: string, enabled = true) {
 export const useWork = () => useRead<WorkNow>(['work'], '/work');
 export const useRequests = () => useRead<AskJ[]>(['requests'], '/requests');
 export const useRequest = (id: string) => useRead<AskJ>(['request', id], `/requests/${id}`);
+export const useServices = () => useRead<ServiceJ[]>(['tools'], '/tools');
+export const useServiceUses = (id: string) =>
+  useRead<ServiceUseJ[]>(['tools', id, 'uses'], `/tools/${id}/uses`);
 export const useMembers = () => useRead<Member[]>(['members'], '/members');
 export const useRecent = () => useRead<FactJ[]>(['recent'], '/recent');
 export const useStory = (id: string | null) => useRead<Story>(['case', id], `/cases/${id}`, !!id);

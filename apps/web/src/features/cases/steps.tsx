@@ -83,6 +83,7 @@ function FactStep({ fact }: { fact: Story['facts'][number] }) {
           <span>
             <b>{factName(fact.name)}</b>
             {fact.name === 'message' && <i>{v.from}</i>}
+            {fact.name === 'use_tool_done' && <i>{actionName(fact.name, fact.values)}</i>}
             {fact.name === 'record_moved' && <Moved values={fact.values} />}
           </span>
           <time dateTime={fact.at} title={fullDate(fact.at)}>
@@ -93,6 +94,11 @@ function FactStep({ fact }: { fact: Story['facts'][number] }) {
           <details open={(v.text?.length ?? 0) < 600}>
             <summary>{v.subject || t('see_message')}</summary>
             <p className="said">{v.text}</p>
+          </details>
+        ) : fact.name === 'use_tool_done' ? (
+          <details>
+            <summary>{t('what_it_answered')}</summary>
+            <p className="said">{v.answer}</p>
           </details>
         ) : (
           action && <ValueList fields={action.fields} values={fact.values} own />
@@ -237,7 +243,7 @@ function RunStep({ run, story }: { run: RunJ; story: Story }) {
               }
               size={13}
             />
-            {actionName(a.name)}
+            {actionName(a.name, a.input)}
             {typeof a.input.to === 'string' && ` (${a.input.to})`} : {t(`action_state_${a.state}`)}
           </p>
         ))}

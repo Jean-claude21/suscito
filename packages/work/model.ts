@@ -133,6 +133,16 @@ export interface ActionKind {
   fields: z.output<typeof Fields>;
   /** What a person may have done instead. `told`: what the agent then reads. */
   others?: { name: string; told: string }[];
+  /** Reached through another tool, that says who decides: never offered by itself. */
+  inner?: boolean;
+  /** What comes back comes from outside, and the agent of a talk goes on with it. */
+  answers?: boolean;
+}
+/** Who decides of an action, when its agent's rights do not say. */
+export interface Gate {
+  person: string;
+  /** In a few words, what the person decides. */
+  title: string;
 }
 /** What the application is told, inside the transaction. Reach outside only `afterCommit`. */
 export type Signal =

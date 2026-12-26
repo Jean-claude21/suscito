@@ -37,12 +37,12 @@ Le 26 décembre 2026, l'ordre a changé : les modules génériques et la refonte
 
 ## P3 · Relier
 
-| Spec               | Ce que cela apporte                                                      | État |
-| ------------------ | ------------------------------------------------------------------------ | ---- |
-| 009 outside-access | Une autre IA travaille dans Suscito par MCP, avec ses droits et sa trace | ⏳   |
-| 010 mail-in        | Une adresse e-mail à soi fait entrer les messages                        | ⏳   |
-| 011 channels       | Être prévenu ailleurs que par e-mail, choisir quoi et quand              | ⏳   |
-| 012 tools          | Les agents se servent d'outils extérieurs par MCP, geste par geste       | ⏳   |
+| Spec                                    | Ce que cela apporte                                                                                       | État |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---- |
+| 009 outside-access                      | Une autre IA travaille dans Suscito par MCP, avec ses droits et sa trace                                  | ⏳   |
+| 010 mail-in                             | Une adresse e-mail à soi fait entrer les messages                                                         | ⏳   |
+| 011 channels                            | Être prévenu ailleurs que par e-mail, choisir quoi et quand                                               | ⏳   |
+| [012 tools](../specs/012-tools/spec.md) | Chacun relie ses services (notes, tâches, boutique) par MCP ; un agent y lit, et demande avant d'y écrire | 🔨   |
 
 ## P4 · Mieux travailler ensemble
 

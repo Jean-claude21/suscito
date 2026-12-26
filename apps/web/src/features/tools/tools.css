@@ -1,0 +1,67 @@
+/* Services to choose from */
+.svs,
+.sva {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.svc {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r2);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.svc:hover {
+  background: var(--sec);
+}
+.svc:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.svc[aria-pressed='true'] {
+  border-color: var(--text);
+  font-weight: 600;
+}
+/* One choice, and what it is about */
+.svf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 16px;
+}
+/* The tools of a service */
+.svt {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.svt > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 8px 0;
+}
+.svt > li + li {
+  border-top: 1px solid var(--b1);
+}
+.svt > li > span:first-child {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

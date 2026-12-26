@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { BASE_MIGRATIONS } from '@kete/base';
 import { CORE_MIGRATIONS } from '@kete/core';
 import { FILES_MIGRATIONS } from '@kete/files';
+import { TOOLS_MIGRATIONS } from '@kete/tools';
 import { VIEWS_MIGRATIONS } from '@kete/views';
 import { WORK_MIGRATIONS } from '@kete/work';
 
@@ -13,4 +14,5 @@ export const MIGRATIONS = [
   FILES_MIGRATIONS,
   { scope: 'app', dir: join(import.meta.dirname, '../migrations') },
   VIEWS_MIGRATIONS,
+  TOOLS_MIGRATIONS,
 ];
