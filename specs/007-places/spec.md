@@ -41,15 +41,23 @@ Une personne n'a qu'une machine, et il faut installer un dépôt pour la relier.
 
 ## Critères et résultats
 
-| N°  | Critère                                                                                      | État    |
-| --- | -------------------------------------------------------------------------------------------- | ------- |
-| 1   | Deux machines d'une même personne : chaque travail est fait une fois, l'une relaie l'autre   | à faire |
-| 2   | Un agent placé sur une machine et un abonnement ne pense que là                              | à faire |
-| 3   | Une vraie sandbox se prépare depuis l'écran, et donne un lien et un code                     | à faire |
-| 4   | Endormie, elle se réveille seule pour un vrai message, le traite, puis se rendort            | à faire |
-| 5   | Un travail en cours n'est jamais coupé par le sommeil                                        | à faire |
-| 6   | Un compte non autorisé ne peut pas créer de sandbox, même en appelant le serveur             | à faire |
-| 7   | Machine retirée : sa clé est refusée ; sandbox retirée : elle n'existe plus chez l'hébergeur | à faire |
-| 8   | Le lien et le code n'apparaissent ni en base ni dans un journal, et vont à la bonne personne | à faire |
-| 9   | Un ordinateur se relie avec une seule commande                                               | à faire |
-| 10  | L'écran, sur ordinateur et téléphone, en français et en anglais, sans défaut d'accessibilité | à faire |
+Essais du 26 décembre 2026 : avec un faux hébergeur dans la suite, puis avec une vraie sandbox sur staging.
+
+| N°  | Critère                                                                                      | État                                                                                                                                                  |
+| --- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Deux machines d'une même personne : chaque travail est fait une fois, l'une relaie l'autre   | réussi, avec des programmes d'essai                                                                                                                   |
+| 2   | Un agent placé sur une machine et un abonnement ne pense que là                              | réussi, avec des programmes d'essai                                                                                                                   |
+| 3   | Une vraie sandbox se prépare depuis Suscito, et donne un lien et un code                     | réussi : prête en 13 s, lien et code en 1,7 s                                                                                                         |
+| 4   | Endormie, elle se réveille seule pour un vrai message, le traite, puis se rendort            | **reste à finir** : sommeil et réveil réels réussis (code rendu 3,6 s après la demande) ; le message attend qu'une personne y connecte son abonnement |
+| 5   | Un travail en cours n'est jamais coupé par le sommeil                                        | réussi en suite ; à revoir avec un vrai message, comme 4                                                                                              |
+| 6   | Un compte non autorisé ne peut pas créer de sandbox, même en appelant le serveur             | réussi                                                                                                                                                |
+| 7   | Machine retirée : sa clé est refusée ; sandbox retirée : elle n'existe plus chez l'hébergeur | réussi, vu chez l'hébergeur                                                                                                                           |
+| 8   | Le lien et le code n'apparaissent ni en base ni dans un journal, et vont à la bonne personne | réussi                                                                                                                                                |
+| 9   | Un ordinateur se relie avec une seule commande                                               | réussi sur Windows ; macOS et Linux non essayés, hors la sandbox, qui est un Linux                                                                    |
+| 10  | L'écran, sur ordinateur et téléphone, en français et en anglais, sans défaut d'accessibilité | réussi pour les écrans et les noms des champs ; lecteur d'écran non essayé                                                                            |
+
+### Ce que la vraie sandbox a montré
+
+- Chercher si un programme tourne par son nom trouve aussi la commande qui cherche. Un verrou le dit mieux.
+- Une mise en ligne pendant une préparation la perdait. Le serveur suivant la reprend, avec une clé neuve.
+- Un serveur qui s'arrête n'attend plus une sandbox : cette attente coupait le site quelques secondes.

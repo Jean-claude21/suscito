@@ -502,10 +502,11 @@ export function createApp(options: AppOptions) {
       const mark = /\[([0-9a-f]{8})\]/.exec(m.subject)?.[1];
       let found = m.case;
       if (!found && mark) {
-        // The mark alone is not proof: the sender must be someone this case already wrote to.
+        // The mark alone is not proof: the sender must be someone this case already wrote to. An
+        // answer can come before the sending itself is noted as done.
         const { rows } = await tx.query<{ id: string }>(
           `select c.id from cases c where c.kind = 'case' and left(c.id::text, 8) = $1 and exists (
-             select 1 from actions a where a.case_id = c.id and a.state = 'done'
+             select 1 from actions a where a.case_id = c.id and a.state in ('doing', 'done', 'unsure')
                and position(lower(a.input ->> 'to') in lower($2)) > 0) limit 1`,
           [mark, m.from],
         );
