@@ -19,7 +19,12 @@ const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
  * The MCP server an agent works through. A token opens one run, in one space, and closes with it. It
  * is checked again at every call: nothing is remembered between two.
  */
-export function createDoor(db: Database, { work, tools }: Engine) {
+export function createDoor(
+  db: Database,
+  { work, tools }: Engine,
+  /** A tool is called: who watches this case sees it at once. */
+  onStep: (space: string, id: string, tool: string) => void = () => {},
+) {
   return async (c: Context): Promise<Response> => {
     const token = /^Bearer (.+)$/.exec(c.req.header('authorization') ?? '')?.[1];
     if (!token) throw new KeteError('unauthenticated', 401);
@@ -57,9 +62,11 @@ export function createDoor(db: Database, { work, tools }: Engine) {
         const call = Call.parse(params);
         const answer = await (
           run
-            ? inSpace(db, space, async (tx) =>
-                tools.call(tx, await work.current(tx, run), call.name, call.arguments),
-              )
+            ? inSpace(db, space, async (tx) => {
+                const now = await work.current(tx, run);
+                onStep(space, now.run.case, call.name);
+                return tools.call(tx, now, call.name, call.arguments);
+              })
             : Promise.reject(new KeteError('run_over', 410))
         ).catch((error: unknown) => {
           const told = toolError(error);
@@ -67,7 +74,14 @@ export function createDoor(db: Database, { work, tools }: Engine) {
           throw error;
         });
         return reply({
-          content: [{ type: 'text', text: answer.text }],
+          content: [
+            { type: 'text', text: answer.text },
+            ...(answer.images ?? []).map((i) => ({
+              type: 'image',
+              data: i.data,
+              mimeType: i.type,
+            })),
+          ],
           ...(answer.refused ? { isError: true } : {}),
         });
       }

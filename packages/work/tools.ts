@@ -21,6 +21,18 @@ export interface ToolAnswer {
   text: string;
   /** Refused: the text says why, so the agent can correct itself or stop. */
   refused?: boolean;
+  /** Pictures to look at, in base 64. */
+  images?: { type: string; data: string }[];
+}
+
+/** Tools the application adds: they obey the same door and the same run. */
+export interface ToolExtras {
+  list(now: Current): Tool[];
+  call(tx: Scoped, now: Current, name: string, raw: Record<string, unknown>): Promise<ToolAnswer>;
+  /** What they add to the matter an agent reads. */
+  about?(tx: Scoped, now: Current): Promise<Record<string, unknown>>;
+  /** What an agent must know to use them well. */
+  rules?: string[];
 }
 
 const Search = z.object({ text: z.string().min(1).max(200) });
@@ -69,8 +81,9 @@ const OVER = 'Your work on this is over. Stop now.';
  * The tools of one run: what its agent may do here, and nothing else. The door that serves them checks
  * the run's token before every call; an agent cannot reach another case or space.
  */
-export function createTools(work: Work, base: Base) {
-  function list({ agent, attribution }: Current): Tool[] {
+export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
+  function list(now: Current): Tool[] {
+    const { agent, attribution } = now;
     const { access } = agent.definition;
     const tools: Tool[] = [
       {
@@ -112,6 +125,7 @@ export function createTools(work: Work, base: Base) {
           inputSchema: schema(Shape),
         },
       );
+    for (const extra of extras) tools.push(...extra.list(now));
     for (const kind of work.actions) {
       const right = rightOf(kind.name, agent.definition, attribution ?? undefined);
       if (right === 'never') continue;
@@ -158,6 +172,8 @@ export function createTools(work: Work, base: Base) {
         }[state],
       };
     }
+    const extra = extras.find((e) => e.list(now).some((t) => t.name === name));
+    if (extra) return extra.call(tx, now, name, raw);
     switch (name) {
       case 'read_case':
         return say(await readCase());
@@ -280,6 +296,7 @@ export function createTools(work: Work, base: Base) {
           what_became_of_it: OUTCOME[a.state],
           input: a.input,
         })),
+        ...Object.assign({}, ...(await Promise.all(extras.map((e) => e.about?.(tx, now))))),
       };
     }
   }
@@ -306,6 +323,7 @@ export function createTools(work: Work, base: Base) {
         agent.definition.access.level === 'read'
           ? ''
           : '- What the organisation keeps must be true after you: for each person or thing of its models met in the matter, search its record, then create it or complete it, before you finish.',
+        ...extras.flatMap((e) => (e.rules ?? []).map((rule) => `- ${rule}`)),
         '- Never invent. Leave out what is not known, or ask with `ask_person` when it blocks you.',
         '- When a tool answers that a person will decide, do not ask again and do not wait.',
         attribution
@@ -358,7 +376,8 @@ const brief = (e: { id: string; model: string; values: unknown; sources: unknown
   sources: e.sources,
 });
 
-function read<S extends z.ZodType>(of: S, raw: unknown): z.output<S> {
+/** What an agent gave, checked; refused with what is wrong, so it can correct itself. */
+export function read<S extends z.ZodType>(of: S, raw: unknown): z.output<S> {
   const done = of.safeParse(raw);
   if (done.success) return done.data;
   throw new KeteError('bad_request', 400, {

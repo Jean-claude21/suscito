@@ -16,6 +16,8 @@ const Env = z.object({
   SANDBOX_TEMPLATE: optional,
   /** Who may have one: addresses, separated by commas. */
   SANDBOX_FOR: optional,
+  /** The folder that keeps the files. It must outlive a new release. */
+  FILES_DIR: optional,
   APP_VERSION: z.string().default('dev'),
 });
 export type Config = z.infer<typeof Env>;

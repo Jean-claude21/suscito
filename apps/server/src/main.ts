@@ -8,6 +8,7 @@ import {
   createDatabase,
   runMigrations,
 } from '@kete/core';
+import { diskStore, FILES_MIGRATIONS } from '@kete/files';
 import { WORK_MIGRATIONS } from '@kete/work';
 import { loadConfig } from './config.ts';
 import { httpMailer, localMailer } from './mail.ts';
@@ -26,6 +27,7 @@ await runMigrations(owner, [
   CORE_MIGRATIONS,
   BASE_MIGRATIONS,
   WORK_MIGRATIONS,
+  FILES_MIGRATIONS,
   { scope: 'app', dir: join(import.meta.dirname, '../migrations') },
 ]);
 await owner.end();
@@ -39,6 +41,9 @@ if (!config.MAIL_KEY && config.NODE_ENV === 'production') throw new Error('MAIL_
 const mailer = config.MAIL_KEY
   ? httpMailer(config.MAIL_KEY, config.MAIL_FROM)
   : localMailer((mail) => log(`mail kept here for ${mail.to}: ${mail.text}`));
+
+if (!config.FILES_DIR && config.NODE_ENV === 'production') throw new Error('FILES_DIR is missing');
+const store = diskStore(config.FILES_DIR ?? join(import.meta.dirname, '../../../.data/files'));
 
 const pages = await loadPages(join(import.meta.dirname, '../../web/dist'));
 if (!pages) log('no screens here: build apps/web to have them');
@@ -59,6 +64,7 @@ const { app, engine, places } = createServer({
     : {}),
   db,
   mailer,
+  store,
   publicUrl: config.PUBLIC_URL,
   version: config.APP_VERSION,
   log,

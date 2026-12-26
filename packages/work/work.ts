@@ -763,9 +763,16 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
   /** Says something in a case. In a talk, a person's message makes the agent answer. */
   async function say(
     tx: Scoped,
-    input: { case: string; actor: Actor; text: string; run?: string },
+    input: {
+      case: string;
+      actor: Actor;
+      text: string;
+      run?: string;
+      /** Something else than words comes with it: they may be missing. */
+      bare?: boolean;
+    },
   ): Promise<Message> {
-    if (!input.text.trim()) throw new KeteError('empty_message');
+    if (!input.text.trim() && !input.bare) throw new KeteError('empty_message');
     const held = await lockCase(tx, input.case);
     const { rows } = await tx.query<Message>(
       `insert into messages (space_id, case_id, actor, text, run_id)

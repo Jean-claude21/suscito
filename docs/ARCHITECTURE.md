@@ -8,10 +8,13 @@ flowchart BT
   base[base] --> core
   work[work] --> base
   work --> core
+  files[files] --> core
   agents[agents, ACP] --> core
   server[apps/server] --> work
+  server --> files
   machine[apps/machine] --> agents
-  web[apps/web] -. HTTP .-> server
+  web[apps/web] --> ui[ui, écrans]
+  web -. HTTP .-> server
   machine -. HTTP + MCP .-> server
 ```
 
@@ -21,11 +24,13 @@ chaque module n'expose que `index.ts`.
 
 ## 2. Les modules
 
-| Module   | Reçoit de l'application                           | Rend                                                 |
-| -------- | ------------------------------------------------- | ---------------------------------------------------- |
-| `base`   | un espace, un accès (niveau, champs cachés)       | modèles, fiches, historique, annonce des changements |
-| `work`   | une base, une façon de prévenir                   | dossiers, travaux à faire, demandes, faits           |
-| `agents` | une commande d'agent, une porte MCP, une consigne | le déroulé et la fin d'un passage                    |
+| Module   | Reçoit de l'application                                      | Rend                                                 |
+| -------- | ------------------------------------------------------------ | ---------------------------------------------------- |
+| `base`   | un espace, un accès (niveau, champs cachés)                  | modèles, fiches, historique, annonce des changements |
+| `work`   | une base, une façon de prévenir                              | dossiers, travaux à faire, demandes, faits           |
+| `files`  | un espace, un rangement (écrire, lire, retirer)              | des fichiers, leurs endroits, leur texte             |
+| `agents` | une commande d'agent, une porte MCP, une consigne            | le déroulé et la fin d'un passage                    |
+| `ui`     | des données et des gestes, jamais une adresse ni une requête | la discussion, le panneau, les composants            |
 
 Une fonction entre dans un module quand deux applications en ont besoin. Avant, elle reste dans
 l'application.

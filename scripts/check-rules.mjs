@@ -14,6 +14,7 @@ export const MAY_USE = {
   core: [],
   base: ['core'],
   work: ['core', 'base'],
+  files: ['core'],
   agents: ['core'],
   testing: [],
 };

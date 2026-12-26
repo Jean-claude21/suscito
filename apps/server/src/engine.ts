@@ -1,6 +1,8 @@
 import { type Base, createBase, Fields } from '@kete/base';
 import { afterCommit, type Database, inSpace, inSystem, type Scoped } from '@kete/core';
+import { createFiles, type FileStore } from '@kete/files';
 import { createTools, createWork, type Signal } from '@kete/work';
+import { fileTools } from './file-tools.ts';
 import type { Hub } from './hub.ts';
 import { type Mailer, NotSent } from './mail.ts';
 
@@ -22,13 +24,14 @@ export interface EngineOptions {
   hub: Hub;
   mailer: Mailer;
   publicUrl: string;
+  store: FileStore;
   /** Work is ready for this person: calls the places where their agents think. */
   wanted(owner: string): Promise<void>;
   log(message: string, error?: unknown): void;
 }
 
 /** Joins the modules to the world: wakes machines, performs what was accepted, tells people. */
-export function createEngine({ db, hub, mailer, publicUrl, wanted, log }: EngineOptions) {
+export function createEngine({ db, hub, mailer, publicUrl, store, wanted, log }: EngineOptions) {
   const base: Base = createBase({
     onChange: async (tx) => {
       const space = await spaceOf(tx);
@@ -36,7 +39,8 @@ export function createEngine({ db, hub, mailer, publicUrl, wanted, log }: Engine
     },
   });
   const work = createWork({ base, actions: ACTIONS, tell, answersFor });
-  const tools = createTools(work, base);
+  const files = createFiles({ store });
+  const tools = createTools(work, base, [fileTools(files)]);
   const busy = new Set<Promise<void>>();
   let timer: NodeJS.Timeout | undefined;
   let due = Infinity;
@@ -158,6 +162,7 @@ export function createEngine({ db, hub, mailer, publicUrl, wanted, log }: Engine
       );
     // Accepted, then the server stopped before beginning: nothing left yet, so it is done now.
     if (starting) {
+      await inSystem(db, (tx) => files.tidy(tx));
       const { rows } = await inSystem(db, (tx) =>
         tx.query<{ id: string; space: string }>(
           `select id, space_id as space from actions where state = 'ready'`,
@@ -171,6 +176,7 @@ export function createEngine({ db, hub, mailer, publicUrl, wanted, log }: Engine
 
   return {
     base,
+    files,
     work,
     tools,
     start: () => tidy(true),

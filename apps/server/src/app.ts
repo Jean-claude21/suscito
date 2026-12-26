@@ -1,6 +1,7 @@
 import { ACCESS_NAMES, type Allowed } from './access.ts';
 import { type Entry, everyRecord, toCsv } from '@kete/base';
 import { type Database, inSpace, inSystem, KeteError, type Scoped, toErrorBody } from '@kete/core';
+import { FILE_SIZE, type FilePlace, isShown } from '@kete/files';
 import { type Context, Hono, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
@@ -32,6 +33,10 @@ export interface AppOptions {
 type Env = { Variables: { account: Account; company: string; role: Role } };
 
 const COOKIE = 'suscito_session';
+const SEND = /^\/v1\/c\/[^/]+\/files$/;
+const Attached = z.array(z.uuid()).max(10).default([]);
+/** What a file may be attached to by itself; to a message, it goes with the message. */
+const Place = z.templateLiteral([z.enum(['agent', 'case']), ':', z.uuid()]);
 const Incoming = z.object({
   /** The sender's own id for it: the same message received twice counts once. */
   id: z.string().min(1).max(150).optional(),
@@ -43,7 +48,7 @@ const Incoming = z.object({
 
 export function createApp(options: AppOptions) {
   const { db, engine, accounts, companies, places, hub, publicUrl, version, log } = options;
-  const { base, work, tools } = engine;
+  const { base, files, work, tools } = engine;
   const app = new Hono<Env>();
   const origin = new URL(publicUrl).origin;
   const cookie = {
@@ -60,7 +65,24 @@ export function createApp(options: AppOptions) {
     return c.json(body, status as 400);
   });
   app.notFound((c) => c.json({ error: { code: 'not_found' } }, 404));
-  app.use(bodyLimit({ maxSize: 2 ** 20 }));
+  const small = bodyLimit({ maxSize: 2 ** 20 });
+  const large = bodyLimit({
+    maxSize: FILE_SIZE,
+    async onError(c) {
+      // Answered before the end, a sender sees a cut line and not the reason: it is heard out, a little.
+      let left = 5 * FILE_SIZE;
+      const body = c.req.raw.body?.getReader();
+      while (body && left > 0) {
+        const { done, value } = await body.read().catch(() => ({ done: true, value: undefined }));
+        if (done) break;
+        left -= value!.length;
+      }
+      return c.json({ error: { code: 'file_too_large' } }, 413);
+    },
+  });
+  /** The one address that takes bytes. */
+  const sends = (c: Context) => c.req.method === 'POST' && SEND.test(c.req.path);
+  app.use((c, next) => (sends(c) ? large : small)(c, next));
   app.use(async (c, next) => {
     await next();
     c.header('x-content-type-options', 'nosniff');
@@ -81,10 +103,8 @@ export function createApp(options: AppOptions) {
   const own: MiddlewareHandler = async (c, next) => {
     if (c.req.method !== 'GET') {
       const from = c.req.header('origin');
-      if (
-        !c.req.header('content-type')?.startsWith('application/json') ||
-        (from && from !== origin)
-      )
+      const type = sends(c) ? 'application/octet-stream' : 'application/json';
+      if (!c.req.header('content-type')?.startsWith(type) || (from && from !== origin))
         throw new KeteError('forbidden', 403);
     }
     await next();
@@ -343,6 +363,56 @@ export function createApp(options: AppOptions) {
     });
   });
 
+  // the files
+  const place = (raw: string | undefined): FilePlace => {
+    const read = Place.safeParse(raw);
+    if (!read.success) throw new KeteError('bad_request');
+    const [kind = '', at = ''] = read.data.split(':');
+    return { kind, id: at };
+  };
+  /** What an agent keeps for good is part of who it is: it is for who manages. */
+  const mayPlace = (c: Context<Env>, { kind }: FilePlace) => {
+    if (!ACCESS_NAMES[kind === 'case' ? 'work' : 'manage'].includes(c.get('role')))
+      throw new KeteError('not_allowed', 403);
+  };
+  co.post('/files', may('work'), async (c) => {
+    const on = c.req.query('on') ? place(c.req.query('on')) : null;
+    if (on) mayPlace(c, on);
+    const bytes = new Uint8Array(await c.req.arrayBuffer());
+    const file = await here(c, async (tx) => {
+      const made = await files.add(tx, { name: c.req.query('name') ?? '', bytes, actor: me(c) });
+      if (on) await files.attach(tx, [made.id], [on]);
+      return made;
+    });
+    if (on) hub.tell(`company:${c.get('company')}`, 'files');
+    return c.json(file, 201);
+  });
+  co.get('/files', async (c) =>
+    c.json(await here(c, (tx) => files.on(tx, [place(c.req.query('on'))]))),
+  );
+  co.get('/files/:id', async (c) => {
+    const { file, bytes } = await here(c, async (tx) => ({
+      file: await files.get(tx, id(c)),
+      bytes: await files.bytes(tx, id(c)),
+    }));
+    const shown = isShown(file.type) && c.req.query('download') === undefined;
+    const type = /^text\/|json$/.test(file.type) ? 'text/plain; charset=utf-8' : file.type;
+    return c.body(bytes, 200, {
+      'content-type': shown ? type : 'application/octet-stream',
+      'content-disposition': `${shown ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(file.name)}`,
+      // Nothing in it can run nor call. The reader of PDF of a browser needs to be let in.
+      'content-security-policy': `default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; media-src 'self'${file.type === 'application/pdf' ? '' : '; sandbox'}`,
+      'cache-control': 'private, max-age=86400',
+    });
+  });
+  co.delete('/files/:id', async (c) => {
+    const on = place(c.req.query('on'));
+    mayPlace(c, on);
+    await here(c, (tx) => files.detach(tx, id(c), on));
+    hub.tell(`company:${c.get('company')}`, 'files');
+    return c.body(null, 204);
+  });
+
   // the work
   co.get('/work', async (c) =>
     c.json(
@@ -400,7 +470,35 @@ export function createApp(options: AppOptions) {
     };
     return c.json(await here(c, (tx) => work.cases(tx, filter)));
   });
-  co.get('/cases/:id', async (c) => c.json(await here(c, (tx) => work.story(tx, id(c)))));
+  co.get('/cases/:id', async (c) =>
+    c.json(
+      await here(c, async (tx) => {
+        const story = await work.story(tx, id(c));
+        return {
+          ...story,
+          files: await files.on(tx, [
+            { kind: 'case', id: story.case.id },
+            ...story.messages.map((m) => ({ kind: 'message', id: m.id })),
+            ...story.runs.map((r) => ({ kind: 'run', id: r.id })),
+          ]),
+        };
+      }),
+    ),
+  );
+  /** A message of a person, with what they join to it. */
+  async function say(c: Context<Env>, tx: Scoped, to: string, text: string, joined: string[]) {
+    const said = await work.say(tx, { case: to, actor: me(c), text, bare: joined.length > 0 });
+    await files.attach(tx, joined, [
+      { kind: 'case', id: to },
+      { kind: 'message', id: said.id },
+    ]);
+    return said;
+  }
+  const joinedTo = (body: Record<string, unknown>) => {
+    const read = Attached.safeParse(body.files);
+    if (!read.success) throw new KeteError('too_many_files');
+    return read.data;
+  };
   /** A message written or pasted here enters by the same way as one from outside. */
   co.post('/messages', may('work'), async (c) => {
     const read = Incoming.safeParse(await json(c));
@@ -408,25 +506,29 @@ export function createApp(options: AppOptions) {
     return c.json({ case: await receive(c.get('company'), read.data) }, 201);
   });
   co.post('/talks', may('work'), async (c) => {
-    const { agent, text } = await json(c);
+    const body = await json(c);
+    const { agent, text } = body;
     const said = String(text ?? '').trim();
-    if (!said || !z.uuid().safeParse(agent).success) throw new KeteError('empty_message');
+    const joined = joinedTo(body);
+    if (!(said || joined.length) || !z.uuid().safeParse(agent).success)
+      throw new KeteError('empty_message');
     return c.json(
       await here(c, async (tx) => {
         const talk = await work.openCase(tx, {
-          title: said.slice(0, 80),
+          title: said.slice(0, 80) || (await files.get(tx, joined[0]!)).name,
           by: me(c),
           talkTo: String(agent),
         });
-        await work.say(tx, { case: talk.id, actor: me(c), text: said });
+        await say(c, tx, talk.id, said, joined);
         return talk;
       }),
       201,
     );
   });
   co.post('/cases/:id/say', may('work'), async (c) => {
-    const text = String((await json(c)).text ?? '');
-    return c.json(await here(c, (tx) => work.say(tx, { case: id(c), actor: me(c), text })), 201);
+    const body = await json(c);
+    const joined = joinedTo(body);
+    return c.json(await here(c, (tx) => say(c, tx, id(c), String(body.text ?? ''), joined)), 201);
   });
   co.post('/cases/:id', may('work'), async (c) => {
     const read = z
@@ -528,7 +630,10 @@ export function createApp(options: AppOptions) {
   }
 
   // ---- machines
-  app.post('/mcp', createDoor(db, engine));
+  app.post(
+    '/mcp',
+    createDoor(db, engine, (space, at, tool) => hub.tell(`company:${space}`, `step:${at}:${tool}`)),
+  );
   const machine = (c: Context) =>
     places.byToken(/^Bearer (.+)$/.exec(c.req.header('authorization') ?? '')?.[1] ?? '');
   const names = (said: unknown) =>

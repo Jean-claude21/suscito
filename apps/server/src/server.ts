@@ -1,4 +1,5 @@
 import type { Database } from '@kete/core';
+import type { FileStore } from '@kete/files';
 import { createAccounts } from './accounts.ts';
 import { createApp } from './app.ts';
 import { createCompanies } from './companies.ts';
@@ -15,6 +16,8 @@ export interface ServerOptions extends Pick<
   db: Database;
   mailer: Mailer;
   publicUrl: string;
+  /** Where the bytes of the files are. */
+  store: FileStore;
   version: string;
   pages?: Pages;
   /** The program of the machines, ready to install. */
