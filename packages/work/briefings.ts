@@ -222,13 +222,14 @@ export function createBriefings({
     if (useful === false) await hush(tx, talk);
     await signal(tx, { kind: 'case.moved', case: talk });
   }
-  /** The last thing each brought, and the last alert since. */
+  /** The last thing each brought, and the last alert since. Once it is all said: it is read and judged whole. */
   async function lastBriefings(tx: Scoped, talks: string[]): Promise<Brought[]> {
     const { rows } = await tx.query<Brought>(
       `select ${MESSAGE}, (select r.watching from runs r where r.id = messages.run_id) as alert
        from messages where run_id in (
          select distinct on (r.case_id, r.watching) r.id from runs r
          where r.case_id = any($1::uuid[]) and r.since is not null
+           and r.state not in ('ready', 'running')
            and exists (select 1 from messages m where m.run_id = r.id)
            and not (r.watching and exists (
              select 1 from briefings b where b.id = r.briefing_id and b.looked_at > r.created_at))
