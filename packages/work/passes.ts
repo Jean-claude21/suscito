@@ -1,7 +1,15 @@
 // A run seen from a machine: taken, done, ended, or lost.
 import { createHash, randomBytes } from 'node:crypto';
-import { applyValues, type Change, type Fields, type ValueProblem, type Values } from '@kete/base';
+import {
+  applyValues,
+  type Change,
+  type Field,
+  type Fields,
+  type ValueProblem,
+  type Values,
+} from '@kete/base';
 import { type Actor, KeteError, type Scoped } from '@kete/core';
+import type { Piece } from '@kete/pieces';
 import type { z } from 'zod';
 import { rightOf, wakeKey } from './domain.ts';
 import { teamsOf } from './teams.ts';
@@ -161,6 +169,12 @@ export function createPasses({
     raw: Record<string, unknown>,
   ): Promise<{ values: Values } | { problems: ValueProblem[] }> {
     const { values, problems } = applyValues(fields, {}, raw, true);
+    problems.push(...(await badLinks(tx, of, fields, values)));
+    return problems.length ? { problems } : { values };
+  }
+  /** The links that lead to no record this agent may read. */
+  async function badLinks(tx: Scoped, of: Agent, fields: Field[], values: Values) {
+    const problems: ValueProblem[] = [];
     for (const f of fields)
       if (f.kind === 'link' && values[f.key] !== undefined)
         for (const id of [values[f.key]].flat() as string[]) {
@@ -168,7 +182,11 @@ export function createPasses({
           if (found?.model !== f.model)
             problems.push({ code: 'bad_value', key: f.key, expected: 'id of an existing record' });
         }
-    return problems.length ? { problems } : { values };
+    return problems;
+  }
+  async function linksExist(tx: Scoped, of: Agent, fields: Field[], values: Values) {
+    const problems = await badLinks(tx, of, fields, values);
+    if (problems.length) throw new KeteError('bad_values', 422, { problems });
   }
   /** Acts outside, or asks to: the gate. The agent never decides of it. */
   async function act(tx: Scoped, now: Current, name: string, raw: Record<string, unknown>) {
@@ -209,7 +227,13 @@ export function createPasses({
         action: action.id,
         kind: 'action',
         person: now.run.owner!,
-        body: { title: kind.title, action: name, fields: kind.fields, values: input },
+        body: {
+          title: kind.title,
+          action: name,
+          fields: kind.fields,
+          values: input,
+          ...(kind.others ? { others: kind.others.map((o) => o.name) } : {}),
+        },
       });
     await moved(tx, now.run.case);
     return { state: right === 'alone' ? ('going' as const) : ('asked' as const) };
@@ -223,7 +247,13 @@ export function createPasses({
       )
     ).rows[0]?.id;
   /** Stops and waits for a person's word. The work resumes in a new pass, with the answer. */
-  async function question(tx: Scoped, now: Current, title: string, options: string[] = []) {
+  async function question(
+    tx: Scoped,
+    now: Current,
+    title: string,
+    options: string[] = [],
+    piece?: Piece,
+  ) {
     await tx.query(
       `update runs set state = 'asked', ended_at = now(), token_hash = null where id = $1`,
       [now.run.id],
@@ -235,7 +265,11 @@ export function createPasses({
       run: now.run.id,
       kind: 'question',
       person: spoke || now.run.owner!,
-      body: { title: title.trim().slice(0, 1000), options: options.slice(0, 6) },
+      body: {
+        title: title.trim().slice(0, 1000),
+        options: piece ? [] : options.slice(0, 6),
+        ...(piece ? { piece } : {}),
+      },
     });
     await moved(tx, now.run.case);
   }
@@ -340,7 +374,19 @@ export function createPasses({
     await moved(tx, first.case);
   }
 
-  return { claim, byToken, current, deliver, act, question, showChange, finish, tidy, lose };
+  return {
+    claim,
+    byToken,
+    current,
+    deliver,
+    act,
+    question,
+    linksExist,
+    showChange,
+    finish,
+    tidy,
+    lose,
+  };
 }
 export type Passes = ReturnType<typeof createPasses>;
 export type Current = Awaited<ReturnType<Passes['current']>>;

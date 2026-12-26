@@ -1,0 +1,19 @@
+{
+  "name": "@kete/pieces",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "What an agent may put before a person: a form, a table, choices. Described, checked, and answered.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kete/base": "workspace:*",
+    "@kete/core": "workspace:*",
+    "@kete/sums": "workspace:*",
+    "zod": "^4.6.6"
+  }
+}

@@ -169,7 +169,7 @@ export function Input({
       <span id={`${id}-l`}>
         <label htmlFor={id}>
           {title}
-          {!field.required && <i className="opt"> {t('optional')}</i>}
+          {!field.required && field.kind !== 'checkbox' && <i className="opt"> {t('optional')}</i>}
         </label>
       </span>
       {control()}

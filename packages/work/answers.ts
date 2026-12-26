@@ -1,5 +1,6 @@
 // What a person decides, and what becomes of an action once accepted.
 import type { Access, Values } from '@kete/base';
+import { type Piece, settle } from '@kete/pieces';
 import { type Actor, KeteError, type Scoped } from '@kete/core';
 import { standing } from './domain.ts';
 import type { Requests } from './requests.ts';
@@ -34,7 +35,8 @@ export function createAnswers({
 }: Kit & Requests & Matters & Holders) {
   /**
    * A person answers. `accept` with `values`: as they corrected it. `refuse` with a `text`: the agent
-   * takes it up again with that remark. `text` alone answers a question.
+   * takes it up again with that remark. `other`: something else is done instead. `text` or a `piece`,
+   * or both, answer a question.
    */
   async function answer(
     tx: Scoped,
@@ -42,9 +44,11 @@ export function createAnswers({
     by: Actor,
     access: Access,
     given: {
-      do: 'accept' | 'refuse' | 'reply' | 'retry' | 'skip';
+      do: 'accept' | 'refuse' | 'reply' | 'retry' | 'skip' | 'other';
+      other?: string;
       text?: string;
       values?: Record<string, unknown>;
+      piece?: unknown;
     },
   ): Promise<void> {
     if (by.kind !== 'person') throw new KeteError('person_needed', 403);
@@ -64,7 +68,7 @@ export function createAnswers({
       if (where === 'stale') throw new KeteError('outdated', 409);
     }
     const allowed: Record<RequestKind, string[]> = {
-      action: ['accept', 'refuse'],
+      action: ['accept', 'refuse', 'other'],
       change: ['accept', 'refuse'],
       result: ['accept', 'refuse'],
       question: ['reply'],
@@ -72,8 +76,9 @@ export function createAnswers({
     };
     if (!allowed[asked.kind].includes(given.do)) throw new KeteError('bad_answer', 400);
     const text = given.text?.trim().slice(0, 4000) ?? '';
-    const again = async (question: string) => {
-      if (run) await restart(tx, run, asked.id, { question, answer: text });
+    let settled: ReturnType<typeof settle> | undefined;
+    const again = async (question: string, answer = text) => {
+      if (run) await restart(tx, run, asked.id, { question, answer });
     };
 
     switch (asked.kind) {
@@ -81,13 +86,18 @@ export function createAnswers({
         const action = (
           await tx.query<Action>(`select ${ACTION} from actions where id = $1`, [asked.action])
         ).rows[0]!;
-        if (given.do === 'accept') {
+        if (given.do !== 'refuse') {
+          const kind = kinds.get(action.name)!;
+          const way = given.do === 'other' ? given.other : null;
+          if (way !== null && !kind.others?.some((o) => o.name === way))
+            throw new KeteError('bad_answer', 400);
           const input = given.values
-            ? checked(kinds.get(action.name)!.fields, { ...action.input, ...given.values })
+            ? checked(kind.fields, { ...action.input, ...given.values })
             : action.input;
-          await tx.query(`update actions set state = 'ready', input = $2 where id = $1`, [
+          await tx.query(`update actions set state = 'ready', input = $2, way = $3 where id = $1`, [
             action.id,
             json(input),
+            way,
           ]);
           await signal(tx, { kind: 'action.ready', action: action.id });
         } else {
@@ -104,6 +114,17 @@ export function createAnswers({
         if (given.do === 'refuse' && text) await again('Your change was refused');
         break;
       case 'question':
+        if (given.piece !== undefined && asked.body.piece) {
+          settled = settle(asked.body.piece as Piece, given.piece);
+          const { value, changed } = settled;
+          await again(
+            String(asked.body.title ?? ''),
+            [text, JSON.stringify({ their_version: value, what_they_changed: changed })]
+              .filter(Boolean)
+              .join('\n'),
+          );
+          break;
+        }
         if (!text) throw new KeteError('bad_answer', 400);
         await again(String(asked.body.title ?? ''));
         break;
@@ -158,7 +179,9 @@ export function createAnswers({
           json({
             do: given.do,
             ...(text ? { text } : {}),
+            ...(given.other ? { other: given.other } : {}),
             ...(given.values ? { values: given.values } : {}),
+            ...(settled ? { piece: settled.value } : {}),
           }),
           json(by),
         ],
@@ -193,7 +216,7 @@ export function createAnswers({
     if (end.state === 'done')
       await publish(tx, {
         case: action.case,
-        name: `${action.name}_done`,
+        name: `${action.name}_${action.way ?? 'done'}`,
         values: { ...action.input, ...end.result },
         by: { kind: 'system', id: action.name },
         once: `action:${id}`,

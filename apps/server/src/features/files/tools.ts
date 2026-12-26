@@ -81,6 +81,10 @@ export function fileTools(files: Files, base: Pick<Base, 'get'>): ToolExtras {
         },
       },
     ],
+    async holds(tx, now, { id, pictures }) {
+      if (!(await files.isOn(tx, id, seen(now))) && !(await inRecord(tx, now, id))) return false;
+      return !pictures || (await files.get(tx, id)).type.startsWith('image/');
+    },
     async about(tx, now) {
       const all = await listed(tx, now);
       return all.length ? { files: all } : {};

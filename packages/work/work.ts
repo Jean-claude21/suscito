@@ -65,6 +65,7 @@ export function createWork({ base, actions = [], tell, answersFor, peopleNames }
     deliver: passes.deliver,
     act: passes.act,
     question: passes.question,
+    linksExist: passes.linksExist,
     showChange: passes.showChange,
     finish: passes.finish,
     begin: answers.begin,

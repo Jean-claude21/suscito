@@ -3,6 +3,7 @@ import { Loading, Problem } from '@kete/ui';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import {
+  type AskJ,
   call,
   cardOf,
   type Story,
@@ -13,7 +14,7 @@ import {
 } from '../../shared/api.ts';
 import { has, t, when } from '../../i18n/index.ts';
 import { drafts } from '../../shared/keep.ts';
-import { RequestCard } from '../requests/index.ts';
+import { PieceShown, RequestCard } from '../requests/index.ts';
 import { forget, useAtPen, useSteps, useWriting } from './steps.ts';
 import { actionName, Face, moodText, useTeam } from '../../shared/team.tsx';
 import { useTalkAs } from '../../shared/talks.tsx';
@@ -44,6 +45,13 @@ function useSeen(story: Story | undefined, me: string) {
     document.addEventListener('visibilitychange', look);
     return () => document.removeEventListener('visibilitychange', look);
   }, [id, last, read]);
+}
+
+/** What was asked: whole while it waits, then in a line that opens again. */
+function Recalled({ ask }: { ask: AskJ }) {
+  const [open, setOpen] = useState(false);
+  if (ask.state === 'open') return <RequestCard ask={ask} open inCase />;
+  return <RequestCard ask={ask} open={open} onToggle={() => setOpen(!open)} inCase />;
 }
 
 /** One conversation, whole: used wherever one is opened. */
@@ -175,6 +183,7 @@ export function TalkRoom({ id }: { id: string }) {
         },
         mine: m.actor.id === me.id,
         text: m.text,
+        shown: m.piece && <PieceShown piece={m.piece} />,
         plain: m.actor.kind === 'person',
         files: [...filesOn('message', m.id), ...(m.run ? filesOn('run', m.run) : [])],
       })),
@@ -182,7 +191,7 @@ export function TalkRoom({ id }: { id: string }) {
         kind: 'placed',
         id: ask.id,
         at: ask.at,
-        node: <RequestCard ask={ask} open={ask.state === 'open'} inCase />,
+        node: <Recalled ask={ask} />,
       })),
     ].sort((a, b) => a.at.localeCompare(b.at));
   }

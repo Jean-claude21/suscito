@@ -1,0 +1,336 @@
+/* What an agent puts before a person. The colours are those of the application. */
+.pi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 12px;
+  width: 100%;
+  container: piece / inline-size;
+}
+.pi > * {
+  max-width: 100%;
+}
+.pi > .ed,
+.pi > textarea,
+.pi > .vw-chart,
+.pi-tw,
+.pi-o,
+.pi-s,
+.pi-p,
+.pi-n,
+.pi-v {
+  width: 100%;
+}
+.pi h4 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.pi .n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.pi-y {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--t3);
+  font-size: 12.5px;
+}
+
+/* A table */
+.pi-tw {
+  overflow-x: auto;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+}
+.pi-tw > p {
+  padding: 12px;
+}
+.pi-t {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.pi-t th {
+  padding: 8px 12px;
+  text-align: left;
+  color: var(--t3);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.pi-t td {
+  padding: 6px 12px;
+  border-top: 1px solid var(--b1);
+  vertical-align: middle;
+}
+.pi-t :is(th, td):first-child {
+  padding-left: 12px;
+}
+.pi-t :is(th, td):last-child {
+  padding-right: 12px;
+}
+.pi-t .inp {
+  min-width: 84px;
+}
+.pi-t .n .unit {
+  justify-content: flex-end;
+}
+.pi-t .n .inp {
+  width: 96px;
+  text-align: right;
+}
+.pi-t tfoot td {
+  border-top-color: var(--b2);
+}
+.pi-l {
+  display: none;
+}
+.pi-c {
+  color: var(--t2);
+}
+.pi-x {
+  width: 1px;
+}
+
+/* Options */
+.pi-o {
+  display: grid;
+  gap: 8px;
+}
+.pi-o.pics {
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+}
+.pi-o > * {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+}
+.pi-o > label {
+  cursor: pointer;
+}
+.pi-o > label:hover {
+  border-color: var(--b2);
+}
+.pi-o > .on {
+  border-color: var(--acc);
+  background: var(--soft);
+}
+.pi-o > :has(:focus-visible) {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.pi-o input {
+  margin-top: 3px;
+  accent-color: var(--acc);
+}
+.pi-o .ic {
+  margin-top: 3px;
+  flex: none;
+}
+.pi-o i,
+.pi-p i,
+.pi-s i {
+  display: block;
+  color: var(--t2);
+  font-size: 13px;
+}
+.pi-o.pics > * {
+  flex-wrap: wrap;
+}
+.pi-o.pics img {
+  order: -1;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--r2);
+}
+.pi-o.pics > * > span {
+  flex: 1;
+}
+
+/* Moments */
+.pi-s {
+  display: grid;
+  gap: 14px;
+}
+.pi-s > div > span {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--t2);
+}
+.pi-s > div > span::first-letter {
+  text-transform: uppercase;
+}
+.pi-s .btn {
+  height: auto;
+  min-height: 34px;
+  flex-direction: column;
+  gap: 0;
+}
+.pi-s .btn.on {
+  border-color: var(--acc);
+  background: var(--soft);
+  color: var(--acc-ink);
+}
+
+/* Steps, marks */
+.pi-p {
+  display: grid;
+  padding: 0;
+  list-style: none;
+}
+.pi-p li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 7px 0;
+}
+.pi-p li + li {
+  border-top: 1px solid var(--b1);
+}
+.pi-p li > :nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pi-i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--sec);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.pi-p .doing .pi-i {
+  background: var(--acc);
+  color: var(--on);
+}
+.pi-p .done .pi-i {
+  color: var(--ok);
+}
+.pi-b {
+  display: flex;
+  flex: none;
+}
+.pi-b :disabled {
+  opacity: 0.3;
+}
+.pi-n {
+  display: flex;
+  gap: 8px;
+}
+.pi-n .inp {
+  flex: 1;
+}
+
+/* A picture */
+.pi-m {
+  position: relative;
+  justify-self: start;
+}
+.pi-m img {
+  display: block;
+  max-width: 100%;
+  max-height: 480px;
+  border-radius: var(--r3);
+}
+.pi-m .may {
+  cursor: crosshair;
+}
+.pi-m > :not(img) {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border: 2px solid var(--on);
+  border-radius: 50%;
+  background: var(--acc);
+  color: var(--on);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: var(--pop);
+}
+
+/* What was filled */
+.pi-v {
+  display: grid;
+  gap: 8px;
+}
+.pi-v > div {
+  display: grid;
+  grid-template-columns: minmax(90px, 160px) minmax(0, 1fr);
+  gap: 12px;
+}
+.pi-v dt {
+  color: var(--t3);
+}
+.pi-v dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Narrow: a line of the table becomes a card, and nothing is hidden at the side. */
+@container piece (max-width: 520px) {
+  .pi-t,
+  .pi-t tbody,
+  .pi-t tfoot,
+  .pi-t tr {
+    display: block;
+  }
+  .pi-t thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .pi-t tr {
+    padding: 8px 12px;
+  }
+  .pi-t tr + tr,
+  .pi-t tfoot tr {
+    border-top: 1px solid var(--b2);
+  }
+  .pi-t td,
+  .pi-t .n {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+    border: 0;
+    text-align: right;
+  }
+  .pi-t td:is(:first-child, :last-child) {
+    padding-inline: 0;
+  }
+  .pi-t .pi-x {
+    width: auto;
+    justify-content: flex-end;
+  }
+  .pi-t .pi-e,
+  .pi-t .pi-f,
+  .pi-t .pi-x:empty {
+    display: none;
+  }
+  .pi-l {
+    display: inline;
+    color: var(--t3);
+    font-size: 12.5px;
+    text-align: left;
+  }
+  .pi-v > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
