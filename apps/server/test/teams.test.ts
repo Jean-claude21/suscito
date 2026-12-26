@@ -39,7 +39,10 @@ describe.skipIf(!url)('teams', () => {
     const { agents } = (await ada.get(`${home.path}/work`)).body;
     const paul = agents.find((a: { definition: { name: string } }) => a.definition.name === 'Paul');
     const answer = async (agent: string) => {
-      const talk = await ada.post(`${home.path}/talks`, { agent, text: 'hello' });
+      const talk = await ada.post(`${home.path}/talks`, {
+        with: [{ kind: 'agent', id: agent }],
+        text: 'hello',
+      });
       return until(async () => {
         const { messages } = (await ada.get(`${home.path}/cases/${talk.body.id}`)).body;
         return messages.length > 1 && (messages.at(-1).text as string);

@@ -6,6 +6,7 @@ import { currentLocale, type Key, setLocale, t } from './i18n/index.ts';
 import { keep } from './shared/keep.ts';
 import { useLive } from './shared/live.ts';
 import { Face, moodText, useTeam, type Who } from './shared/team.tsx';
+import { useUnread } from './shared/talks.tsx';
 import { Mark } from './shared/mark.tsx';
 
 const NAV = [
@@ -64,6 +65,7 @@ export function Shell() {
   const { id: company, name, me, mayManage, role } = useCompany();
   const team = useTeam();
   const { data: requests } = useRequests();
+  const unread = useUnread();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const at = path.split('/')[3] ?? '';
   const [finding, find] = useState(false);
@@ -83,7 +85,8 @@ export function Shell() {
 
   const mine = requests?.filter((r) => r.person === me.id).length ?? 0;
   const to = (place: Place) => ({ to: `/c/$company/${place}` as const, params: { company } });
-  const current = (place: Place) => at === place || (place === 'teams' && at === 'agents');
+  const current = (place: Place) =>
+    at === place || (place === 'teams' && ['agents', 'people'].includes(at));
   const nav = (place: Place, icon: IconName, key: Key, big = false) => (
     <Link
       key={place}
@@ -93,9 +96,17 @@ export function Shell() {
     >
       <Icon name={icon} size={big ? 19 : 16} />
       <span>{t(key)}</span>
+      {place === 'talks' && unread.talks > 0 && (
+        <em aria-label={t('n_talks_unread', { n: unread.talks })}>{unread.talks}</em>
+      )}
       {place === 'today' && mine > 0 && <em aria-label={t('n_decisions', { n: mine })}>{mine}</em>}
     </Link>
   );
+  /** What is said to them and not read, or what they do now. */
+  const now = (id: string, else_: ReactNode) => {
+    const n = unread.with(id);
+    return n ? <em aria-label={t('n_unread', { n })}>{n}</em> : else_;
+  };
   const agentLink = (w: Who) => (
     <Link
       key={w.id}
@@ -105,7 +116,7 @@ export function Shell() {
     >
       <Face who={w} size={22} />
       <span>{w.name}</span>
-      <i className={w.kind === 'agent' ? `m-${w.mood}` : ''}>{moodText(w)}</i>
+      {now(w.id, <i className={w.kind === 'agent' ? `m-${w.mood}` : ''}>{moodText(w)}</i>)}
     </Link>
   );
   const rest: ReactNode = (
@@ -161,18 +172,32 @@ export function Shell() {
               >
                 <Icon name="users" />
                 <span>{g.definition.name}</span>
+                {now(g.id, null)}
               </Link>
               {team.agents.filter((a) => team.isIn(g, a.id)).map(agentLink)}
             </div>
           ))}
           {team.agents.filter((a) => !team.teams.some((g) => team.isIn(g, a.id))).map(agentLink)}
-          {team.people.map((w) => (
-            <div key={w.id} className="nv ac">
-              <Face who={w} size={22} />
-              <span>{w.name}</span>
-              <i>{moodText(w)}</i>
-            </div>
-          ))}
+          {team.people.map((w) =>
+            w.id === me.id ? (
+              <div key={w.id} className="nv ac">
+                <Face who={w} size={22} />
+                <span>{w.name}</span>
+                <i>{moodText(w)}</i>
+              </div>
+            ) : (
+              <Link
+                key={w.id}
+                className={`nv ac ${path.endsWith(w.id) ? 'on' : ''}`}
+                to="/c/$company/people/$person"
+                params={{ company, person: w.id }}
+              >
+                <Face who={w} size={22} />
+                <span>{w.name}</span>
+                {now(w.id, <i>{moodText(w)}</i>)}
+              </Link>
+            ),
+          )}
         </div>
         <nav aria-label={t('settings')}>{rest}</nav>
       </aside>
@@ -239,7 +264,7 @@ export function Shell() {
 
 /** Goes anywhere, or finds a record, from the keyboard. */
 function Search({ onClose }: { onClose(): void }) {
-  const { id: company, path, mayManage } = useCompany();
+  const { id: company, path, mayManage, me } = useCompany();
   const team = useTeam();
   const cases = useCases('case');
   const go = useNavigate();
@@ -296,6 +321,15 @@ function Search({ onClose }: { onClose(): void }) {
         text: a.name,
         what: t('agent'),
         open: () => go({ to: '/c/$company/agents/$agent', params: { company, agent: a.id } }),
+      })),
+    ...team.people
+      .filter((p) => p.id !== me.id && holds(p.name))
+      .map((p) => ({
+        key: p.id,
+        face: <Face who={p} size={22} />,
+        text: p.name,
+        what: t('person'),
+        open: () => go({ to: '/c/$company/people/$person', params: { company, person: p.id } }),
       })),
     ...all
       .filter((c) => holds(c.title))

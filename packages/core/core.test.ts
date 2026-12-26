@@ -24,7 +24,7 @@ describe.skipIf(!url)('database', () => {
     const test = await createTestDatabase(url!);
     const db = createDatabase(test.url);
     try {
-      expect(await runMigrations(db, [CORE_MIGRATIONS])).toHaveLength(1);
+      expect(await runMigrations(db, [CORE_MIGRATIONS])).toHaveLength(2);
       expect(await runMigrations(db, [CORE_MIGRATIONS])).toEqual([]);
       expect(await bypassesRowLevelSecurity(db)).toBe(false);
       const space = randomUUID();

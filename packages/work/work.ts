@@ -22,6 +22,20 @@ import {
   wakeUp,
 } from './domain.ts';
 import { read as check, known as asKnown } from './read.ts';
+import {
+  leaveTalk,
+  markSeen,
+  membersOf,
+  type Named,
+  namedIn,
+  openTalk,
+  pairOf,
+  setFollows,
+  setMembers,
+  type TalkMember,
+  teamTalk,
+  type Who,
+} from './talks.ts';
 import { leaveTeams, removeTeam, saveTeam, teams, teamsOf } from './teams.ts';
 
 export interface Agent {
@@ -42,11 +56,27 @@ export interface Case {
   kind: 'case' | 'talk';
   title: string;
   state: 'open' | 'closed';
+  /** The one agent a person talks to. In a group there may be several: see `members`. */
   agent: string | null;
   by: Actor;
   created: Date;
   moved: Date;
+  /** Only those who are in it know of it. */
+  private: boolean;
+  /** The talk of a team. */
+  team: string | null;
+  /** Several people and agents, chosen freely: one may come in, go, and rename it. */
+  group: boolean;
+  members: TalkMember[];
 }
+/** As it stands in a list, for who looks. */
+export type Listed = Case & {
+  waiting: number;
+  working: number;
+  /** What others said since they last read it, when they are in it. */
+  unread: number;
+  last: { actor: Actor; text: string } | null;
+};
 export interface Fact extends FactRef {
   id: string;
   case: string;
@@ -69,6 +99,8 @@ export interface Run {
   note: { question: string; answer: string } | null;
   refusals: number;
   attempts: number;
+  /** Whether it has to answer. In a group, an agent that is not named may stay silent. */
+  must: boolean;
   notBefore: Date | null;
   problem: string | null;
   created: Date;
@@ -114,6 +146,7 @@ export interface Message {
   actor: Actor;
   text: string;
   run: string | null;
+  position: number;
   at: Date;
 }
 
@@ -131,7 +164,9 @@ export type Signal =
   | { kind: 'run.limited'; case: string; owner: string; until: Date }
   | { kind: 'request.opened'; request: Ask }
   | { kind: 'action.ready'; action: string }
-  | { kind: 'case.moved'; case: string };
+  | { kind: 'case.moved'; case: string }
+  /** Someone read a talk to the end. */
+  | { kind: 'talk.seen'; case: string; who: string };
 
 export interface WorkOptions {
   base: Base;
@@ -139,6 +174,8 @@ export interface WorkOptions {
   tell?: (tx: Scoped, signal: Signal) => void | Promise<void>;
   /** Who answers for a person today: their replacement when they are away. */
   answersFor?: (tx: Scoped, person: string) => Promise<string>;
+  /** The names of people, who are known to the application only. */
+  peopleNames?: (tx: Scoped, ids: string[]) => Promise<Map<string, string>>;
 }
 
 /** Without news from a machine for this long, its run is taken back. */
@@ -146,14 +183,19 @@ export const LEASE_MINUTES = 5;
 const PASSES = 3;
 /** What an attribution may do in a row in one case before a person looks. */
 const TURNS = 3;
+/** How often agents may call one another in a talk without a word of a person. */
+const CALLS = 6;
 
 const AGENT = 'id, owner, definition';
 const CASE = `id, kind, title, state, agent_id as agent, created_by as by,
-  created_at as created, moved_at as moved`;
+  created_at as created, moved_at as moved, private, team_id as team,
+  (kind = 'talk' and agent_id is null and team_id is null and pair is null) as "group",
+  (select coalesce(jsonb_agg(jsonb_build_object('kind', t.kind, 'id', t.id, 'follows', t.follows,
+     'seen', t.seen) order by t.position), '[]') from talk_members t where t.case_id = cases.id) as members`;
 const FACT = 'id, case_id as "case", name, version, values, outside, actor, run_id as run, at';
 const RUN = `id, case_id as "case", attribution_id as attribution,
   attribution_version as "attributionVersion", agent_id as agent, owner, state, woken, note, refusals,
-  attempts, not_before as "notBefore", problem, created_at as created, started_at as started,
+  attempts, must, not_before as "notBefore", problem, created_at as created, started_at as started,
   ended_at as ended`;
 const ACTION = 'id, case_id as "case", run_id as run, name, input, key, state, result, problem, at';
 /** Trouble with an action knows the action, not its run. */
@@ -166,12 +208,13 @@ const ASK = `id, case_id as "case", run_id as run, action_id as action, change_i
   (select v.definition ->> 'name' from runs r join attribution_versions v
      on v.attribution_id = r.attribution_id and v.version = r.attribution_version
    where r.id = ${ASK_RUN}) as attribution`;
-const MESSAGE = 'id, case_id as "case", actor, text, run_id as run, at';
+const MESSAGE =
+  'id, case_id as "case", actor, text, run_id as run, position::float8 as position, at';
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 const json = (value: unknown) => JSON.stringify(value);
 
-export function createWork({ base, actions = [], tell, answersFor }: WorkOptions) {
+export function createWork({ base, actions = [], tell, answersFor, peopleNames }: WorkOptions) {
   const kinds = new Map(actions.map((a) => [a.name, a]));
   const signal = async (tx: Scoped, s: Signal) => tell?.(tx, s);
 
@@ -324,25 +367,50 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
     );
     for (const { owner } of rows) await signal(tx, { kind: 'run.ready', owner });
   }
-  async function openCase(
-    tx: Scoped,
-    input: { title: string; by: Actor; talkTo?: string },
-  ): Promise<Case> {
-    if (input.talkTo && (await agent(tx, input.talkTo)).gone)
-      throw new KeteError('agent_unknown', 404);
+  async function openCase(tx: Scoped, input: { title: string; by: Actor }): Promise<Case> {
     const { rows } = await tx.query<Case>(
-      `insert into cases (space_id, kind, title, plan, agent_id, created_by)
-       values (kete_space(), $1, $2, $3, $4, $5) returning ${CASE}`,
+      `insert into cases (space_id, title, plan, created_by)
+       values (kete_space(), $1, $2, $3) returning ${CASE}`,
       [
-        input.talkTo ? 'talk' : 'case',
         input.title.replace(/\s+/g, ' ').trim().slice(0, 200) || '…',
-        json(input.talkTo ? {} : await presentPlan(tx)),
-        input.talkTo ?? null,
+        json(await presentPlan(tx)),
         json(input.by),
       ],
     );
     await signal(tx, { kind: 'case.moved', case: rows[0]!.id });
     return rows[0]!;
+  }
+  /** A talk between people and agents, or the one of a team. Only those who are in it see it. */
+  async function open(
+    tx: Scoped,
+    input: { by: Actor } & (
+      { team: string } | { with: Who[]; title?: string | undefined; group?: boolean | undefined }
+    ),
+  ): Promise<Case> {
+    const id =
+      'team' in input ? await teamTalk(tx, input.team, input.by) : await openTalk(tx, input);
+    await signal(tx, { kind: 'case.moved', case: id });
+    const { rows } = await tx.query<Case>(`select ${CASE} from cases where id = $1`, [id]);
+    return rows[0]!;
+  }
+  /** Changes who is in a talk, or what they are told of. */
+  async function inTalk(tx: Scoped, id: string, change: () => Promise<void>): Promise<void> {
+    await change();
+    await signal(tx, { kind: 'case.moved', case: id });
+  }
+  async function seen(tx: Scoped, id: string, who: string): Promise<void> {
+    if (await markSeen(tx, id, who)) await signal(tx, { kind: 'talk.seen', case: id, who });
+  }
+  /** Those who are in a talk, by name. One who left the company is not called any more. */
+  async function present(tx: Scoped, members: TalkMember[]): Promise<Named[]> {
+    const people = members.filter((m) => m.kind === 'person').map((m) => m.id);
+    const names = new Map([
+      ...(await agents(tx)).map((a) => [a.id, a.definition.name] as const),
+      ...((await peopleNames?.(tx, people)) ?? []),
+    ]);
+    return members.flatMap(({ kind, id }) =>
+      names.has(id) ? [{ kind, id, name: names.get(id)! }] : [],
+    );
   }
   async function setCase(
     tx: Scoped,
@@ -769,7 +837,7 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
 
   // ---- conversation
 
-  /** Says something in a case. In a talk, a person's message makes the agent answer. */
+  /** Says something in a case. In a talk, every agent present is told, as it chose to be. */
   async function say(
     tx: Scoped,
     input: {
@@ -788,24 +856,57 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
        values (kete_space(), $1, $2, $3, $4) returning ${MESSAGE}`,
       [held.id, json(input.actor), input.text.trim().slice(0, 40_000), input.run ?? null],
     );
-    if (held.kind === 'talk' && input.actor.kind === 'person') {
-      const to = await agent(tx, held.agent!);
-      if (to.gone) throw new KeteError('agent_unknown', 404);
-      // Several messages in a row make one answer.
-      const waiting = await tx.query(
-        `select 1 from runs where case_id = $1 and state = 'ready' and note is null`,
-        [held.id],
-      );
-      if (!waiting.rowCount) {
-        await tx.query(
-          `insert into runs (space_id, case_id, agent_id, owner, state, key)
-           values (kete_space(), $1, $2, $3, 'ready', $4)`,
-          [held.id, to.id, to.owner, `talk|${rows[0]!.id}`],
-        );
-      }
+    if (held.kind === 'talk') {
+      await markSeen(tx, held.id, input.actor.id);
+      await call(tx, held, rows[0]!);
     }
     await moved(tx, held.id);
     return rows[0]!;
+  }
+  /**
+   * Tells the agents of a talk. Alone with a person, or named, an agent answers; otherwise it reads and
+   * may stay silent. What an agent says calls only those it names, and not for ever.
+   */
+  async function call(tx: Scoped, talk: Case, said: Message): Promise<void> {
+    if (talk.agent && (await agent(tx, talk.agent)).gone) throw new KeteError('agent_unknown', 404);
+    const byPerson = said.actor.kind === 'person';
+    const named = new Set(namedIn(said.text, await present(tx, talk.members)).map((n) => n.id));
+    if (!byPerson) {
+      if (!named.size) return;
+      const { rows } = await tx.query<{ n: number }>(
+        `select count(*)::int as n from runs where case_id = $1 and created_at > coalesce(
+           (select max(at) from messages where case_id = $1 and actor ->> 'kind' = 'person'),
+           '-infinity')`,
+        [talk.id],
+      );
+      if (rows[0]!.n >= CALLS) return;
+    }
+    const there = new Map((await agents(tx)).map((a) => [a.id, a]));
+    for (const { id, follows } of talk.members) {
+      const to = there.get(id);
+      const must = talk.agent === id || named.has(id);
+      if (!to || id === said.actor.id || !(must || (byPerson && follows === 'all'))) continue;
+      // Several messages in a row make one reading.
+      const waiting = await tx.query(
+        `update runs set must = must or $3
+         where case_id = $1 and agent_id = $2 and state = 'ready' and note is null`,
+        [talk.id, id, must],
+      );
+      if (waiting.rowCount) continue;
+      await tx.query(
+        `insert into runs (space_id, case_id, agent_id, owner, state, must, key)
+         values (kete_space(), $1, $2, $3, 'ready', $4, $5)`,
+        [talk.id, id, to.owner, must, `talk|${said.id}|${id}`],
+      );
+    }
+  }
+  /** It read, and has nothing to add. */
+  async function silent(tx: Scoped, now: Current): Promise<void> {
+    await tx.query(
+      `update runs set state = 'skipped', ended_at = now(), token_hash = null where id = $1`,
+      [now.run.id],
+    );
+    await moved(tx, now.run.case);
   }
 
   // ---- runs, seen from a machine
@@ -840,7 +941,7 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
            and (r.not_before is null or r.not_before <= now())
            -- One at a time in a case: each sees what the previous one did.
            and not exists (select 1 from runs o where o.case_id = r.case_id and o.state = 'running')
-         order by r.position limit 1 for update of r skip locked)
+         order by r.must desc, r.position limit 1 for update of r skip locked)
        returning ${RUN}, space_id as space`,
         [owner, hash(token), LEASE_MINUTES, at.place ?? null, at.programs ?? []],
       )
@@ -886,6 +987,8 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
         : null,
       teams: await teamsOf(tx, run.agent!),
       colleagues: await agents(tx),
+      /** In a talk: who is there. */
+      present: await present(tx, held.members),
     };
   }
   type Current = Awaited<ReturnType<typeof current>>;
@@ -995,17 +1098,27 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
     return { state: right === 'alone' ? ('going' as const) : ('asked' as const) };
   }
 
+  const lastPerson = async (tx: Scoped, talk: string) =>
+    (
+      await tx.query<{ id: string }>(
+        `select actor ->> 'id' as id from messages
+         where case_id = $1 and actor ->> 'kind' = 'person' order by position desc limit 1`,
+        [talk],
+      )
+    ).rows[0]?.id;
   /** Stops and waits for a person's word. The work resumes in a new pass, with the answer. */
   async function question(tx: Scoped, now: Current, title: string, options: string[] = []) {
     await tx.query(
       `update runs set state = 'asked', ended_at = now(), token_hash = null where id = $1`,
       [now.run.id],
     );
+    // In a talk, whoever spoke last knows what it is about.
+    const spoke = now.case.kind === 'talk' && (await lastPerson(tx, now.run.case));
     await ask(tx, {
       case: now.run.case,
       run: now.run.id,
       kind: 'question',
-      person: now.run.owner!,
+      person: spoke || now.run.owner!,
       body: { title: title.trim().slice(0, 1000), options: options.slice(0, 6) },
     });
     await moved(tx, now.run.case);
@@ -1036,7 +1149,7 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
     await lockCase(tx, first.case);
     const run = await runById(tx, id);
     const by: Actor = { kind: 'agent', id: run.agent! };
-    if (end.said?.trim() && run.state !== 'dropped')
+    if (end.said?.trim() && run.state !== 'dropped' && run.state !== 'skipped')
       await say(tx, { case: run.case, actor: by, text: end.said, run: id });
     if (run.state !== 'running') return;
     if (end.how === 'limit') {
@@ -1173,6 +1286,8 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
       state,
       kind,
       agents: of,
+      member,
+      pair,
       before,
       limit = 50,
     }: {
@@ -1180,30 +1295,44 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
       kind?: string;
       /** Only what one of these talked about or worked on. */
       agents?: string[];
+      /** Only talks this one is in. */
+      member?: string;
+      /** The talk of these two people. */
+      pair?: [string, string];
       before?: string;
       limit?: number;
     } = {},
-  ): Promise<(Case & { waiting: number; working: number })[]> {
-    const { rows } = await tx.query<Case & { waiting: number; working: number }>(
+  ): Promise<Listed[]> {
+    const { rows } = await tx.query<Listed>(
       `select ${CASE},
-         (select count(*)::int from requests q where q.case_id = c.id and q.state = 'open') as waiting,
-         (select count(*)::int from runs r where r.case_id = c.id and r.state in ('ready', 'running')) as working
-       from cases c where ($1::text is null or state = $1) and ($2::text is null or kind = $2)
+         (select count(*)::int from requests q where q.case_id = cases.id and q.state = 'open') as waiting,
+         (select count(*)::int from runs r where r.case_id = cases.id and r.state in ('ready', 'running')) as working,
+         (select count(*)::int from messages m join talk_members t on t.case_id = m.case_id
+          where m.case_id = cases.id and t.id = kete_viewer() and m.position > t.seen) as unread,
+         (select jsonb_build_object('actor', m.actor, 'text', left(m.text, 200)) from messages m
+          where m.case_id = cases.id order by m.position desc limit 1) as last
+       from cases where ($1::text is null or state = $1) and ($2::text is null or kind = $2)
          and ($3::timestamptz is null or moved_at < $3)
-         and ($5::uuid[] is null or c.agent_id = any($5)
-           or exists (select 1 from runs r where r.case_id = c.id and r.agent_id = any($5)))
+         and ($5::uuid[] is null or agent_id = any($5)
+           or exists (select 1 from runs r where r.case_id = cases.id and r.agent_id = any($5)))
+         and ($6::text is null
+           or exists (select 1 from talk_members t where t.case_id = cases.id and t.id = $6))
+         and ($7::text is null or pair = $7)
        order by moved_at desc, id limit $4`,
-      [state ?? null, kind ?? null, before ?? null, Math.min(Math.max(limit, 1), 200), of ?? null],
+      [
+        state ?? null,
+        kind ?? null,
+        before ?? null,
+        Math.min(Math.max(limit, 1), 200),
+        of ?? null,
+        member ?? null,
+        pair ? pairOf(...pair) : null,
+      ],
     );
     return rows;
   }
   const titles = async (tx: Scoped, ids: string[]) =>
-    (
-      await tx.query<Pick<Case, 'id' | 'title' | 'kind' | 'agent'>>(
-        'select id, title, kind, agent_id as agent from cases where id = any($1::uuid[])',
-        [ids],
-      )
-    ).rows;
+    (await tx.query<Case>(`select ${CASE} from cases where id = any($1::uuid[])`, [ids])).rows;
   /** The messages that carry an address of the web, the newest first. */
   async function linked(
     tx: Scoped,
@@ -1215,8 +1344,8 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
     }: { by?: string[]; text?: string; before?: string; limit?: number } = {},
   ): Promise<(Message & { caseTitle: string; caseKind: Case['kind'] })[]> {
     const { rows } = await tx.query<Message & { caseTitle: string; caseKind: Case['kind'] }>(
-      `select m.id, m.case_id as "case", m.actor, m.text, m.run_id as run, m.at,
-         c.title as "caseTitle", c.kind as "caseKind"
+      `select m.id, m.case_id as "case", m.actor, m.text, m.run_id as run,
+         m.position::float8 as position, m.at, c.title as "caseTitle", c.kind as "caseKind"
        from messages m join cases c on c.id = m.case_id
        where m.text ~* 'https?://' and ($1::text[] is null or m.actor ->> 'id' = any($1))
          and ($2::text is null or strpos(kete_fold(m.text), kete_fold($2)) > 0)
@@ -1293,6 +1422,17 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
     saveAttribution,
     removeAttribution,
     openCase,
+    open,
+    setMembers: (tx: Scoped, id: string, members: unknown) =>
+      inTalk(tx, id, () => setMembers(tx, id, members)),
+    setFollows: (tx: Scoped, id: string, who: string, follows: TalkMember['follows']) =>
+      inTalk(tx, id, () => setFollows(tx, id, who, follows)),
+    leaveTalk: (tx: Scoped, id: string, who: string) =>
+      inTalk(tx, id, () => leaveTalk(tx, id, who)),
+    membersOf,
+    present,
+    seen,
+    silent,
     setCase,
     replan,
     publish,

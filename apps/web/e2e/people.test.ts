@@ -62,7 +62,7 @@ describe('people', () => {
       `/requests/${ask.id}`,
       '/diagram',
       `/diagram/${attributions[0].id}`,
-      `/agents/${agents[0].id}?beside=agent`,
+      `/agents/${agents[0].id}?beside=about`,
       '/files',
       '/teams',
       `/teams/${team.id}`,
@@ -93,7 +93,7 @@ describe('people', () => {
       ).toEqual([]);
     }
     // What an agent may do can be read, and only read.
-    await guest.goto(`${s.world.url}${at}/agents/${agents[0].id}?beside=agent`);
+    await guest.goto(`${s.world.url}${at}/agents/${agents[0].id}?beside=about`);
     await guest.getByRole('button', { name: /^Ce qu’il peut faire/ }).click();
     const rights = guest.getByRole('dialog');
     await rights.getByRole('group', { name: 'Envoyer un e-mail' }).waitFor();

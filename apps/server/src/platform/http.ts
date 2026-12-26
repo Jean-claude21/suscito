@@ -62,4 +62,4 @@ export const me = (c: Asked) => ({ kind: 'person', id: c.get('account').id }) as
 export const inCompany =
   (db: Database) =>
   <T>(c: Asked, job: (tx: Scoped) => Promise<T>) =>
-    inSpace(db, c.get('company'), job);
+    inSpace(db, c.get('company'), job, { viewer: c.get('account').id });

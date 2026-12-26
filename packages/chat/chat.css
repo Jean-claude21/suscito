@@ -173,6 +173,58 @@
   gap: 3px;
 }
 
+/* Who read it */
+.cv-read {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+  color: var(--t3);
+  font-size: 12px;
+}
+.cv-read > span,
+.cv-read > span > span {
+  display: inline-flex;
+}
+
+/* Who one may name */
+.call {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  z-index: 5;
+  width: min(320px, 100%);
+  max-height: 280px;
+  overflow: auto;
+  padding: 5px;
+  border: 1px solid var(--b2);
+  border-radius: var(--r3);
+  background: var(--card);
+  box-shadow: 0 8px 28px #0003;
+}
+.call li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 4px 8px;
+  border-radius: var(--r2);
+  cursor: pointer;
+}
+.call li:hover,
+.call .on {
+  background: var(--sec-h);
+}
+.call :is(b, i) {
+  display: block;
+  line-height: 1.35;
+}
+.call i {
+  color: var(--t3);
+  font-size: 12.5px;
+}
+
 /* Where one writes */
 .box {
   position: relative;

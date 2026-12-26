@@ -14,6 +14,8 @@ const fr = {
   new_below: 'Nouveau message',
   steps_before: '{n} {n|geste|gestes} avant',
   conversation: 'Conversation',
+  read_by: 'Lu par {names}',
+  whom: 'Qui voulez-vous nommer ?',
 };
 const en: Record<keyof typeof fr, string> = {
   send: 'Send',
@@ -29,5 +31,7 @@ const en: Record<keyof typeof fr, string> = {
   new_below: 'New message',
   steps_before: '{n} {n|step|steps} before',
   conversation: 'Conversation',
+  read_by: 'Read by {names}',
+  whom: 'Who do you want to name?',
 };
 export const t = texts({ fr, en });

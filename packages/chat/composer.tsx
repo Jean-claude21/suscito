@@ -4,12 +4,14 @@ import {
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
+  useId,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
 } from 'react';
 import { type FileCard, FileIcon, Icon, IconButton, isPicture, size } from '@kete/ui';
+import type { Present } from './conversation.tsx';
 import { t } from './texts.ts';
 
 export interface ComposerProps {
@@ -29,6 +31,8 @@ export interface ComposerProps {
   /** Takes files from elsewhere, as when they are dropped on the conversation. */
   hand?: RefObject<{ take(files: Iterable<File>): void } | null> | undefined;
   autoFocus?: boolean;
+  /** Those one may name: `@` proposes them. */
+  present?: Present[];
 }
 type Joined = { key: number; file: File; done?: FileCard; problem?: string };
 
@@ -43,7 +47,12 @@ export function Composer({
   children,
   hand,
   autoFocus,
+  present = [],
 }: ComposerProps) {
+  const list = useId();
+  /** What is written after `@`, and where; null when no one is being named. */
+  const [calling, setCalling] = useState<{ from: number; word: string } | null>(null);
+  const [at, setAt] = useState(0);
   const [text, setText] = useState(draft);
   const [joined, setJoined] = useState<Joined[]>([]);
   const [full, setFull] = useState(false);
@@ -59,6 +68,36 @@ export function Composer({
   const change = (next: string) => {
     setText(next);
     onDraft(next);
+  };
+  const flat = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const found = calling
+    ? present.filter((p) =>
+        p.name
+          .split(/\s+/)
+          .some((w, i, all) => flat(all.slice(i).join(' ')).startsWith(flat(calling.word))),
+      )
+    : [];
+  /** Looks whether the words before the cursor call someone. */
+  const listen = () => {
+    const e = box.current!;
+    const before = e.value.slice(0, e.selectionStart);
+    const call = present.length
+      ? /(?:^|[^\p{L}\p{N}])@([\p{L}\p{N}][^@\n]{0,30}|)$/u.exec(before)
+      : null;
+    const word = call?.[1] ?? '';
+    setCalling(call ? { from: before.length - word.length, word } : null);
+    if (word !== calling?.word) setAt(0);
+  };
+  const name = (p: Present) => {
+    const after = calling!.from + calling!.word.length;
+    const rest = text.slice(after);
+    change(`${text.slice(0, calling!.from)}${p.name}${/^\s/.test(rest) ? '' : ' '}${rest}`);
+    setCalling(null);
+    const cursor = calling!.from + p.name.length + 1;
+    requestAnimationFrame(() => {
+      box.current?.focus();
+      box.current?.setSelectionRange(cursor, cursor);
+    });
   };
   const mark = (key: number, what: Partial<Joined>) =>
     setJoined((all) => all.map((j) => (j.key === key ? { ...j, ...what } : j)));
@@ -98,6 +137,16 @@ export function Composer({
     );
   };
   const key = (e: KeyboardEvent) => {
+    if (found.length && !e.nativeEvent.isComposing) {
+      const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (step) setAt((at + step + found.length) % found.length);
+      else if (e.key === 'Enter' || e.key === 'Tab') name(found[Math.min(at, found.length - 1)]!);
+      else if (e.key === 'Escape') setCalling(null);
+      if (step || ['Enter', 'Tab', 'Escape'].includes(e.key)) {
+        e.stopPropagation();
+        return e.preventDefault();
+      }
+    }
     if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
     // On a phone, Enter is a new line: the button sends.
     if (matchMedia('(pointer: coarse)').matches) return;
@@ -156,6 +205,28 @@ export function Composer({
           {t('files_max', { n: limits.files })}
         </p>
       )}
+      {found.length > 0 && (
+        <ul className="call" role="listbox" id={list} aria-label={t('whom')}>
+          {found.slice(0, 8).map((p, i) => (
+            <li
+              key={p.id}
+              id={`${list}-${i}`}
+              role="option"
+              aria-selected={i === at}
+              className={i === at ? 'on' : ''}
+              // The box keeps the cursor: it goes on from there.
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={() => name(p)}
+            >
+              {p.face}
+              <span>
+                <b>{p.name}</b>
+                {p.note && <i>{p.note}</i>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       <textarea
         ref={box}
         rows={1}
@@ -164,7 +235,17 @@ export function Composer({
         aria-label={placeholder}
         placeholder={placeholder}
         value={text}
-        onChange={(e) => change(e.target.value)}
+        aria-autocomplete={present.length ? 'list' : undefined}
+        aria-controls={found.length ? list : undefined}
+        aria-activedescendant={
+          found.length ? `${list}-${Math.min(at, found.length - 1)}` : undefined
+        }
+        onChange={(e) => {
+          change(e.target.value);
+          listen();
+        }}
+        onSelect={listen}
+        onBlur={() => setCalling(null)}
         onKeyDown={key}
         onPaste={paste}
       />

@@ -29,7 +29,17 @@ export interface Said {
   /** Said by who reads. */
   mine: boolean;
   text: string;
+  /** Written by hand: shown as it is, not as Markdown. */
+  plain?: boolean;
   files: FileCard[];
+}
+/** Someone, as a conversation knows them. */
+export interface Present {
+  id: string;
+  name: string;
+  /** In a few words, beside the name. */
+  note?: string;
+  face: ReactNode;
 }
 /** Anything else that takes its place in the order: a question, a decision. */
 export interface Placed {
@@ -60,6 +70,8 @@ export function Conversation({
   working,
   composer,
   show,
+  names = [],
+  readBy = [],
 }: {
   items: Item[];
   label?: string;
@@ -70,6 +82,10 @@ export function Conversation({
   composer?: ComposerProps | undefined;
   /** A message to go to. Given again, it is gone to again. */
   show?: { id: string } | undefined;
+  /** Those one may call: their names stand out. */
+  names?: string[];
+  /** Who read it to the end. */
+  readBy?: Present[];
 }) {
   const room = useRef<HTMLDivElement>(null);
   const hand = useRef<{ take(files: Iterable<File>): void }>(null);
@@ -153,6 +169,7 @@ export function Conversation({
                   ) : (
                     <Message
                       said={item}
+                      names={names}
                       more={
                         !day &&
                         before?.kind === 'said' &&
@@ -164,6 +181,16 @@ export function Conversation({
                 </div>
               );
             })}
+            {readBy.length > 0 && !working && (
+              <p className="cv-read">
+                <span aria-hidden="true">
+                  {readBy.slice(0, 6).map((p) => (
+                    <span key={p.id}>{p.face}</span>
+                  ))}
+                </span>
+                {t('read_by', { names: readBy.map((p) => p.name).join(', ') })}
+              </p>
+            )}
             {working && <Doing {...working} />}
           </div>
         ) : (
@@ -191,8 +218,9 @@ export function Conversation({
   );
 }
 
-function Message({ said, more }: { said: Said; more: boolean }) {
+function Message({ said, more, names }: { said: Said; more: boolean; names: string[] }) {
   const { by, mine, text, at, files } = said;
+  const plain = mine || said.plain;
   return (
     <div data-said={said.id} className={`mg ${mine ? 'me' : ''} ${more ? 'more' : ''}`}>
       {!mine && <span className="mg-f">{!more && by.face}</span>}
@@ -206,15 +234,15 @@ function Message({ said, more }: { said: Said; more: boolean }) {
         {/* One shows, then asks; an answer is read, then its files are opened. */}
         {mine && files.length > 0 && <FileRow files={files} />}
         {text &&
-          (mine ? (
+          (plain ? (
             <p className="said">
-              <Linked text={text} />
+              <Linked text={text} names={names} />
             </p>
           ) : (
             <Markdown text={text} />
           ))}
         {!mine && files.length > 0 && <FileRow files={files} />}
-        {!mine && text && <CopyButton text={text} />}
+        {!plain && text && <CopyButton text={text} />}
       </div>
     </div>
   );

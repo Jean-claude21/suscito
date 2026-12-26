@@ -3,16 +3,17 @@ import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { type ReactNode, useEffect } from 'react';
 import { ApiError, useCases, useCompany, useStory } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
-import { Face, moodText, useTeam, type Who } from '../../shared/team.tsx';
-import { AgentAbout, Hire } from '../agents/index.ts';
+import { Face, useTeam } from '../../shared/team.tsx';
+import { Hire } from '../agents/index.ts';
+import { type AgentWho, type Around, aroundAgent, aroundPerson, useAround } from './around.tsx';
+import { Badge } from '../../shared/talks.tsx';
 import { TalkMedia } from './media.tsx';
-import { NewRoom, TalkRoom } from './talk.tsx';
-
-type AgentWho = Who & { kind: 'agent' };
+import { NewRoom } from './new.tsx';
+import { TalkRoom } from './talk.tsx';
 
 /** What is beside a conversation: what it holds, who it is with, or nothing. */
-export type Beside = 'talk' | 'agent' | 'no';
-/** Kept while the page is open: whoever closed it for one agent does not want it for the next. */
+export type Beside = 'talk' | 'about' | 'no';
+/** Kept while the page is open: whoever closed it for one does not want it for the next. */
 let kept: Beside | undefined;
 
 /**
@@ -20,15 +21,19 @@ let kept: Beside | undefined;
  * shows by itself, where there is room for it.
  */
 export function Room({
-  agent,
+  around,
   open = false,
+  head,
   talk,
   back,
   onNew,
   children,
 }: {
-  agent: AgentWho | undefined;
+  /** Unknown when who it was with is gone. */
+  around: Around | undefined;
   open?: boolean;
+  /** In the place of its own head: the page has one already. */
+  head?: ReactNode;
   talk?: string | undefined;
   back?: ReactNode;
   onNew?: (() => void) | undefined;
@@ -39,9 +44,9 @@ export function Room({
   const wide = matchMedia('(min-width: 1180px)').matches;
   const held = talk && talk !== 'new' ? talk : undefined;
   // What a conversation holds comes first; before it begins, there is only who it is with.
-  const usual: Beside = held ? 'talk' : 'agent';
+  const usual: Beside = held ? 'talk' : 'about';
   const wanted = asked ?? (open && wide ? (kept ?? usual) : 'no');
-  const beside = !agent ? 'no' : wanted === 'talk' ? usual : wanted;
+  const beside = !around ? 'no' : wanted === 'talk' ? usual : wanted;
   const show = (next: Beside, more: { message?: string } = {}) => {
     if (wide) kept = next;
     void go({
@@ -56,21 +61,22 @@ export function Room({
       <div className="cm">
         <header className="ch">
           {back}
-          <Face who={agent} size={34} />
+          {around?.face ?? <Face who={undefined} size={34} />}
           <span>
             <h1>
-              {agent ? (
-                <button type="button" onClick={() => show(beside === 'agent' ? 'no' : 'agent')}>
-                  {agent.name}
+              {around ? (
+                <button type="button" onClick={() => show(beside === 'about' ? 'no' : 'about')}>
+                  {around.name}
                 </button>
               ) : (
                 t('someone_gone')
               )}
             </h1>
-            <i>{agent ? moodText(agent) : ''}</i>
+            <i>{around?.note}</i>
           </span>
           {onNew && <IconButton icon="pen" name={t('new_talk')} onClick={onNew} />}
-          {agent && (
+          {head}
+          {around && (
             <IconButton
               icon="panel"
               name={t(beside === 'no' ? 'show_beside' : 'hide_beside')}
@@ -82,13 +88,13 @@ export function Room({
         </header>
         {children}
       </div>
-      {agent && beside !== 'no' && (
+      {around && beside !== 'no' && (
         <Panel
           title={t('beside')}
           {...(held && {
             tabs: [
               ['talk', t('conversation')],
-              ['agent', agent.name],
+              ['about', around.name],
             ],
           })}
           tab={beside}
@@ -98,7 +104,7 @@ export function Room({
           {beside === 'talk' && held ? (
             <TalkMedia id={held} onShow={(message) => show(wide ? 'talk' : 'no', { message })} />
           ) : (
-            <AgentAbout key={agent.id} agent={agent} talk={talk} />
+            around.about
           )}
         </Panel>
       )}
@@ -123,7 +129,10 @@ function WithAgent({ agent }: { agent: AgentWho }) {
   const { talk } = useSearch({ strict: false }) as { talk?: string };
   const talks = useCases('talk', [agent.id]);
   const settled = !!talks.data && !talks.isFetching;
-  const last = talks.data?.pages[0]?.find((c) => c.by.id === me.id)?.id;
+  // Alone with it: a group it is in is another conversation.
+  const last = talks.data?.pages
+    .flat()
+    .find((c) => c.agent === agent.id && c.members.some((m) => m.id === me.id))?.id;
   const open = (id: string, replace = false) =>
     void go({
       to: '/c/$company/agents/$agent',
@@ -137,7 +146,7 @@ function WithAgent({ agent }: { agent: AgentWho }) {
   }, [talk, settled, last]);
   return (
     <Room
-      agent={agent}
+      around={aroundAgent(agent, talk)}
       talk={talk}
       open
       onNew={mayWork && talk !== 'new' ? () => open('new') : undefined}
@@ -158,7 +167,8 @@ function WithAgent({ agent }: { agent: AgentWho }) {
         <Loading />
       ) : talk === 'new' ? (
         <NewRoom
-          agent={agent}
+          to={{ with: [{ kind: 'agent', id: agent.id }] }}
+          name={agent.name}
           onOpen={(id) => open(id, true)}
           empty={
             <div className="hello">
@@ -181,4 +191,82 @@ function Known({ id, agent }: { id: string; agent: AgentWho }) {
   if (story && story.case.agent !== agent.id)
     return <Problem error={new ApiError('not_found', 404)} />;
   return <TalkRoom id={id} />;
+}
+
+/** Someone of the company: the one conversation the two of them have. */
+export function PersonTalk() {
+  const { person: id } = useParams({ strict: false }) as { person: string };
+  const { people, loaded } = useTeam();
+  const { me } = useCompany();
+  if (!loaded) return <Loading />;
+  const person = people.find((p) => p.id === id && p.id !== me.id);
+  if (!person) return <Problem error={new ApiError('not_found', 404)} />;
+  return <WithPerson key={id} person={person} />;
+}
+
+function WithPerson({ person }: { person: ReturnType<typeof useTeam>['people'][number] }) {
+  const found = useCases('talk', [], { person: person.id });
+  const talk = found.data?.pages[0]?.[0]?.id;
+  return (
+    <Room around={aroundPerson(person)} talk={talk} open>
+      {found.error ? (
+        <Problem error={found.error} retry={() => void found.refetch()} />
+      ) : !found.data ? (
+        <Loading />
+      ) : talk ? (
+        <TalkRoom key={talk} id={talk} />
+      ) : (
+        <NewRoom
+          to={{ with: [{ kind: 'person', id: person.id }] }}
+          name={person.name}
+          onOpen={() => void found.refetch()}
+          empty={
+            <div className="hello">
+              <Face who={person} size={72} />
+              <h2>{person.name}</h2>
+              <p className="tx">{t('between_you_tip', { name: person.name })}</p>
+            </div>
+          }
+        />
+      )}
+    </Room>
+  );
+}
+
+/** The conversation of a team, for the page of the team. */
+export function TeamTalk({
+  team,
+  head,
+}: {
+  team: { id: string; name: string; purpose: string; talk: string | null };
+  head: ReactNode;
+}) {
+  const { data: story } = useStory(team.talk);
+  const around = useAround(story?.case);
+  const before: Around = {
+    face: <Badge size={34} />,
+    name: team.name,
+    note: t('all_may_read'),
+    about: null,
+  };
+  return (
+    <Room around={around ?? before} talk={team.talk ?? undefined} head={head}>
+      {team.talk ? (
+        <TalkRoom key={team.talk} id={team.talk} />
+      ) : (
+        <NewRoom
+          to={{ team: team.id }}
+          name={team.name}
+          onOpen={() => {}}
+          empty={
+            <div className="hello">
+              <Badge size={72} />
+              <h2>{team.name}</h2>
+              <p className="tx">{team.purpose || t('team_talk_tip')}</p>
+            </div>
+          }
+        />
+      )}
+    </Room>
+  );
 }

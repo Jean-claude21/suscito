@@ -78,7 +78,11 @@ export function Teams() {
         <TeamForm
           onClose={() => make(false)}
           onSaved={(g) =>
-            void go({ to: '/c/$company/teams/$team', params: { company, team: g.id } })
+            void go({
+              to: '/c/$company/teams/$team',
+              params: { company, team: g.id },
+              search: { show: 'about' },
+            })
           }
         />
       )}

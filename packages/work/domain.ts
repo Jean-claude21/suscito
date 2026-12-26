@@ -11,7 +11,7 @@ const Skills = z
   .array(z.object({ name: z.string().trim().min(1).max(60), text: z.string().trim().max(20_000) }))
   .max(40)
   .default([]);
-const Someone = z.discriminatedUnion('kind', [
+export const Someone = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('agent'), id: z.uuid() }),
   z.object({ kind: z.literal('person'), id: z.string().min(1).max(80) }),
 ]);

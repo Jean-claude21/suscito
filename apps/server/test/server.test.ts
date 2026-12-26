@@ -129,7 +129,7 @@ describe.skipIf(!url)('server', () => {
     // Nor by naming its things from their own company.
     expect((await stranger.get(`${own.path}/cases/${body.case}`)).status).toBe(404);
     expect((await stranger.get(`${own.path}/export/${model}`)).status).toBe(404);
-    const talk = { agent: c.nora.id, text: 'Hi' };
+    const talk = { with: [{ kind: 'agent', id: c.nora.id }], text: 'Hi' };
     expect((await stranger.post(`${own.path}/talks`, talk)).status).toBe(404);
     expect((await w.call('', 'GET', `${c.path}/models`)).status).toBe(401);
   });
@@ -356,11 +356,17 @@ describe.skipIf(!url)('server', () => {
     const p = await w.person('talk');
     const c = await w.company(p);
     await w.machine(p);
-    const { body } = await p.post(`${c.path}/talks`, { agent: c.nora.id, text: 'Hello' });
+    const { body } = await p.post(`${c.path}/talks`, {
+      with: [{ kind: 'agent', id: c.nora.id }],
+      text: 'Hello',
+    });
     // Nora of this test only reads messages from outside: another agent answers here.
     expect(body.kind).toBe('talk');
     const { body: lou } = await p.post(`${c.path}/agents`, { definition: { name: 'Lou' } });
-    const talk = await p.post(`${c.path}/talks`, { agent: lou.id, text: 'Good morning' });
+    const talk = await p.post(`${c.path}/talks`, {
+      with: [{ kind: 'agent', id: lou.id }],
+      text: 'Good morning',
+    });
     const said = await until(async () => {
       const { body: s } = await p.get(`${c.path}/cases/${talk.body.id}`);
       return s.messages[1]?.text;

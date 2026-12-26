@@ -1,17 +1,59 @@
-import { Button, Empty, Icon, Loading, Problem } from '@kete/ui';
-import { Link, Outlet, useNavigate, useParams } from '@tanstack/react-router';
-import { useState } from 'react';
-import { useCases, useCompany, useStory } from '../../shared/api.ts';
+import { Button, Icon, Problem } from '@kete/ui';
+import { Link, Outlet, useParams } from '@tanstack/react-router';
+import { type CaseJ, useCompany, useMyTalks, useStory } from '../../shared/api.ts';
 import { t, when } from '../../i18n/index.ts';
-import { NewRoom, TalkRoom } from './talk.tsx';
 import { Face, useTeam } from '../../shared/team.tsx';
+import { useTalkAs } from '../../shared/talks.tsx';
+import { useAround } from './around.tsx';
+import { NewTalk } from './new.tsx';
 import { Room } from './room.tsx';
+import { TalkRoom } from './talk.tsx';
+
+/** One of them in the list: with whom, the last words, and whether they were read. */
+function Line({ talk: c, on }: { talk: CaseJ; on: boolean }) {
+  const { id: company, me } = useCompany();
+  const { nameOf, who } = useTeam();
+  const { name, face, kind } = useTalkAs()(c);
+  const said = c.last && (c.last.text || t('a_file'));
+  const note =
+    kind === 'agent'
+      ? (who(c.agent)?.name ?? t('someone_gone'))
+      : !said
+        ? t('nothing_said_yet')
+        : c.last!.actor.id === me.id
+          ? t('you_said', { said })
+          : kind === 'person'
+            ? said
+            : `${nameOf(c.last!.actor)} : ${said}`;
+  return (
+    <Link
+      className={`ci1 ${on ? 'on' : ''} ${c.unread ? 'new' : ''}`}
+      to="/c/$company/talks/$talk"
+      params={{ company, talk: c.id }}
+      aria-current={on ? 'page' : undefined}
+    >
+      {face(34)}
+      <span>
+        <b>{name}</b>
+        <i>{note}</i>
+      </span>
+      <span className="ci-r">
+        <time>{when(c.moved)}</time>
+        {c.waiting > 0 ? (
+          <em className="dotw" role="img" aria-label={t('waits_for_someone')} />
+        ) : (
+          c.unread > 0 && <em aria-label={t('n_unread', { n: c.unread })}>{c.unread}</em>
+        )}
+      </span>
+    </Link>
+  );
+}
 
 export function Talks() {
   const { id: company, mayWork } = useCompany();
-  const { who, agents } = useTeam();
+  const { agents } = useTeam();
   const { talk } = useParams({ strict: false }) as { talk?: string };
-  const talks = useCases('talk');
+  const talks = useMyTalks();
   return (
     <div className={`ct ${talk ? '' : 'onlist'}`}>
       <div className="cl">
@@ -41,24 +83,7 @@ export function Talks() {
         <div className="cls">
           {talks.error && <Problem error={talks.error} retry={() => void talks.refetch()} />}
           {talks.data?.pages.flat().map((c) => (
-            <Link
-              key={c.id}
-              className={`ci1 ${c.id === talk ? 'on' : ''}`}
-              to="/c/$company/talks/$talk"
-              params={{ company, talk: c.id }}
-              aria-current={c.id === talk ? 'page' : undefined}
-            >
-              <Face who={who(c.agent)} size={34} />
-              <span>
-                <b>{c.title}</b>
-                <i>
-                  {who(c.agent)?.name ?? t('someone_gone')} · {when(c.moved)}
-                </i>
-              </span>
-              {c.waiting > 0 && (
-                <em className="dotw" role="img" aria-label={t('waits_for_someone')} />
-              )}
-            </Link>
+            <Line key={c.id} talk={c} on={c.id === talk} />
           ))}
           {talks.data && !talks.data.pages[0]!.length && <p className="tx pad">{t('no_talk')}</p>}
           {talks.hasNextPage && (
@@ -82,87 +107,31 @@ export function NoTalk() {
   return mayWork ? <NewTalk /> : <div className="cm" />;
 }
 
-function NewTalk() {
-  const { id: company, mayManage } = useCompany();
-  const { agents, loaded } = useTeam();
-  const [chosen, choose] = useState<string>();
-  const go = useNavigate();
-  const agent = agents.find((a) => a.id === chosen) ?? agents[0];
-  if (!loaded) return <Loading />;
-  if (!agent)
-    return (
-      <div className="cm">
-        <Empty>
-          <p>{t('no_agent_yet')}</p>
-          {mayManage && (
-            <Link
-              className="btn pri"
-              to="/c/$company/agents/$agent"
-              params={{ company, agent: 'new' }}
-            >
-              {t('new_agent')}
-            </Link>
-          )}
-        </Empty>
-      </div>
-    );
-  return (
-    <div className="cm">
-      <Back />
-      <NewRoom
-        key={agent.id}
-        agent={agent}
-        onOpen={(id) => void go({ to: '/c/$company/talks/$talk', params: { company, talk: id } })}
-        empty={
-          <div className="hello">
-            <h2>{t('talk_to_whom')}</h2>
-            <div className="wh" role="group" aria-label={t('talk_to_whom')}>
-              {agents.map((a) => (
-                <button
-                  key={a.id}
-                  type="button"
-                  className={a === agent ? 'on' : ''}
-                  aria-pressed={a === agent}
-                  onClick={() => choose(a.id)}
-                >
-                  <Face who={a} size={30} awake={a === agent} />
-                  <span>{a.name}</span>
-                </button>
-              ))}
-            </div>
-            {agent.agent.definition.role && <p className="tx">{agent.agent.definition.role}</p>}
-          </div>
-        }
-      />
-    </div>
-  );
-}
-const Back = () => {
-  const { id: company } = useCompany();
-  return (
-    <Link
-      className="ib back"
-      to="/c/$company/talks"
-      params={{ company }}
-      aria-label={t('nav_talks')}
-    >
-      <Icon name="left" />
-    </Link>
-  );
-};
-
 export function Talk() {
   const { talk } = useParams({ strict: false }) as { talk: string };
   return talk === 'new' ? <NewTalk /> : <OneTalk key={talk} id={talk} />;
 }
 
 function OneTalk({ id }: { id: string }) {
-  const { agents } = useTeam();
+  const { id: company } = useCompany();
   const { data: story } = useStory(id);
-  const agent = agents.find((a) => a.id === story?.case.agent);
-  if (!story && !agent) return <TalkRoom id={id} />;
+  const around = useAround(story?.case);
+  if (!story) return <TalkRoom id={id} />;
   return (
-    <Room agent={agent} talk={id} back={<Back />}>
+    <Room
+      around={around}
+      talk={id}
+      back={
+        <Link
+          className="ib back"
+          to="/c/$company/talks"
+          params={{ company }}
+          aria-label={t('nav_talks')}
+        >
+          <Icon name="left" />
+        </Link>
+      }
+    >
       <TalkRoom id={id} />
     </Room>
   );

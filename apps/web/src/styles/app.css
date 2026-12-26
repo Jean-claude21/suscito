@@ -1931,11 +1931,13 @@ details[open] > summary:not(.kh) {
   min-height: 100%;
   padding: 24px;
   text-align: center;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
 }
 .hello .wh {
   justify-content: center;
 }
-.ch > span {
+.ch > span:not(.hu, .bdg, .sev) {
   flex: 1;
   min-width: 0;
 }
@@ -2856,4 +2858,90 @@ a.mem:hover,
   .lib-by select {
     max-width: 42%;
   }
+}
+
+/* Several in one conversation */
+.bdg {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 26%;
+  background: var(--soft);
+  color: var(--acc-ink);
+}
+.sev {
+  position: relative;
+  display: inline-block;
+  flex: none;
+}
+.sev > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.sev > :last-child {
+  top: auto;
+  left: auto;
+  right: 0;
+  bottom: 0;
+}
+.ch i svg {
+  vertical-align: -1.5px;
+}
+.ci-r {
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  gap: 4px;
+  align-self: stretch;
+  flex: none;
+  line-height: 20px;
+}
+.ci-r time {
+  color: var(--t3);
+  font-size: 11.5px;
+}
+.ci1.on time {
+  color: var(--t2);
+}
+.ci1 b {
+  font-weight: 550;
+}
+.ci1.new b {
+  font-weight: 700;
+}
+.ci1.new i {
+  color: var(--text);
+}
+.chs {
+  display: grid;
+  gap: 16px;
+}
+.chs h3 {
+  margin-bottom: 8px;
+  color: var(--t3);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.hello .chs {
+  max-width: 640px;
+  text-align: center;
+}
+.hello > .inp {
+  max-width: 340px;
+}
+.lnm {
+  flex-wrap: wrap;
+}
+.lnm > .hu {
+  flex: none;
+}
+.lnm > span:not(.hu) {
+  flex: 1 1 60%;
+}
+.lnm .seg {
+  margin-left: 40px;
+}
+.lnm a:hover {
+  text-decoration: underline;
 }

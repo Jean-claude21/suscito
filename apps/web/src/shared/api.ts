@@ -7,6 +7,7 @@ import type {
   Case,
   Fact,
   HeldAttribution,
+  Listed,
   RankedAgent,
   Team,
   Work,
@@ -61,7 +62,9 @@ export type AgentJ = Json<RankedAgent>;
 export type TeamJ = Json<Team>;
 export type AttributionJ = Json<HeldAttribution>;
 export type AskJ = Json<Ask>;
-export type CaseJ = Json<Case> & { waiting: number; working: number };
+export type CaseJ = Json<Listed>;
+/** A talk, wherever it comes from. */
+export type TalkJ = Json<Case>;
 export type FactJ = Json<Fact> & { caseTitle: string };
 /** With the places it is attached to. */
 export type FileJ = Json<StoredFile> & { on: { kind: string; id: string }[] };
@@ -189,7 +192,7 @@ export const useRequests = () => useRead<AskJ[]>(['requests'], '/requests');
 export const useRequest = (id: string) => useRead<AskJ>(['request', id], `/requests/${id}`);
 export const useMembers = () => useRead<Member[]>(['members'], '/members');
 export const useRecent = () => useRead<FactJ[]>(['recent'], '/recent');
-export const useStory = (id: string) => useRead<Story>(['case', id], `/cases/${id}`);
+export const useStory = (id: string | null) => useRead<Story>(['case', id], `/cases/${id}`, !!id);
 export const useModels = () => useRead<ModelJ[]>(['models'], '/models');
 export const useRecord = (id: string | undefined) =>
   useRead<EntryJ>(['record', id], `/records/${id}`, !!id);
@@ -226,7 +229,7 @@ function useLibrary<T extends { at: string }>(what: 'files' | 'links', asked: Lo
   });
 }
 export type FoundFile = FileJ & {
-  case: { id: string; title: string; kind: 'case' | 'talk'; agent: string | null } | null;
+  case: TalkJ | null;
 };
 export type FoundLink = Story['messages'][number] & {
   caseTitle: string;
@@ -237,15 +240,21 @@ export const useLinks = (asked: Looked) => useLibrary<FoundLink>('links', asked)
 
 const PAGE = 50;
 /** Talks, cases or both, the last moved first; with `agents`, only what these took part in. */
-export function useCases(kind?: 'case' | 'talk', agents: string[] = []) {
+export function useCases(
+  kind?: 'case' | 'talk',
+  agents: string[] = [],
+  /** Those one is in, or the one with this person. */
+  only: { mine?: '1'; person?: string } = {},
+) {
   const { id, path } = useCompany();
   return useInfiniteQuery({
-    queryKey: [id, 'cases', kind ?? '', ...agents],
+    queryKey: [id, 'cases', kind ?? '', agents, only],
     queryFn: ({ pageParam }) =>
       call<CaseJ[]>(
         'GET',
         `${path}/cases?${new URLSearchParams({
           ...(kind ? { kind } : {}),
+          ...only,
           ...(agents.length ? { agents: agents.join(',') } : {}),
           ...(pageParam ? { before: pageParam } : {}),
         })}`,
@@ -254,6 +263,9 @@ export function useCases(kind?: 'case' | 'talk', agents: string[] = []) {
     getNextPageParam: (last) => (last.length === PAGE ? last.at(-1)!.moved : undefined),
   });
 }
+/** The conversations one is in. */
+export const useMyTalks = () => useCases('talk', [], { mine: '1' });
+
 export function useRecords(query: Query, enabled = true) {
   const { id, path } = useCompany();
   return useInfiniteQuery({

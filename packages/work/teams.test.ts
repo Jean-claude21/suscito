@@ -40,7 +40,10 @@ describe.skipIf(!url)('teams', () => {
   /** What this agent is told when someone talks to it. */
   async function told(agent: string) {
     const { id } = await here((tx) =>
-      work.openCase(tx, { title: 'x', by: { kind: 'person', id: 'jean' }, talkTo: agent }),
+      work.open(tx, {
+        by: { kind: 'person', id: 'jean' },
+        with: [{ kind: 'agent', id: agent }],
+      }),
     );
     await here((tx) =>
       work.say(tx, { case: id, actor: { kind: 'person', id: 'jean' }, text: 'x' }),

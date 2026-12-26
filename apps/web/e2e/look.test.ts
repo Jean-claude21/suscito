@@ -35,8 +35,12 @@ beforeAll(async () => {
       },
     })
   ).body;
-  const talk = (await anne.post(`${api}/talks`, { agent: work.agents[0].id, text: 'Bonjour' }))
-    .body;
+  const talk = (
+    await anne.post(`${api}/talks`, {
+      with: [{ kind: 'agent', id: work.agents[0].id }],
+      text: 'Bonjour',
+    })
+  ).body;
   const [record] = await get(`/search?q=example`);
   inside.push(
     ...[
@@ -50,7 +54,7 @@ beforeAll(async () => {
       'diagram/new',
       `diagram/${work.attributions[0].id}`,
       `agents/${work.agents[0].id}`,
-      `agents/${work.agents[0].id}?beside=agent`,
+      `agents/${work.agents[0].id}?beside=about`,
       'agents/new',
       'files',
       'teams',

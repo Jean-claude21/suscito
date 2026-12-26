@@ -168,7 +168,7 @@ function Ask() {
   const go = useNavigate();
   const send = useSend();
   const open = useDo<{ text: string; files: string[] }, CaseJ>((path, said) =>
-    call('POST', `${path}/talks`, { agent: chosen, ...said }),
+    call('POST', `${path}/talks`, { with: [{ kind: 'agent', id: chosen }], ...said }),
   );
   return (
     <Composer

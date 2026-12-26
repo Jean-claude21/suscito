@@ -75,6 +75,29 @@ const describeModel = (m: Model) => ({
   fields: asJsonSchema(m.fields as z.output<typeof Fields>),
 });
 
+/** Several are there: what is said is not always for this agent. */
+const isGroup = (now: Current) => now.case.kind === 'talk' && !now.case.agent;
+const mayBeSilent = (now: Current) => isGroup(now) && !now.run.must;
+
+function groupWords(now: Current): string {
+  const { agent, present, colleagues } = now;
+  const others = present
+    .filter((p) => p.id !== agent.id)
+    .map((p) => {
+      const role = colleagues.find((c) => c.id === p.id)?.definition.role;
+      return `${p.name} (${p.kind === 'agent' ? `agent${role ? `, ${role}` : ''}` : 'person'})`;
+    });
+  return [
+    '# A conversation of several',
+    `With you: ${others.join(', ')}.`,
+    now.run.must
+      ? 'You are named: answer. Read the case, do what is asked with your tools, then say it simply.'
+      : 'Something was said. Read the case, then decide: answer when it is for you, when it is what you do here, or when you know something useful that nobody said; otherwise call `stay_silent`, which is most often right.',
+    'Never repeat what someone already said, and do not answer only to agree.',
+    'To have another agent do something, write `@` and its name: it is called only then.',
+  ].join('\n');
+}
+
 const ACT = 'act_';
 const OVER = 'Your work on this is over. Stop now.';
 
@@ -142,6 +165,13 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
         'Asks the person in charge something only they know, then stops your work until they answer. Only when you cannot go on without it.',
       inputSchema: schema(Question),
     });
+    if (mayBeSilent(now))
+      tools.push({
+        name: 'stay_silent',
+        description:
+          'Ends your turn without a word. The others see that you read. Use it when nothing here is for you.',
+        inputSchema: schema(z.object({})),
+      });
     if (attribution)
       tools.push({
         name: 'publish_result',
@@ -253,6 +283,9 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
         await work.showChange(tx, now, change);
         return { text: 'Proposed. A person will decide; go on without it.' };
       }
+      case 'stay_silent':
+        await work.silent(tx, now);
+        return { text: OVER };
       case 'ask_person': {
         const { question, options } = read(Question, raw);
         await work.question(tx, now, question, options);
@@ -270,11 +303,24 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
 
     async function readCase() {
       const story = await work.story(tx, run.case);
-      const names = new Map((await work.agents(tx)).map((a) => [a.id, a.definition.name]));
+      if (now.case.kind === 'talk') await work.seen(tx, run.case, agent.id);
+      // Those who left the talk still said what they said.
+      const spoke = story.messages.map((m) => ({ ...m.actor, follows: 'all' as const, seen: 0 }));
+      const names = new Map(
+        (
+          await work.present(
+            tx,
+            spoke.flatMap((a) => (a.kind === 'system' ? [] : [{ ...a, kind: a.kind }])),
+          )
+        ).map((n) => [n.id, n.name]),
+      );
+      const agents = new Map((await work.agents(tx)).map((a) => [a.id, a.definition.name]));
       const who = (a: { kind: string; id: string }) =>
-        a.kind === 'agent' ? (names.get(a.id) ?? 'an agent') : a.kind;
+        a.id === agent.id
+          ? 'you'
+          : (names.get(a.id) ?? agents.get(a.id) ?? (a.kind === 'agent' ? 'an agent' : a.kind));
       return {
-        title: story.case.title,
+        title: story.case.title || 'no title',
         why_you_are_called: run.woken.map((f) => `${f.name}, version ${f.version}`),
         ...(run.note ? { answer_from_a_person: run.note } : {}),
         facts: [...latest(story.facts).values()].map((f) => ({
@@ -303,11 +349,8 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
   }
 
   /** What the agent is told when it starts. The matter itself is read through the tools. */
-  function instructions(
-    { agent, attribution, run, teams, colleagues }: Current,
-    today: string,
-    language: string,
-  ): string {
+  function instructions(now: Current, today: string, language: string): string {
+    const { agent, attribution, run, teams, colleagues } = now;
     const { name, role, instructions: how, skills } = agent.definition;
     return [
       `You are ${name}${role ? `, ${role}` : ''}. You are a full member of a team of people and agents.`,
@@ -330,7 +373,9 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
       }),
       attribution
         ? `# What you answer for: ${attribution.name}\n${attribution.purpose}`
-        : '# A conversation\nSomeone of the team talks to you. Read the case, do what is asked with your tools, then answer them in your last message, simply.',
+        : isGroup(now)
+          ? groupWords(now)
+          : '# A conversation\nSomeone of the team talks to you. Read the case, do what is asked with your tools, then answer them in your last message, simply.',
       [
         '# Rules',
         `- Today is ${today}. Write in ${language}, unless the matter is in another language.`,
@@ -344,7 +389,9 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
         '- When a tool answers that a person will decide, do not ask again and do not wait.',
         attribution
           ? '- Finish with `publish_result`. It is the only thing the others receive.'
-          : '- Your last message is what the person reads.',
+          : isGroup(now)
+            ? '- Your last message is said to all who are there. Write only what is for them.'
+            : '- Your last message is what the person reads.',
       ]
         .filter(Boolean)
         .join('\n'),

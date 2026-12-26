@@ -1,5 +1,5 @@
-import { KeteError, type Scoped } from '@kete/core';
-import { read, TeamDefinition } from '@kete/work';
+import { inSpace, KeteError, type Scoped } from '@kete/core';
+import { read, Someone, TeamDefinition } from '@kete/work';
 import { z } from 'zod';
 import {
   access,
@@ -20,11 +20,15 @@ const Attached = z.array(z.uuid()).max(10).default([]);
 export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
   const { files, work } = engine;
   const here = inCompany(db);
+  /** Once it is known that someone may do it: what follows from it may reach further than they see. */
+  const beyond = <T>(c: Asked, job: (tx: Scoped) => Promise<T>) =>
+    inSpace(db, c.get('company'), job);
   /** Who does what has changed: every open screen shows it. */
   const changed = (c: Asked) => hub.tell(`company:${c.get('company')}`, 'work');
+  // That an agent is at work is for all to see; on what, only for those it concerns.
   co.get('/work', async (c) =>
     c.json(
-      await here(c, async (tx) => ({
+      await beyond(c, async (tx) => ({
         agents: await work.agents(tx),
         teams: await work.teams(tx),
         attributions: await work.attributions(tx),
@@ -57,14 +61,18 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
     changed(c);
     return c.body(null, 204);
   });
+  /** People are known to the company only. */
+  async function areThere(c: Asked, who: { kind: string; id: string }[]) {
+    const present = new Set((await companies.members(c.get('company'))).map((m) => m.id));
+    if (who.some((m) => m.kind === 'person' && !present.has(m.id)))
+      throw new KeteError('bad_holder', 400);
+  }
   co.post('/teams', may('manage'), async (c) => {
     const { id: known, definition } = read(
       z.object({ id: z.uuid().optional(), definition: TeamDefinition }),
       await json(c),
     );
-    const present = new Set((await companies.members(c.get('company'))).map((m) => m.id));
-    if (definition.members.some((m) => m.kind === 'person' && !present.has(m.id)))
-      throw new KeteError('bad_holder', 400);
+    await areThere(c, definition.members);
     const saved = await here(c, (tx) =>
       work.saveTeam(tx, { definition, ...(known ? { id: known } : {}) }),
     );
@@ -93,13 +101,15 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
     return c.body(null, 204);
   });
   co.get('/cases', async (c) => {
-    const { state, kind, before } = c.req.query();
+    const { state, kind, before, person } = c.req.query();
     const agents = idsIn(c.req.query('agents'));
     const filter = {
       ...(state ? { state } : {}),
       ...(kind ? { kind } : {}),
       ...(before ? { before } : {}),
       ...(agents ? { agents } : {}),
+      ...(person ? { pair: [c.get('account').id, person] as [string, string] } : {}),
+      ...(c.req.query('mine') ? { member: c.get('account').id } : {}),
     };
     return c.json(await here(c, (tx) => work.cases(tx, filter)));
   });
@@ -132,25 +142,63 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
     if (!read.success) throw new KeteError('too_many_files');
     return read.data;
   };
+  /**
+   * Opens a talk: with one agent, a new one each time, that begins with words; with one person, the
+   * one that lasts; with several, a group; with a team, the one of the team.
+   */
+  const Opened = z.object({
+    with: z.array(Someone).max(60).default([]),
+    team: z.uuid().optional(),
+    title: z.string().max(200).optional(),
+    group: z.boolean().optional(),
+    text: z.string().max(40_000).default(''),
+  });
   co.post('/talks', may('work'), async (c) => {
     const body = await json(c);
-    const { agent, text } = body;
-    const said = String(text ?? '').trim();
+    const input = read(Opened, body);
+    const { team, title, group } = input;
     const joined = joinedTo(body);
-    if (!(said || joined.length) || !z.uuid().safeParse(agent).success)
-      throw new KeteError('empty_message');
+    const said = input.text.trim();
+    await areThere(c, input.with);
+    const alone = !team && !group && input.with.length === 1 && input.with[0]!.kind === 'agent';
+    if (alone && !(said || joined.length)) throw new KeteError('empty_message');
     return c.json(
       await here(c, async (tx) => {
-        const talk = await work.openCase(tx, {
-          title: said.slice(0, 80) || (await files.get(tx, joined[0]!)).name,
-          by: me(c),
-          talkTo: String(agent),
-        });
-        await say(c, tx, talk.id, said, joined);
+        const named =
+          title ?? (alone ? said.slice(0, 80) || (await files.get(tx, joined[0]!)).name : '');
+        const talk = await work.open(
+          tx,
+          team ? { by: me(c), team } : { by: me(c), with: input.with, title: named, group },
+        );
+        if (said || joined.length) await say(c, tx, talk.id, said, joined);
+        if (team) changed(c);
         return talk;
       }),
       201,
     );
+  });
+  co.post('/cases/:id/members', may('work'), async (c) => {
+    const { members } = read(z.object({ members: z.array(Someone).max(60) }), await json(c));
+    await areThere(c, members);
+    // Who changes it stays in it: to go, one leaves.
+    await here(c, (tx) => work.setMembers(tx, id(c), [me(c), ...members]));
+    return c.body(null, 204);
+  });
+  co.post('/cases/:id/follows', may('work'), async (c) => {
+    const { agent, follows } = read(
+      z.object({ agent: z.uuid(), follows: z.enum(['all', 'named']) }),
+      await json(c),
+    );
+    await here(c, (tx) => work.setFollows(tx, id(c), agent, follows));
+    return c.body(null, 204);
+  });
+  co.post('/cases/:id/leave', async (c) => {
+    await here(c, (tx) => work.leaveTalk(tx, id(c), c.get('account').id));
+    return c.body(null, 204);
+  });
+  co.post('/cases/:id/seen', async (c) => {
+    await here(c, (tx) => work.seen(tx, id(c), c.get('account').id));
+    return c.body(null, 204);
   });
   co.post('/cases/:id/say', may('work'), async (c) => {
     const body = await json(c);
@@ -190,11 +238,11 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
       .safeParse(await json(c));
     if (!read.success) throw new KeteError('bad_answer');
     const { text, values, do: what } = read.data;
-    await here(c, async (tx) => {
-      const asked = await work.request(tx, id(c));
-      // It was put to someone: they answer, or who manages the company.
-      if (asked.person !== c.get('account').id && c.get('role') !== 'admin')
-        throw new KeteError('not_yours', 403);
+    const asked = await here(c, (tx) => work.request(tx, id(c)));
+    // It was put to someone: they answer, or who manages the company.
+    if (asked.person !== c.get('account').id && c.get('role') !== 'admin')
+      throw new KeteError('not_yours', 403);
+    await beyond(c, async (tx) => {
       await work.answer(tx, asked.id, me(c), access(c), {
         do: what,
         ...(text ? { text } : {}),
