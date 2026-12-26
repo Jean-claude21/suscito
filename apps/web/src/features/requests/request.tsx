@@ -102,6 +102,7 @@ export function RequestCard({
         <b>{title}</b>
         <i>{from}</i>
       </span>
+      {ask.trial && !inCase && <span className="ft">{t('is_trial_short')}</span>}
       <time dateTime={ask.at} title={fullDate(ask.at)}>
         {when(ask.at)}
       </time>

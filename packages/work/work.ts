@@ -10,6 +10,7 @@ import { createRequests } from './requests.ts';
 import { createStarts } from './starts.ts';
 import { leaveTalk, membersOf, setFollows, setMembers, type TalkMember } from './talks.ts';
 import { leaveTeams, removeTeam, saveTeam, teams } from './teams.ts';
+import { createTrials } from './trials.ts';
 import { createWatches } from './watches.ts';
 import { createWords } from './words.ts';
 
@@ -41,6 +42,7 @@ export function createWork({
   const answers = createAnswers({ ...kit, ...holders, ...requests, ...matters });
   const briefings = createBriefings({ ...kit, ...holders, ...matters });
   const watches = createWatches({ ...kit, ...holders, ...matters });
+  const trials = createTrials({ ...kit, ...holders, ...matters });
   const reading = createReading({ ...kit, ...holders, ...requests, ...matters });
 
   return {
@@ -103,6 +105,8 @@ export function createWork({
     ring: starts.ring,
     startNow: starts.startNow,
     goOn: starts.goOn,
+    examples: trials.examples,
+    tryOut: trials.tryOut,
     finish: passes.finish,
     begin: answers.begin,
     ended: answers.ended,

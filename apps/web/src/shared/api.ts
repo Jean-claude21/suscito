@@ -223,6 +223,12 @@ export const useServiceUses = (id: string) =>
 export const useBriefings = () => useRead<BriefingJ[]>(['briefings'], '/briefings');
 export const useMembers = () => useRead<Member[]>(['members'], '/members');
 export const useRecent = () => useRead<FactJ[]>(['recent'], '/recent');
+/** What an attribution can be tried with, and what was tried before. */
+export const useTrials = (attribution: string) =>
+  useRead<{ examples: { id: string; title: string; at: string }[]; trials: CaseJ[] }>(
+    ['trials', attribution],
+    `/attributions/${attribution}/trials`,
+  );
 export const useStory = (id: string | null) => useRead<Story>(['case', id], `/cases/${id}`, !!id);
 export const useModels = () => useRead<ModelJ[]>(['models'], '/models');
 export const useRecord = (id: string | undefined) =>

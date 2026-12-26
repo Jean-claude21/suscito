@@ -24,6 +24,7 @@ import {
 } from '../../shared/api.ts';
 import { nodesOf } from './canvas.tsx';
 import { finished, isReady, newStart, StartEditor, startIcon, useWakes } from './start.tsx';
+import { TryOut } from './try-out.tsx';
 import { takers } from './layout.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, type Team, useTeam } from '../../shared/team.tsx';
@@ -59,6 +60,7 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
       : [{ ...newDraft(), label: t('default_field'), required: true, long: true } as Draft],
   );
   const [removing, remove] = useState(false);
+  const [trying, tryIt] = useState(false);
 
   const { data: models = [] } = useModels();
   const wakesOf = useWakes(team.factName);
@@ -101,9 +103,15 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
     save.mutate(
       { ...(found ? { id: found.id } : {}), enabled, definition },
       {
-        onSuccess: () => {
+        onSuccess: (made) => {
           tell(t('saved'));
-          void go({ to: '/c/$company/diagram', params: { company } });
+          // Not in service yet: the next step is to try it.
+          if (!found && !enabled)
+            void go({
+              to: '/c/$company/diagram/$attribution',
+              params: { company, attribution: made.id },
+            });
+          else void go({ to: '/c/$company/diagram', params: { company } });
         },
       },
     );
@@ -148,6 +156,11 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
             }
           >
             {t('start_now')}
+          </Button>
+        )}
+        {found && mayManage && (
+          <Button icon="eye" onClick={() => tryIt(true)}>
+            {t('try_out')}
           </Button>
         )}
         {found && mayManage && (
@@ -317,16 +330,17 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
                   </label>
                 </div>
               )}
-              {found && (
-                <label className="yes">
-                  <input
-                    type="checkbox"
-                    checked={enabled}
-                    onChange={(e) => setEnabled(e.target.checked)}
-                  />
+              <label className="yes">
+                <input
+                  type="checkbox"
+                  checked={enabled}
+                  onChange={(e) => setEnabled(e.target.checked)}
+                />
+                <span>
                   {t('is_on')}
-                </label>
-              )}
+                  {!enabled && <i className="tx">{t('is_on_tip')}</i>}
+                </span>
+              </label>
               <FormError error={save.error} />
               {mayManage && (
                 <div className="row">
@@ -396,6 +410,7 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
           </aside>
         </div>
       </div>
+      {trying && <TryOut of={found!} onClose={() => tryIt(false)} />}
       {removing && (
         <Sure
           title={t('delete_attribution')}

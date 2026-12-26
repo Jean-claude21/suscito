@@ -2,6 +2,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { KeteError, type Scoped } from '@kete/core';
 import { standing } from './domain.ts';
+import { triedIn } from './tried.ts';
 import { pairOf } from './talks.ts';
 import type { Holders } from './holders.ts';
 import type { Matters } from './matters.ts';
@@ -31,6 +32,7 @@ export function createReading({
     {
       state,
       kind,
+      tries,
       agents: of,
       member,
       pair,
@@ -39,6 +41,8 @@ export function createReading({
     }: {
       state?: string;
       kind?: string;
+      /** The trials of this attribution. */
+      tries?: string;
       /** Only what one of these talked about or worked on. */
       agents?: string[];
       /** Only talks this one is in. */
@@ -61,13 +65,13 @@ export function createReading({
          (select jsonb_build_object('actor', m.actor, 'text',
              left(coalesce(nullif(m.text, ''), m.piece ->> 'title', ''), 200)) from messages m
           where m.case_id = cases.id order by m.position desc limit 1) as last
-       from cases where ($1::text is null or state = $1) and ($2::text is null or kind = $2)
+       from cases where ($1::text is null or state = $1) and kind = coalesce($2, nullif(kind, 'trial'))
          and ($3::timestamptz is null or moved_at < $3)
          and ($5::uuid[] is null or agent_id = any($5)
            or exists (select 1 from runs r where r.case_id = cases.id and r.agent_id = any($5)))
          and ($6::text is null
            or exists (select 1 from talk_members t where t.case_id = cases.id and t.id = $6))
-         and ($7::text is null or pair = $7)
+         and ($7::text is null or pair = $7) and ($8::uuid is null or tries = $8)
        order by moved_at desc, id limit $4`,
       [
         state ?? null,
@@ -77,6 +81,7 @@ export function createReading({
         of ?? null,
         member ?? null,
         pair ? pairOf(...pair) : null,
+        tries ?? null,
       ],
     );
     return rows;
@@ -97,7 +102,7 @@ export function createReading({
       `select m.id, m.case_id as "case", m.actor, m.text, m.run_id as run,
          m.useful, m.position::float8 as position, m.at, c.title as "caseTitle", c.kind as "caseKind"
        from messages m join cases c on c.id = m.case_id
-       where m.text ~* 'https?://' and ($1::text[] is null or m.actor ->> 'id' = any($1))
+       where c.kind <> 'trial' and m.text ~* 'https?://' and ($1::text[] is null or m.actor ->> 'id' = any($1))
          and ($2::text is null or strpos(kete_fold(m.text), kete_fold($2)) > 0)
          and ($3::timestamptz is null or m.at < $3)
        order by m.at desc, m.id limit $4`,
@@ -109,7 +114,8 @@ export function createReading({
   async function recent(tx: Scoped, limit = 20): Promise<(Fact & { caseTitle: string })[]> {
     const { rows } = await tx.query<Fact & { caseTitle: string }>(
       `select ${FACT}, (select title from cases c where c.id = facts.case_id) as "caseTitle"
-       from facts order by at desc, id limit $1`,
+       from facts where not exists (select 1 from cases t where t.id = facts.case_id and t.kind = 'trial')
+       order by at desc, id limit $1`,
       [Math.min(Math.max(limit, 1), 100)],
     );
     return rows;
@@ -164,8 +170,9 @@ export function createReading({
       })),
       messages: said.rows.reverse(),
       actions: acted.rows,
+      tried: held.kind === 'trial' ? await triedIn(tx, id) : [],
       requests: (await requests(tx, { case: id })).reverse(),
-      ownPlan: isDeepStrictEqual(plan, await presentPlan(tx)),
+      ownPlan: held.kind === 'trial' || isDeepStrictEqual(plan, await presentPlan(tx)),
     };
   }
 

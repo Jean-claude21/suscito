@@ -213,4 +213,42 @@ describe.skipIf(!url)('outside tools', () => {
     // Who manages may end what is shared.
     expect((await ada.delete(`${home.path}/tools/${body.connection}`)).status).toBe(204);
   });
+
+  test('016. in a trial, a service is read for real, and never written to', async () => {
+    const there = await service('open');
+    const { body } = await connect(ada, { url: there.url, name: 'Notes' });
+    const connection = body.connection;
+    // Even what the agent may do alone.
+    await patch(ada, connection, { shared: true, rights: { add_note: 'alone' } });
+    const use = (tool: string, input: object) =>
+      `DO use_tool ${JSON.stringify({ connection, tool, input })}`;
+    const made = await ada.post(`${home.path}/attributions`, {
+      enabled: false,
+      definition: {
+        name: 'Note it',
+        purpose: [
+          'Note it.',
+          use('list_notes', {}),
+          use('add_note', { text: 'From a trial' }),
+          'DO publish_result {"said":"noted"}',
+        ].join('\n'),
+        holder: { kind: 'agent', id: home.nora.id },
+        wake: { start: { on: 'time', every: 'day', hour: 9, zone: 'Europe/Paris' } },
+        result: { fact: 'noted', fields: [{ kind: 'text', key: 'said', label: 'Said' }] },
+      },
+    });
+    const path = `${home.path}/attributions/${made.body.id}/trials`;
+    expect((await bob.post(path, {})).status).toBe(403);
+    const trial = (await ada.post(path, {})).body.case;
+    const told = await until(async () => {
+      const now = await story(trial);
+      return now.facts.some((f: any) => f.name === 'noted') ? now : undefined;
+    });
+    expect(told.tried).toMatchObject([
+      { kind: 'action', asks: false, body: { name: 'use_tool', input: { tool: 'add_note' } } },
+    ]);
+    expect(told.actions).toEqual([]);
+    expect(there.wrote).toEqual([]);
+    await ada.delete(`${home.path}/tools/${connection}`);
+  });
 });

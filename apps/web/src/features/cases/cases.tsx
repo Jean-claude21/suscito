@@ -13,6 +13,7 @@ import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
 import { call, type CaseJ, useCases, useCompany, useDo, useStory } from '../../shared/api.ts';
 import { comesBack } from './return.tsx';
+import { ToRule, TrialNote, Within } from './tried.tsx';
 import { Steps } from './steps.tsx';
 import { fullDate, t, when } from '../../i18n/index.ts';
 import { RequestCard } from '../requests/index.ts';
@@ -191,10 +192,12 @@ export function Case() {
   if (!story || !team.loaded) return <Loading />;
   const asks = story.requests.filter((r) => r.state === 'open');
   const closed = story.case.state === 'closed';
+  const trial = story.case.kind === 'trial';
+  const working = story.runs.some((r) => ['ready', 'running'].includes(r.state) && !comesBack(r));
   return (
-    <>
-      <PageHead title={story.case.title} back={back}>
-        {mayWork && (
+    <Within story={story}>
+      <PageHead title={story.case.title} back={trial ? <ToRule of={story.case.tries!} /> : back}>
+        {mayWork && !trial && (
           <>
             <Button icon="mail" onClick={() => write(true)}>
               {t('add_message')}
@@ -212,6 +215,7 @@ export function Case() {
       <div className="sc">
         <div className="cv2">
           <div>
+            {trial && <TrialNote story={story} working={working && !closed} />}
             {asks.length > 0 && (
               <div className="dl">
                 {asks.map((r) => (
@@ -230,9 +234,7 @@ export function Case() {
                     ? 'state_shut'
                     : asks.length
                       ? 'state_wait'
-                      : story.runs.some(
-                            (r) => ['ready', 'running'].includes(r.state) && !comesBack(r),
-                          )
+                      : working
                         ? 'state_now'
                         : 'state_done',
                 )}
@@ -258,6 +260,6 @@ export function Case() {
         </div>
       </div>
       {writing && <NewMessage into={id} onClose={() => write(false)} />}
-    </>
+    </Within>
   );
 }

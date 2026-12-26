@@ -14,12 +14,12 @@ import type { Piece } from '@kete/pieces';
 import type { z } from 'zod';
 import { rightOf, wakeKey } from './domain.ts';
 import { teamsOf } from './teams.ts';
+import { note, triedBase, tryAct } from './tried.ts';
 import type { Matters } from './matters.ts';
 import type { Holders } from './holders.ts';
 import type { Words } from './words.ts';
 import type { Requests } from './requests.ts';
 import {
-  type Agent,
   type Case,
   type Run,
   type Action,
@@ -131,7 +131,7 @@ export function createPasses({
     const { run, attribution } = now;
     if (!attribution) throw new KeteError('no_result_expected', 409);
     const { result } = attribution;
-    const problems = await problemsOf(tx, now.agent, result.fields, raw);
+    const problems = await problemsOf(tx, now, result.fields, raw);
     if ('problems' in problems) {
       const { rows } = await tx.query<Run>(
         `update runs set refusals = refusals + 1 where id = $1 returning ${RUN}`,
@@ -170,28 +170,30 @@ export function createPasses({
   }
   async function problemsOf(
     tx: Scoped,
-    of: Agent,
+    now: Current,
     fields: z.output<typeof Fields>,
     raw: Record<string, unknown>,
   ): Promise<{ values: Values } | { problems: ValueProblem[] }> {
     const { values, problems } = applyValues(fields, {}, raw, true);
-    problems.push(...(await badLinks(tx, of, fields, values)));
+    problems.push(...(await badLinks(tx, now, fields, values)));
     return problems.length ? { problems } : { values };
   }
   /** The links that lead to no record this agent may read. */
-  async function badLinks(tx: Scoped, of: Agent, fields: Field[], values: Values) {
+  async function badLinks(tx: Scoped, now: Current, fields: Field[], values: Values) {
+    const { access } = now.agent.definition;
+    const seen = now.case.kind === 'trial' ? triedBase(base, now.case, now.run.id) : base;
     const problems: ValueProblem[] = [];
     for (const f of fields)
       if (f.kind === 'link' && values[f.key] !== undefined)
         for (const id of [values[f.key]].flat() as string[]) {
-          const found = await base.get(tx, of.definition.access, id).catch(() => null);
+          const found = await seen.get(tx, access, id).catch(() => null);
           if (found?.model !== f.model)
             problems.push({ code: 'bad_value', key: f.key, expected: 'id of an existing record' });
         }
     return problems;
   }
-  async function linksExist(tx: Scoped, of: Agent, fields: Field[], values: Values) {
-    const problems = await badLinks(tx, of, fields, values);
+  async function linksExist(tx: Scoped, now: Current, fields: Field[], values: Values) {
+    const problems = await badLinks(tx, now, fields, values);
     if (problems.length) throw new KeteError('bad_values', 422, { problems });
   }
   /** Acts outside, or asks to: the gate. The agent never decides of it. */
@@ -212,6 +214,8 @@ export function createPasses({
         : rightOf(name, now.agent.definition, now.attribution ?? undefined);
     if (!kind || right === 'never') throw new KeteError('not_allowed', 403);
     const input = checked(kind.fields, raw);
+    if (now.case.kind === 'trial')
+      return tryAct(tx, publish, now.run, kind, input, gate?.asks ?? right === 'ask');
     const reason = createHash('sha256')
       .update(json(sorted(input)))
       .digest('hex')
@@ -303,6 +307,10 @@ export function createPasses({
    */
   async function later(tx: Scoped, now: Current, at: Date, why: string): Promise<void> {
     const { run } = now;
+    if (now.case.kind === 'trial') {
+      await note(tx, run, { kind: 'later', body: { at, why } });
+      return;
+    }
     const waits = await tx.query<{ n: number }>(
       `select count(*)::int as n from runs where case_id = $1 and agent_id = $2 and state = 'ready'
          and back is not null`,

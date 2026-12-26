@@ -165,3 +165,32 @@ em.s-done {
 .k-in .pics {
   margin-top: 8px;
 }
+.wld {
+  display: grid;
+  gap: 8px;
+}
+.kl li > div > .wld {
+  border-style: dashed;
+}
+.wld > p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.wld > pre {
+  margin: 0;
+  overflow: auto;
+  font-size: 12.5px;
+}
+.trn {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  margin-bottom: 22px;
+}
+@media (max-width: 860px) {
+  .trn {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

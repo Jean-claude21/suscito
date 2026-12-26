@@ -130,7 +130,7 @@ export function createAssistantTools(
             decisions_waiting: m.waiting,
             agents_at_work: m.working,
             last: m.last?.text.slice(0, 200) ?? null,
-            address: at(m.kind === 'case' ? 'cases' : 'talks', m.id),
+            address: at(m.kind === 'talk' ? 'talks' : 'cases', m.id),
           })),
         );
       }
@@ -162,7 +162,7 @@ export function createAssistantTools(
                   state: r.state,
                   back: r.back,
                 })),
-              address: at(story.case.kind === 'case' ? 'cases' : 'talks', id),
+              address: at(story.case.kind === 'talk' ? 'talks' : 'cases', id),
             };
           }),
         );

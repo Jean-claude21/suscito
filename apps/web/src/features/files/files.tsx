@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { type ReactNode, useDeferredValue, useState } from 'react';
 import {
   cardOf,
+  type CaseJ,
   type FoundFile,
   type Looked,
   useCompany,
@@ -253,7 +254,7 @@ function Back({
   message,
   small,
 }: {
-  case: { id: string; title: string; kind: 'case' | 'talk' };
+  case: { id: string; title: string; kind: CaseJ['kind'] };
   message: string | undefined;
   small?: boolean;
 }) {

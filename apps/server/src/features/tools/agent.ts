@@ -140,19 +140,23 @@ export function serviceTools(
         return { text: 'There is no such tool here: see `find_tools`.', refused: true };
       const problem = wrong(tool, input);
       if (problem) return { text: `Refused. ${problem}`, refused: true };
-      if (rightOn(c, tool) === 'ask') {
+      // In a trial, only reading goes out for real.
+      const trial = now.case.kind === 'trial' && !tool.reads;
+      if (rightOn(c, tool) === 'ask' || trial) {
         const { state } = await act(
           tx,
           now,
           USE_TOOL.name,
           { connection, service: c.name, tool: tool.name, input: JSON.stringify(input) },
-          { person: c.owner, title: tool.title },
+          { person: c.owner, title: tool.title, asks: rightOn(c, tool) === 'ask' },
         );
         return {
           text:
             state === 'already'
               ? 'This was already asked or done. Nothing more was done.'
-              : 'A person will decide. Do not wait and do not ask again: say what you prepared.',
+              : rightOn(c, tool) !== 'ask'
+                ? 'This is a trial: it is noted, not done. Go on as if it had worked, without inventing its answer.'
+                : 'A person will decide. Do not wait and do not ask again: say what you prepared.',
         };
       }
       const { rows } = await tx.query<{ s: string }>('select kete_space()::text as s');

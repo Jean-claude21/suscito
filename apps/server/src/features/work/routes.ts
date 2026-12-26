@@ -104,6 +104,31 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
   co.post('/attributions/:id/start', may('work'), async (c) =>
     c.json({ case: await here(c, (tx) => work.startNow(tx, id(c), me(c))) }, 201),
   );
+  /** What it can be tried with, and what was tried before. */
+  co.get('/attributions/:id/trials', may('manage'), async (c) =>
+    c.json(
+      await here(c, async (tx) => ({
+        examples: await work.examples(tx, id(c)),
+        trials: await work.cases(tx, { kind: 'trial', tries: id(c), limit: 10 }),
+      })),
+    ),
+  );
+  co.post('/attributions/:id/trials', may('manage'), async (c) => {
+    const given = await json(c);
+    const made = await here(c, async (tx) => {
+      const trial = await work.tryOut(tx, id(c), me(c), given);
+      // What came with the message is read there too.
+      const { facts } = await work.story(tx, trial);
+      const came = facts.flatMap((f) => (Array.isArray(f.values.files) ? f.values.files : []));
+      for (const file of came as string[])
+        await files.attach(tx, [file], [{ kind: 'case', id: trial }]).catch((error: unknown) => {
+          // Deleted since: the message is still worth a trial.
+          if (!(error instanceof KeteError)) throw error;
+        });
+      return trial;
+    });
+    return c.json({ case: made }, 201);
+  });
   co.get('/cases', async (c) => {
     const { state, kind, before, person } = c.req.query();
     const agents = idsIn(c.req.query('agents'));

@@ -19,7 +19,15 @@ export function createRequests({ signal, answersFor, definitionOf }: Kit & Holde
       body: Record<string, unknown>;
     },
   ): Promise<Ask> {
-    const person = (input.only ? undefined : await answersFor?.(tx, input.person)) ?? input.person;
+    // A trial bothers no one but who launched it.
+    const trial = await tx.query<{ id: string }>(
+      `select created_by ->> 'id' as id from cases where id = $1 and kind = 'trial'`,
+      [input.case],
+    );
+    const person =
+      trial.rows[0]?.id ??
+      (input.only ? undefined : await answersFor?.(tx, input.person)) ??
+      input.person;
     const { rows } = await tx.query<Ask>(
       `insert into requests (space_id, case_id, run_id, action_id, change_id, kind, person, body)
        values (kete_space(), $1, $2, $3, $4, $5, $6, $7) returning ${ASK}`,
