@@ -16,6 +16,8 @@ await writeFile(
   JSON.stringify({
     name: 'suscito',
     version,
+    // What the server is in: the program knows by it whether it is the right one.
+    commit: process.env.SOURCE_COMMIT ?? 'dev',
     description: 'Lets the agents of Suscito think on this machine, with your own subscription.',
     type: 'module',
     bin: { suscito: 'suscito.mjs' },

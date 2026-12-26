@@ -7,7 +7,8 @@ RUN corepack enable
 COPY . .
 RUN for try in 1 2 3; do timeout 120 corepack install && break; sleep 10; done && pnpm --version
 RUN pnpm install --frozen-lockfile --filter @suscito/web... --filter @suscito/machine...
-RUN pnpm --filter @suscito/web build && pnpm --filter @suscito/machine build
+ARG SOURCE_COMMIT=dev
+RUN pnpm --filter @suscito/web build && SOURCE_COMMIT=$SOURCE_COMMIT pnpm --filter @suscito/machine build
 # What the server needs to run, and nothing else.
 RUN rm -rf node_modules apps/*/node_modules packages/*/node_modules \
  && pnpm install --frozen-lockfile --prod --filter @suscito/server...
