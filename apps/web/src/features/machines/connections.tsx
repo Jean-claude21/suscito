@@ -2,6 +2,7 @@ import { Button, CopyLine, PageHead, Sure } from '@kete/ui';
 import { useState } from 'react';
 import { call, useCompany, useDo } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
+import { Services } from '../tools/index.ts';
 import { Machines } from './machines.tsx';
 
 export function Connections() {
@@ -11,6 +12,7 @@ export function Connections() {
       <PageHead title={t('nav_connections')} />
       <div className="sc">
         <div className="col w">
+          <Services />
           <Machines />
           {mayManage && <MessageDoor />}
         </div>

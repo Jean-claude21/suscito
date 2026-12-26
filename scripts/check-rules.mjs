@@ -21,6 +21,7 @@ export const MAY_USE = {
   work: ['core', 'base', 'pieces'],
   views: ['core', 'base'],
   files: ['core'],
+  tools: ['core'],
   agents: ['core'],
   testing: [],
   ui: [],

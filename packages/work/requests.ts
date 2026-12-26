@@ -13,10 +13,12 @@ export function createRequests({ signal, answersFor, definitionOf }: Kit & Holde
       change?: string;
       kind: RequestKind;
       person: string;
+      /** It is done in their name: nobody answers for them. */
+      only?: boolean;
       body: Record<string, unknown>;
     },
   ): Promise<Ask> {
-    const person = (await answersFor?.(tx, input.person)) ?? input.person;
+    const person = (input.only ? undefined : await answersFor?.(tx, input.person)) ?? input.person;
     const { rows } = await tx.query<Ask>(
       `insert into requests (space_id, case_id, run_id, action_id, change_id, kind, person, body)
        values (kete_space(), $1, $2, $3, $4, $5, $6, $7) returning ${ASK}`,
@@ -27,7 +29,7 @@ export function createRequests({ signal, answersFor, definitionOf }: Kit & Holde
         input.change ?? null,
         input.kind,
         person,
-        json(input.body),
+        json(input.only ? { ...input.body, only: true } : input.body),
       ],
     );
     await signal(tx, { kind: 'request.opened', request: rows[0]! });

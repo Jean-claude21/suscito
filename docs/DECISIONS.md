@@ -103,6 +103,10 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-055 | 2026-12-26 | Ce qu'un agent écrit ne le réveille jamais ; un import ou plus de vingt fiches d'un coup ne réveillent personne ; deux agents qui se réveillent sans fin s'arrêtent et une personne regarde                                       |
 | D-056 | 2026-12-26 | Un agent choisit de revenir plus tard. Du nouveau dans un dossier prend sa place ; dans une discussion, un rappel reste un rappel. La personne le voit, l'avance ou l'annule                                                      |
 | D-057 | 2026-12-26 | Un programme qui pense est réglé pour un travail court et bien cadré : peu de réflexion pour Antigravity, moyenne pour Codex. Mesuré en ligne : fin sous 20 s pour 9 demandes sur 10 au lieu de 4, réponses justes 10 fois sur 10 |
+| D-058 | 2026-12-26 | Un service extérieur se relie par son serveur MCP, avec le client officiel. La connexion appartient à qui l'a faite ; « Moi seul » ne sert que dans une discussion où cette personne est seule avec l'agent                       |
+| D-059 | 2026-12-26 | Lire est libre, écrire se demande à celui qui tient la connexion, et à lui seul : ni remplaçant, ni administrateur ne répond à sa place, car le geste est fait en son nom                                                         |
+| D-060 | 2026-12-26 | Deux outils pour l'agent, `find_tools` et `use_tool`, quel que soit le nombre de services : sa consigne ne grossit pas                                                                                                            |
+| D-061 | 2026-12-26 | Le serveur ne joint que des adresses publiques en https, vérifiées au moment de la connexion. Ce qui ouvre un service est chiffré par une clé absente de la base                                                                  |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 

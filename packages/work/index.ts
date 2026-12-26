@@ -29,6 +29,7 @@ export {
 export {
   type Action,
   type ActionKind,
+  type Gate,
   type ActionState,
   type Agent,
   type Ask,

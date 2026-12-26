@@ -10,6 +10,7 @@ import { viewRoutes } from './features/views/index.ts';
 import { machineRoutes, ownMachineRoutes } from './features/machines/index.ts';
 import { doorRoutes, messageRoutes } from './features/messages/index.ts';
 import { workRoutes } from './features/work/index.ts';
+import { toolBack, toolRoutes } from './features/tools/index.ts';
 import type { Env, Services } from './platform/http.ts';
 import { pump } from './platform/line.ts';
 import type { Pages } from './platform/pages.ts';
@@ -18,6 +19,8 @@ export interface AppOptions extends Services {
   /** The screens, when this server also gives them. */
   pages?: Pages;
   machine?: Uint8Array;
+  /** How this application describes itself to the services people connect. */
+  card: object;
 }
 
 /** Puts the features together: who may enter, then what each one answers. */
@@ -110,10 +113,12 @@ export function createApp(options: AppOptions) {
   fileRoutes(co, options);
   workRoutes(co, options);
   messageRoutes(co, options);
+  toolRoutes(co, options);
   // Mounting copies the routes: only once they are all there.
   app.route('/v1/c/:company', co);
 
   doorRoutes(app, options);
+  toolBack(app, options);
   machineRoutes(app, options);
 
   // ---- the screens

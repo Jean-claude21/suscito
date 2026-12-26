@@ -58,6 +58,7 @@ export function createAnswers({
       id,
     ]);
     const asked = rows[0]!;
+    if (asked.body.only && by.id !== asked.person) throw new KeteError('not_yours', 403);
     if (asked.state === 'withdrawn') throw new KeteError('outdated', 409);
     if (asked.state === 'answered') throw new KeteError('already_decided', 409);
     const run = asked.run ? await runById(tx, asked.run) : null;
@@ -91,6 +92,7 @@ export function createAnswers({
           const way = given.do === 'other' ? given.other : null;
           if (way !== null && !kind.others?.some((o) => o.name === way))
             throw new KeteError('bad_answer', 400);
+          if (given.values && kind.inner) throw new KeteError('bad_answer', 400);
           const input = given.values
             ? checked(kind.fields, { ...action.input, ...given.values })
             : action.input;
@@ -213,27 +215,42 @@ export function createAnswers({
     );
     if (!done.rowCount) return;
     const run = await runById(tx, action.run);
-    if (end.state === 'done')
+    const kind = kinds.get(action.name);
+    if (end.state === 'done') {
       await publish(tx, {
         case: action.case,
         name: `${action.name}_${action.way ?? 'done'}`,
         values: { ...action.input, ...end.result },
         by: { kind: 'system', id: action.name },
+        outside: kind?.answers ?? false,
         once: `action:${id}`,
       });
-    else
+      if (kind?.answers && !run.attribution)
+        await restart(tx, run, id, {
+          question: 'what you asked to do outside',
+          answer: `Accepted. What came back is in the case, as the fact \`${action.name}_done\`: say it simply, and go on.`,
+        });
+    } else {
+      // Whoever decided of it, when it is done in their name.
+      const { rows } = await tx.query<{ person: string }>(
+        `select person from requests where action_id = $1 and (body ->> 'only')::boolean limit 1`,
+        [id],
+      );
       await ask(tx, {
         case: action.case,
         action: id,
         kind: 'trouble',
-        person: run.owner!,
+        person: rows[0]?.person ?? run.owner!,
+        only: Boolean(rows[0]),
         body: {
-          title: kinds.get(action.name)?.title ?? action.name,
+          action: action.name,
+          title: kind?.title ?? action.name,
           problem: end.state === 'unsure' ? 'action_unsure' : 'action_failed',
           detail: end.problem ?? '',
           values: action.input,
         },
       });
+    }
     await moved(tx, action.case);
   }
 

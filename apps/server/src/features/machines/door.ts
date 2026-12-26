@@ -1,5 +1,5 @@
 import { type Database, inSpace, inSystem, KeteError } from '@kete/core';
-import { toolError } from '@kete/work';
+import { type ToolAnswer, toolError } from '@kete/work';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import type { Engine } from '../../engine.ts';
@@ -60,7 +60,7 @@ export function createDoor(
         });
       case 'tools/call': {
         const call = Call.parse(params);
-        const answer = await (
+        const given: ToolAnswer = await (
           run
             ? inSpace(db, space, async (tx) => {
                 const now = await work.current(tx, run);
@@ -73,6 +73,7 @@ export function createDoor(
           if (told) return told;
           throw error;
         });
+        const answer = given.after ? await given.after() : given;
         return reply({
           content: [
             { type: 'text', text: answer.text },

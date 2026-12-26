@@ -213,7 +213,16 @@ const tree = root.addChildren([
       createRoute({ getParentRoute: under, path: 'boards', component: Boards }),
       createRoute({ getParentRoute: under, path: 'boards/$board', component: Boards }),
       createRoute({ getParentRoute: under, path: 'base/$model/$record', component: Record }),
-      createRoute({ getParentRoute: under, path: 'connections', component: Connections }),
+      createRoute({
+        getParentRoute: under,
+        path: 'connections',
+        component: Connections,
+        // How a service answered, when it sends someone back here.
+        validateSearch: (search): { linked?: string; problem?: string } => ({
+          ...(typeof search.linked === 'string' && { linked: search.linked }),
+          ...(typeof search.problem === 'string' && { problem: search.problem }),
+        }),
+      }),
       createRoute({ getParentRoute: under, path: 'administration', component: Administration }),
       createRoute({ getParentRoute: under, path: 'account', component: Account }),
     ]),

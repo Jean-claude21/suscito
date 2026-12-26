@@ -29,6 +29,8 @@ export interface ToolAnswer {
   refused?: boolean;
   /** Pictures to look at, in base 64. */
   images?: { type: string; data: string }[];
+  /** What takes time is done once everything is written: its answer then takes the place of this one. */
+  after?: () => Promise<ToolAnswer>;
 }
 
 /** Tools the application adds: they obey the same door and the same run. */
@@ -156,6 +158,7 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
       );
     for (const extra of extras) tools.push(...extra.list(now));
     for (const kind of work.actions) {
+      if (kind.inner) continue;
       const right = rightOf(kind.name, agent.definition, attribution ?? undefined);
       if (right === 'never') continue;
       tools.push({

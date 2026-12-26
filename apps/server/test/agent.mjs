@@ -84,7 +84,7 @@ async function work(prompt) {
   const answer = read.answer_from_a_person?.answer;
   if (answer) return `I received: ${answer}`;
   // Asked for a tool by its name: used, and its answer said as it is.
-  const use = /^USE (\w+) (.+)$/.exec(read.conversation?.at(-1)?.text ?? '');
+  const use = /^(?:@\w+ )?USE (\w+) (.+)$/.exec(read.conversation?.at(-1)?.text ?? '');
   if (use) return tool(use[1], JSON.parse(use[2]));
   // In a conversation, whatever file is given is read, then summed up in a document.
   if (read.files) {

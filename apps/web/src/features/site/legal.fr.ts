@@ -83,6 +83,7 @@ export const legalFr: LegalTexts = {
         '- Une empreinte de chaque session ouverte, 30 jours au plus.',
         '- Une empreinte de chaque lien de nouveau mot de passe, une heure, et de chaque invitation avec l’adresse invitée, sept jours.',
         '- Une empreinte de la clé de votre machine, et son état.',
+        '- Pour chaque service que vous reliez : son adresse, la liste de ses outils, la clé ou l’autorisation qui l’ouvre, chiffrée, et ses derniers usages. Tout cela est effacé quand vous retirez le service.',
       ],
       [
         'Ce qui est gardé dans une entreprise',
@@ -92,6 +93,7 @@ export const legalFr: LegalTexts = {
         'À qui c’est confié',
         '- Neon garde la base, à Francfort. Contabo fait tourner l’application et garde les fichiers joints, en Allemagne. Resend achemine les e-mails.',
         '- Le fournisseur de votre abonnement d’IA : quand un agent travaille, le contenu du dossier passe par votre machine et par ce service, sous votre propre compte chez lui.',
+        '- Les services que vous reliez vous-même : ils reçoivent ce qu’un agent leur demande ou y écrit, en votre nom.',
         'Kete ne vend aucune donnée et n’affiche aucune publicité.',
       ],
       [

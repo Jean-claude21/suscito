@@ -30,6 +30,8 @@ const mailer = config.MAIL_KEY
   ? httpMailer(config.MAIL_KEY, config.MAIL_FROM)
   : localMailer((mail) => log(`mail kept here for ${mail.to}: ${mail.text}`));
 
+if (!config.SECRETS_KEY && config.NODE_ENV === 'production')
+  throw new Error('SECRETS_KEY is missing');
 if (!config.FILES_DIR && config.NODE_ENV === 'production') throw new Error('FILES_DIR is missing');
 const store = diskStore(config.FILES_DIR ?? join(import.meta.dirname, '../../../.data/files'));
 
@@ -51,6 +53,8 @@ const { app, engine, places } = createServer({
       }
     : {}),
   db,
+  // At home only: what is connected there is worth no key of its own.
+  secretsKey: config.SECRETS_KEY ?? Buffer.alloc(32, 'suscito').toString('base64'),
   mailer,
   store,
   publicUrl: config.PUBLIC_URL,

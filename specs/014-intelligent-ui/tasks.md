@@ -6,5 +6,5 @@
 - [x] T004 `intelligent-ui` : les huit pièces (1, 4, 7, 8)
 - [x] T005 Cartes de demande et discussion (1, 5)
 - [x] T006 Essais au navigateur, captures (1, 4, 6, 7)
-- [ ] T007 En ligne avec un vrai agent (9)
+- [x] T007 En ligne avec un vrai agent (9)
 - [x] T008 Feuille de route, décisions, leçons

@@ -1,9 +1,11 @@
 import { type Base, createBase, Fields, type Named } from '@kete/base';
 import { afterCommit, type Database, inSpace, inSystem, type Scoped } from '@kete/core';
 import { createFiles, type FileStore } from '@kete/files';
+import type { Connections } from '@kete/tools';
 import { createViews } from '@kete/views';
 import { type Action, createTools, createWork, type Signal, type Work } from '@kete/work';
 import { peopleTools } from './features/companies/index.ts';
+import { serviceTools, USE_TOOL, useTool } from './features/tools/index.ts';
 import { fileTools } from './features/files/index.ts';
 import type { Hub } from './platform/hub.ts';
 import { type Mailer, NotSent } from './platform/mail.ts';
@@ -20,6 +22,7 @@ const ACTIONS = [
     ]),
     others: [{ name: 'draft', told: 'kept as a draft by a person: it was not sent' }],
   },
+  USE_TOOL,
 ];
 
 export interface EngineOptions {
@@ -28,13 +31,15 @@ export interface EngineOptions {
   mailer: Mailer;
   publicUrl: string;
   store: FileStore;
+  connections: Connections;
   /** Work is ready for this person: calls the places where their agents think. */
   wanted(owner: string): Promise<void>;
   log(message: string, error?: unknown): void;
 }
 
 /** Joins the modules to the world: wakes machines, performs what was accepted, tells people. */
-export function createEngine({ db, hub, mailer, publicUrl, store, wanted, log }: EngineOptions) {
+export function createEngine(options: EngineOptions) {
+  const { db, hub, mailer, publicUrl, store, connections, wanted, log } = options;
   const heard = (what: string) => async (tx: Scoped) => {
     const space = await spaceOf(tx);
     afterCommit(tx, () => hub.tell(`company:${space}`, what));
@@ -61,7 +66,11 @@ export function createEngine({ db, hub, mailer, publicUrl, store, wanted, log }:
     visible: `case p.on_kind when 'case' then exists (select 1 from cases c where c.id::text = p.on_id)
       when 'message' then false when 'run' then false else true end`,
   });
-  const tools = createTools(work, base, [fileTools(files, base), peopleTools]);
+  const tools = createTools(work, base, [
+    fileTools(files, base),
+    peopleTools,
+    serviceTools(connections, (...given) => work.act(...given)),
+  ]);
   const busy = new Set<Promise<void>>();
   let timer: NodeJS.Timeout | undefined;
   let due = Infinity;
@@ -203,6 +212,10 @@ export function createEngine({ db, hub, mailer, publicUrl, store, wanted, log }:
   async function perform(space: string, id: string) {
     const action = await inSpace(db, space, (tx) => work.begin(tx, id));
     if (!action) return;
+    if (action.name === USE_TOOL.name) {
+      const end = await useTool(db, connections, space, action);
+      return inSpace(db, space, (tx) => work.ended(tx, id, end));
+    }
     const { to, subject, text } = action.input as Record<string, string>;
     if (action.way === 'draft') {
       const problem = await inSpace(db, space, (tx) => keepDraft(tx, action)).then(

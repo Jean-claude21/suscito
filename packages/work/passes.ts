@@ -22,6 +22,7 @@ import {
   type Case,
   type Run,
   type Action,
+  type Gate,
   LEASE_MINUTES,
   PASSES,
   BACKS,
@@ -192,11 +193,21 @@ export function createPasses({
     if (problems.length) throw new KeteError('bad_values', 422, { problems });
   }
   /** Acts outside, or asks to: the gate. The agent never decides of it. */
-  async function act(tx: Scoped, now: Current, name: string, raw: Record<string, unknown>) {
+  async function act(
+    tx: Scoped,
+    now: Current,
+    name: string,
+    raw: Record<string, unknown>,
+    gate?: Gate,
+  ) {
     const kind = kinds.get(name);
-    const right = kind
-      ? rightOf(name, now.agent.definition, now.attribution ?? undefined)
-      : 'never';
+    const right = !kind
+      ? 'never'
+      : kind.inner
+        ? gate
+          ? 'ask'
+          : 'never'
+        : rightOf(name, now.agent.definition, now.attribution ?? undefined);
     if (!kind || right === 'never') throw new KeteError('not_allowed', 403);
     const input = checked(kind.fields, raw);
     const reason = createHash('sha256')
@@ -229,9 +240,10 @@ export function createPasses({
         run: now.run.id,
         action: action.id,
         kind: 'action',
-        person: now.run.owner!,
+        person: gate?.person ?? now.run.owner!,
+        only: Boolean(gate),
         body: {
-          title: kind.title,
+          title: gate?.title ?? kind.title,
           action: name,
           fields: kind.fields,
           values: input,
