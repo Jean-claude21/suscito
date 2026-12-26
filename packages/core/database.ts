@@ -57,14 +57,20 @@ async function transaction<T>(
 
 /**
  * Runs `work` inside one space: row level security shows and accepts only its rows. The application
- * checks who may enter the space before calling this; modules know nothing of accounts.
+ * checks who may enter the space before calling this; modules know nothing of accounts. With a
+ * `viewer`, what is kept for some people only is hidden from the others; without, the application sees
+ * all of the space.
  */
-export const inSpace = <T>(db: Database, space: string, work: (client: Scoped) => Promise<T>) =>
-  transaction(db, { 'kete.space': space, 'kete.scope': 'space' }, work);
+export const inSpace = <T>(
+  db: Database,
+  space: string,
+  work: (client: Scoped) => Promise<T>,
+  { viewer = '' }: { viewer?: string } = {},
+) => transaction(db, { 'kete.space': space, 'kete.scope': 'space', 'kete.viewer': viewer }, work);
 
 /** Runs `work` as the application itself (start-up, clock): every space is in reach. */
 export const inSystem = <T>(db: Database, work: (client: Scoped) => Promise<T>) =>
-  transaction(db, { 'kete.space': '', 'kete.scope': 'system' }, work);
+  transaction(db, { 'kete.space': '', 'kete.scope': 'system', 'kete.viewer': '' }, work);
 
 /** Row level security means nothing for a role that bypasses it: production refuses to start. */
 export async function bypassesRowLevelSecurity(db: Database): Promise<boolean> {

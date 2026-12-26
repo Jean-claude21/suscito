@@ -1,10 +1,11 @@
-import { Button, IconButton, Loading, PageHead, Part, Problem, Sure } from '@kete/ui';
-import { useNavigate, useParams } from '@tanstack/react-router';
-import { useState } from 'react';
+import { Button, IconButton, Loading, PageHead, Part, Problem, Seg, Sure } from '@kete/ui';
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import { type ReactNode, useState } from 'react';
 import { ApiError, call, type TeamJ, useCompany, useDo } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { useTeam } from '../../shared/team.tsx';
 import { Documents, Held, Lately, Made, Now, Skills } from '../agents/index.ts';
+import { TeamTalk } from '../talks/index.ts';
 import { TeamForm, useTeamSave } from './form.tsx';
 import { MemberCard } from './member.tsx';
 
@@ -14,11 +15,34 @@ export function Team() {
   if (!loaded) return <Loading />;
   const found = teams.find((g) => g.id === id);
   if (!found) return <Problem error={new ApiError('team_unknown', 404)} />;
-  return <One key={id} team={found} />;
+  return <Shown key={id} team={found} />;
+}
+
+/** A team talks, and a team is: two faces of the same page. */
+function Shown({ team }: { team: TeamJ }) {
+  const { show } = useSearch({ strict: false }) as { show?: 'about' };
+  const go = useNavigate();
+  const which = (
+    <Seg
+      small
+      name={team.definition.name}
+      value={show ?? 'talk'}
+      onChange={(next) => void go({ to: '.', search: next === 'about' ? { show: next } : {} })}
+      options={[
+        ['talk', t('conversation')],
+        ['about', t('the_team')],
+      ]}
+    />
+  );
+  return show ? (
+    <One team={team} which={which} />
+  ) : (
+    <TeamTalk team={{ ...team.definition, id: team.id, talk: team.talk }} head={which} />
+  );
 }
 
 /** A team: who is in it, what it does now, what it shares and what it made. */
-function One({ team }: { team: TeamJ }) {
+function One({ team, which }: { team: TeamJ; which: ReactNode }) {
   const { id: company, mayManage } = useCompany();
   const { all, isIn } = useTeam();
   const go = useNavigate();
@@ -34,6 +58,7 @@ function One({ team }: { team: TeamJ }) {
   return (
     <>
       <PageHead title={name}>
+        {which}
         {mayManage && (
           <>
             <Button icon="pen" onClick={() => edit(true)}>

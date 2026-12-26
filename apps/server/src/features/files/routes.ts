@@ -57,6 +57,9 @@ export function fileRoutes(co: App, { db, engine, hub }: Services) {
     if (on) mayPlace(c, on);
     const bytes = new Uint8Array(await c.req.arrayBuffer());
     const file = await here(c, async (tx) => {
+      // A talk one is not in is not there.
+      if (on?.kind === 'case' && !(await work.titles(tx, [on.id])).length)
+        throw new KeteError('case_unknown', 404);
       const made = await files.add(tx, { name: c.req.query('name') ?? '', bytes, actor: me(c) });
       if (on) await files.attach(tx, [made.id], [on]);
       return made;

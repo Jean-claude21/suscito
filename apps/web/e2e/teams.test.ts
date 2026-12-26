@@ -44,7 +44,7 @@ test('1. an agent opens on its conversation, and stays there', async () => {
   const nora = agents.find(
     (a: { definition: { name: string } }) => a.definition.name === 'Nora',
   ).id;
-  await ada.post(`${c.api}/talks`, { agent: nora, text: 'Une autre' });
+  await ada.post(`${c.api}/talks`, { with: [{ kind: 'agent', id: nora }], text: 'Une autre' });
   const about = page.getByRole('complementary', { name: 'À côté' });
   await about.getByRole('button', { name: 'Nora' }).click();
   await about

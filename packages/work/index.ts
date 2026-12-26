@@ -7,9 +7,11 @@ export {
   type FactRef,
   type Right,
   rightOf,
+  Someone,
   TeamDefinition,
 } from './domain.ts';
 export { read } from './read.ts';
+export type { Follows, Named, TalkMember } from './talks.ts';
 export type { Team } from './teams.ts';
 export {
   createTools,
@@ -36,6 +38,7 @@ export {
   type RequestKind,
   type Run,
   type RunState,
+  type Listed,
   type Signal,
   type Work,
   type WorkOptions,

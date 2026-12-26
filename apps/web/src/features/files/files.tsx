@@ -151,7 +151,7 @@ function Links({ asked, whole, onAll, onEmpty }: Block) {
           <LinkLine
             key={m.id + url}
             url={url}
-            note={`${nameOf(m.actor)} · ${when(m.at)} · ${m.caseTitle}`}
+            note={[nameOf(m.actor), when(m.at), m.caseTitle].filter(Boolean).join(' · ')}
             act={
               <Back
                 small
@@ -214,6 +214,7 @@ function Origin({ of: f, small }: { of: FoundFile; small?: boolean }) {
         {...looks(small, t('see_in', { name: team.definition.name }))}
         to="/c/$company/teams/$team"
         params={{ company, team: team.id }}
+        search={{ show: 'about' }}
       >
         <Inside small={small} icon="users" text={t('see_in', { name: team.definition.name })} />
       </Link>
@@ -223,7 +224,7 @@ function Origin({ of: f, small }: { of: FoundFile; small?: boolean }) {
       {...looks(small, t('see_in', { name: agent.name }))}
       to="/c/$company/agents/$agent"
       params={{ company, agent: agent.id }}
-      search={{ beside: 'agent' }}
+      search={{ beside: 'about' }}
     >
       <Inside small={small} icon="brain" text={t('see_in', { name: agent.name })} />
     </Link>

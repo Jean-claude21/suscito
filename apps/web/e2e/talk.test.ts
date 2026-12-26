@@ -32,6 +32,7 @@ test('a message with a picture and a table: read, answered with a document one o
   const ada = await s.world.person('ada', 'fr');
   const c = await s.company(ada);
   const page = await s.open(`${c.at}/talks/new`, { as: ada });
+  await page.getByRole('main').getByRole('button', { name: 'Nora' }).click();
   const data = await picture(page);
   await page.locator('input[type=file]').setInputFiles([
     { name: 'table.png', mimeType: 'image/png', buffer: Buffer.from(data, 'base64') },
@@ -81,7 +82,7 @@ test('a file too large is said before it leaves; pasting and dropping join too',
   const eve = await s.world.person('eve', 'en');
   const c = await s.company(eve);
   const page = await s.open(`${c.at}/talks/new`, { as: eve, lang: 'en' });
-  await page.getByRole('textbox').waitFor();
+  await page.getByRole('main').getByRole('button', { name: 'Nora' }).click();
   const drop = (kind: 'paste' | 'drop', name: string, bytes: number) =>
     page.evaluate(
       ([kind, name, bytes]) => {
@@ -115,7 +116,10 @@ test('nothing written by an agent can run or lead astray', async () => {
   const c = await s.company(bob);
   const { body: work } = await bob.get(`${c.api}/work`);
   const agent = work.agents[0].id;
-  const talk = await bob.post(`${c.api}/talks`, { agent, text: 'x' });
+  const talk = await bob.post(`${c.api}/talks`, {
+    with: [{ kind: 'agent', id: agent }],
+    text: 'x',
+  });
   await inSystem(s.world.db, (tx) =>
     tx.query(`insert into messages (space_id, case_id, actor, text) values ($1, $2, $3, $4)`, [
       c.id,

@@ -479,7 +479,9 @@ describe.skipIf(!url)('work', () => {
 
   it('answers in a conversation, without any attribution', async () => {
     await setup();
-    const talk = await here((tx) => work.openCase(tx, { title: 'Hi', by: jean, talkTo: reader }));
+    const talk = await here((tx) =>
+      work.open(tx, { by: jean, with: [{ kind: 'agent', id: reader }] }),
+    );
     await here((tx) => work.say(tx, { case: talk.id, actor: jean, text: 'Hello' }));
     await here((tx) => work.say(tx, { case: talk.id, actor: jean, text: 'Are you there?' }));
     const run = await take();

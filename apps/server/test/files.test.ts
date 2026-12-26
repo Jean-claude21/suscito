@@ -35,7 +35,7 @@ describe.skipIf(!url)('files', () => {
     // Through her own company, the file of another does not exist either.
     expect((await raw(eve, `${other.path}/files/${body.id}`)).status).toBe(404);
     const taken = await eve.post(`${other.path}/talks`, {
-      agent: other.nora.id,
+      with: [{ kind: 'agent', id: other.nora.id }],
       text: 'read it',
       files: [body.id],
     });
@@ -57,7 +57,7 @@ describe.skipIf(!url)('files', () => {
     const large = await ada.send(home.path, 'a.bin', new Uint8Array(20 * 2 ** 20 + 1));
     expect([large.status, large.body.error.code]).toEqual([413, 'file_too_large']);
     const many = await ada.post(`${home.path}/talks`, {
-      agent: home.nora.id,
+      with: [{ kind: 'agent', id: home.nora.id }],
       text: 'x',
       files: Array.from({ length: 11 }, randomUUID),
     });
@@ -82,7 +82,10 @@ describe.skipIf(!url)('files', () => {
         steps.push(...(part.match(/step:\S+/g) ?? []));
     })().catch(() => {});
     const { body: file } = await ada.send(home.path, 'prices.csv', 'item,price\ntable,480');
-    const talk = await ada.post(`${home.path}/talks`, { agent: home.nora.id, files: [file.id] });
+    const talk = await ada.post(`${home.path}/talks`, {
+      with: [{ kind: 'agent', id: home.nora.id }],
+      files: [file.id],
+    });
     expect(talk.body.title).toBe('prices.csv');
     await world.machine(ada);
     const story = await until(async () => {
@@ -113,9 +116,10 @@ describe.skipIf(!url)('files', () => {
     ).then((r) => r.json() as Promise<{ id: string }>);
     await inSpace(world.db, home.id, async (tx) => {
       const by = { kind: 'person', id: ada.id } as const;
-      const held = await work.openCase(tx, { title: 't', by, talkTo: home.nora.id });
+      const held = await work.open(tx, { by, with: [{ kind: 'agent', id: home.nora.id }] });
       const agent = await work.agent(tx, home.nora.id);
       const now = {
+        case: held,
         run: { case: held.id, id: randomUUID() },
         agent,
         attribution: null,
@@ -141,7 +145,7 @@ describe.skipIf(!url)('files', () => {
   test('what went by in the conversations is found in one place, with the way back', async () => {
     const file = await ada.send(home.path, 'bilan.csv', 'a;b');
     const talk = await ada.post(`${home.path}/talks`, {
-      agent: home.nora.id,
+      with: [{ kind: 'agent', id: home.nora.id }],
       text: 'see https://example.org/page',
       files: [file.body.id],
     });

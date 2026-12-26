@@ -16,16 +16,20 @@ export function Editing({
   onSave,
   onRemove,
   wide,
+  may,
   children,
 }: {
   title: string;
   onClose(): void;
   onSave(): Promise<unknown>;
   onRemove?: (() => Promise<unknown>) | undefined;
+  /** Who manages may, when nothing is said. */
+  may?: boolean;
   wide?: boolean;
   children: ReactNode;
 }) {
   const { mayManage } = useCompany();
+  const allowed = may ?? mayManage;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const run = (job: () => Promise<unknown>, said: string) => {
@@ -51,11 +55,11 @@ export function Editing({
           run(onSave, t('saved'));
         }}
       >
-        <fieldset className="plain" disabled={!mayManage}>
+        <fieldset className="plain" disabled={!allowed}>
           {children}
         </fieldset>
         <FormError error={error} />
-        {mayManage && (
+        {allowed && (
           <div className="row">
             <Button type="submit" kind="pri" busy={busy}>
               {t('save')}

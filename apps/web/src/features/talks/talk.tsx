@@ -1,11 +1,10 @@
 import { Conversation, type Item, type Working } from '@kete/chat';
 import { Loading, Problem } from '@kete/ui';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   call,
   cardOf,
-  type CaseJ,
   type Story,
   useCompany,
   useDo,
@@ -16,7 +15,8 @@ import { has, t, when } from '../../i18n/index.ts';
 import { drafts } from '../../shared/keep.ts';
 import { RequestCard } from '../requests/index.ts';
 import { forget, useSteps } from './steps.ts';
-import { actionName, Face, type Who, useTeam } from '../../shared/team.tsx';
+import { actionName, Face, moodText, useTeam } from '../../shared/team.tsx';
+import { useTalkAs } from '../../shared/talks.tsx';
 
 /** What a tool does, for the person who watches. */
 function stepText(tool: string): string {
@@ -31,10 +31,26 @@ export const kept = (key: string) => ({
   onDraft: (text: string) => drafts.write(key, text),
 });
 
-/** One conversation with an agent, whole: used wherever one is opened. */
+/** Reading is being there, with the page before one's eyes. */
+function useSeen(story: Story | undefined, me: string) {
+  const id = story?.case.id;
+  const last = story?.messages.at(-1)?.position ?? 0;
+  const read = story?.case.members.find((m) => m.id === me)?.seen;
+  const tell = useDo<void>((path) => call('POST', `${path}/cases/${id}/seen`), { quiet: true });
+  useEffect(() => {
+    if (read === undefined || read >= last) return;
+    const look = () => document.visibilityState === 'visible' && tell.mutate();
+    look();
+    document.addEventListener('visibilitychange', look);
+    return () => document.removeEventListener('visibilitychange', look);
+  }, [id, last, read]);
+}
+
+/** One conversation, whole: used wherever one is opened. */
 export function TalkRoom({ id }: { id: string }) {
   const { path, mayWork, me } = useCompany();
   const { who, nameOf } = useTeam();
+  const as = useTalkAs();
   const { data: story, error, refetch } = useStory(id);
   const steps = useSteps(id);
   const send = useSend();
@@ -42,7 +58,11 @@ export function TalkRoom({ id }: { id: string }) {
     (at, said) => call('POST', `${at}/cases/${id}/say`, said),
     { then: ['case', 'cases'] },
   );
-  const run = story?.runs.at(-1);
+  useSeen(story, me.id);
+  // Several agents may have something to say: one speaks at a time.
+  const run =
+    story?.runs.find((r) => r.state === 'running') ??
+    story?.runs.findLast((r) => story.case.agent || r.state !== 'ready' || r.must);
   const running = run?.state === 'running';
   useEffect(() => {
     if (run && !running) forget(id);
@@ -63,8 +83,31 @@ export function TalkRoom({ id }: { id: string }) {
   }, [message, story]);
   if (error) return <Problem error={error} retry={() => void refetch()} />;
   if (!story) return <Loading />;
-  const agent = who(story.case.agent);
+  const talk = as(story.case);
+  const agent = who(run?.agent ?? story.case.agent);
   const name = agent?.name ?? '';
+  const alone = !!story.case.agent || talk.kind === 'person';
+  const title = story.case.agent ? (who(story.case.agent)?.name ?? '') : talk.name;
+  // Whoever it was with alone may have left.
+  const reached = !alone || talk.others.length > 0;
+  const present = alone
+    ? []
+    : talk.others.map((w) => ({
+        id: w.id,
+        name: w.name,
+        note: (w.kind === 'agent' && w.agent.definition.role) || moodText(w),
+        face: <Face who={w} size={26} />,
+      }));
+  const last = story.messages.at(-1);
+  const readBy = last
+    ? story.case.members.flatMap((m) => {
+        const w = who(m.id);
+        const read = w && m.id !== me.id && m.id !== last.actor.id && m.seen >= last.position;
+        return read && !story.case.agent
+          ? [{ id: w.id, name: w.name, face: <Face who={w} size={18} /> }]
+          : [];
+      })
+    : [];
 
   let working: Working | undefined;
   if (run && (running || run.state === 'ready')) {
@@ -72,7 +115,11 @@ export function TalkRoom({ id }: { id: string }) {
     working = running
       ? {
           face,
-          text: steps.length ? stepText(steps.at(-1)!) : t('is_working', { name }),
+          text: steps.length
+            ? alone
+              ? stepText(steps.at(-1)!)
+              : `${name} · ${stepText(steps.at(-1)!)}`
+            : t('is_working', { name }),
           before: steps.slice(0, -1).map(stepText),
           since: run.started ?? undefined,
         }
@@ -88,11 +135,14 @@ export function TalkRoom({ id }: { id: string }) {
       items={itemsOf(story)}
       working={working}
       show={show}
+      names={[...present.map((p) => p.name), me.name]}
+      readBy={readBy}
       composer={
-        mayWork && agent
+        mayWork && reached
           ? {
               ...kept(`talk:${id}`),
-              placeholder: t('write_to', { name }),
+              placeholder: t('write_to', { name: title }),
+              present,
               busy: say.isPending,
               onSend: say.mutateAsync,
               upload: send,
@@ -120,6 +170,7 @@ export function TalkRoom({ id }: { id: string }) {
         },
         mine: m.actor.id === me.id,
         text: m.text,
+        plain: m.actor.kind === 'person',
         files: [...filesOn('message', m.id), ...(m.run ? filesOn('run', m.run) : [])],
       })),
       ...requests.map((ask): Item => ({
@@ -130,39 +181,4 @@ export function TalkRoom({ id }: { id: string }) {
       })),
     ].sort((a, b) => a.at.localeCompare(b.at));
   }
-}
-
-/** A conversation that begins with its first message. */
-export function NewRoom({
-  agent,
-  empty,
-  onOpen,
-}: {
-  agent: Who & { kind: 'agent' };
-  empty: ReactNode;
-  onOpen(id: string): void;
-}) {
-  const { mayWork } = useCompany();
-  const send = useSend();
-  const open = useDo<{ text: string; files: string[] }, CaseJ>(
-    (path, said) => call('POST', `${path}/talks`, { agent: agent.id, ...said }),
-    { then: ['cases'] },
-  );
-  return (
-    <Conversation
-      items={[]}
-      empty={empty}
-      composer={
-        mayWork
-          ? {
-              ...kept(`talk:new:${agent.id}`),
-              placeholder: t('write_to', { name: agent.name }),
-              busy: open.isPending,
-              onSend: (said) => open.mutateAsync(said).then((c) => onOpen(c.id)),
-              upload: send,
-            }
-          : undefined
-      }
-    />
-  );
 }

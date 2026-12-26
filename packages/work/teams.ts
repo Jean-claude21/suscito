@@ -3,12 +3,15 @@ import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import { TeamDefinition } from './domain.ts';
 import { known, read } from './read.ts';
+import { followTeams, leaveTeam } from './talks.ts';
 
 export interface Team {
   id: string;
   definition: TeamDefinition;
+  /** Its conversation, once someone began it. */
+  talk: string | null;
 }
-const TEAM = 'id, definition';
+const TEAM = 'id, definition, (select c.id from cases c where c.team_id = teams.id) as talk';
 
 export async function teams(tx: Scoped): Promise<Team[]> {
   const { rows } = await tx.query<Team>(`select ${TEAM} from teams order by created_at, id`);
@@ -53,10 +56,12 @@ export async function saveTeam(
       throw error;
     });
   if (!rows[0]) throw new KeteError('team_unknown', 404);
+  await followTeams(tx);
   return rows[0];
 }
 
 export async function removeTeam(tx: Scoped, id: string): Promise<void> {
+  await leaveTeam(tx, id);
   if (!(await tx.query('delete from teams where id = $1', [id])).rowCount)
     throw new KeteError('team_unknown', 404);
 }
@@ -70,4 +75,5 @@ export async function leaveTeams(tx: Scoped, id: string): Promise<void> {
      where definition -> 'members' @> jsonb_build_array(jsonb_build_object('id', $1::text))`,
     [id],
   );
+  await followTeams(tx);
 }

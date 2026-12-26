@@ -314,6 +314,42 @@ export const fr = {
   delete_agent: 'Supprimer {name} ?',
   delete_agent_tip:
     'Ce qu’il a fait reste, avec son nom. S’il tient encore une attribution, confiez-la d’abord à quelqu’un d’autre.',
+  // several in one conversation
+  only_you: 'Vous seulement',
+  between_you: 'Entre vous deux',
+  between_you_tip: 'Seuls {name} et vous pouvez lire cette discussion.',
+  all_may_read: 'Toute l’entreprise peut lire',
+  n_in_talk: '{n} participants, eux seuls peuvent lire',
+  change_group: 'Modifier le groupe',
+  told_of: 'Ce qui réveille {name}',
+  follows_all: 'Chaque message',
+  follows_named: 'Son nom',
+  follows_tip:
+    'Un agent réveillé par chaque message décide seul de répondre ou de se taire. Chaque lecture compte dans l’abonnement qui le fait réfléchir.',
+  open_team: 'Ouvrir l’équipe',
+  leave_group: 'Quitter le groupe',
+  leave_group_sure: 'Quitter ce groupe ?',
+  leave_group_tip: 'Vous ne pourrez plus le lire. Quelqu’un du groupe pourra vous y remettre.',
+  group_name: 'Nom du groupe',
+  group_name_ex: 'Nom du groupe, si vous voulez',
+  group_tip: 'Un groupe : seuls ses participants le lisent. Écrivez @ pour appeler quelqu’un.',
+  several_tip: 'Choisissez une personne ou un agent, ou plusieurs pour un groupe.',
+  newcomers_tip: 'Qui arrive peut lire ce qui a déjà été dit.',
+  search_someone: 'Chercher quelqu’un',
+  choose_first: 'Choisissez d’abord à qui écrire',
+  a_file: 'Un fichier',
+  a_conversation: 'Une discussion',
+  nothing_said_yet: 'Rien n’a encore été dit',
+  you_said: 'Vous : {said}',
+  n_unread: '{n} {n|message non lu|messages non lus}',
+  n_talks_unread: '{n} {n|discussion non lue|discussions non lues}',
+  the_team: 'L’équipe',
+  team_talk_tip:
+    'Le fil de l’équipe : ses personnes et ses agents. Toute l’entreprise peut le lire.',
+  person: 'Personne',
+  error_not_a_group:
+    'On ne peut pas changer les participants de cette discussion. Créez un groupe.',
+
   // teams, and what is beside a conversation
   nav_teams: 'Équipes',
   team: 'Équipe',

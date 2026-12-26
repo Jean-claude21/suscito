@@ -1,0 +1,128 @@
+import { Conversation } from '@kete/chat';
+import { Empty, Icon } from '@kete/ui';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { type ReactNode, useState } from 'react';
+import { call, type CaseJ, useCompany, useDo, useSend } from '../../shared/api.ts';
+import { t } from '../../i18n/index.ts';
+import { useTeam } from '../../shared/team.tsx';
+import { Choose } from './choose.tsx';
+import { kept } from './talk.tsx';
+
+/** Whom it is opened with: people, agents, or a team. */
+export type To =
+  { with: { kind: 'agent' | 'person'; id: string }[]; title?: string } | { team: string };
+
+/** A conversation that begins with its first message. */
+export function NewRoom({
+  to,
+  name,
+  empty,
+  onOpen,
+}: {
+  /** Not said yet: one chooses first. */
+  to: To | undefined;
+  name: string;
+  empty: ReactNode;
+  onOpen(id: string): void;
+}) {
+  const { mayWork } = useCompany();
+  const send = useSend();
+  const open = useDo<{ text: string; files: string[] }, CaseJ>(
+    (path, said) => call('POST', `${path}/talks`, { ...to, ...said }),
+    { then: ['cases', 'work'] },
+  );
+  const key = !to ? '' : 'team' in to ? to.team : to.with.length === 1 ? to.with[0]!.id : '';
+  return (
+    <Conversation
+      items={[]}
+      empty={empty}
+      composer={
+        mayWork
+          ? {
+              ...kept(`talk:new:${key}`),
+              placeholder: to ? t('write_to', { name }) : t('choose_first'),
+              busy: open.isPending || !to,
+              onSend: (said) => open.mutateAsync(said).then((c) => onOpen(c.id)),
+              upload: send,
+            }
+          : undefined
+      }
+    />
+  );
+}
+
+/** To whom? One: a talk of two. Several: a group. */
+export function NewTalk() {
+  const { id: company, mayManage, me } = useCompany();
+  const { agents, people, who } = useTeam();
+  const [choice, choose] = useState<string[]>();
+  const [title, setTitle] = useState('');
+  const go = useNavigate();
+  const others = [...people.filter((p) => p.id !== me.id), ...agents];
+  // Only one to talk to: there is nothing to choose.
+  const chosen = choice ?? (others.length === 1 ? [others[0]!.id] : []);
+  const them = chosen.flatMap((id) => who(id) ?? []);
+  const back = (
+    <Link
+      className="ib back"
+      to="/c/$company/talks"
+      params={{ company }}
+      aria-label={t('nav_talks')}
+    >
+      <Icon name="left" />
+    </Link>
+  );
+  if (!others.length)
+    return (
+      <div className="cm">
+        {back}
+        <Empty>
+          <p>{t('no_agent_yet')}</p>
+          {mayManage && (
+            <Link
+              className="btn pri"
+              to="/c/$company/agents/$agent"
+              params={{ company, agent: 'new' }}
+            >
+              {t('new_agent')}
+            </Link>
+          )}
+        </Empty>
+      </div>
+    );
+  const several = them.length > 1;
+  return (
+    <div className="cm">
+      {back}
+      <NewRoom
+        to={
+          them.length
+            ? {
+                with: them.map(({ kind, id }) => ({ kind, id })),
+                ...(several && title.trim() ? { title } : {}),
+              }
+            : undefined
+        }
+        name={several && title.trim() ? title.trim() : them.map((w) => w.name).join(', ')}
+        onOpen={(id) => void go({ to: '/c/$company/talks/$talk', params: { company, talk: id } })}
+        empty={
+          <div className="hello">
+            <h2>{t('talk_to_whom')}</h2>
+            <Choose value={chosen} onChange={choose} />
+            {several && (
+              <input
+                className="inp"
+                maxLength={80}
+                aria-label={t('group_name')}
+                placeholder={t('group_name_ex')}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            )}
+            <p className="tx">{t(several ? 'group_tip' : 'several_tip')}</p>
+          </div>
+        }
+      />
+    </div>
+  );
+}

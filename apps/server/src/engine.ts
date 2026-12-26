@@ -38,8 +38,13 @@ export function createEngine({ db, hub, mailer, publicUrl, store, wanted, log }:
       afterCommit(tx, () => hub.tell(`company:${space}`, 'base'));
     },
   });
-  const work = createWork({ base, actions: ACTIONS, tell, answersFor });
-  const files = createFiles({ store });
+  const work = createWork({ base, actions: ACTIONS, tell, answersFor, peopleNames });
+  // A file of a talk is seen by those who see the talk; what comes from elsewhere, by all.
+  const files = createFiles({
+    store,
+    visible: `case p.on_kind when 'case' then exists (select 1 from cases c where c.id::text = p.on_id)
+      when 'message' then false when 'run' then false else true end`,
+  });
   const tools = createTools(work, base, [fileTools(files)]);
   const busy = new Set<Promise<void>>();
   let timer: NodeJS.Timeout | undefined;
@@ -65,6 +70,11 @@ export function createEngine({ db, hub, mailer, publicUrl, store, wanted, log }:
           // A lease or a wait may now be the next thing due.
           plan(1000);
         });
+      case 'talk.seen':
+        return afterCommit(tx, () => {
+          hub.tell(`company:${space}`, `seen:${signal.case}`);
+          hub.tell(`person:${signal.who}`, 'read');
+        });
       case 'action.ready':
         return afterCommit(tx, () => aside('action', () => perform(space, signal.action)));
       case 'run.limited':
@@ -85,6 +95,15 @@ export function createEngine({ db, hub, mailer, publicUrl, store, wanted, log }:
       [person],
     );
     return rows[0]?.to ?? person;
+  }
+
+  async function peopleNames(tx: Scoped, ids: string[]): Promise<Map<string, string>> {
+    if (!ids.length) return new Map();
+    const { rows } = await tx.query<{ id: string; name: string }>(
+      'select id::text as id, name from accounts where id::text = any($1)',
+      [ids],
+    );
+    return new Map(rows.map((r) => [r.id, r.name]));
   }
 
   /** By e-mail, only for someone who does not have the application open. */

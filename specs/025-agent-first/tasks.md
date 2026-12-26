@@ -7,5 +7,5 @@
 - [x] T005 Équipes : liste, page, création ; barre et téléphone (4, 8)
 - [x] T009 Les médias d'une discussion, la page « Fichiers » (2, 10)
 - [x] T006 Essais au navigateur, captures relues (1 à 8)
-- [ ] T007 En ligne, un vrai agent (9)
+- [x] T007 En ligne, un vrai agent (9)
 - [x] T008 Feuille de route, décisions, leçons

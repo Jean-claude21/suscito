@@ -37,9 +37,16 @@ export interface FilesOptions {
   store: FileStore;
   /** What a space may keep, all files together. */
   room?: number;
+  /**
+   * Which places who looks may see, as a condition on `p` (a line of `file_places`), written by the
+   * application. A file is seen when one of its places is, or when it is not attached yet.
+   */
+  visible?: string;
 }
 
-export function createFiles({ store, room = 2 * 2 ** 30 }: FilesOptions) {
+export function createFiles({ store, room = 2 * 2 ** 30, visible = 'true' }: FilesOptions) {
+  const SEEN = `(exists (select 1 from file_places p where p.file_id = f.id and (${visible}))
+    or not exists (select 1 from file_places p where p.file_id = f.id))`;
   const keyOf = async (tx: Scoped, id: string) =>
     `${(await tx.query<{ s: string }>('select kete_space() as s')).rows[0]!.s}/${id}`;
 
@@ -77,7 +84,7 @@ export function createFiles({ store, room = 2 * 2 ** 30 }: FilesOptions) {
     const read = Ids.safeParse(ids);
     if (!read.success) throw new KeteError('file_unknown', 404);
     const { rows } = await tx.query<StoredFile>(
-      `select ${FILE} from files f where f.id = any($1::uuid[]) and f.space_id = kete_space()
+      `select ${FILE} from files f where f.id = any($1::uuid[]) and f.space_id = kete_space() and ${SEEN}
        order by f.at, f.id`,
       [read.data],
     );
@@ -108,7 +115,7 @@ export function createFiles({ store, room = 2 * 2 ** 30 }: FilesOptions) {
        from files f join file_places p on p.file_id = f.id
        join jsonb_to_recordset($1::jsonb) w(kind text, id text)
          on w.kind = p.on_kind and w.id = p.on_id
-       where p.space_id = kete_space() group by f.id order by min(p.position)`,
+       where p.space_id = kete_space() and ${SEEN} group by f.id order by min(p.position)`,
       [JSON.stringify(places)],
     );
     return rows;
@@ -137,7 +144,7 @@ export function createFiles({ store, room = 2 * 2 ** 30 }: FilesOptions) {
       `select ${FILE}, jsonb_agg(jsonb_build_object('kind', p.on_kind, 'id', p.on_id)
            order by p.position) as on
        from files f join file_places p on p.file_id = f.id
-       where f.space_id = kete_space()
+       where f.space_id = kete_space() and ${SEEN}
          and ($1::text[] is null or f.type like any($1))
          and ($2::text[] is null or not f.type like any($2))
          and ($3::text[] is null or f.actor ->> 'id' = any($3))

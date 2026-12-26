@@ -150,6 +150,13 @@ export async function createWorld(
       const door = await owner.post(`${c}/door`);
       return { path: c, id: body.id as string, door: door.body.url as string, nora: nora.body };
     },
+    /** Invites someone, who arrives. `path`: the address of the company. */
+    async join(path: string, by: Person, who: Person, role: string) {
+      const { body } = await by.post(`${path}/members`, { email: who.email, role });
+      const token = new URL(body.link).searchParams.get('token');
+      const { status } = await who.post('/v1/join', { token });
+      if (status !== 200) throw new Error(`could not join: ${status}`);
+    },
     async machine(owner: Person, env: Record<string, string> = {}) {
       const { body } = await owner.post('/v1/me/machines', { name: 'Desk' });
       const machine = startMachine({

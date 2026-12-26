@@ -2,9 +2,9 @@ import { Link } from '@tanstack/react-router';
 import { useCompany } from '../../shared/api.ts';
 import { Face, moodText, type Who } from '../../shared/team.tsx';
 
-/** Someone of the team. An agent opens on its conversation. */
+/** Someone of the team, who opens on the conversation one has with them. */
 export function MemberCard({ who }: { who: Who }) {
-  const { id: company } = useCompany();
+  const { id: company, me } = useCompany();
   const inside = (
     <>
       <Face who={who} size={40} />
@@ -19,7 +19,11 @@ export function MemberCard({ who }: { who: Who }) {
     <Link className="mem" to="/c/$company/agents/$agent" params={{ company, agent: who.id }}>
       {inside}
     </Link>
-  ) : (
+  ) : who.id === me.id ? (
     <div className="mem">{inside}</div>
+  ) : (
+    <Link className="mem" to="/c/$company/people/$person" params={{ company, person: who.id }}>
+      {inside}
+    </Link>
   );
 }

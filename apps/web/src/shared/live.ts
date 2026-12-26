@@ -7,6 +7,8 @@ const MOVES: Record<string, string[]> = {
   case: ['cases', 'recent', 'work', 'requests', 'request', 'files'],
   work: ['work'],
   request: ['requests', 'request', 'cases', 'case'],
+  // One read a conversation, here or on another screen.
+  read: ['cases'],
   files: ['files'],
   base: ['models', 'records', 'record', 'changes'],
 };

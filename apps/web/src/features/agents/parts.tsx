@@ -17,6 +17,7 @@ import {
 } from '../../shared/api.ts';
 import { t, when } from '../../i18n/index.ts';
 import { useTeam } from '../../shared/team.tsx';
+import { useTalkAs } from '../../shared/talks.tsx';
 import { SkillForm } from './forms.tsx';
 
 /** What an agent and a team both show. On a page of its own, a part is larger. */
@@ -54,7 +55,7 @@ export function Now({
           >
             <Icon name="flag" />
             <span>
-              <b>{r.caseTitle}</b>
+              <b>{r.caseTitle || t('a_conversation')}</b>
               <i className="m-wait">
                 {t('waits_for', { name: who(r.person)?.name ?? t('someone_gone') })}
               </i>
@@ -72,11 +73,12 @@ export function Now({
 /** One conversation or case. Of an agent whose page is open, a conversation opens there. */
 const CaseLine = ({ of: c, note, here }: { of: CaseJ; note: ReactNode; here?: boolean }) => {
   const { id: company } = useCompany();
+  const { name } = useTalkAs()(c);
   const inside = (
     <>
       <Icon name={c.kind === 'talk' ? 'chat' : 'folder'} />
       <span>
-        <b>{c.title}</b>
+        <b>{c.kind === 'talk' ? name : c.title}</b>
         {note}
       </span>
     </>

@@ -65,6 +65,11 @@ async function work(prompt) {
     await tool('publish_result', { summary: 'answered' });
     return '';
   }
+  // Not named among several: it listens.
+  if (names.includes('stay_silent')) {
+    await tool('stay_silent', {});
+    return 'I have nothing to add.';
+  }
   // In a conversation, whatever file is given is read, then summed up in a document.
   if (read.files) {
     const said = [];

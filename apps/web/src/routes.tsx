@@ -28,7 +28,7 @@ import { Case, Cases } from './features/cases/index.ts';
 import { Files } from './features/files/index.ts';
 import { Connections } from './features/machines/index.ts';
 import { OneRequest } from './features/requests/index.ts';
-import { AgentTalk, type Beside, NoTalk, Talk, Talks } from './features/talks/index.ts';
+import { AgentTalk, type Beside, NoTalk, PersonTalk, Talk, Talks } from './features/talks/index.ts';
 import { Team, Teams } from './features/teams/index.ts';
 import { Today } from './features/today/index.ts';
 import { Shell } from './shell.tsx';
@@ -71,7 +71,7 @@ const token = (search: { [key: string]: unknown }): { token?: string } => {
 type InTalk = { beside?: Beside; message?: string };
 const inTalk = (search: { [key: string]: unknown }): InTalk => {
   const message = text(search.message);
-  const beside = (['talk', 'agent', 'no'] as const).find((b) => b === search.beside);
+  const beside = (['talk', 'about', 'no'] as const).find((b) => b === search.beside);
   return { ...(beside ? { beside } : {}), ...(message ? { message } : {}) };
 };
 
@@ -165,7 +165,21 @@ const tree = root.addChildren([
         },
       }),
       createRoute({ getParentRoute: under, path: 'teams', component: Teams }),
-      createRoute({ getParentRoute: under, path: 'teams/$team', component: Team }),
+      createRoute({
+        getParentRoute: under,
+        path: 'people/$person',
+        component: PersonTalk,
+        validateSearch: inTalk,
+      }),
+      createRoute({
+        getParentRoute: under,
+        path: 'teams/$team',
+        component: Team,
+        validateSearch: (search): InTalk & { show?: 'about' } => ({
+          ...(search.show === 'about' ? { show: 'about' as const } : {}),
+          ...inTalk(search),
+        }),
+      }),
       createRoute({ getParentRoute: under, path: 'base/diagram', component: BaseDiagram }),
       base.addChildren([
         createRoute({ getParentRoute: () => base, path: '$model', component: ModelPage }),
