@@ -39,9 +39,9 @@ Le 26 décembre 2026, l'ordre a changé : les modules génériques et la refonte
 
 | Spec                                                      | Ce que cela apporte                                                                                       | État |
 | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---- |
-| [009 outside-access](../specs/009-outside-access/spec.md) | Une autre IA travaille dans Suscito par MCP, avec ses droits et sa trace                                  | 🔨   |
+| [009 outside-access](../specs/009-outside-access/spec.md) | Une autre IA travaille dans Suscito par MCP, avec ses droits et sa trace                                  | ✅   |
 | [010 mail-in](../specs/010-mail-in/spec.md)               | Une adresse e-mail à soi fait entrer les messages                                                         | 🔨   |
-| 011 channels                                              | Être prévenu ailleurs que par e-mail, choisir quoi et quand                                               | ⏳   |
+| [011 channels](../specs/011-channels/spec.md)             | Être prévenu ailleurs que par e-mail, choisir quoi et quand                                               | 🔨   |
 | [012 tools](../specs/012-tools/spec.md)                   | Chacun relie ses services (notes, tâches, boutique) par MCP ; un agent y lit, et demande avant d'y écrire | ✅   |
 
 ## P4 · Mieux travailler ensemble
@@ -67,7 +67,7 @@ Le 26 décembre 2026, l'ordre a changé : les modules génériques et la refonte
 | [026 briefing](../specs/026-briefing/spec.md)     | Le point : quand on le choisit, un agent lit ce qui a changé et l'apporte, avec de quoi agir ; « utile » ou « pas utile »                                                                                                     | ✅   |
 | [027 initiative](../specs/027-initiative/spec.md) | Entre deux points, un agent signale un problème et propose un geste ; il se tait quand il n'a rien d'utile à dire                                                                                                             | ✅   |
 | [028 phone](../specs/028-phone/spec.md)           | Suscito s'installe sur le téléphone et prévient                                                                                                                                                                               | ✅   |
-| [029 apps](../specs/029-apps/spec.md)             | Une application : des modèles, des vues, un tableau de bord et les agents qui la tiennent ; elle s'exporte et s'installe                                                                                                      | 🔨   |
+| [029 apps](../specs/029-apps/spec.md)             | Une application : des modèles, des vues, un tableau de bord et les agents qui la tiennent ; elle s'exporte et s'installe                                                                                                      | ✅   |
 
 ## L'ordre à suivre
 

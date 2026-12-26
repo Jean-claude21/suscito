@@ -7,4 +7,4 @@
 - [x] T005 Applications prêtes, première boucle comprise (9)
 - [x] T006 Écrans, essais au navigateur, captures (8)
 - [x] T007 Feuille de route, décisions, leçons
-- [ ] T008 En ligne avec un vrai agent (9)
+- [x] T008 En ligne avec un vrai agent (9)

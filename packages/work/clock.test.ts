@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { momentOf, nextTime, Time } from './clock.ts';
+import { Hours, isWithin, momentOf, nextTime, Time } from './clock.ts';
 
 const next = (time: object, after: string, n = 1) => {
   const read = Time.parse({ on: 'time', zone: 'Europe/Paris', ...time });
@@ -68,4 +68,22 @@ test('what makes no sense is refused', () => {
   expect(ok({ every: 'week', days: [8] })).toBe(false);
   expect(ok({ every: 'month', days: [1, 2] })).toBe(false);
   expect(ok({ hour: 24 })).toBe(false);
+});
+
+test('from one hour to another, there, even past midnight', () => {
+  const within = (hours: object, at: string, zone = 'Europe/Paris') =>
+    isWithin(Hours.parse(hours), zone, new Date(at));
+  const work = { from: 8, to: 19, days: [1, 2, 3, 4, 5] };
+  // The first of January 2027 is a Friday.
+  expect(within(work, '2027-01-01T07:00:00Z')).toBe(true);
+  expect(within(work, '2027-01-01T06:59:59Z')).toBe(false);
+  expect(within(work, '2027-01-01T18:00:00Z')).toBe(false);
+  expect(within(work, '2027-01-02T10:00:00Z')).toBe(false);
+  expect(within(work, '2027-01-01T23:30:00Z', 'Asia/Tokyo')).toBe(false);
+  const late = { from: 20, to: 2, days: [7] };
+  expect(within(late, '2027-01-03T20:00:00Z')).toBe(true);
+  expect(within(late, '2027-01-04T00:30:00Z')).toBe(true);
+  expect(within(late, '2027-01-04T20:00:00Z')).toBe(false);
+  expect(within(late, '2027-01-03T00:30:00Z')).toBe(false);
+  expect(Hours.safeParse({ from: 9, to: 9, days: [1] }).success).toBe(false);
 });

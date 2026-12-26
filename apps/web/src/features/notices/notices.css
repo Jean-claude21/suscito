@@ -1,0 +1,91 @@
+/* Where one is told, of what, and when. */
+.ntc .lines {
+  margin: 14px 0 4px;
+}
+.ntc .line img,
+.rms img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+.ntc {
+  margin-top: 38px;
+}
+.ntc .line .bad {
+  color: var(--bad);
+  white-space: normal;
+}
+.wsh {
+  width: 100%;
+  margin: 18px 0 8px;
+  border-collapse: collapse;
+}
+table.wsh :is(th, td) {
+  padding: 0;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--b1);
+  text-align: center;
+}
+table.wsh thead th {
+  padding: 8px 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--t2);
+  overflow-wrap: anywhere;
+}
+table.wsh th:first-child {
+  padding: 10px 12px 10px 0;
+  font-weight: 400;
+  text-align: left;
+}
+table.wsh td {
+  width: 96px;
+}
+table.wsh label:has(> input) {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.wsh input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--acc);
+}
+.hrs {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  margin-top: 18px;
+}
+.hrs .two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: min(100%, 320px);
+}
+.rms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: var(--t2);
+}
+.rms span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.gu.dvi {
+  margin-top: 22px;
+  background: var(--sec);
+}
+.dvi .row {
+  flex-wrap: wrap;
+  gap: 8px;
+  display: flex;
+}
+@media (max-width: 560px) {
+  table.wsh td {
+    width: 68px;
+  }
+}

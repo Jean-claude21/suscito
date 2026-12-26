@@ -235,8 +235,7 @@ export const fr = {
   run_held: 'En pause : ce dont il dépend est refait',
   // the devices one is told on
   devices: 'Être prévenu',
-  devices_tip:
-    'Une décision, le point, une réponse, un message : l’appareil vous le dit quand Suscito n’est pas ouvert.',
+  devices_tip: 'Quand Suscito n’est pas ouvert : une décision, le point, une réponse, un message.',
   devices_install:
     'Sur iPhone et iPad, installez d’abord Suscito : touchez Partager, puis « Sur l’écran d’accueil ». Ouvrez-le ensuite depuis son icône.',
   devices_refused:
@@ -252,6 +251,30 @@ export const fr = {
     'Une décision vous attend, un agent a répondu : vous le savez sans ouvrir Suscito.',
   not_now: 'Pas maintenant',
   error_bad_device: 'Cet appareil n’a pas pu être ajouté. Réessayez.',
+  // what one is told, where and when
+  by_device: 'Appareil',
+  told_what: 'De quoi',
+  told_decision: 'Une décision à prendre',
+  told_briefing: 'Le point, un rappel, un problème',
+  told_message: 'Un message',
+  mail_last: 'L’e-mail ne part que si rien d’autre n’a pu vous prévenir.',
+  told_when: 'Quand',
+  told_any: 'À toute heure',
+  told_some: 'À mes heures',
+  told_later: 'Le reste vous attend et arrive en une fois à l’ouverture.',
+  from_hour: 'De',
+  to_hour: 'À',
+  a_room: 'Un salon',
+  room_add: 'Relier un salon',
+  room_address: 'Adresse du salon',
+  room_how:
+    'Dans votre messagerie, ajoutez un « webhook entrant » au salon, puis collez son adresse ici. Tout outil qui reçoit une requête web convient aussi.',
+  room_name_as: 'Équipe',
+  room_read: 'Tous ceux qui voient ce salon liront ce que Suscito y écrit.',
+  room_try: 'Envoyer un premier message',
+  room_failed: 'N’accepte plus nos messages : l’e-mail a pris le relais',
+  room_remove_tip: 'Suscito n’y écrira plus. Son adresse est effacée.',
+  error_room_refused: 'Ce salon n’a pas pris le message. Vérifiez l’adresse, puis réessayez.',
   // what an agent brings by itself
   briefing: 'Le point',
   briefing_of: 'Le point de {name}',

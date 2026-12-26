@@ -235,8 +235,7 @@ export const en: Record<keyof typeof fr, string> = {
   run_held: 'On hold: what it rests on is being redone',
   // the devices one is told on
   devices: 'Being told',
-  devices_tip:
-    'A decision, a briefing, an answer, a message: the device tells you when Suscito is not open.',
+  devices_tip: 'When Suscito is not open: a decision, a briefing, an answer, a message.',
   devices_install:
     'On iPhone and iPad, install Suscito first: tap Share, then “Add to Home Screen”. Then open it from its icon.',
   devices_refused:
@@ -252,6 +251,30 @@ export const en: Record<keyof typeof fr, string> = {
     'A decision awaits you, an agent answered: you know it without opening Suscito.',
   not_now: 'Not now',
   error_bad_device: 'This device could not be added. Try again.',
+  // what one is told, where and when
+  by_device: 'Device',
+  told_what: 'Of what',
+  told_decision: 'A decision to make',
+  told_briefing: 'The briefing, a reminder, a problem',
+  told_message: 'A message',
+  mail_last: 'The e-mail only leaves when nothing else could tell you.',
+  told_when: 'When',
+  told_any: 'At any hour',
+  told_some: 'At my hours',
+  told_later: 'The rest awaits you and comes at once when they open.',
+  from_hour: 'From',
+  to_hour: 'To',
+  a_room: 'A channel',
+  room_add: 'Connect a channel',
+  room_address: 'Address of the channel',
+  room_how:
+    'In your messaging, add an “incoming webhook” to the channel, then paste its address here. Any tool that takes a web request will do too.',
+  room_name_as: 'Team',
+  room_read: 'Everyone who sees this channel will read what Suscito writes there.',
+  room_try: 'Send a first message',
+  room_failed: 'No longer takes our messages: e-mail took over',
+  room_remove_tip: 'Suscito will write there no more. Its address is erased.',
+  error_room_refused: 'This channel did not take the message. Check the address, then try again.',
   // what an agent brings by itself
   briefing: 'Briefing',
   briefing_of: '{name}’s briefing',

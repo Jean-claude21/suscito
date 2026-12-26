@@ -6,4 +6,4 @@
 - [x] T004 Outils d'un assistant, trace, demandes (4, 6, 7)
 - [x] T005 Écrans, essais au navigateur, captures (8)
 - [x] T006 Décisions, feuille de route
-- [ ] T007 En ligne (9)
+- [x] T007 En ligne (9)

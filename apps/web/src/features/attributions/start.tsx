@@ -3,22 +3,13 @@ import { Field, IconButton, Icon, Seg } from '@kete/ui';
 import type { Attribution, Start } from '@kete/work';
 import { useModels } from '../../shared/api.ts';
 import { currentLocale, t } from '../../i18n/index.ts';
+import { HourChoice, hourText, myZone, town, WeekDays, weekday } from '../../shared/time.tsx';
 import { begin, complete, Filter } from '../views/index.ts';
 
 type OfRecord = Extract<Start, { on: 'record' }>;
 type OfTime = Extract<Start, { on: 'time' }>;
 
 const lang = () => currentLocale();
-const myZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-// The first of January 2024 was a Monday.
-const day = (n: number, weekday: 'long' | 'short' = 'long') =>
-  new Date(2024, 0, n).toLocaleDateString(lang(), { weekday });
-const hour = (n: number) =>
-  lang() === 'fr'
-    ? `${n} h`
-    : new Date(2024, 0, 1, n).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' });
-/** `America/New_York` is New York to whoever lives there. */
-const town = (zone: string) => zone.split('/').at(-1)!.replace(/_/g, ' ');
 const list = (words: string[]) =>
   new Intl.ListFormat(lang(), { type: 'conjunction' }).format(words);
 
@@ -38,14 +29,14 @@ export const isReady = (start: Start) =>
   start.on === 'record' || !['week', 'month'].includes(start.every) || start.days.length > 0;
 
 export function timeText({ every, hour: h, days, zone }: OfTime): string {
-  const at = hour(h);
+  const at = hourText(h);
   const text =
     every === 'hour'
       ? t('every_hour')
       : every === 'day'
         ? t('every_day_at', { at })
         : every === 'week'
-          ? t('every_week_at', { days: list(days.map((d) => day(d))), at })
+          ? t('every_week_at', { days: list(days.map((d) => weekday(d))), at })
           : days[0] === 31
             ? t('every_month_end_at', { at })
             : t('every_month_at', { n: days[0] ?? 1, at });
@@ -221,25 +212,7 @@ export function TimeStart({ start, onChange }: { start: OfTime; onChange(next: O
         ]}
       />
       {start.every === 'week' && (
-        <span className="picks" role="group" aria-label={t('which_days')}>
-          {[1, 2, 3, 4, 5, 6, 7].map((d) => (
-            <button
-              key={d}
-              type="button"
-              className={days.includes(d) ? 'on' : ''}
-              aria-pressed={days.includes(d)}
-              aria-label={day(d)}
-              onClick={() =>
-                onChange({
-                  ...start,
-                  days: days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort(),
-                })
-              }
-            >
-              {day(d, 'short')}
-            </button>
-          ))}
-        </span>
+        <WeekDays days={days} onChange={(next) => onChange({ ...start, days: next })} />
       )}
       {start.every !== 'hour' && (
         <div className="two">
@@ -260,17 +233,7 @@ export function TimeStart({ start, onChange }: { start: OfTime; onChange(next: O
             </Field>
           )}
           <Field label={t('at_what_hour')}>
-            <select
-              className="inp"
-              value={start.hour}
-              onChange={(e) => onChange({ ...start, hour: Number(e.target.value) })}
-            >
-              {Array.from({ length: 24 }, (_, h) => (
-                <option key={h} value={h}>
-                  {hour(h)}
-                </option>
-              ))}
-            </select>
+            <HourChoice value={start.hour} onChange={(hour) => onChange({ ...start, hour })} />
           </Field>
         </div>
       )}

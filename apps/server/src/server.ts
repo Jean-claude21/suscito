@@ -67,6 +67,8 @@ export function createServer(options: ServerOptions) {
     hub,
     connections,
     push,
+    seal,
+    reach,
     wanted: places.wanted,
     mailOf: companies.mailOf,
   });

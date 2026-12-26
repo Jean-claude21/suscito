@@ -93,7 +93,7 @@ export const legalEn: LegalTexts = {
       ],
       [
         'Who it is entrusted to',
-        '- Neon keeps the base, in Frankfurt. Contabo runs the application and keeps the attached files, in Germany. Resend delivers the e-mails, and receives those written to the address of your company if you create one.',
+        '- Neon keeps the base, in Frankfurt. Contabo runs the application and keeps the attached files, in Germany. Resend delivers the e-mails, and receives those written to the address of your company if you create one. If you connect a channel of your messaging, the title and the beginning of what awaits you are sent there.',
         '- The provider of your AI subscription: when an agent works, the content of the case goes through your machine and that service, under your own account there.',
         '- The services you connect yourself: they receive what an agent asks of them or writes there, in your name.',
         '- The assistants you let in yourself: they receive what they read here in your name, within the limit you chose.',

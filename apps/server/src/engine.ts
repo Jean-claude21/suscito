@@ -2,11 +2,12 @@ import { type Base, createBase, Fields, type Named } from '@kete/base';
 import { afterCommit, type Database, inSpace, inSystem, type Scoped } from '@kete/core';
 import { createFiles, type FileStore } from '@kete/files';
 import type { Push } from '@kete/push';
-import type { Connections } from '@kete/tools';
+import type { Connections, Reach, Seal } from '@kete/tools';
 import { createViews } from '@kete/views';
-import { type Action, type Ask, createTools, createWork, type Signal, type Work } from '@kete/work';
+import { type Action, createTools, createWork, type Signal, type Work } from '@kete/work';
 import { peopleTools } from './features/companies/index.ts';
 import { serviceTools, USE_TOOL, useTool } from './features/tools/index.ts';
+import { createNews, createNotices } from './features/notices/index.ts';
 import { fileTools } from './features/files/index.ts';
 import type { Hub } from './platform/hub.ts';
 import { type Mailer, NotSent } from './platform/mail.ts';
@@ -26,38 +27,6 @@ const ACTIONS = [
   USE_TOOL,
 ];
 
-type Words = Record<'fr' | 'en', [title: string, before: string]>;
-/** What an agent brings by itself, told by e-mail to whoever is away. */
-const REMINDERS: Record<'reminder' | 'briefing' | 'alert', Words> = {
-  reminder: {
-    fr: ['un rappel pour vous', 'Pour le lire :'],
-    en: ['a reminder for you', 'To read it:'],
-  },
-  briefing: {
-    fr: ['votre point est prêt', 'Pour le lire :'],
-    en: ['your briefing is ready', 'To read it:'],
-  },
-  alert: {
-    fr: ['un problème à regarder', 'Pour le lire :'],
-    en: ['a problem to look at', 'To read it:'],
-  },
-};
-
-type Said = Extract<Signal, { kind: 'said' }>;
-/** What a small screen holds, without the marks of a document. */
-const brief = (text: string) =>
-  text
-    .replace(/[*_`#>|]+/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 180);
-
-/** What is asked, in the words of the matter: the name of an action is not in their language. */
-function aboutAsk({ title, values }: Ask['body']): string {
-  const { to, subject } = (values ?? {}) as Record<string, unknown>;
-  return typeof to === 'string' ? [to, subject].filter(Boolean).join(' · ') : String(title ?? '');
-}
-
 export interface EngineOptions {
   db: Database;
   hub: Hub;
@@ -66,6 +35,8 @@ export interface EngineOptions {
   store: FileStore;
   connections: Connections;
   push: Push;
+  seal: Seal;
+  reach: Reach;
   /** Where a company is written to, when it has an address. */
   mailOf(company: string): Promise<string | null>;
   /** Work is ready for this person: calls the places where their agents think. */
@@ -75,7 +46,7 @@ export interface EngineOptions {
 
 /** Joins the modules to the world: wakes machines, performs what was accepted, tells people. */
 export function createEngine(options: EngineOptions) {
-  const { db, hub, mailer, publicUrl, store, connections, push, wanted, mailOf, log } = options;
+  const { db, hub, mailer, store, connections, wanted, mailOf, log } = options;
   const heard = (what: string) => async (tx: Scoped) => {
     const space = await spaceOf(tx);
     afterCommit(tx, () => hub.tell(`company:${space}`, what));
@@ -115,6 +86,17 @@ export function createEngine(options: EngineOptions) {
     peopleTools,
     serviceTools(connections, (...given) => work.act(...given)),
   ]);
+  const notices = createNotices({
+    ...options,
+    plan: (at) => plan(at.getTime() - Date.now()),
+    async awaits(space, path) {
+      const [what, id] = path.split('/');
+      if (what !== 'requests') return true;
+      const ask = await inSpace(db, space, (tx) => work.request(tx, id!)).catch(() => undefined);
+      return ask?.state === 'open';
+    },
+  });
+  const news = createNews({ db, work, notices, names: peopleNames });
   const busy = new Set<Promise<void>>();
   let timer: NodeJS.Timeout | undefined;
   let due = Infinity;
@@ -152,7 +134,7 @@ export function createEngine(options: EngineOptions) {
         return afterCommit(tx, () => plan(signal.at.getTime() - Date.now()));
       case 'came_back':
         return afterCommit(tx, () =>
-          aside('reminder', () => remind(space, signal.case, signal.with)),
+          aside('reminder', () => news.brought(space, signal.case, signal.with)),
         );
       case 'news':
         // In the name of no one: a briefing is hidden from whoever moved things.
@@ -162,10 +144,10 @@ export function createEngine(options: EngineOptions) {
       case 'request.opened':
         return afterCommit(tx, () => {
           hub.tell(`company:${space}`, 'request');
-          aside('notice', () => notify(space, signal.request));
+          aside('notice', () => news.asked(space, signal.request));
         });
       case 'said':
-        return afterCommit(tx, () => aside('notice', () => spoken(space, signal)));
+        return afterCommit(tx, () => aside('notice', () => news.said(space, signal)));
     }
   }
 
@@ -214,78 +196,6 @@ export function createEngine(options: EngineOptions) {
       [ids],
     );
     return new Map(rows.map((r) => [r.id, r.name]));
-  }
-
-  const notify = (space: string, { id, person, body }: Ask) =>
-    write(space, person, {
-      key: `request:${id}`,
-      path: `requests/${id}`,
-      detail: aboutAsk(body),
-      words: {
-        fr: ['une décision vous attend', 'Pour la lire et répondre :'],
-        en: ['a decision awaits you', 'To read it and answer:'],
-      },
-    });
-  /** Said to someone who is away: a device tells it at once, an e-mail never does. */
-  async function spoken(space: string, { case: talk, by, text, to }: Said) {
-    const name = await inSpace(db, space, async (tx) =>
-      by.kind === 'person'
-        ? (await peopleNames(tx, [by.id])).get(by.id)
-        : (await work.agent(tx, by.id)).definition.name,
-    );
-    for (const person of to)
-      if (!hub.present(`person:${person}`))
-        await push.send(person, {
-          title: name ?? 'Suscito',
-          text: brief(text),
-          path: `/c/${space}/talks/${talk}`,
-          subject: `talks/${talk}`,
-        });
-  }
-  /** An agent said something at the moment it was asked to: whoever is away learns of it. */
-  async function remind(space: string, talk: string, what: keyof typeof REMINDERS) {
-    const [people, said] = await inSpace(db, space, async (tx) => [
-      (await work.membersOf(tx, talk)).filter((m) => m.kind === 'person'),
-      (await work.story(tx, talk)).messages,
-    ]);
-    const shown = said.findLast((m) => m.run === said.at(-1)?.run && m.piece)?.piece;
-    const detail = shown?.kind === 'points' ? shown.points[0]!.label : (said.at(-1)?.text ?? '');
-    for (const { id } of people)
-      await write(space, id, {
-        key: `reminder:${said.at(-1)?.id}:${id}`,
-        path: `talks/${talk}`,
-        detail,
-        words: REMINDERS[what],
-      });
-  }
-
-  /** For someone who does not have the application open: on their devices, else by e-mail. */
-  async function write(
-    space: string,
-    person: string,
-    { key, path, detail, words }: { key: string; path: string; detail: string; words: Words },
-  ) {
-    if (hub.present(`person:${person}`)) return;
-    const { rows } = await inSystem(db, (tx) =>
-      tx.query<{ email: string; locale: string; company: string }>(
-        `select a.email, a.locale, c.name as company from accounts a, companies c
-         where a.id::text = $1 and c.id = $2`,
-        [person, space],
-      ),
-    );
-    if (!rows[0]) return;
-    const { email, locale, company } = rows[0];
-    const at = `/c/${space}/${path}`;
-    const [what, before] = words[locale === 'fr' ? 'fr' : 'en'];
-    const title = `${company}${locale === 'fr' ? ' ' : ''}: ${what}`;
-    const notice = { title, text: brief(detail), path: at, subject: path };
-    if (await push.send(person, notice)) return;
-    await mailer.send({
-      to: email,
-      key,
-      subject: title,
-      text: `${before}\n\n${publicUrl}${at}`,
-    });
   }
 
   async function perform(space: string, id: string) {
@@ -395,6 +305,10 @@ export function createEngine(options: EngineOptions) {
     for (const { space, briefing } of left.watches)
       aside('watch', () => inSpace(db, space, (tx) => work.ringWatch(tx, briefing)));
     for (const owner of left.ready) aside('call', () => wanted(owner));
+    aside('notices', async () => {
+      const next = await notices.release();
+      if (next) plan(next.getTime() - Date.now());
+    });
     if (left.next) plan(left.next.getTime() - Date.now() + 200);
   }
 
@@ -404,6 +318,7 @@ export function createEngine(options: EngineOptions) {
     views,
     work,
     tools,
+    notices,
     start: () => tidy(true),
     /** Waits for what goes on beside the answers. */
     settle: async () => {

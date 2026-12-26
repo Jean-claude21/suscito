@@ -3,7 +3,7 @@ import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-route
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { call, type CaseJ, type EntryJ, useCases, useCompany, useRequests } from './shared/api.ts';
 import { currentLocale, type Key, setLocale, t } from './i18n/index.ts';
-import { useLed } from './features/devices/index.ts';
+import { useLed } from './features/notices/index.ts';
 import { keep } from './shared/keep.ts';
 import { useLive } from './shared/live.ts';
 import { Face, moodText, useTeam, type Who } from './shared/team.tsx';
