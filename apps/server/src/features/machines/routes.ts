@@ -128,9 +128,10 @@ export function machineRoutes(app: App, services: Services & { machine?: Uint8Ar
       tx.query<{ locale: string }>('select locale from accounts where id = $1', [owner]),
     );
     const language = rows[0]?.locale === 'en' ? 'English' : 'French';
-    const today = new Date().toISOString().slice(0, 10);
     const { prompt, aloud } = await inSpace(db, got.space, async (tx) => {
       const now = await work.current(tx, got.run.id);
+      const zone = await work.clockOf(tx, now);
+      const today = `${new Date().toLocaleString('sv', { timeZone: zone, dateStyle: 'short', timeStyle: 'short' })} in ${zone}`;
       if (isAloud(now)) heeds(got.run.id, owner, got.run.case, listeners(got.space, now.case));
       return { prompt: await tools.brief(tx, now, today, language), aloud: isAloud(now) };
     });

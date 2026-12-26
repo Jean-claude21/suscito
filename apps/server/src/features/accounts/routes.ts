@@ -80,6 +80,10 @@ export function accountRoutes(app: App, { accounts, companies, places, publicUrl
     await accounts.acceptTerms(c.get('account').id);
     return c.body(null, 204);
   });
+  app.post('/v1/me/zone', async (c) => {
+    await accounts.setZone(c.get('account').id, (await json(c)).zone);
+    return c.body(null, 204);
+  });
   app.post('/v1/me/locale', async (c) => {
     await accounts.setLocale(c.get('account').id, (await json(c)).locale);
     return c.body(null, 204);

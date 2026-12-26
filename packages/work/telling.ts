@@ -60,6 +60,9 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
         )
       ).map((n) => [n.id, n.name]),
     );
+    const waits = story.runs
+      .filter((r) => r.agent === agent.id && r.id !== run.id && r.state === 'ready' && r.back)
+      .map((r) => ({ id: r.id, at: r.notBefore, why: r.back }));
     const agents = new Map((await work.agents(tx)).map((a) => [a.id, a.definition.name]));
     const who = (a: { kind: string; id: string }) =>
       a.id === agent.id
@@ -67,7 +70,10 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
         : (names.get(a.id) ?? agents.get(a.id) ?? (a.kind === 'agent' ? 'an agent' : a.kind));
     return {
       title: story.case.title || 'no title',
-      why_you_are_called: run.woken.map((f) => `${f.name}, version ${f.version}`),
+      why_you_are_called: run.back
+        ? [`the moment you chose to come back is here: ${run.back}`]
+        : run.woken.map((f) => `${f.name}, version ${f.version}`),
+      ...(waits.length ? { you_come_back_later: waits } : {}),
       ...(run.note ? { answer_from_a_person: run.note } : {}),
       facts: [...latest(story.facts).values()].map((f) => ({
         name: f.name,
@@ -171,6 +177,9 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
         .join('\n'),
       run.note
         ? `# You are called again\nA person answered you.\nAbout: ${run.note.question}\nAnswer: ${run.note.answer}`
+        : '',
+      run.back
+        ? `# You come back\nYou had chosen to come back now, for this: ${run.back}\nDo it now. Nobody has written to you since for that.`
         : '',
     ]
       .filter(Boolean)

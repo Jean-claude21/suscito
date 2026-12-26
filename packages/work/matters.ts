@@ -133,7 +133,7 @@ export function createMatters({
     caseId: string,
     attribution: { id: string; version: number; definition: Attribution },
     woken: FactRef[],
-    again?: { suffix: string; note: Run['note'] },
+    again: { suffix?: string; note?: Run['note']; tired?: boolean } = {},
   ): Promise<void> {
     const { holder } = attribution.definition;
     const byAgent = holder.kind === 'agent' ? await agent(tx, holder.id) : null;
@@ -150,8 +150,8 @@ export function createMatters({
         byAgent?.owner ?? null,
         byAgent ? 'ready' : 'asked',
         json(woken),
-        again?.note ? json(again.note) : null,
-        wakeKey(attribution.id, woken, again?.suffix),
+        again.note ? json(again.note) : null,
+        wakeKey(attribution.id, woken, again.suffix),
       ],
     );
     const run = rows[0];
@@ -172,13 +172,14 @@ export function createMatters({
       return;
     }
     if (byAgent.gone) return trouble(tx, run, 'agent_gone');
+    if (again.tired) return trouble(tx, run, 'going_round');
     // Attributions that wake one another without anything new from outside: a person looks.
     const turns = await tx.query<{ n: number }>(
       `select count(*)::int as n from runs where attribution_id = $1 and case_id = $2 and created_at >
          coalesce((select max(at) from facts where case_id = $2 and run_id is null), '-infinity')`,
       [attribution.id, caseId],
     );
-    if (!again && turns.rows[0]!.n > TURNS) return trouble(tx, run, 'going_round');
+    if (!again.suffix && turns.rows[0]!.n > TURNS) return trouble(tx, run, 'going_round');
   }
   /** Takes back what a newer fact made wrong: work to do, questions, actions not yet accepted. */
   async function sweep(tx: Scoped, caseId: string) {
@@ -261,6 +262,7 @@ export function createMatters({
     runs,
     runById,
     publish,
+    start,
     restart,
     skip,
     setCase,

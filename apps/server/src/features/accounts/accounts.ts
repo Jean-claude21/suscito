@@ -1,5 +1,6 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { type Database, inSystem, KeteError, type Scoped } from '@kete/core';
+import { Time } from '@kete/work';
 import { z } from 'zod';
 import type { Mailer } from '../../platform/mail.ts';
 
@@ -12,6 +13,8 @@ export interface Account {
   email: string;
   name: string;
   locale: 'fr' | 'en';
+  /** The clock they live by. */
+  zone: string;
   terms: boolean;
 }
 
@@ -54,7 +57,7 @@ function goodPassword(password: string, confirm: string) {
   if (password !== confirm) throw new KeteError('passwords_differ');
 }
 
-const ACCOUNT = 'a.id, a.email, a.name, a.locale, a.terms_version as version';
+const ACCOUNT = 'a.id, a.email, a.name, a.locale, a.zone, a.terms_version as version';
 const account = ({ version, ...row }: Omit<Account, 'terms'> & { version: string }): Account => ({
   ...row,
   terms: version === TERMS,
@@ -107,10 +110,10 @@ export function createAccounts(db: Database, mailer: Mailer, publicUrl: string) 
       );
       const good = await opens(read.data.password, rows[0]?.sealed ?? (await decoy));
       if (!rows[0] || !good) throw wrong;
-      const { id, email, name, locale, version } = rows[0];
+      const { id, email, name, locale, zone, version } = rows[0];
       return {
         token: await inSystem(db, (tx) => openSession(tx, id)),
-        account: account({ id, email, name, locale, version }),
+        account: account({ id, email, name, locale, zone, version }),
       };
     },
 
@@ -197,6 +200,13 @@ export function createAccounts(db: Database, mailer: Mailer, publicUrl: string) 
           'update accounts set terms_version = $2, terms_accepted_at = now() where id = $1',
           [id, TERMS],
         ),
+      );
+    },
+    async setZone(id: string, zone: unknown): Promise<void> {
+      if (!Time.safeParse({ on: 'time', every: 'day', zone }).success)
+        throw new KeteError('bad_request');
+      await inSystem(db, (tx) =>
+        tx.query('update accounts set zone = $2 where id = $1', [id, zone]),
       );
     },
     async setLocale(id: string, raw: unknown): Promise<void> {

@@ -99,6 +99,9 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-051 | 2026-12-26 | Un total n'est jamais calculé par un agent : un seul code compte, au serveur et à l'écran, sans nombre à virgule flottante                                                                                                |
 | D-052 | 2026-12-26 | Une action peut déclarer d'autres issues. Celle que la personne prend donne son nom au fait publié : un e-mail gardé en brouillon n'est jamais dit parti                                                                  |
 | D-053 | 2026-12-26 | Le programme lancé sur un ordinateur suit la version du serveur : il finit ce qu'il fait, se remplace sur place, puis repart. La personne ne recolle jamais la commande. Retiré ou mal réglé, il s'arrête et dit pourquoi |
+| D-054 | 2026-12-26 | Un réveil dit quand, jamais qui. Une fiche qui change ou une heure ouvre un dossier et publie un fait : la suite marche comme pour un message. Une seule minuterie, réglée sur la prochaine échéance                      |
+| D-055 | 2026-12-26 | Ce qu'un agent écrit ne le réveille jamais ; un import ou plus de vingt fiches d'un coup ne réveillent personne ; deux agents qui se réveillent sans fin s'arrêtent et une personne regarde                               |
+| D-056 | 2026-12-26 | Un agent choisit de revenir plus tard. Du nouveau dans un dossier prend sa place ; dans une discussion, un rappel reste un rappel. La personne le voit, l'avance ou l'annule                                              |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 

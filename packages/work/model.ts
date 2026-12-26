@@ -42,6 +42,8 @@ export interface Case {
 export type Listed = Case & {
   waiting: number;
   working: number;
+  /** When an agent comes back to it by itself, if nothing happens before. */
+  back: Date | null;
   /** What others said since they last read it, when they are in it. */
   unread: number;
   last: { actor: Actor; text: string } | null;
@@ -71,6 +73,8 @@ export interface Run {
   /** Whether it has to answer. In a group, an agent that is not named may stay silent. */
   must: boolean;
   notBefore: Date | null;
+  /** The agent chose to come back then: why. */
+  back: string | null;
   problem: string | null;
   created: Date;
   started: Date | null;
@@ -136,6 +140,10 @@ export type Signal =
   /** The subscription reached its limit: the work waits until then. */
   | { kind: 'run.limited'; case: string; owner: string; until: Date }
   | { kind: 'request.opened'; request: Ask }
+  /** Something comes then: the application looks again at that moment. */
+  | { kind: 'due'; at: Date }
+  /** An agent came back to a talk, as it had said, and spoke. */
+  | { kind: 'came_back'; case: string }
   | { kind: 'action.ready'; action: string }
   | { kind: 'case.moved'; case: string }
   /** Someone read a talk to the end. */
@@ -146,6 +154,8 @@ export interface WorkOptions {
   tell?: (tx: Scoped, signal: Signal) => void | Promise<void>;
   /** Who answers for a person today: their replacement when they are away. */
   answersFor?: (tx: Scoped, person: string) => Promise<string>;
+  /** The clock a person lives by, such as `Europe/Paris`. */
+  zoneOf?: (tx: Scoped, person: string) => Promise<string>;
   /** The names of people, who are known to the application only. */
   peopleNames?: (tx: Scoped, ids: string[]) => Promise<Map<string, string>>;
 }
@@ -156,6 +166,8 @@ export const PASSES = 3;
 export const TURNS = 3;
 /** How often agents may call one another in a talk without a word of a person. */
 export const CALLS = 6;
+/** How often an agent may put off the same work, or wait in the same case. */
+export const BACKS = 12;
 export const AGENT = 'id, owner, definition';
 export const CASE = `id, kind, title, state, agent_id as agent, created_by as by,
   created_at as created, moved_at as moved, private, team_id as team,
@@ -166,7 +178,7 @@ export const FACT =
   'id, case_id as "case", name, version, values, outside, actor, run_id as run, at';
 export const RUN = `id, case_id as "case", attribution_id as attribution,
   attribution_version as "attributionVersion", agent_id as agent, owner, state, woken, note, refusals,
-  attempts, must, not_before as "notBefore", problem, created_at as created, started_at as started,
+  attempts, must, not_before as "notBefore", back, problem, created_at as created, started_at as started,
   ended_at as ended`;
 export const ACTION =
   'id, case_id as "case", run_id as run, name, input, key, state, way, result, problem, at';
@@ -198,5 +210,6 @@ export interface Kit {
   kinds: Map<string, ActionKind>;
   signal(tx: Scoped, s: Signal): Promise<void>;
   answersFor: WorkOptions['answersFor'];
+  zoneOf: NonNullable<WorkOptions['zoneOf']>;
   peopleNames: WorkOptions['peopleNames'];
 }

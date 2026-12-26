@@ -2,7 +2,7 @@ import { type Base, createBase, Fields, type Named } from '@kete/base';
 import { afterCommit, type Database, inSpace, inSystem, type Scoped } from '@kete/core';
 import { createFiles, type FileStore } from '@kete/files';
 import { createViews } from '@kete/views';
-import { type Action, createTools, createWork, type Signal } from '@kete/work';
+import { type Action, createTools, createWork, type Signal, type Work } from '@kete/work';
 import { peopleTools } from './features/companies/index.ts';
 import { fileTools } from './features/files/index.ts';
 import type { Hub } from './platform/hub.ts';
@@ -39,9 +39,22 @@ export function createEngine({ db, hub, mailer, publicUrl, store, wanted, log }:
     const space = await spaceOf(tx);
     afterCommit(tx, () => hub.tell(`company:${space}`, what));
   };
-  const base: Base = createBase({ onChange: heard('base'), outside });
+  const base: Base = createBase({
+    async onChange(tx, change) {
+      await heard('base')(tx);
+      await work.recordsMoved(tx, change);
+    },
+    outside,
+  });
   const views = createViews({ base, onChange: heard('views') });
-  const work = createWork({ base, actions: ACTIONS, tell, answersFor, peopleNames });
+  const work: Work = createWork({
+    base,
+    actions: ACTIONS,
+    tell,
+    answersFor,
+    peopleNames,
+    zoneOf: (tx, person) => zoneOf(tx, person),
+  });
   // A file of a talk is seen by those who see the talk; what comes from elsewhere, by all.
   const files = createFiles({
     store,
@@ -82,6 +95,10 @@ export function createEngine({ db, hub, mailer, publicUrl, store, wanted, log }:
         return afterCommit(tx, () => aside('action', () => perform(space, signal.action)));
       case 'run.limited':
         return afterCommit(tx, () => plan(signal.until.getTime() - Date.now()));
+      case 'due':
+        return afterCommit(tx, () => plan(signal.at.getTime() - Date.now()));
+      case 'came_back':
+        return afterCommit(tx, () => aside('reminder', () => remind(space, signal.case)));
       case 'request.opened':
         return afterCommit(tx, () => {
           hub.tell(`company:${space}`, 'request');
@@ -120,6 +137,14 @@ export function createEngine({ db, hub, mailer, publicUrl, store, wanted, log }:
     return rows[0]?.to ?? person;
   }
 
+  async function zoneOf(tx: Scoped, person: string): Promise<string> {
+    const { rows } = await tx.query<{ zone: string }>(
+      'select zone from accounts where id::text = $1',
+      [person],
+    );
+    return rows[0]?.zone ?? 'UTC';
+  }
+
   async function peopleNames(tx: Scoped, ids: string[]): Promise<Map<string, string>> {
     if (!ids.length) return new Map();
     const { rows } = await tx.query<{ id: string; name: string }>(
@@ -129,8 +154,32 @@ export function createEngine({ db, hub, mailer, publicUrl, store, wanted, log }:
     return new Map(rows.map((r) => [r.id, r.name]));
   }
 
+  const notify = (space: string, person: string, request: string) =>
+    write(space, person, `request:${request}`, `requests/${request}`, {
+      fr: ['une décision vous attend', 'Pour la lire et répondre :'],
+      en: ['a decision awaits you', 'To read it and answer:'],
+    });
+  /** An agent said something at the moment it was asked to: whoever is away learns of it. */
+  async function remind(space: string, talk: string) {
+    const [people, last] = await inSpace(db, space, async (tx) => [
+      (await work.membersOf(tx, talk)).filter((m) => m.kind === 'person'),
+      (await work.story(tx, talk)).messages.at(-1)?.id,
+    ]);
+    for (const { id } of people)
+      await write(space, id, `reminder:${last}:${id}`, `talks/${talk}`, {
+        fr: ['un rappel pour vous', 'Pour le lire :'],
+        en: ['a reminder for you', 'To read it:'],
+      });
+  }
+
   /** By e-mail, only for someone who does not have the application open. */
-  async function notify(space: string, person: string, request: string) {
+  async function write(
+    space: string,
+    person: string,
+    key: string,
+    path: string,
+    words: Record<'fr' | 'en', [title: string, before: string]>,
+  ) {
     if (hub.present(`person:${person}`)) return;
     const { rows } = await inSystem(db, (tx) =>
       tx.query<{ email: string; locale: string; company: string }>(
@@ -141,19 +190,13 @@ export function createEngine({ db, hub, mailer, publicUrl, store, wanted, log }:
     );
     if (!rows[0]) return;
     const { email, locale, company } = rows[0];
-    const link = `${publicUrl}/c/${space}/requests/${request}`;
+    const link = `${publicUrl}/c/${space}/${path}`;
+    const [title, before] = words[locale === 'fr' ? 'fr' : 'en'];
     await mailer.send({
       to: email,
-      key: `request:${request}`,
-      ...(locale === 'fr'
-        ? {
-            subject: `${company} : une décision vous attend`,
-            text: `Pour la lire et répondre :\n\n${link}`,
-          }
-        : {
-            subject: `${company}: a decision awaits you`,
-            text: `To read it and answer:\n\n${link}`,
-          }),
+      key,
+      subject: `${company}${locale === 'fr' ? ' ' : ''}: ${title}`,
+      text: `${before}\n\n${link}`,
     });
   }
 
@@ -244,6 +287,12 @@ export function createEngine({ db, hub, mailer, publicUrl, store, wanted, log }:
       );
       for (const a of rows) aside('action', () => perform(a.space, a.id));
     }
+    // Each on its own: one that fails does not silence the others.
+    for (const { space, attribution } of left.rings)
+      aside('ring', async () => {
+        const next = await inSpace(db, space, (tx) => work.ring(tx, attribution));
+        if (next) plan(next.getTime() - Date.now());
+      });
     for (const owner of left.ready) aside('call', () => wanted(owner));
     if (left.next) plan(left.next.getTime() - Date.now() + 200);
   }

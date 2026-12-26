@@ -14,8 +14,16 @@ import {
 import type { Attribution as Definition, Right } from '@kete/work';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
-import { ApiError, type AttributionJ, call, useCompany, useDo } from '../../shared/api.ts';
+import {
+  ApiError,
+  type AttributionJ,
+  call,
+  useCompany,
+  useDo,
+  useModels,
+} from '../../shared/api.ts';
 import { nodesOf } from './canvas.tsx';
+import { finished, isReady, newStart, StartEditor, startIcon, useWakes } from './start.tsx';
 import { takers } from './layout.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, type Team, useTeam } from '../../shared/team.tsx';
@@ -32,12 +40,13 @@ export function Attribution() {
 }
 
 function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) {
-  const { id: company, mayManage } = useCompany();
+  const { id: company, mayManage, mayWork } = useCompany();
   const go = useNavigate();
   const d = found?.definition;
   const [name, setName] = useState(d?.name ?? '');
   const [purpose, setPurpose] = useState(d?.purpose ?? '');
   const [wakes, setWakes] = useState(d?.wake.facts ?? []);
+  const [start, setStart] = useState(d?.wake.start);
   const [mode, setMode] = useState<'any' | 'all'>(d?.wake.mode ?? 'any');
   const [holder, setHolder] = useState(d?.holder.id ?? '');
   const [title, setTitle] = useState(d ? team.factName(d.result.fact) : '');
@@ -51,6 +60,9 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
   );
   const [removing, remove] = useState(false);
 
+  const { data: models = [] } = useModels();
+  const wakesOf = useWakes(team.factName);
+  const woken = (wakes.length > 0 || !!start) && (!start || isReady(start));
   const list = team.work!.attributions;
   const others = list.filter((a) => a.id !== found?.id);
   const facts = [...team.outsideFacts, ...others.map((a) => a.definition.result.fact)];
@@ -64,16 +76,20 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
   const gone = useDo<void>((path) => call('DELETE', `${path}/attributions/${found!.id}`), {
     then: ['work'],
   });
+  const now = useDo<void, { case: string }>(
+    (path) => call('POST', `${path}/attributions/${found!.id}/start`),
+    { then: ['cases'] },
+  );
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!w || !wakes.length || !fields.some((f) => f.label.trim())) return;
+    if (!w || !woken || !fields.some((f) => f.label.trim())) return;
     // The short name never changes: what already happened bears it.
     const fact = d?.result.fact ?? slug(title, [...facts, 'message'], 'result');
     const definition: Definition = {
       name,
       purpose,
       holder: { kind: w.kind, id: w.id },
-      wake: { facts: wakes, mode },
+      wake: { facts: wakes, mode, ...(start ? { start: finished(start) } : {}) },
       result: {
         fact,
         title,
@@ -97,7 +113,7 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
     purpose.trim() &&
     title.trim() &&
     w &&
-    wakes.length &&
+    woken &&
     fields.some((f) => f.label.trim());
   const free = facts.filter((f) => !wakes.includes(f));
 
@@ -117,6 +133,23 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
           </Link>
         }
       >
+        {found?.enabled && d!.wake.start?.on === 'time' && mayWork && (
+          <Button
+            icon="right"
+            busy={now.isPending}
+            onClick={() =>
+              now.mutate(undefined, {
+                onSuccess: (made) =>
+                  void go({
+                    to: '/c/$company/cases/$case',
+                    params: { company, case: made.case },
+                  }),
+              })
+            }
+          >
+            {t('start_now')}
+          </Button>
+        )}
         {found && mayManage && (
           <IconButton icon="trash" name={t('delete')} onClick={() => remove(true)} />
         )}
@@ -151,6 +184,13 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
               </div>
               <div className="q">
                 <h2>{t('what_wakes_it')}</h2>
+                {start && (
+                  <StartEditor
+                    start={start}
+                    onChange={setStart}
+                    onRemove={() => setStart(undefined)}
+                  />
+                )}
                 {wakes.map((f) => {
                   const from = others.find((a) => a.definition.result.fact === f);
                   const lost = !from && !team.outsideFacts.includes(f);
@@ -178,15 +218,24 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
                     </div>
                   );
                 })}
-                {free.length > 0 && wakes.length < 8 && (
+                {(free.length > 0 || !start) && wakes.length < 8 && (
                   <select
                     className="inp"
                     aria-label={t('add_wake')}
                     value=""
-                    required={!wakes.length}
-                    onChange={(e) => e.target.value && setWakes([...wakes, e.target.value])}
+                    required={!wakes.length && !start}
+                    onChange={(e) => {
+                      const chosen = e.target.value;
+                      if (chosen === ':record') setStart(newStart.record(models));
+                      else if (chosen === ':time') setStart(newStart.time());
+                      else if (chosen) setWakes([...wakes, chosen]);
+                    }}
                   >
-                    <option value="">{wakes.length ? t('add_wake') : t('choose')}</option>
+                    <option value="">{t(wakes.length || start ? 'add_wake' : 'choose')}</option>
+                    {!start && models.length > 0 && (
+                      <option value=":record">{t('when_record')}</option>
+                    )}
+                    {!start && <option value=":time">{t('when_time')}</option>}
                     {free.map((f) => (
                       <option key={f} value={f}>
                         {team.factName(f)}
@@ -291,13 +340,24 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
           </form>
           <aside className="pvw">
             <h2>{t('its_place')}</h2>
-            <div className={`pv ${wakes.length ? '' : 'gh'}`}>
+            <div className={`pv ${woken ? '' : 'gh'}`}>
               <span className="xt">
-                <Icon name={wakes[0] === 'message' ? 'mail' : 'arrow'} size={14} />
+                <Icon
+                  name={start ? startIcon(start) : wakes[0] === 'message' ? 'mail' : 'arrow'}
+                  size={14}
+                />
               </span>
               <span>
-                <b>{wakes.length ? wakes.map(team.factName).join(', ') : t('its_wake')}</b>
-                <i>{wakes.length ? t('wakes_it') : t('to_choose')}</i>
+                <b>
+                  {woken
+                    ? wakesOf({
+                        facts: wakes,
+                        mode,
+                        ...(start ? { start: finished(start) } : {}),
+                      }).join(', ')
+                    : t('its_wake')}
+                </b>
+                <i>{t(woken ? 'wakes_it' : 'to_choose')}</i>
               </span>
             </div>
             <span className="vv" />

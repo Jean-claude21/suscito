@@ -115,7 +115,7 @@ export function createWords({
       // Several messages in a row make one reading.
       const waiting = await tx.query(
         `update runs set must = must or $3
-         where case_id = $1 and agent_id = $2 and state = 'ready' and note is null`,
+         where case_id = $1 and agent_id = $2 and state = 'ready' and note is null and back is null`,
         [talk.id, id, must],
       );
       if (waiting.rowCount) continue;

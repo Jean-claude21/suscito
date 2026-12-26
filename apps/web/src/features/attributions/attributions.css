@@ -207,6 +207,25 @@
 .lk:has(> .ib) {
   align-items: center;
 }
+/* What starts it by itself, and how. */
+.stt {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding-bottom: 6px;
+}
+.stt > label,
+.stt .two {
+  width: 100%;
+}
+.stt .two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+.stt h3 {
+  margin-bottom: -4px;
+}
 .fm {
   display: grid;
   gap: 18px;

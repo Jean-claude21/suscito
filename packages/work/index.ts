@@ -5,11 +5,15 @@ export {
   AgentDefinition,
   Attribution,
   type FactRef,
+  HOUR_CAME,
+  RECORD_MOVED,
+  type Start,
   type Right,
   rightOf,
   Someone,
   TeamDefinition,
 } from './domain.ts';
+export { nextTime, Time } from './clock.ts';
 export { read } from './read.ts';
 export { isAloud } from './telling.ts';
 export type { Follows, Named, TalkMember } from './talks.ts';

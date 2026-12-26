@@ -6,22 +6,32 @@ import type { Kit, Signal, WorkOptions } from './model.ts';
 import { createPasses } from './passes.ts';
 import { createReading } from './reading.ts';
 import { createRequests } from './requests.ts';
+import { createStarts } from './starts.ts';
 import { leaveTalk, membersOf, setFollows, setMembers, type TalkMember } from './talks.ts';
 import { leaveTeams, removeTeam, saveTeam, teams } from './teams.ts';
 import { createWords } from './words.ts';
 
 /** Puts the parts of the engine together. Each knows only those made before it. */
-export function createWork({ base, actions = [], tell, answersFor, peopleNames }: WorkOptions) {
+export function createWork({
+  base,
+  actions = [],
+  tell,
+  answersFor,
+  peopleNames,
+  zoneOf = async () => 'UTC',
+}: WorkOptions) {
   const kit: Kit = {
     base,
     kinds: new Map(actions.map((a) => [a.name, a])),
     signal: async (tx: Scoped, s: Signal) => tell?.(tx, s),
     answersFor,
     peopleNames,
+    zoneOf,
   };
   const holders = createHolders(kit);
   const requests = createRequests({ ...kit, ...holders });
   const matters = createMatters({ ...kit, ...holders, ...requests });
+  const starts = createStarts({ ...kit, ...holders, ...matters });
   const words = createWords({ ...kit, ...holders, ...matters });
   const passes = createPasses({ ...kit, ...holders, ...requests, ...matters, ...words });
   const answers = createAnswers({ ...kit, ...holders, ...requests, ...matters });
@@ -67,6 +77,12 @@ export function createWork({ base, actions = [], tell, answersFor, peopleNames }
     question: passes.question,
     linksExist: passes.linksExist,
     showChange: passes.showChange,
+    later: passes.later,
+    clockOf: passes.clockOf,
+    recordsMoved: starts.recordsMoved,
+    ring: starts.ring,
+    startNow: starts.startNow,
+    goOn: starts.goOn,
     finish: passes.finish,
     begin: answers.begin,
     ended: answers.ended,

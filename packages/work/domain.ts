@@ -1,5 +1,6 @@
-import { Fields } from '@kete/base';
+import { Condition, Fields } from '@kete/base';
 import { z } from 'zod';
+import { Time } from './clock.ts';
 
 const Slug = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
 const Right = z.enum(['alone', 'ask', 'never']);
@@ -50,15 +51,36 @@ export const AgentDefinition = z.object({
 });
 export type AgentDefinition = z.infer<typeof AgentDefinition>;
 
+/** What the engine itself publishes when it is not a message that starts the work. */
+export const RECORD_MOVED = 'record_moved';
+export const HOUR_CAME = 'hour_came';
+
+/** Starts in a matter of its own: a record is made or changes, or the hour comes. */
+const RecordStart = z.object({
+  on: z.literal('record'),
+  model: z.uuid(),
+  /** `changed`: made or changed. */
+  change: z.enum(['created', 'changed']).default('changed'),
+  /** Only when this one moves. */
+  field: z.string().max(40).optional(),
+  where: z.array(Condition).max(10).default([]),
+});
+const Start = z.discriminatedUnion('on', [RecordStart, Time]);
+export type Start = z.infer<typeof Start>;
+
 export const Attribution = z.object({
   name: z.string().trim().min(1).max(80),
   /** What must be done, and when it is well done. */
   purpose: z.string().trim().min(1).max(4000),
   holder: Someone,
-  wake: z.object({
-    facts: z.array(Slug).min(1).max(8),
-    mode: z.enum(['any', 'all']).default('any'),
-  }),
+  /** When, never who. What happens in a matter, or what starts one. */
+  wake: z
+    .object({
+      facts: z.array(Slug).max(8).default([]),
+      mode: z.enum(['any', 'all']).default('any'),
+      start: Start.optional(),
+    })
+    .refine((w) => w.facts.length > 0 || !!w.start, 'nothing wakes it'),
   result: z.object({
     fact: Slug,
     /** How people call it, when the short name is not enough. */

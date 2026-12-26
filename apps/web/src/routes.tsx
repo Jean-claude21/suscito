@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Loading, Problem } from '@kete/ui';
 import {
   createRootRoute,
@@ -8,7 +9,7 @@ import {
   Outlet,
   useLocation,
 } from '@tanstack/react-router';
-import { useMe } from './shared/api.ts';
+import { call, type Me, useMe } from './shared/api.ts';
 import { t } from './i18n/index.ts';
 import {
   Forgot,
@@ -76,10 +77,20 @@ const inTalk = (search: { [key: string]: unknown }): InTalk => {
   return { ...(beside ? { beside } : {}), ...(message ? { message } : {}) };
 };
 
+/** Reminders and hours follow the clock of the place one is in. */
+function useClock(me: Me | null | undefined) {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const old = !!me && me.zone !== zone;
+  useEffect(() => {
+    if (old) void call('POST', '/v1/me/zone', { zone }).catch(() => {});
+  }, [old, zone]);
+}
+
 /** Behind this, someone is signed in and accepted the present terms. */
 function SignedIn() {
   const { data: me, error, refetch } = useMe();
   const here = useLocation({ select: (l) => l.href });
+  useClock(me);
   if (me === null) return <Navigate to="/sign-in" search={{ next: here }} replace />;
   if (error) return <Problem error={error} retry={() => void refetch()} />;
   if (!me) return <Loading />;

@@ -1,3 +1,4 @@
+import { comesBack, Return } from '../cases/index.ts';
 import { Conversation, type Item, type Working } from '@kete/chat';
 import { Loading, Problem } from '@kete/ui';
 import { useNavigate, useSearch } from '@tanstack/react-router';
@@ -70,7 +71,9 @@ export function TalkRoom({ id }: { id: string }) {
   // Several agents may have something to say: one speaks at a time.
   const run =
     story?.runs.find((r) => r.state === 'running') ??
-    story?.runs.findLast((r) => story.case.agent || r.state !== 'ready' || r.must);
+    story?.runs.findLast(
+      (r) => !comesBack(r) && (story.case.agent || r.state !== 'ready' || r.must),
+    );
   const running = run?.state === 'running';
   const writing = useWriting(running ? run.id : undefined);
   const atPen = useAtPen(id);
@@ -166,7 +169,7 @@ export function TalkRoom({ id }: { id: string }) {
   );
 
   /** What was said and what was asked, in the order it happened. */
-  function itemsOf({ messages, requests, files }: Story): Item[] {
+  function itemsOf({ messages, requests, files, runs }: Story): Item[] {
     const filesOn = (kind: string, at: string | null) =>
       files
         .filter((f) => f.on.some((p) => p.kind === kind && p.id === at))
@@ -192,6 +195,13 @@ export function TalkRoom({ id }: { id: string }) {
         id: ask.id,
         at: ask.at,
         node: <Recalled ask={ask} />,
+      })),
+      // Not come yet: below what was said.
+      ...runs.filter(comesBack).map((run): Item => ({
+        kind: 'placed',
+        id: run.id,
+        at: run.notBefore!,
+        node: <Return run={run} talk={id} />,
       })),
     ].sort((a, b) => a.at.localeCompare(b.at));
   }
