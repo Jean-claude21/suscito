@@ -801,12 +801,14 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
   };
 
   /**
-   * Gives the oldest run that this person's machine may take, with a token good for it alone. Called
-   * across the person's spaces, so it runs in the system scope and names the space.
+   * Gives the oldest run that this place of this person may take, with a token good for it alone. An
+   * agent tied to a place or a program is left to them. Called across the person's spaces, so it runs
+   * in the system scope and names the space.
    */
   async function claim(
     tx: Scoped,
     owner: string,
+    at: { place?: string; programs?: string[] } = {},
   ): Promise<{ run: Run; space: string; token: string } | null> {
     const token = randomBytes(32).toString('base64url');
     const { rows } = await tx
@@ -814,13 +816,17 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
         `update runs set state = 'running', attempts = attempts + 1, started_at = now(), not_before = null,
          token_hash = $2, lease_until = now() + make_interval(mins => $3)
        where id = (
-         select r.id from runs r where r.owner = $1 and r.state = 'ready'
+         select r.id from runs r join agents a on a.id = r.agent_id
+         where r.owner = $1 and r.state = 'ready'
+           and coalesce(a.definition #>> '{thinks,place}', $4) is not distinct from $4
+           and (a.definition #>> '{thinks,program}' is null
+             or a.definition #>> '{thinks,program}' = any($5::text[]))
            and (r.not_before is null or r.not_before <= now())
            -- One at a time in a case: each sees what the previous one did.
            and not exists (select 1 from runs o where o.case_id = r.case_id and o.state = 'running')
-         order by r.position limit 1 for update skip locked)
+         order by r.position limit 1 for update of r skip locked)
        returning ${RUN}, space_id as space`,
-        [owner, hash(token), LEASE_MINUTES],
+        [owner, hash(token), LEASE_MINUTES, at.place ?? null, at.programs ?? []],
       )
       .catch((error: { constraint?: string }) => {
         // Another machine took a run of the same case at the same moment: ask again.

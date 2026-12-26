@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
@@ -10,11 +11,62 @@ export interface Agent {
   program: Program;
   /** What must be in place before its first pass. */
   prepare?(): Promise<void>;
+  /** Whether its person is signed in here. Not said: known at the first pass. */
+  signedIn?(): Promise<boolean>;
+  /** Signs in from the browser of another device, by a link and a code. */
+  signIn?(ask: (asked: { url: string; code: string }) => void, stop: AbortSignal): Promise<boolean>;
 }
 type Env = Record<string, string | undefined>;
 
+/** Runs a program to its end, giving what it says as it comes. True when it ended well. */
+function run(args: string[], env: Env, heard: (text: string) => void, stop?: AbortSignal) {
+  return new Promise<boolean>((ok) => {
+    const child = spawn(process.execPath, args, {
+      env: { ...process.env, ...env, NO_COLOR: '1' },
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
+      ...(stop && { signal: stop }),
+    });
+    let text = '';
+    const more = (part: Buffer) => heard((text += part.toString()));
+    child.stdout.on('data', more);
+    child.stderr.on('data', more);
+    child.on('error', () => ok(false));
+    child.on('close', (code) => ok(code === 0));
+  });
+}
+/** The link and the code in what Codex prints, colours apart. */
+export function linkAndCode(text: string): { url: string; code: string } | undefined {
+  // eslint-disable-next-line no-control-regex
+  const plain = text.replace(/\x1b\[[0-9;]*m/g, '');
+  const url = /https:\/\/auth\.openai\.com\/\S+/.exec(plain)?.[0];
+  const code = /^\s*([A-Z0-9]{4,5}-[A-Z0-9]{4,5})\s*$/m.exec(plain)?.[1];
+  return url && code ? { url, code } : undefined;
+}
+const codexItself = () => {
+  const adapter = createRequire(import.meta.url).resolve(
+    '@agentclientprotocol/codex-acp/dist/index.js',
+  );
+  return createRequire(adapter).resolve('@openai/codex/bin/codex.js');
+};
+
 /** Codex, through its adapter. */
 const codex = (env: Env): Agent => ({
+  signedIn: () => run([codexItself(), 'login', 'status'], env, () => {}),
+  signIn(ask, stop) {
+    let asked = false;
+    return run(
+      [codexItself(), 'login', '--device-auth'],
+      env,
+      (text) => {
+        const found = asked ? undefined : linkAndCode(text);
+        if (!found) return;
+        asked = true;
+        ask(found);
+      },
+      stop,
+    );
+  },
   id: 'codex',
   program: {
     command: process.execPath,

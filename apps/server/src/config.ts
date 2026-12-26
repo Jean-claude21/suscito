@@ -10,6 +10,12 @@ const Env = z.object({
   DATABASE_OWNER_URL: optional,
   MAIL_KEY: optional,
   MAIL_FROM: z.string().default('Suscito <suscito@mail.kete.digital>'),
+  /** The host of the sandboxes. Without a key, none is offered. */
+  SANDBOX_URL: optional,
+  SANDBOX_KEY: optional,
+  SANDBOX_TEMPLATE: optional,
+  /** Who may have one: addresses, separated by commas. */
+  SANDBOX_FOR: optional,
   APP_VERSION: z.string().default('dev'),
 });
 export type Config = z.infer<typeof Env>;

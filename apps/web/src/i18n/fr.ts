@@ -100,7 +100,8 @@ export const fr = {
   install_starter: 'Installer le départ',
   start_alone: 'Commencer avec un agent à moi',
   step_machine: 'Relier votre machine',
-  step_machine_tip: 'Vos agents réfléchissent avec votre abonnement, sur votre ordinateur.',
+  step_machine_tip:
+    'Vos agents réfléchissent avec votre abonnement, sur votre machine ou dans une sandbox.',
   connect_it: 'Relier',
   step_message: 'Faire entrer un message',
   step_message_tip:
@@ -112,7 +113,7 @@ export const fr = {
   machine_away_tip: 'Le travail attend, et reprendra dès qu’elle reviendra.',
   machine_signed_out: 'Votre abonnement est déconnecté.',
   machine_signed_out_tip:
-    'Reconnectez-vous sur votre machine : l’écran Connexions dit comment. Le travail reprendra tout seul au redémarrage du programme.',
+    'Reconnectez-le depuis l’écran Connexions. Le travail reprendra tout seul.',
   // requests
   ask_send: 'Envoyer cet e-mail à {to} ?',
   ask_action: '{what} ?',
@@ -387,45 +388,74 @@ export const fr = {
   record_changed: 'Fiche corrigée : {name}',
   record_removed: 'Fiche supprimée : {name}',
   // connections
-  your_ai: 'Votre IA',
-  your_ai_tip:
-    'Vos agents réfléchissent avec l’abonnement que vous avez déjà, sur votre ordinateur. Suscito ne voit jamais votre mot de passe.',
-  ai_codex: 'Codex, avec votre abonnement ChatGPT',
-  ai_antigravity: 'Google Antigravity, avec votre compte Google',
+  where_think: 'Où pensent vos agents',
+  where_think_tip:
+    'Avec l’abonnement que vous avez déjà, sur votre machine ou dans une sandbox fournie. Suscito ne voit jamais votre mot de passe.',
+  place_on: 'Prête à travailler',
+  place_asleep: 'Endormie : elle se réveille quand du travail arrive',
+  place_away: 'Éteinte : le travail attend',
+  place_preparing: 'Se prépare, cela prend environ une minute',
+  place_signed_out: 'Il reste à connecter votre abonnement',
+  place_signed_out_there:
+    'Abonnement déconnecté : reconnectez-vous sur cette machine, puis relancez la commande',
+  place_failed: 'N’a pas répondu',
+  sign_in_ai: 'Connecter mon abonnement',
+  get_sandbox: 'Préparer une sandbox',
+  get_sandbox_tip:
+    'Une petite machine rien qu’à vous, fournie par Suscito. Rien à installer, et vos agents travaillent même quand votre ordinateur est éteint.',
+  add_machine: 'Relier ma machine',
+  my_computer: 'Mon ordinateur',
+  new_command: 'Nouvelle commande',
+  new_command_tip:
+    'Vous aurez une nouvelle commande à coller. L’ancienne cesse de marcher tout de suite.',
+  see_command: 'Voir la commande',
+  suscito_command: 'Commande Suscito',
+  paste_command: 'Collez cette commande dans un terminal, et laissez-le ouvert.',
+  waiting_machine: 'En attente de votre machine. Cette page change dès qu’elle est là.',
+  remove_place: 'Retirer {name}',
+  remove_machine_tip:
+    'Sa clé cesse de marcher tout de suite. Les agents réglés sur elle attendront que vous choisissiez une autre machine.',
+  remove_sandbox_tip:
+    'Elle est effacée, avec la connexion à votre abonnement. Les agents réglés sur elle attendront que vous choisissiez une autre machine.',
+  ai_both: 'Les deux',
+  ai_both_tip: 'Antigravity d’abord. À sa limite, Codex prend la suite.',
+  how_both:
+    'Installez Antigravity CLI, 1.6 ou plus, Codex, et Node 22.18 ou plus. Puis connectez-vous dans un terminal :',
+  how_other_2: 'Puis dites comment le lancer, dans une variable d’environnement :',
+  sign_in_to: 'Connecter {name}',
+  sign_in_code: 'Code à usage unique',
+  sign_in_coming: 'Votre code arrive…',
+  sign_in_copy: 'Copiez ce code.',
+  sign_in_open: 'Ouvrez {host}, connectez-vous et collez-le.',
+  open_page: 'Ouvrir la page',
+  sign_in_tip:
+    'Le code sert une seule fois, pendant 15 minutes. Si la page le refuse, autorisez la connexion par code dans les réglages de sécurité de votre compte.',
+  sign_in_done: 'Votre abonnement est connecté. Vos agents peuvent travailler.',
+  sign_in_failed: 'La connexion n’a pas abouti. Le code a peut-être expiré.',
+  where_it_thinks: 'Où il pense',
+  machine: 'Machine',
+  subscription: 'Abonnement',
+  any_machine: 'N’importe laquelle de mes machines',
+  any_subscription: 'Le premier disponible',
+  machine_removed: 'Machine retirée',
+  machine_removed_tip: 'Cet agent attend : sa machine a été retirée. Choisissez-en une autre.',
+  error_machine_away: 'Cette machine ne répond pas pour le moment.',
+  error_sandbox_already: 'Vous avez déjà une sandbox.',
+  error_too_many_machines: 'Dix machines au plus : retirez-en une d’abord.',
   ai_other: 'Un autre programme',
-  ai_none: 'Aucun programme',
-  ai_waiting: 'En attente de votre programme',
   ai_choose: 'Quel abonnement ?',
-  ai_change: 'Voir les étapes',
-  ai_order: 'Essayé en {n}, si le précédent est à sa limite',
   ai_other_tip:
     'Tout programme qui parle ACP convient. Suscito refuse tout ce qui ne passe pas par lui, mais seuls Codex et Antigravity ont été éprouvés.',
-  ai_several:
-    'Plusieurs abonnements ? Séparez leurs noms par une virgule, par exemple antigravity,codex. Quand l’un atteint sa limite, le suivant prend le travail.',
-  machine_state_none: 'Pas encore relié',
-  machine_state_online: 'Relié, prêt à travailler',
-  machine_state_away: 'Éteint : le travail attend',
-  machine_state_signed_out:
-    'Abonnement déconnecté : reconnectez-vous, puis redémarrez le programme',
-  how_machine: 'Relier votre ordinateur',
   how_codex: 'Installez Codex et Node 22.18 ou plus, puis connectez-vous dans un terminal :',
   how_antigravity:
     'Installez Antigravity CLI, 1.6 ou plus, et Node 22.18 ou plus. Puis connectez-vous dans un terminal :',
   how_other:
     'Installez votre programme et Node 22.18 ou plus, puis connectez-vous à votre abonnement.',
-  how_machine_2: 'Prenez le programme de Suscito, une seule fois.',
-  how_machine_3: 'Dans son dossier, créez un fichier nommé suscito.env avec ces lignes.',
-  how_machine_same: 'Dans suscito.env, gardez votre clé et mettez ceci.',
-  how_machine_4: 'Lancez-le, et laissez-le ouvert. Cette page change dès qu’il est relié.',
-  key_first: 'Votre clé apparaît ici quand vous appuyez sur « Relier ».',
   shown_once: 'Affiché une seule fois : gardez-le maintenant.',
   command: 'Commande',
   machine_limits:
     'L’agent n’a ni terminal, ni accès à vos fichiers : il ne peut agir que par Suscito.',
   limits_antigravity: 'Antigravity peut en plus chercher sur le web, avec Google, sans demander.',
-  new_key: 'Nouvelle clé',
-  new_key_tip:
-    'L’ancienne clé cesse de marcher tout de suite. Il faudra mettre la nouvelle sur votre machine.',
   message_door: 'Adresse d’arrivée des messages',
   message_door_tip:
     'Tout outil capable d’envoyer une requête web peut y déposer un message : un formulaire, une automatisation, votre site.',

@@ -20,6 +20,15 @@ export type Json<T> = T extends Date
       : T;
 
 export type Role = 'admin' | 'member' | 'reader';
+export interface Machine {
+  id: string;
+  name: string;
+  kind: 'own' | 'sandbox';
+  agents: string[];
+  state: 'on' | 'asleep' | 'away' | 'preparing' | 'signed_out' | 'failed';
+}
+/** Agents can think there, now or as soon as work comes. */
+export const ready = (m: Machine) => m.state === 'on' || m.state === 'asleep';
 export interface Me {
   id: string;
   email: string;
@@ -27,7 +36,9 @@ export interface Me {
   locale: 'fr' | 'en';
   terms: boolean;
   companies: { id: string; name: string; role: Role }[];
-  machine: { online: boolean; problem: string | null; agents: string[] } | null;
+  machines: Machine[];
+  /** Whether a sandbox can be asked for. */
+  sandbox: boolean;
 }
 export interface Member {
   id: string;

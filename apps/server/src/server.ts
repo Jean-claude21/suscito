@@ -6,21 +6,32 @@ import { createEngine } from './engine.ts';
 import { createHub } from './hub.ts';
 import type { Mailer } from './mail.ts';
 import type { Pages } from './pages.ts';
+import { createPlaces, type PlacesOptions } from './places.ts';
 
-export interface ServerOptions {
+export interface ServerOptions extends Pick<
+  PlacesOptions,
+  'sandbox' | 'sandboxFor' | 'quiet' | 'patience'
+> {
   db: Database;
   mailer: Mailer;
   publicUrl: string;
   version: string;
   pages?: Pages;
+  /** The program of the machines, ready to install. */
+  machine?: Uint8Array;
   log(message: string, error?: unknown): void;
 }
 
 export function createServer(options: ServerOptions) {
   const { db, mailer, publicUrl } = options;
   const hub = createHub();
-  const engine = createEngine({ ...options, hub });
+  const places = createPlaces({ ...options, hub });
+  const engine = createEngine({ ...options, hub, wanted: places.wanted });
   const accounts = createAccounts(db, mailer, publicUrl);
   const companies = createCompanies(db, mailer, publicUrl);
-  return { app: createApp({ ...options, hub, engine, accounts, companies }), engine };
+  return {
+    app: createApp({ ...options, hub, engine, accounts, companies, places }),
+    engine,
+    places,
+  };
 }

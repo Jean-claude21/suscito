@@ -8,12 +8,16 @@ import { WORK_MIGRATIONS } from '@kete/work';
 import { startMachine } from '@suscito/machine';
 import type { Mail, Mailer } from '../src/mail.ts';
 import type { Pages } from '../src/pages.ts';
-import { createServer } from '../src/server.ts';
+import { createServer, type ServerOptions } from '../src/server.ts';
 
 export const PASSWORD = 'a long password';
 
 /** A whole installation on a real port, with a database of its own. */
-export async function createWorld(adminUrl: string, pages?: Pages) {
+export async function createWorld(
+  adminUrl: string,
+  pages?: Pages,
+  more: Partial<ServerOptions> | ((url: string) => Partial<ServerOptions>) = {},
+) {
   const test = await createTestDatabase(adminUrl);
   const db = createDatabase(test.url);
   await runMigrations(db, [
@@ -36,7 +40,8 @@ export async function createWorld(adminUrl: string, pages?: Pages) {
     const s = serve({ fetch: (r) => handle(r), port: 0, hostname: '127.0.0.1' }, () => ok(s));
   });
   const url = `http://127.0.0.1:${(http.address() as AddressInfo).port}`;
-  const { app, engine } = createServer({
+  const { app, engine, places } = createServer({
+    ...(typeof more === 'function' ? more(url) : more),
     db,
     mailer,
     publicUrl: url,
@@ -130,7 +135,7 @@ export async function createWorld(adminUrl: string, pages?: Pages) {
       return { path: c, id: body.id as string, door: door.body.url as string, nora: nora.body };
     },
     async machine(owner: Person, env: Record<string, string> = {}) {
-      const { body } = await owner.post('/v1/me/machine');
+      const { body } = await owner.post('/v1/me/machines', { name: 'Desk' });
       const machine = startMachine({
         server: url,
         token: body.token,
@@ -142,6 +147,7 @@ export async function createWorld(adminUrl: string, pages?: Pages) {
     async stop() {
       await Promise.all(machines.map((m) => m.stop()));
       engine.stop();
+      await places.settle();
       await engine.settle();
       (http as import('node:http').Server).closeAllConnections();
       http.close();
@@ -166,3 +172,4 @@ export async function until<T>(what: () => Promise<T | undefined | false | null>
     await new Promise((ok) => setTimeout(ok, 50));
   }
 }
+export type Person = Awaited<ReturnType<World['person']>>;

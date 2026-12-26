@@ -13,17 +13,20 @@ import type { Engine } from './engine.ts';
 import type { Hub } from './hub.ts';
 import { installStarter } from './starter.ts';
 import type { Pages } from './pages.ts';
+import type { Places } from './places.ts';
 
 export interface AppOptions {
   db: Database;
   engine: Engine;
   accounts: Accounts;
   companies: Companies;
+  places: Places;
   hub: Hub;
   publicUrl: string;
   version: string;
   /** The screens, when this server also gives them. */
   pages?: Pages;
+  machine?: Uint8Array;
   log(message: string, error?: unknown): void;
 }
 type Env = { Variables: { account: Account; company: string; role: Role } };
@@ -39,7 +42,7 @@ const Incoming = z.object({
 });
 
 export function createApp(options: AppOptions) {
-  const { db, engine, accounts, companies, hub, publicUrl, version, log } = options;
+  const { db, engine, accounts, companies, places, hub, publicUrl, version, log } = options;
   const { base, work, tools } = engine;
   const app = new Hono<Env>();
   const origin = new URL(publicUrl).origin;
@@ -128,18 +131,22 @@ export function createApp(options: AppOptions) {
     return c.body(null, 204);
   });
 
+  const id = (c: Context) => {
+    const read = z.uuid().safeParse(c.req.param('id'));
+    if (!read.success) throw new KeteError('not_found', 404);
+    return read.data;
+  };
   const signedIn = async (c: Context) => {
     const token = getCookie(c, COOKIE);
     return token ? await accounts.bySession(token) : null;
   };
-  const self = async (me: Account) => {
-    const machine = await companies.machine(me.id);
-    return {
-      ...me,
-      companies: await companies.of(me.id),
-      machine: machine && { ...machine, online: hub.present(`machine:${me.id}`) },
-    };
-  };
+  const self = async (me: Account) => ({
+    ...me,
+    companies: await companies.of(me.id),
+    machines: await places.seen(me.id),
+    /** Whether a sandbox can be asked for. */
+    sandbox: places.may(me.email),
+  });
   // A visitor is nobody, which is not an error: the public pages ask it too.
   app.get('/auth/me', async (c) => {
     const me = await signedIn(c);
@@ -164,10 +171,37 @@ export function createApp(options: AppOptions) {
     await accounts.setLocale(c.get('account').id, (await json(c)).locale);
     return c.body(null, 204);
   });
-  app.post('/v1/me/machine', async (c) =>
-    // Shown once: only its hash is kept.
-    c.json({ token: await companies.pairMachine(c.get('account').id) }, 201),
+  /** The one line that connects a machine, the same on every system. */
+  const withCommand = <T extends { token: string }>(made: T) => ({
+    ...made,
+    command: `npx -y "${publicUrl}/machine.tgz?v=${version.slice(0, 12)}" ${publicUrl} ${made.token}`,
+  });
+  app.post('/v1/me/machines', async (c) => {
+    const { kind, name } = await json(c);
+    const me = c.get('account');
+    return c.json(
+      kind === 'sandbox' ? await places.addSandbox(me) : withCommand(await places.add(me.id, name)),
+      201,
+    );
+  });
+  app.post('/v1/me/machines/:id/key', async (c) =>
+    c.json(withCommand(await places.newKey(c.get('account').id, id(c))), 201),
   );
+  app.post('/v1/me/machines/:id/retry', async (c) => {
+    await places.retry(c.get('account').id, id(c));
+    return c.body(null, 204);
+  });
+  app.post('/v1/me/machines/:id/sign-in', async (c) => {
+    await places.signIn(c.get('account').id, id(c), (await json(c)).program);
+    return c.body(null, 204);
+  });
+  app.get('/v1/me/machines/:id/sign-in', async (c) =>
+    c.json(await places.signingIn(c.get('account').id, id(c))),
+  );
+  app.delete('/v1/me/machines/:id', async (c) => {
+    await places.remove(c.get('account').id, id(c));
+    return c.body(null, 204);
+  });
   app.post('/v1/companies', async (c) =>
     c.json(await companies.create(c.get('account'), (await json(c)).name), 201),
   );
@@ -194,11 +228,6 @@ export function createApp(options: AppOptions) {
     inSpace(db, c.get('company'), job);
   const access = (c: Context<Env>) => ACCESS[c.get('role')];
   const me = (c: Context<Env>) => ({ kind: 'person', id: c.get('account').id }) as const;
-  const id = (c: Context) => {
-    const read = z.uuid().safeParse(c.req.param('id'));
-    if (!read.success) throw new KeteError('not_found', 404);
-    return read.data;
-  };
 
   co.get('/events', (c) =>
     streamSSE(c, async (stream) => {
@@ -499,47 +528,66 @@ export function createApp(options: AppOptions) {
 
   // ---- machines
   app.post('/mcp', createDoor(db, engine));
-  const machine = async (c: Context) =>
-    companies.byMachine(/^Bearer (.+)$/.exec(c.req.header('authorization') ?? '')?.[1] ?? '');
-  app.get('/machine/events', async (c) => {
-    const owner = await machine(c);
-    const agents = (c.req.query('agents') ?? '')
+  const machine = (c: Context) =>
+    places.byToken(/^Bearer (.+)$/.exec(c.req.header('authorization') ?? '')?.[1] ?? '');
+  const names = (said: unknown) =>
+    String(said ?? '')
       .split(',')
-      .filter((id) => /^[a-z][a-z0-9-]{0,39}$/.test(id));
-    await companies.machineAgents(owner, agents.slice(0, 8));
-    if ((await companies.machine(owner))?.problem) {
-      await companies.machineProblem(owner, null);
-      await inSystem(db, (tx) =>
-        tx.query(
-          `update runs set not_before = null where owner = $1 and state = 'ready' and problem = 'limit'`,
-          [owner],
-        ),
-      );
-    }
+      .filter((name) => /^[a-z][a-z0-9-]{0,39}$/.test(name))
+      .slice(0, 8);
+  if (options.machine)
+    app.get('/machine.tgz', (c) =>
+      c.body(options.machine as Uint8Array<ArrayBuffer>, 200, {
+        'content-type': 'application/gzip',
+      }),
+    );
+  app.get('/machine/events', async (c) => {
+    const place = await machine(c);
+    await places.arrived(place, names(c.req.query('agents')), names(c.req.query('out')));
     return streamSSE(c, async (stream) => {
-      // What became ready while it was away.
-      const queue = ['work'];
+      // Its version, then what became ready while it was away.
+      const queue = [`version:${version}`, 'work'];
       let wake = () => {};
-      const off = hub.listen(`machine:${owner}`, (e) => {
+      const heard = (e: string) => {
         if (!queue.includes(e)) queue.push(e);
         wake();
-      });
+      };
+      const off = [
+        hub.listen(`machine:${place.id}`, heard),
+        hub.listen(`machines:${place.owner}`, heard),
+      ];
       // Their open pages show that it is here, then that it left.
-      hub.tell(`person:${owner}`, 'machine');
-      stream.onAbort(() => {
-        off();
-        hub.tell(`person:${owner}`, 'machine');
+      hub.tell(`person:${place.owner}`, 'machine');
+      const left = () => {
+        off.splice(0).forEach((stop) => stop());
+        hub.tell(`person:${place.owner}`, 'machine');
         wake();
-      });
+      };
+      stream.onAbort(left);
       await pump(stream, queue, (w) => (wake = w));
+      left();
     });
   });
+  app.post('/machine/sign-in', async (c) => {
+    places.signInSaid(await machine(c), await json(c));
+    return c.body(null, 204);
+  });
   app.post('/machine/claim', async (c) => {
-    const owner = await machine(c);
-    const got = await inSystem(db, (tx) => work.claim(tx, owner)).catch((error: unknown) => {
+    const place = await machine(c);
+    const { owner } = place;
+    const { programs, busy } = z
+      .object({ programs: z.array(z.string().max(40)).max(8), busy: z.boolean() })
+      .parse(await json(c));
+    // With no program able to work, it only says that it is there.
+    const claim = async () =>
+      programs.length
+        ? inSystem(db, (tx) => work.claim(tx, owner, { place: place.id, programs }))
+        : null;
+    const got = await claim().catch((error: unknown) => {
       if (error instanceof KeteError && error.code === 'busy') return null;
       throw error;
     });
+    places.busy(place, busy || !!got);
     if (!got) return c.body(null, 204);
     hub.tell(`company:${got.space}`, `case:${got.run.case}`);
     const { rows } = await inSystem(db, (tx) =>
@@ -550,8 +598,14 @@ export function createApp(options: AppOptions) {
     const prompt = await inSpace(db, got.space, async (tx) =>
       tools.instructions(await work.current(tx, got.run.id), today, language),
     );
+    const program = await inSpace(
+      db,
+      got.space,
+      async (tx) => (await work.agent(tx, got.run.agent!)).definition.thinks?.program,
+    );
     return c.json({
       run: got.run.id,
+      ...(program && { program }),
       space: got.space,
       prompt,
       door: { url: `${publicUrl}/mcp`, token: got.token },
@@ -565,28 +619,34 @@ export function createApp(options: AppOptions) {
     problem: z.string().max(1000).optional(),
   });
   app.post('/machine/runs/:id/end', async (c) => {
-    const owner = await machine(c);
+    const place = await machine(c);
     const read = End.safeParse(await json(c));
     if (!read.success) throw new KeteError('bad_request');
     const { space, how, said, until, problem } = read.data;
+    const elsewhere = (how === 'limit' || how === 'signed_out') && (await places.another(place));
     await inSpace(db, space, async (tx) => {
-      const { rows } = await tx.query<{ owner: string }>('select owner from runs where id = $1', [
-        id(c),
-      ]);
-      if (rows[0]?.owner !== owner) throw new KeteError('run_unknown', 404);
+      const { rows } = await tx.query<{ owner: string; thinks?: object }>(
+        `select r.owner, a.definition -> 'thinks' as thinks
+         from runs r join agents a on a.id = r.agent_id where r.id = $1`,
+        [id(c)],
+      );
+      const tied = !!rows[0]?.thinks && Object.keys(rows[0].thinks).length > 0;
+      if (rows[0]?.owner !== place.owner) throw new KeteError('run_unknown', 404);
       await work.finish(tx, id(c), {
         how: how === 'signed_out' ? 'limit' : how,
         said,
         // Signed out: it waits, and starts again as soon as the machine comes back.
-        ...(how === 'signed_out'
-          ? { until: new Date(Date.now() + 86_400_000) }
-          : until
-            ? { until }
-            : {}),
+        ...(elsewhere && !tied
+          ? { until: new Date() }
+          : how === 'signed_out'
+            ? { until: new Date(Date.now() + 86_400_000) }
+            : until
+              ? { until }
+              : {}),
         ...(problem ? { problem } : {}),
       });
     });
-    if (how === 'signed_out') await companies.machineProblem(owner, 'signed_out');
+    if (how === 'signed_out') await places.signedOut(place);
     return c.body(null, 204);
   });
 
@@ -608,6 +668,7 @@ async function pump(
   await stream.writeSSE({ data: 'hello' });
   while (!stream.aborted && !stream.closed) {
     const next = queue.shift();
+    if (next === 'leave') return;
     if (next) {
       await stream.writeSSE({ data: next });
       continue;

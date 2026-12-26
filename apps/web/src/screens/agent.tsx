@@ -18,6 +18,7 @@ import {
   Sure,
 } from '../ui/kit.tsx';
 import { tell } from '../ui/toast.tsx';
+import { PROGRAMS } from './machines.tsx';
 import { RightsList } from './rights.tsx';
 
 export function Agent() {
@@ -91,8 +92,65 @@ function Hire({ look }: { look: number }) {
   );
 }
 
+/** On which of the person's machines it thinks, and with which subscription. */
+function Thinks({
+  value,
+  onChange,
+}: {
+  value: AgentDefinition['thinks'];
+  onChange(value: AgentDefinition['thinks']): void;
+}) {
+  const { me } = useCompany();
+  const { place, program } = value ?? {};
+  const at = me.machines.find((m) => m.id === place);
+  const programs = [...new Set((place ? (at ? [at] : []) : me.machines).flatMap((m) => m.agents))];
+  if (program && !programs.includes(program)) programs.push(program);
+  return (
+    <section>
+      <h2>{t('where_it_thinks')}</h2>
+      <div className="two">
+        <Field label={t('machine')}>
+          <select
+            className="inp"
+            value={place ?? ''}
+            onChange={(e) => onChange(e.target.value ? { place: e.target.value } : {})}
+          >
+            <option value="">{t('any_machine')}</option>
+            {me.machines.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+            {place && !at && <option value={place}>{t('machine_removed')}</option>}
+          </select>
+        </Field>
+        <Field label={t('subscription')}>
+          <select
+            className="inp"
+            value={program ?? ''}
+            onChange={(e) =>
+              onChange({
+                ...(place && { place }),
+                ...(e.target.value && { program: e.target.value }),
+              })
+            }
+          >
+            <option value="">{t('any_subscription')}</option>
+            {programs.map((id) => (
+              <option key={id} value={id}>
+                {PROGRAMS[id]?.name ?? id}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </div>
+      {place && !at && <p className="warn">{t('machine_removed_tip')}</p>}
+    </section>
+  );
+}
+
 function Settings({ found }: { found: Who & { kind: 'agent' } }) {
-  const { id: company, mayManage, mayWork } = useCompany();
+  const { id: company, me, mayManage, mayWork } = useCompany();
   const team = useTeam();
   const go = useNavigate();
   const [d, setD] = useState<AgentDefinition>(found.agent.definition);
@@ -244,7 +302,11 @@ function Settings({ found }: { found: Who & { kind: 'agent' } }) {
                 </Button>
               )}
             </section>
-            <p className="tx">{t('thinks_with', { name: owner?.name ?? t('someone_gone') })}</p>
+            {found.agent.owner === me.id ? (
+              <Thinks value={d.thinks} onChange={(thinks) => set({ thinks })} />
+            ) : (
+              <p className="tx">{t('thinks_with', { name: owner?.name ?? t('someone_gone') })}</p>
+            )}
             <FormError error={save.error} />
             {mayManage && (
               <div className="row stick">

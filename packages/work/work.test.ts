@@ -453,6 +453,30 @@ describe.skipIf(!url)('work', () => {
     expect(got.filter(Boolean)).toHaveLength(1);
   });
 
+  it('leaves an agent to the place and the program it is tied to', async () => {
+    await setup();
+    const at = (place?: string, programs?: string[]) =>
+      inSystem(db, (tx) =>
+        work.claim(tx, jean.id, { ...(place && { place }), ...(programs && { programs }) }),
+      );
+    const tie = (thinks: { place?: string; program?: string }) =>
+      here(async (tx) => {
+        const { owner, definition } = await work.agent(tx, reader);
+        await work.saveAgent(tx, { id: reader, owner, definition: { ...definition, thinks } });
+      });
+    await tie({ place: 'home', program: 'one' });
+    await open();
+    expect(await at()).toBeNull();
+    expect(await at('away', ['one'])).toBeNull();
+    expect(await at('home', ['two'])).toBeNull();
+    expect(await at('home', [])).toBeNull();
+    expect((await at('home', ['two', 'one']))?.run.agent).toBe(reader);
+    // Untied, any place takes the next one.
+    await tie({});
+    await open('Another');
+    expect((await at('away', ['two']))?.run.agent).toBe(reader);
+  });
+
   it('answers in a conversation, without any attribution', async () => {
     await setup();
     const talk = await here((tx) => work.openCase(tx, { title: 'Hi', by: jean, talkTo: reader }));
