@@ -78,6 +78,8 @@ export interface Run {
   /** Nobody wrote: the hour of a briefing came, and it tells of what changed since. */
   briefing: string | null;
   since: Date | null;
+  /** Between two briefings: something moved, and it speaks only if it matters. */
+  watching: boolean;
   problem: string | null;
   created: Date;
   started: Date | null;
@@ -157,8 +159,10 @@ export type Signal =
   | { kind: 'request.opened'; request: Ask }
   /** Something comes then: the application looks again at that moment. */
   | { kind: 'due'; at: Date }
-  /** An agent spoke in a talk without being spoken to: it came back, or brings a briefing. */
-  | { kind: 'came_back'; case: string; briefing: boolean }
+  /** An agent spoke in a talk without being spoken to. */
+  | { kind: 'came_back'; case: string; with: 'reminder' | 'briefing' | 'alert' }
+  /** Something that the whole space may see happened. */
+  | { kind: 'news'; by: Actor }
   | { kind: 'action.ready'; action: string }
   | { kind: 'case.moved'; case: string }
   /** Someone read a talk to the end. */
@@ -195,7 +199,7 @@ export const FACT =
   'id, case_id as "case", name, version, values, outside, actor, run_id as run, at';
 export const RUN = `id, case_id as "case", attribution_id as attribution,
   attribution_version as "attributionVersion", agent_id as agent, owner, state, woken, note, refusals,
-  attempts, must, not_before as "notBefore", back, briefing_id as briefing, since,
+  attempts, must, not_before as "notBefore", back, briefing_id as briefing, since, watching,
   problem, created_at as created, started_at as started,
   ended_at as ended`;
 export const ACTION =

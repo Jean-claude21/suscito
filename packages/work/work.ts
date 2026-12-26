@@ -10,6 +10,7 @@ import { createRequests } from './requests.ts';
 import { createStarts } from './starts.ts';
 import { leaveTalk, membersOf, setFollows, setMembers, type TalkMember } from './talks.ts';
 import { leaveTeams, removeTeam, saveTeam, teams } from './teams.ts';
+import { createWatches } from './watches.ts';
 import { createWords } from './words.ts';
 
 /** Puts the parts of the engine together. Each knows only those made before it. */
@@ -39,6 +40,7 @@ export function createWork({
   const passes = createPasses({ ...kit, ...holders, ...requests, ...matters, ...words });
   const answers = createAnswers({ ...kit, ...holders, ...requests, ...matters });
   const briefings = createBriefings({ ...kit, ...holders, ...matters });
+  const watches = createWatches({ ...kit, ...holders, ...matters });
   const reading = createReading({ ...kit, ...holders, ...requests, ...matters });
 
   return {
@@ -92,6 +94,8 @@ export function createWork({
     ringBriefing: briefings.ringBriefing,
     lookNow: briefings.lookNow,
     whatChanged: briefings.whatChanged,
+    watchFor: watches.watchFor,
+    ringWatch: watches.ringWatch,
     judge: briefings.judge,
     lastBriefings: briefings.lastBriefings,
     recordsMoved: starts.recordsMoved,

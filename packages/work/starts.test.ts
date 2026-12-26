@@ -298,7 +298,7 @@ describe.skipIf(!url)('what starts an attribution', () => {
     expect(waiting.back).toBe('Call Paul');
     await here((tx) => work.goOn(tx, id, waiting.id, 'now'));
     await end(await take(), 'Call Paul.');
-    expect(signals).toContainEqual({ kind: 'came_back', case: id, briefing: false });
+    expect(signals).toContainEqual({ kind: 'came_back', case: id, with: 'reminder' });
     await expect(here((tx) => work.goOn(tx, id, waiting.id, 'never'))).rejects.toEqual(
       coded('return_unknown'),
     );

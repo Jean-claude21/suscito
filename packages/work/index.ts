@@ -13,7 +13,7 @@ export {
   Someone,
   TeamDefinition,
 } from './domain.ts';
-export { type Briefing, BriefingDefinition } from './briefings.ts';
+export { type Briefing, BriefingDefinition, type Brought } from './briefings.ts';
 export { nextTime, Time } from './clock.ts';
 export { read } from './read.ts';
 export { isAloud } from './telling.ts';

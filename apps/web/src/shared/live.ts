@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { client } from './api.ts';
+import { makeOld } from './old.ts';
 import { stepped, wrote } from '../features/talks/index.ts';
 
 /** What each thing said by the server makes old. */
@@ -20,16 +21,15 @@ export function useLive(company: string) {
     const line = new EventSource(`/v1/c/${company}/events`);
     line.onmessage = ({ data }: MessageEvent<string>) => {
       // Listening from now on: what happened just before, or while the line was cut, was not heard.
-      if (data === 'hello') return void client.invalidateQueries();
-      if (data === 'machine') return void client.invalidateQueries({ queryKey: ['me'] });
-      if (data === 'sign_in') return void client.invalidateQueries({ queryKey: ['sign-in'] });
+      if (data === 'hello') return makeOld(client);
+      if (data === 'machine') return makeOld(client, { queryKey: ['me'] });
+      if (data === 'sign_in') return makeOld(client, { queryKey: ['sign-in'] });
       const [what = '', id, tool] = data.split(':');
       if (what === 'step') return stepped(id!, tool!);
       // saying:<case>:<run>:<text>, whose text may hold anything.
       if (what === 'saying') return wrote(id!, tool!, data.split(':').slice(3).join(':'));
-      for (const key of MOVES[what] ?? [])
-        void client.invalidateQueries({ queryKey: [company, key] });
-      if (id) void client.invalidateQueries({ queryKey: [company, 'case', id] });
+      for (const key of MOVES[what] ?? []) makeOld(client, { queryKey: [company, key] });
+      if (id) makeOld(client, { queryKey: [company, 'case', id] });
     };
     return () => line.close();
   }, [company]);

@@ -99,11 +99,14 @@ async function work(prompt) {
         })),
       ),
     ].slice(0, 7);
-    if (!points.length) {
+    const watching = prompt.includes('# Something moved');
+    const wrong = points.filter((p) => /wrong/i.test(p.label));
+    if (watching ? !wrong.length : !points.length) {
       await tool('stay_silent');
       return '';
     }
-    const piece = { kind: 'points', points };
+    const shown = watching ? [{ ...wrong[0], tone: 'wrong', offers: ['Relancer'] }] : points;
+    const piece = { kind: 'points', points: shown };
     const told = await tool('show', { piece });
     return `Told: ${told.startsWith('It is shown')}. Judged: ${judged.join(', ') || 'never'}.`;
   }

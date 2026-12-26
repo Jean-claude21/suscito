@@ -24,9 +24,10 @@ function Setting({
   const [who, setWho] = useState(agent);
   const [time, setTime] = useState(() => known?.definition.time ?? { ...newStart.time(), hour: 8 });
   const [about, setAbout] = useState(known?.definition.about ?? '');
+  const [between, setBetween] = useState(known?.definition.between ?? false);
   const options = { then: ['briefings', 'cases'], quiet: true };
   const save = useDo<void>(
-    (path) => call('PUT', `${path}/briefings/${who}`, { time, about }),
+    (path) => call('PUT', `${path}/briefings/${who}`, { time, about, between }),
     options,
   );
   const stop = useDo<void>((path) => call('DELETE', `${path}/briefings/${who}`), options);
@@ -62,6 +63,13 @@ function Setting({
           onChange={(e) => setAbout(e.target.value)}
         />
       </Field>
+      <label className="yes">
+        <input type="checkbox" checked={between} onChange={(e) => setBetween(e.target.checked)} />
+        <span>
+          {t('briefing_between')}
+          <i className="tx btw">{t('briefing_between_tip')}</i>
+        </span>
+      </label>
     </Editing>
   );
 }
@@ -119,8 +127,30 @@ export function BriefingPart({ agent }: { agent: AgentWho }) {
           </button>
         )}
       </div>
+      {known?.hushed && <Hushed briefing={known} />}
       {open && <Setting agent={agent.id} known={known} onClose={() => setOpen(false)} />}
     </Part>
+  );
+}
+/** It stopped telling what happens in between: why, and how to have it again. */
+export function Hushed({ briefing: b }: { briefing: BriefingJ }) {
+  const { who } = useTeam();
+  const again = useDo<void>(
+    (path) => call('PUT', `${path}/briefings/${b.agent}`, { ...b.definition, between: true }),
+    { then: ['briefings'] },
+  );
+  return (
+    <p className="tx hsh">
+      {t('briefing_hushed', { name: who(b.agent)?.name ?? '' })}{' '}
+      <button
+        type="button"
+        className="lnk"
+        disabled={again.isPending}
+        onClick={() => again.mutate()}
+      >
+        {t('briefing_again')}
+      </button>
+    </p>
   );
 }
 /** How things stand between two briefings. */

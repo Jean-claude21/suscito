@@ -352,7 +352,10 @@ export function createPasses({
       await say(tx, { case: run.case, actor: by, text: end.said, run: id });
     const over = run.state === 'running' && !run.attribution && end.how === 'done';
     const spoke = over && (run.briefing ? await looked(tx, run) : !!run.back && !!end.said);
-    if (spoke) await signal(tx, { kind: 'came_back', case: run.case, briefing: !!run.briefing });
+    if (spoke) {
+      const what = run.watching ? 'alert' : run.briefing ? 'briefing' : 'reminder';
+      await signal(tx, { kind: 'came_back', case: run.case, with: what });
+    }
     if (run.state !== 'running') return;
     if (end.how === 'limit') {
       const until = end.until ?? new Date(Date.now() + 60 * 60_000);
@@ -393,6 +396,8 @@ export function createPasses({
     rings: { space: string; attribution: string }[];
     /** Briefings whose hour came. */
     briefings: { space: string; briefing: string }[];
+    /** Those where something moved since. */
+    watches: { space: string; briefing: string }[];
     next: Date | null;
   }> {
     const lost = await tx.query<{ space: string; run: string }>(
@@ -413,12 +418,16 @@ export function createPasses({
     const briefings = await tx.query<{ space: string; briefing: string }>(
       'select space_id as space, id as briefing from briefings where at <= now()',
     );
+    const watches = await tx.query<{ space: string; briefing: string }>(
+      'select space_id as space, id as briefing from briefings where watch_at <= now()',
+    );
     const next = await tx.query<{ at: Date | null }>(
       `select least(
          (select min(lease_until) from runs where state = 'running' and lease_until > now()),
          (select min(not_before) from runs where state = 'ready' and not_before > now()),
          (select min(at) from alarms where at > now()),
-         (select min(at) from briefings where at > now())) as at`,
+         (select min(at) from briefings where at > now()),
+         (select min(watch_at) from briefings where watch_at > now())) as at`,
     );
     return {
       lost: lost.rows,
@@ -426,6 +435,7 @@ export function createPasses({
       ready: ready.rows.map((r) => r.owner),
       rings: rings.rows,
       briefings: briefings.rows,
+      watches: watches.rows,
       next: next.rows[0]!.at,
     };
   }

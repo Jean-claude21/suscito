@@ -6,11 +6,11 @@ import type {
   ActionKind,
   Ask,
   Briefing,
+  Brought,
   Case,
   Fact,
   HeldAttribution,
   Listed,
-  Message,
   RankedAgent,
   Right,
   Team,
@@ -88,7 +88,7 @@ export interface ServiceUseJ {
   at: string;
 }
 /** What one asked an agent to bring, and what it brought last. */
-export type BriefingJ = Json<Briefing> & { last: Json<Message>[] };
+export type BriefingJ = Json<Briefing> & { last: Json<Brought>[] };
 export type CaseJ = Json<Listed>;
 /** A talk, wherever it comes from. */
 export type TalkJ = Json<Case>;

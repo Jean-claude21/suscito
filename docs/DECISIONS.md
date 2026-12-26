@@ -110,6 +110,8 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-062 | 2026-12-26 | Un point appartient à une personne : elle seule le voit et le règle. L'agent n'y lit que ce que toute l'entreprise voit, ce que ses droits ouvrent et ce qui attend cette personne ; jamais une discussion privée                 |
 | D-063 | 2026-12-26 | Un agent qui n'a rien d'utile à dire se tait, et l'écran dit qu'il est passé. Plusieurs points manqués en font un seul                                                                                                            |
 | D-064 | 2026-12-26 | Un geste proposé dans un point est une phrase que la personne envoie d'un appui : aucun droit nouveau, l'agent demande comme toujours ce qu'il doit demander                                                                      |
+| D-065 | 2026-12-26 | Prévenir entre deux points est éteint au départ. Allumé, ce qui bouge demande un seul regard, à l'heure pile suivante ; rien ne bouge, rien n'est regardé ni dépensé                                                              |
+| D-066 | 2026-12-26 | Trois alertes par jour au plus, et deux « pas utile » de suite les éteignent : un agent garde le droit d'interrompre tant que cela sert                                                                                           |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 

@@ -109,6 +109,9 @@ const Asked = z.object({
   hour: z.number().int().min(0).max(23).default(8),
   days: Time.shape.days.describe('For a week: 1 is Monday, 7 is Sunday. For a month: one day.'),
   about: BriefingDefinition.shape.about.describe('What they want to find in it, in their words.'),
+  between: BriefingDefinition.shape.between.describe(
+    'Also tell them in between when something is wrong and cannot wait. Only if they ask.',
+  ),
 });
 type About = NonNullable<PieceOf<'points'>['points'][number]['about']>;
 const YEAR = 366 * 86_400_000;
@@ -389,7 +392,7 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
       case 'what_changed':
         return say(await work.whatChanged(tx, now));
       case 'briefing': {
-        const { every, hour, days, about } = read(Asked, raw);
+        const { every, hour, days, about, between } = read(Asked, raw);
         const person = now.case.members.find((m) => m.kind === 'person')!.id;
         const of = { person, agent: agent.id };
         if (every === 'never')
@@ -397,7 +400,7 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
             ? { text: 'Stopped.' }
             : { text: 'There was none.', refused: true };
         const time = { on: 'time', every, hour, days, zone: await work.clockOf(tx, now) };
-        const set = await work.setBriefing(tx, { ...of, definition: { time, about } });
+        const set = await work.setBriefing(tx, { ...of, definition: { time, about, between } });
         return say({ set: true, next: set.at, said_in: 'a conversation of its own with you' });
       }
       case 'forget_return': {
