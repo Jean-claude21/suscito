@@ -10,7 +10,10 @@ export default defineConfig({
   server: {
     port: 5190,
     proxy: Object.fromEntries(
-      ['/v1', '/auth', '/in', '/mcp', '/machine', '/health'].map((path) => [path, server]),
+      ['/v1', '/auth', '/in', '/mcp', '/machine', '/health'].map((path) => [
+        path,
+        { target: server, ws: path === '/v1' },
+      ]),
     ),
   },
 });

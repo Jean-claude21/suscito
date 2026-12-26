@@ -116,10 +116,13 @@ function OneTalk({ id }: { id: string }) {
   const { id: company } = useCompany();
   const { data: story } = useStory(id);
   const around = useAround(story?.case);
+  const { who } = useTeam();
+  const alone = who(story?.case.agent);
   if (!story) return <TalkRoom id={id} />;
   return (
     <Room
       around={around}
+      agent={alone?.kind === 'agent' ? alone : undefined}
       talk={id}
       back={
         <Link

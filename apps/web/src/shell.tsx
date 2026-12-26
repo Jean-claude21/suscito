@@ -3,6 +3,7 @@ import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-route
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { call, type CaseJ, type EntryJ, useCases, useCompany, useRequests } from './shared/api.ts';
 import { currentLocale, type Key, setLocale, t } from './i18n/index.ts';
+import { CallBar } from './features/calls/index.ts';
 import { useLed } from './features/notices/index.ts';
 import { keep } from './shared/keep.ts';
 import { useLive } from './shared/live.ts';
@@ -258,6 +259,7 @@ export function Shell() {
         </div>
       </header>
       <main id="main" tabIndex={-1}>
+        <CallBar />
         <Outlet />
       </main>
       <nav id="dock" aria-label={t('main_menu')}>

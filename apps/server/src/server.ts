@@ -12,10 +12,12 @@ import { createAccounts } from './features/accounts/index.ts';
 import { createApp } from './app.ts';
 import { createAssistants } from './features/assistants/index.ts';
 import { createCompanies } from './features/companies/index.ts';
+import { createCalling } from './features/calls/index.ts';
 import { createEngine } from './engine.ts';
 import { createHub } from './platform/hub.ts';
 import type { Mailer } from './platform/mail.ts';
 import type { MailIn } from './platform/mail-in.ts';
+import type { Voice } from './platform/voice.ts';
 import type { Pages } from './platform/pages.ts';
 import { createPlaces, type PlacesOptions } from './features/machines/index.ts';
 
@@ -32,6 +34,10 @@ export interface ServerOptions extends Pick<
   version: string;
   /** Seals what opens the services people connect. */
   secretsKey: string;
+  /** Hears and speaks: without it, no calls. */
+  voice?: Voice;
+  /** Seconds of it a company may use in a day. */
+  voiceSeconds?: number;
   /** For tests only: the services are on this machine. */
   anywhere?: boolean;
   pages?: Pages;
@@ -72,11 +78,14 @@ export function createServer(options: ServerOptions) {
     wanted: places.wanted,
     mailOf: companies.mailOf,
   });
+  const calling = createCalling();
   const accounts = createAccounts(db, mailer, publicUrl);
   const assistants = createAssistants(db);
   return {
     app: createApp({
+      voiceSeconds: 3600,
       ...options,
+      calling,
       hub,
       engine,
       accounts,
@@ -89,5 +98,6 @@ export function createServer(options: ServerOptions) {
     }),
     engine,
     places,
+    calling,
   };
 }

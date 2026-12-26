@@ -4,6 +4,7 @@ import { type ReactNode, useEffect } from 'react';
 import { ApiError, useCases, useCompany, useStory } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
+import { CallButton } from '../calls/index.ts';
 import { Hire } from '../agents/index.ts';
 import { type AgentWho, type Around, aroundAgent, aroundPerson, useAround } from './around.tsx';
 import { Badge } from '../../shared/talks.tsx';
@@ -27,6 +28,7 @@ export function Room({
   talk,
   back,
   onNew,
+  agent,
   children,
 }: {
   /** Unknown when who it was with is gone. */
@@ -37,6 +39,8 @@ export function Room({
   talk?: string | undefined;
   back?: ReactNode;
   onNew?: (() => void) | undefined;
+  /** The one it is with alone: one may call it. */
+  agent?: AgentWho | undefined;
   children: ReactNode;
 }) {
   const go = useNavigate();
@@ -74,6 +78,7 @@ export function Room({
             </h1>
             <i>{around?.note}</i>
           </span>
+          {agent && <CallButton agent={agent.id} name={agent.name} talk={held} />}
           {onNew && <IconButton icon="pen" name={t('new_talk')} onClick={onNew} />}
           {head}
           {around && (
@@ -147,6 +152,7 @@ function WithAgent({ agent }: { agent: AgentWho }) {
   return (
     <Room
       around={aroundAgent(agent, talk)}
+      agent={agent}
       talk={talk}
       open
       onNew={mayWork && talk !== 'new' ? () => open('new') : undefined}

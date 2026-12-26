@@ -13,20 +13,15 @@ import {
   useSend,
   useStory,
 } from '../../shared/api.ts';
-import { has, t, when } from '../../i18n/index.ts';
+import { t, when } from '../../i18n/index.ts';
+import { stepText } from '../../shared/steps.ts';
 import { drafts } from '../../shared/keep.ts';
 import { BriefingAwaited, Judge } from '../briefings/index.ts';
+import { Called, sayInCall, useCall, useDictation } from '../calls/index.ts';
 import { PieceShown, RequestCard } from '../requests/index.ts';
 import { forget, useAtPen, useSteps, useWriting } from './steps.ts';
-import { actionName, Face, moodText, useTeam } from '../../shared/team.tsx';
+import { Face, moodText, useTeam } from '../../shared/team.tsx';
 import { useTalkAs } from '../../shared/talks.tsx';
-
-/** What a tool does, for the person who watches. */
-function stepText(tool: string): string {
-  const key = `step_${tool}`;
-  if (has(key)) return t(key);
-  return tool.startsWith('act_') ? actionName(tool.slice(4)) : t('step_other');
-}
 
 /** The words of a composer, kept on this device until they leave. */
 export const kept = (key: string) => ({
@@ -69,6 +64,10 @@ export function TalkRoom({ id }: { id: string }) {
     { then: ['case', 'cases'] },
   );
   useSeen(story, me.id);
+  // What is written during a call is said in it.
+  const on = useCall();
+  const inCall = on?.talk === id && !!on.since;
+  const dictate = useDictation();
   // Several agents may have something to say: one speaks at a time.
   const run =
     story?.runs.find((r) => r.state === 'running') ??
@@ -124,7 +123,8 @@ export function TalkRoom({ id }: { id: string }) {
     : [];
 
   let working: Working | undefined;
-  if (run && (running || run.state === 'ready')) {
+  // A call says what it does by itself.
+  if (run && !(running && run.call) && (running || run.state === 'ready')) {
     const face = <Face who={agent} size={28} awake={running} />;
     working = running
       ? {
@@ -162,8 +162,8 @@ export function TalkRoom({ id }: { id: string }) {
               placeholder: t('write_to', { name: title }),
               present,
               busy: say.isPending,
-              onSend: say.mutateAsync,
-              upload: send,
+              onSend: inCall ? async ({ text }) => sayInCall(text) : say.mutateAsync,
+              ...(!inCall && { upload: send, dictate }),
             }
           : undefined
       }
@@ -214,6 +214,14 @@ export function TalkRoom({ id }: { id: string }) {
         at: ask.at,
         node: <Recalled ask={ask} />,
       })),
+      ...runs
+        .filter((r) => r.call && (r.ended || on?.talk !== id))
+        .map((run): Item => ({
+          kind: 'placed',
+          id: run.id,
+          at: run.ended ?? run.created,
+          node: <Called run={run} />,
+        })),
       // Not come yet: below what was said.
       ...runs.filter(comesBack).map((run): Item => ({
         kind: 'placed',

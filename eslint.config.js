@@ -17,7 +17,16 @@ export default tseslint.config(
     files: ['apps/web/public/*.js'],
     languageOptions: {
       globals: Object.fromEntries(
-        ['document', 'navigator', 'matchMedia', 'self', 'fetch'].map((name) => [name, 'readonly']),
+        [
+          'document',
+          'navigator',
+          'matchMedia',
+          'self',
+          'fetch',
+          'registerProcessor',
+          'AudioWorkletProcessor',
+          'sampleRate',
+        ].map((name) => [name, 'readonly']),
       ),
     },
   },

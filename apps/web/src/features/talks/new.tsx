@@ -6,6 +6,7 @@ import { call, type CaseJ, useCompany, useDo, useSend } from '../../shared/api.t
 import { t } from '../../i18n/index.ts';
 import { useTeam } from '../../shared/team.tsx';
 import { Choose } from './choose.tsx';
+import { useDictation } from '../calls/index.ts';
 import { kept } from './talk.tsx';
 
 /** Whom it is opened with: people, agents, or a team. */
@@ -27,6 +28,7 @@ export function NewRoom({
 }) {
   const { mayWork } = useCompany();
   const send = useSend();
+  const dictate = useDictation();
   const open = useDo<{ text: string; files: string[] }, CaseJ>(
     (path, said) => call('POST', `${path}/talks`, { ...to, ...said }),
     { then: ['cases', 'work'] },
@@ -44,6 +46,7 @@ export function NewRoom({
               busy: open.isPending || !to,
               onSend: (said) => open.mutateAsync(said).then((c) => onOpen(c.id)),
               upload: send,
+              dictate,
             }
           : undefined
       }

@@ -12,8 +12,17 @@ import {
 } from 'react';
 import { type FileCard, FileIcon, Icon, IconButton, isPicture, size } from '@kete/ui';
 import type { Present } from './conversation.tsx';
+import { Dictate } from './dictate.tsx';
 import { t } from './texts.ts';
 
+/** Someone speaks instead of writing. */
+export interface Dictation {
+  /** How loud, from 0 to 1. */
+  level(): number;
+  /** They are done: what they said, in writing. */
+  stop(): Promise<string>;
+  cancel(): void;
+}
 export interface ComposerProps {
   placeholder: string;
   busy?: boolean;
@@ -24,6 +33,8 @@ export interface ComposerProps {
   onSend(message: { text: string; files: string[] }): Promise<unknown>;
   /** Without it, no file can be joined. */
   upload?: ((file: File) => Promise<FileCard>) | undefined;
+  /** Opens the microphone. Without it, one only writes. */
+  dictate?: (() => Promise<Dictation>) | undefined;
   /** Files at most, and the bytes of each. */
   limits?: { files: number; bytes: number };
   /** Between the box and the button. */
@@ -43,6 +54,7 @@ export function Composer({
   onDraft,
   onSend,
   upload,
+  dictate,
   limits = { files: 10, bytes: 20 * 2 ** 20 },
   children,
   hand,
@@ -272,6 +284,16 @@ export function Composer({
           </>
         )}
         {children}
+        {dictate && (
+          <Dictate
+            open={dictate}
+            onWords={(words) => {
+              const now = box.current!.value;
+              change(now + (now && !/\s$/.test(now) ? ' ' : '') + words);
+              box.current!.focus();
+            }}
+          />
+        )}
         <span className="gr" />
         <button
           type="submit"

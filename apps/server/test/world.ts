@@ -8,6 +8,7 @@ import { diskStore } from '@kete/files';
 import { createTestDatabase } from '@kete/testing';
 import { startMachine } from '@suscito/machine';
 import type { Mail, Mailer } from '../src/platform/mail.ts';
+import { twoWays } from '../src/platform/line.ts';
 import type { Pages } from '../src/platform/pages.ts';
 import { MIGRATIONS } from '../src/migrations.ts';
 import { createServer, type ServerOptions } from '../src/server.ts';
@@ -35,12 +36,21 @@ export async function createWorld(
       sent.push(mail);
     },
   };
-  let handle: (request: Request) => Response | Promise<Response> = () => new Response();
+  let handle: (request: Request, env: object) => Response | Promise<Response> = () =>
+    new Response();
   const http = await new Promise<ServerType>((ok) => {
-    const s = serve({ fetch: (r) => handle(r), port: 0, hostname: '127.0.0.1' }, () => ok(s));
+    const s = serve(
+      {
+        fetch: (r, env) => handle(r, env),
+        port: 0,
+        hostname: '127.0.0.1',
+        websocket: twoWays(),
+      },
+      () => ok(s),
+    );
   });
   const url = `http://127.0.0.1:${(http.address() as AddressInfo).port}`;
-  const { app, engine, places } = createServer({
+  const { app, engine, places, calling } = createServer({
     ...(typeof more === 'function' ? more(url) : more),
     db,
     mailer,
@@ -52,7 +62,7 @@ export async function createWorld(
     ...(pages && { pages }),
     log: (message, error) => errors.push(`${message} ${String(error ?? '')}`),
   });
-  handle = (r) => app.fetch(r);
+  handle = (r, env) => app.fetch(r, env);
   await engine.start();
   const machines: ReturnType<typeof startMachine>[] = [];
 
@@ -108,6 +118,7 @@ export async function createWorld(
     post,
     engine,
     places,
+    calling,
     call,
     person,
     /** A company where a message is understood by Nora, then answered by Paul with a person's word. */

@@ -196,3 +196,13 @@ export async function markSeen(tx: Scoped, id: string, who: string): Promise<boo
   );
   return !!rowCount;
 }
+
+/** Whoever spoke last there, among the people. */
+export const lastPerson = async (tx: Scoped, talk: string): Promise<string | undefined> =>
+  (
+    await tx.query<{ id: string }>(
+      `select actor ->> 'id' as id from messages
+       where case_id = $1 and actor ->> 'kind' = 'person' order by position desc limit 1`,
+      [talk],
+    )
+  ).rows[0]?.id;

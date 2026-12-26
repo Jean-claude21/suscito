@@ -81,6 +81,8 @@ export interface Run {
   /** Nobody wrote: the hour of a briefing came, and it tells of what changed since. */
   briefing: string | null;
   since: Date | null;
+  /** Spoken aloud with a person. */
+  call: boolean;
   /** Between two briefings: something moved, and it speaks only if it matters. */
   watching: boolean;
   problem: string | null;
@@ -210,7 +212,7 @@ export const FACT =
   'id, case_id as "case", name, version, values, outside, actor, run_id as run, at';
 export const RUN = `id, case_id as "case", attribution_id as attribution,
   attribution_version as "attributionVersion", agent_id as agent, owner, state, woken, note, refusals,
-  attempts, must, not_before as "notBefore", back, briefing_id as briefing, since, watching,
+  attempts, must, not_before as "notBefore", back, briefing_id as briefing, since, watching, call,
   problem, created_at as created, started_at as started,
   ended_at as ended`;
 export const ACTION =

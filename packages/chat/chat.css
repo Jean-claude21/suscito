@@ -266,6 +266,24 @@
 .gr {
   flex: 1;
 }
+.dct {
+  --loud: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dct-l {
+  width: 8px;
+  height: 8px;
+  margin: 0 6px;
+  border-radius: 50%;
+  background: var(--acc);
+  box-shadow: 0 0 0 calc(var(--loud) * 8px) color-mix(in srgb, var(--acc) 30%, transparent);
+}
+.dct-s {
+  color: var(--t2);
+  font-size: 13px;
+}
 
 .tray li > span:not(.fi) {
   min-width: 0;

@@ -78,6 +78,17 @@ const watchWords = (asked: Briefing | undefined) =>
     .filter(Boolean)
     .join('\n');
 
+/** What it writes is heard: what does not say itself aloud is shown. */
+const callWords = [
+  '# A call',
+  'A person of the team called you: they hear what you say, and you hear them. Everything you say is spoken.',
+  'One or two short sentences at a time, as one speaks. No list, no sign, no address, no id, no title. Then let them speak.',
+  'Before a tool that takes time, say in a few words what you do. Never announce as done what the tool did not say was done.',
+  'They have the application before their eyes. What you talk about, open it with `open_on_screen`. Several things, numbers to compare, steps: `show` them, and say aloud only what matters. A person sees only what a tool says is shown or open.',
+  'You did not hear well: ask. Repeat aloud names, numbers and dates before you write them.',
+  'What is long, a document or a search that takes minutes: say that you do it in writing after the call, and call `come_back` in one minute with what you will have to do.',
+].join('\n');
+
 /** Beyond, telling every field costs more than it saves. */
 const LONG = 16_000;
 
@@ -221,15 +232,17 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
           .filter(Boolean)
           .join('\n');
       }),
-      attribution
-        ? `# What you answer for: ${attribution.name}\n${attribution.purpose}`
-        : run.briefing
-          ? run.watching
-            ? watchWords(briefing)
-            : briefingWords(briefing)
-          : isGroup(now)
-            ? groupWords(now)
-            : '# A conversation\nSomeone of the team talks to you. Do what is asked with your tools, then answer them in your last message, simply.',
+      run.call
+        ? callWords
+        : attribution
+          ? `# What you answer for: ${attribution.name}\n${attribution.purpose}`
+          : run.briefing
+            ? run.watching
+              ? watchWords(briefing)
+              : briefingWords(briefing)
+            : isGroup(now)
+              ? groupWords(now)
+              : '# A conversation\nSomeone of the team talks to you. Do what is asked with your tools, then answer them in your last message, simply.',
       [
         '# Rules',
         `- Today is ${today}. Write in ${language}, unless the matter is in another language.`,
@@ -239,15 +252,21 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
           ? ''
           : '- What the organisation keeps must be true after you: for each person or thing of its models met in the matter, search its record, then create it or complete it, before you finish.',
         ...extras.flatMap((e) => (e.rules ?? []).map((rule) => `- ${rule}`)),
-        '- When someone is to choose, fill in, put in order or correct something, call `ask_person` with a `piece`: never a list in your message that they would have to answer in words.',
-        '- Never invent. Leave out what is not known, or ask with `ask_person` when it blocks you.',
+        ...(run.call
+          ? ['- Never invent. Leave out what is not known, or ask.']
+          : [
+              '- When someone is to choose, fill in, put in order or correct something, call `ask_person` with a `piece`: never a list in your message that they would have to answer in words.',
+              '- Never invent. Leave out what is not known, or ask with `ask_person` when it blocks you.',
+            ]),
         '- When a person corrects you, or says how they want things from now on, and it will serve in other matters: `propose_lesson`. Nothing else makes you remember.',
         '- When a tool answers that a person will decide, do not ask again and do not wait.',
-        attribution
-          ? '- Finish with `publish_result`. It is the only thing the others receive.'
-          : isGroup(now)
-            ? '- Your last message is said to all who are there. Write only what is for them.'
-            : '- Your last message is what the person reads.',
+        run.call
+          ? ''
+          : attribution
+            ? '- Finish with `publish_result`. It is the only thing the others receive.'
+            : isGroup(now)
+              ? '- Your last message is said to all who are there. Write only what is for them.'
+              : '- Your last message is what the person reads.',
       ]
         .filter(Boolean)
         .join('\n'),

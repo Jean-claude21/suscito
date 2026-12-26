@@ -1,5 +1,6 @@
 import { type Scoped } from '@kete/core';
 import { createAnswers } from './answers.ts';
+import { createCalls } from './calls.ts';
 import { createBriefings } from './briefings.ts';
 import { createHolders } from './holders.ts';
 import { createLessons } from './lessons.ts';
@@ -40,7 +41,15 @@ export function createWork({
   const matters = createMatters({ ...kit, ...holders, ...requests });
   const starts = createStarts({ ...kit, ...holders, ...matters });
   const words = createWords({ ...kit, ...holders, ...matters });
-  const passes = createPasses({ ...kit, ...holders, ...requests, ...matters, ...words });
+  const calls = createCalls({ ...kit, ...holders, ...matters });
+  const passes = createPasses({
+    ...kit,
+    ...holders,
+    ...requests,
+    ...matters,
+    ...words,
+    ...calls,
+  });
   const lessons = createLessons({ ...kit, ...requests });
   const answers = createAnswers({ ...kit, ...holders, ...requests, ...matters, ...lessons });
   const briefings = createBriefings({ ...kit, ...holders, ...matters });
@@ -90,6 +99,12 @@ export function createWork({
     request: requests.request,
     askChange: requests.askChange,
     answer: answers.answer,
+    startCall: calls.startCall,
+    heard: calls.heard,
+    endCall: calls.endCall,
+    holdCall: calls.holdCall,
+    voiceUsed: calls.voiceUsed,
+    dictated: calls.dictated,
     claim: passes.claim,
     byToken: passes.byToken,
     current: passes.current,
@@ -100,6 +115,7 @@ export function createWork({
     showChange: passes.showChange,
     later: passes.later,
     clockOf: passes.clockOf,
+    zoneOf,
     briefings: briefings.briefings,
     setBriefing: briefings.setBriefing,
     removeBriefings: briefings.removeBriefings,
