@@ -38,6 +38,8 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
       })),
     ),
   );
+  /** How the agents did. What a private conversation is called is only for those in it. */
+  co.get('/review', async (c) => c.json(await here(c, (tx) => work.review(tx, c.req.query()))));
   co.get('/recent', async (c) => c.json(await here(c, (tx) => work.recent(tx))));
   /** An agent thinks with someone's subscription: only they, or no one, decide of it. */
   co.post('/agents', may('manage'), async (c) => {

@@ -48,6 +48,7 @@ export {
   type Signal,
   type WorkOptions,
 } from './model.ts';
+export { type Figures, type Period, type Review, Used } from './review.ts';
 export type { Tried } from './tried.ts';
 export type { Current } from './passes.ts';
 export { createWork, type Work } from './work.ts';

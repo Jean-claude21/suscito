@@ -4,13 +4,14 @@ import { call, type Member, type Role, useCompany, useDo, useMembers } from '../
 import { t } from '../../i18n/index.ts';
 import { PersonFace } from '../../shared/face.tsx';
 import { Apps } from '../apps/index.ts';
+import { ReviewAll } from '../review/index.ts';
 import { History } from '../base/index.ts';
 
 const ROLES: Role[] = ['admin', 'member', 'reader'];
 
 export function Administration() {
   const { mayManage } = useCompany();
-  const [tab, setTab] = useState<'members' | 'apps' | 'journal'>('members');
+  const [tab, setTab] = useState<'members' | 'agents' | 'apps' | 'journal'>('members');
   if (!mayManage) return <p className="empty">{t('error_not_allowed')}</p>;
   return (
     <>
@@ -23,12 +24,15 @@ export function Administration() {
             onChange={setTab}
             options={[
               ['members', t('members')],
+              ['agents', t('agents')],
               ['apps', t('apps')],
               ['journal', t('journal')],
             ]}
           />
           {tab === 'members' ? (
             <Members />
+          ) : tab === 'agents' ? (
+            <ReviewAll />
           ) : tab === 'apps' ? (
             <Apps />
           ) : (

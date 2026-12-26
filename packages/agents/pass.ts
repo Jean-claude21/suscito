@@ -50,13 +50,25 @@ export interface PassInput {
 }
 export type Step = { kind: 'tool'; name: string; ours: boolean } | { kind: 'text'; text: string };
 
-export type PassEnd =
+/** Tokens, as the program counts them. The input holds what was read again. */
+export interface Used {
+  total: number;
+  input?: number;
+  output?: number;
+  cached?: number;
+}
+
+export type PassEnd = (
   | { how: 'done'; said: string }
   /** The subscription reached its limit; `until` when the agent says so. */
   | { how: 'limit'; said: string; until?: Date }
   /** The person must sign in again on their machine. */
   | { how: 'signed_out'; said: string }
-  | { how: 'error'; said: string; problem: string };
+  | { how: 'error'; said: string; problem: string }
+) & {
+  /** Absent when the program does not say. */
+  used?: Used;
+};
 
 /**
  * The name of the door: the permission gate lets its tools through, and only those. The person may have
@@ -91,8 +103,16 @@ interface SessionOption {
   currentValue?: unknown;
   options?: { value?: string; options?: { value: string }[] }[];
 }
+interface Counted {
+  totalTokens?: number;
+  inputTokens?: number | null;
+  outputTokens?: number | null;
+  cachedReadTokens?: number | null;
+}
 interface Update {
   sessionUpdate: string;
+  /** What one call to the model consumed. */
+  usage?: Counted;
   content?: { text?: string };
 }
 
@@ -139,7 +159,12 @@ export function start(program: Program, cwd: string): Ready {
   child.on('exit', (code) => rpc.close(new Error(`the agent stopped (${code ?? 'killed'})`)));
   const met = rpc.call<{ protocolVersion: number }>('initialize', {
     protocolVersion: 1,
-    clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
+    clientCapabilities: {
+      fs: { readTextFile: false, writeTextFile: false },
+      terminal: false,
+      // It says what each call to its model consumed, if it can.
+      session: { tokenUsage: {} },
+    },
     clientInfo: { name: 'kete', version: '0.1.0' },
   });
   // Whoever takes it hears of its failure; nobody may.
@@ -149,6 +174,27 @@ export function start(program: Program, cwd: string): Ready {
 
 /** Runs one pass from start to end, in its own process. It never throws: it says how it ended. */
 export async function runPass(input: PassInput): Promise<PassEnd> {
+  const used: Used = { total: 0 };
+  const end = await go(input, used);
+  return used.total ? { ...end, used } : end;
+}
+
+/** Adds what a program counted. What it leaves out stays unknown. */
+export function count(used: Used, more: Counted | undefined | null) {
+  if (!Number.isInteger(more?.totalTokens) || more!.totalTokens! <= 0) return;
+  used.total += more!.totalTokens!;
+  const parts = {
+    input: 'inputTokens',
+    output: 'outputTokens',
+    cached: 'cachedReadTokens',
+  } as const;
+  for (const [ours, theirs] of Object.entries(parts) as [keyof typeof parts, keyof Counted][]) {
+    const n = more![theirs];
+    if (Number.isInteger(n) && n! >= 0) used[ours] = (used[ours] ?? 0) + n!;
+  }
+}
+
+async function go(input: PassInput, used: Used): Promise<PassEnd> {
   const { program } = input;
   let said = '';
   if (input.signal?.aborted) {
@@ -195,6 +241,7 @@ export async function runPass(input: PassInput): Promise<PassEnd> {
         if (!name && own && u.status === 'completed' && !allowed.has(u.toolCallId))
           rpc.close(new Error('left_the_door'));
       }
+      if (u.sessionUpdate === 'token_usage') count(used, u.usage);
       if (u.sessionUpdate === 'agent_message_chunk' && u.content?.text) {
         said += u.content.text;
         input.onStep?.({ kind: 'text', text: u.content.text });
@@ -248,10 +295,15 @@ export async function runPass(input: PassInput): Promise<PassEnd> {
       if (model && model !== (i ? tries[i - 1] : own))
         await rpc.call('session/set_config_option', { sessionId, configId: 'model', value: model });
       try {
-        const { stopReason } = await rpc.call<{ stopReason: string }>('session/prompt', {
+        const { stopReason, usage } = await rpc.call<{
+          stopReason: string;
+          usage?: Counted | null;
+        }>('session/prompt', {
           sessionId,
           prompt: [{ type: 'text', text: input.prompt }],
         });
+        // Some only count once, at the end.
+        if (!used.total) count(used, usage);
         return stopReason === 'end_turn'
           ? { how: 'done', said: said.trim() }
           : { how: 'error', said: said.trim(), problem: stopReason };

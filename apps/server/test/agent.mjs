@@ -140,6 +140,11 @@ createInterface({ input: process.stdin }).on('line', async (line) => {
     door = m.params.mcpServers[0];
     return reply({ sessionId: 's' });
   }
+  const usage = { totalTokens: 1200, inputTokens: 1000, outputTokens: 200 };
+  send({
+    method: 'session/update',
+    params: { sessionId: 's', update: { sessionUpdate: 'token_usage', usage } },
+  });
   if (process.env.SIGNED_OUT)
     return send({ id: m.id, error: { code: -32000, message: 'Authentication required' } });
   const limit = () =>

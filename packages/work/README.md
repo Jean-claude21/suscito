@@ -17,6 +17,9 @@ must return, who holds it. A **case** gathers the facts of one matter from start
 starts the work), `clock` (when an hour comes, somewhere), `words` (what is said), `passes` (a run
 seen from a machine), `answers` (what people decide), `reading`.
 
+Each pass leaves a line, however it ended. `review` reads them over a period: how many, how long, what
+failed, what people decided, and what was consumed when the program said it.
+
 The rules are in `docs/RULES.md`. The module knows no person, only their ids, and performs no action
 itself: the application does, after `begin`, and tells how it `ended`.
 

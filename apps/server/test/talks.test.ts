@@ -1,3 +1,4 @@
+import { inSystem } from '@kete/core';
 import { testDatabaseUrl } from '@kete/testing';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { createWorld, type Person, until, type World } from './world.ts';
@@ -63,6 +64,31 @@ describe.skipIf(!url)('talks', () => {
     expect(his.seen).toEqual([]);
     hers.stop();
     his.stop();
+    await machine.stop();
+  });
+
+  test('each pass is in the review of the agent; a private talk keeps its name', async () => {
+    const machine = await world.machine(ada);
+    const read = async (p: Person) =>
+      (await p.get(`${home.path}/review?days=7&zone=Europe/Paris&agent=${home.nora.id}`)).body[0];
+    const before = (await read(ada))?.passes ?? 0;
+    await ada.post(`${home.path}/talks`, {
+      with: [{ kind: 'agent', id: home.nora.id }],
+      text: 'Hello',
+    });
+    await until(async () => (await read(ada))?.passes === before + 1);
+    // The program says what it consumed, and the machine which program it was.
+    const { tokens, counted, failed } = await read(ada);
+    expect([tokens, counted, failed]).toEqual([1200 * counted, before + 1, 0]);
+    // Made to fail: who is not in the talk learns that it failed, not in what.
+    await inSystem(world.db, (tx) =>
+      tx.query(`update passes set how = 'failed', problem = 'agent_error' where agent_id = $1`, [
+        home.nora.id,
+      ]),
+    );
+    expect((await read(ada)).failures[0].title).toEqual(expect.any(String));
+    expect((await read(eve)).failures[0]).toMatchObject({ case: null, title: null });
+    expect((await ada.get(`${home.path}/review?zone=Nowhere`)).status).toBe(400);
     await machine.stop();
   });
 

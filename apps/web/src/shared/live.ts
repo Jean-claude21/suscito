@@ -5,7 +5,17 @@ import { stepped, wrote } from '../features/talks/index.ts';
 
 /** What each thing said by the server makes old. */
 const MOVES: Record<string, string[]> = {
-  case: ['briefings', 'cases', 'recent', 'work', 'requests', 'request', 'files', 'trials'],
+  case: [
+    'briefings',
+    'cases',
+    'recent',
+    'work',
+    'requests',
+    'request',
+    'files',
+    'trials',
+    'review',
+  ],
   work: ['work'],
   request: ['requests', 'request', 'cases', 'case'],
   // One read a conversation, here or on another screen.

@@ -265,16 +265,16 @@ td:not(:first-child) {
   overflow: visible;
   pointer-events: none;
 }
-.w {
+path.w {
   fill: none;
   stroke: var(--wire);
   stroke-width: 1.5;
   transition: opacity 0.2s;
 }
-.dim .w:not(.lit) {
+.dim path.w:not(.lit) {
   opacity: 0.22;
 }
-.w.lit {
+path.w.lit {
   stroke: var(--acc-ink);
   stroke-width: 2;
 }

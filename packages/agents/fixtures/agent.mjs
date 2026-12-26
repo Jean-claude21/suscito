@@ -9,6 +9,7 @@ let door;
 let mode = 'anything';
 let thought = 'high';
 let asked = 100;
+let counts = false;
 
 const permission = (toolCallId, more = {}) =>
   new Promise((ok) => {
@@ -33,7 +34,10 @@ createInterface({ input: process.stdin }).on('line', async (line) => {
   if (!m.method) return answers.get(m.id)?.(m.result.outcome);
   const reply = (result) => send({ id: m.id, result });
   const fail = (code, message, data) => send({ id: m.id, error: { code, message, data } });
-  if (m.method === 'initialize') return reply({ protocolVersion: 1 });
+  if (m.method === 'initialize') {
+    counts = !!m.params.clientCapabilities.session?.tokenUsage;
+    return reply({ protocolVersion: 1 });
+  }
   if (m.method === 'session/new') {
     door = m.params.mcpServers[0];
     const options = [{ value: 'gone' }, { options: [{ value: 'small' }, { value: 'big' }] }];
@@ -114,6 +118,17 @@ createInterface({ input: process.stdin }).on('line', async (line) => {
     update({ sessionUpdate: 'agent_message_chunk', content: { text: outcome } });
     return reply({ stopReason: 'end_turn' });
   }
+  if (word === 'spend') {
+    const usage = (n) => ({ totalTokens: n + 10, inputTokens: n, outputTokens: 10 });
+    // Only when it is asked to, as real ones do.
+    if (counts)
+      for (const n of [100, 200]) update({ sessionUpdate: 'token_usage', usage: usage(n) });
+    update({ sessionUpdate: 'token_usage', usage: { totalTokens: 'many' } });
+    if (m.params.prompt[0].text.includes('fails')) return fail(-32603, 'broken');
+    return reply({ stopReason: 'end_turn', usage: usage(300) });
+  }
+  if (word === 'later')
+    return reply({ stopReason: 'end_turn', usage: { totalTokens: 7, inputTokens: null } });
   update({ sessionUpdate: 'tool_call', toolCallId: 'a', title: 'kete_door: read_case' });
   update({ sessionUpdate: 'tool_call', toolCallId: 'b', title: 'shell: list files' });
   const seen = [await permission('a'), await permission('b'), await permission('unknown')];
