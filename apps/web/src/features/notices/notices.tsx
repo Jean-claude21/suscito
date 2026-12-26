@@ -112,10 +112,6 @@ export function Notices() {
 function Choices({ given, room }: { given: SettingsJ; room: string | null }) {
   const save = useMutation({
     mutationFn: ({ wishes, hours }: Settings) => call('POST', '/v1/me/notices', { wishes, hours }),
-    onMutate: async (next) => {
-      await client.cancelQueries({ queryKey: KEY });
-      client.setQueryData<SettingsJ>(KEY, (old) => old && { ...old, ...next });
-    },
     onSettled: () => {
       // Several touches in a row: only the last one is read again.
       if (client.isMutating({ mutationKey: KEY }) === 1) return again();
@@ -124,7 +120,17 @@ function Choices({ given, room }: { given: SettingsJ; room: string | null }) {
     scope: { id: 'notices' },
   });
   const { wishes, hours } = given;
-  const set = (next: Partial<Settings>) => save.mutate({ wishes, hours, ...next });
+  /** From what is kept now, not from what was drawn: two quick touches both count. */
+  const set = (change: (now: Settings) => Partial<Settings>) => {
+    void client.cancelQueries({ queryKey: KEY });
+    const now = client.getQueryData<SettingsJ>(KEY) ?? given;
+    const next = { wishes: now.wishes, hours: now.hours, ...change(now) };
+    client.setQueryData<SettingsJ>(KEY, { ...now, ...next });
+    save.mutate(next);
+  };
+  type Hours = NonNullable<Settings['hours']>;
+  const setHours = (part: Partial<Hours>) =>
+    set((now) => ({ hours: { ...(now.hours ?? WORK), ...part } }));
   const ways: [Way, string][] = [
     ['device', t('by_device')],
     ['mail', t('email')],
@@ -156,14 +162,14 @@ function Choices({ given, room }: { given: SettingsJ; room: string | null }) {
                         aria-label={`${t(`told_${about}`)}, ${name}`}
                         checked={wishes[about].includes(way)}
                         onChange={(e) =>
-                          set({
+                          set(({ wishes }) => ({
                             wishes: {
                               ...wishes,
                               [about]: e.target.checked
                                 ? [...wishes[about], way]
                                 : wishes[about].filter((w) => w !== way),
                             },
-                          })
+                          }))
                         }
                       />
                     </label>
@@ -179,7 +185,7 @@ function Choices({ given, room }: { given: SettingsJ; room: string | null }) {
         <Seg
           name={t('told_when')}
           value={hours ? 'some' : 'any'}
-          onChange={(v) => set({ hours: v === 'some' ? WORK : null })}
+          onChange={(v) => set(() => ({ hours: v === 'some' ? WORK : null }))}
           options={[
             ['any', t('told_any')],
             ['some', t('told_some')],
@@ -190,22 +196,18 @@ function Choices({ given, room }: { given: SettingsJ; room: string | null }) {
             <WeekDays
               days={hours.days}
               // The last one stays: without a day, one would never be told.
-              onChange={(days) => days.length && set({ hours: { ...hours, days } })}
+              onChange={(days) => days.length && setHours({ days })}
             />
             <div className="two">
               <Field label={t('from_hour')}>
                 <HourChoice
                   value={hours.from}
                   not={hours.to}
-                  onChange={(from) => set({ hours: { ...hours, from } })}
+                  onChange={(from) => setHours({ from })}
                 />
               </Field>
               <Field label={t('to_hour')}>
-                <HourChoice
-                  value={hours.to}
-                  not={hours.from}
-                  onChange={(to) => set({ hours: { ...hours, to } })}
-                />
+                <HourChoice value={hours.to} not={hours.from} onChange={(to) => setHours({ to })} />
               </Field>
             </div>
             <p className="tx">
