@@ -21,7 +21,7 @@ import {
   wakeKey,
   wakeUp,
 } from './domain.ts';
-import { read as check } from './read.ts';
+import { read as check, known as asKnown } from './read.ts';
 import { leaveTeams, removeTeam, saveTeam, teams, teamsOf } from './teams.ts';
 
 export interface Agent {
@@ -183,7 +183,7 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
          select *, (row_number() over (order by created_at, id))::int - 1 as rank from agents) a
        where deleted_at is null order by rank`,
     );
-    return rows;
+    return asKnown(AgentDefinition, rows);
   }
   /** Also finds one that left: what it did still bears its name. */
   async function agent(tx: Scoped, id: string): Promise<Agent & { gone: boolean }> {
@@ -192,7 +192,7 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
       [id],
     );
     if (!rows[0]) throw new KeteError('agent_unknown', 404);
-    return rows[0];
+    return asKnown(AgentDefinition, rows)[0]!;
   }
   async function saveAgent(
     tx: Scoped,
@@ -238,7 +238,7 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
        join attribution_versions v on v.attribution_id = a.id and v.version = a.version
        where a.deleted_at is null order by a.created_at, a.id`,
     );
-    return rows;
+    return asKnown(Attribution, rows);
   }
   async function saveAttribution(
     tx: Scoped,

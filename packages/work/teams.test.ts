@@ -111,6 +111,22 @@ describe.skipIf(!url)('teams', () => {
     expect(await told(lia.id)).not.toContain('Say it plainly.');
   });
 
+  it('reads an agent and a team written before some settings existed', async () => {
+    await here(async (tx) => {
+      const { rows } = await tx.query<{ id: string }>(
+        `insert into agents (space_id, name, definition, owner)
+         values (kete_space(), 'Old', '{"name": "Old"}', 'jean') returning id`,
+      );
+      await tx.query(
+        `insert into teams (space_id, name, definition) values (kete_space(), 'Old', '{"name": "Old"}')`,
+      );
+      const { definition } = await work.agent(tx, rows[0]!.id);
+      expect(definition).toMatchObject({ thinks: {}, skills: [], access: { level: 'write' } });
+      expect((await work.agents(tx)).at(-1)!.definition).toEqual(definition);
+      expect((await work.teams(tx)).at(-1)!.definition).toMatchObject({ members: [], skills: [] });
+    });
+  });
+
   it('lists what given agents talked about or worked on, and who began it', async () => {
     const [ann, bob] = await Promise.all([hire('Ann'), hire('Bob')]);
     await told(ann.id);

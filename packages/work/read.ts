@@ -9,3 +9,13 @@ export function read<S extends z.ZodType>(of: S, raw: unknown): z.output<S> {
     issues: done.error.issues.slice(0, 10).map((i) => ({ at: i.path.join('.'), what: i.message })),
   });
 }
+
+/**
+ * Lines that hold a definition, as this version knows it: one written before a setting existed has its
+ * usual value. One that no longer fits is given as it is, to be read and corrected.
+ */
+export const known = <S extends z.ZodType, R extends { definition: z.output<S> }>(
+  of: S,
+  rows: R[],
+): R[] =>
+  rows.map((row) => ({ ...row, definition: of.safeParse(row.definition).data ?? row.definition }));

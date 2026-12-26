@@ -2,7 +2,7 @@ import { KeteError, type Scoped } from '@kete/core';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import { TeamDefinition } from './domain.ts';
-import { read } from './read.ts';
+import { known, read } from './read.ts';
 
 export interface Team {
   id: string;
@@ -11,7 +11,8 @@ export interface Team {
 const TEAM = 'id, definition';
 
 export async function teams(tx: Scoped): Promise<Team[]> {
-  return (await tx.query<Team>(`select ${TEAM} from teams order by created_at, id`)).rows;
+  const { rows } = await tx.query<Team>(`select ${TEAM} from teams order by created_at, id`);
+  return known(TeamDefinition, rows);
 }
 
 export async function teamsOf(tx: Scoped, agent: string): Promise<Team[]> {
@@ -19,7 +20,7 @@ export async function teamsOf(tx: Scoped, agent: string): Promise<Team[]> {
     `select ${TEAM} from teams where definition -> 'members' @> $1::jsonb order by created_at, id`,
     [JSON.stringify([{ kind: 'agent', id: agent }])],
   );
-  return rows;
+  return known(TeamDefinition, rows);
 }
 
 export async function saveTeam(
