@@ -168,6 +168,11 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
    * read through a tool, as information, and is no part of what the agent is told to do.
    */
   async function brief(tx: Scoped, now: Current, today: string, language: string) {
+    return [await told(tx, now, today, language), await work.learned(tx, now)]
+      .filter(Boolean)
+      .join('\n\n');
+  }
+  async function told(tx: Scoped, now: Current, today: string, language: string) {
     if (now.case.kind !== 'talk') return instructions(now, today, language);
     const briefing =
       now.run.briefing === null
@@ -177,12 +182,12 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
     if ((story.facts as object[]).some((f) => 'from_outside' in f))
       return instructions(now, today, language, false, briefing);
     const models = (await base.models(tx, now.agent.definition.access)).map(describeModel);
-    const told = JSON.stringify(models);
+    const fields = JSON.stringify(models);
     return [
       instructions(now, today, language, true, briefing),
       `# The case, as \`read_case\` gives it now\n${JSON.stringify(story)}`,
-      told.length <= LONG
-        ? `# What the organisation keeps, as \`describe_models\` gives it now\n${told}`
+      fields.length <= LONG
+        ? `# What the organisation keeps, as \`describe_models\` gives it now\n${fields}`
         : `# What the organisation keeps\n${JSON.stringify(models.map(({ id, name }) => ({ id, name })))}\nTheir fields: \`describe_models\`.`,
     ].join('\n\n');
   }
@@ -236,6 +241,7 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
         ...extras.flatMap((e) => (e.rules ?? []).map((rule) => `- ${rule}`)),
         '- When someone is to choose, fill in, put in order or correct something, call `ask_person` with a `piece`: never a list in your message that they would have to answer in words.',
         '- Never invent. Leave out what is not known, or ask with `ask_person` when it blocks you.',
+        '- When a person corrects you, or says how they want things from now on, and it will serve in other matters: `propose_lesson`. Nothing else makes you remember.',
         '- When a tool answers that a person will decide, do not ask again and do not wait.',
         attribution
           ? '- Finish with `publish_result`. It is the only thing the others receive.'

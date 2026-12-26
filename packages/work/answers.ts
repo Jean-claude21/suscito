@@ -4,6 +4,7 @@ import { type Piece, settle } from '@kete/pieces';
 import { type Actor, KeteError, type Scoped } from '@kete/core';
 import { standing } from './domain.ts';
 import type { Requests } from './requests.ts';
+import type { Lessons } from './lessons.ts';
 import type { Matters } from './matters.ts';
 import type { Holders } from './holders.ts';
 import {
@@ -32,7 +33,8 @@ export function createAnswers({
   skip,
   moved,
   definitionOf,
-}: Kit & Requests & Matters & Holders) {
+  decideLesson,
+}: Kit & Requests & Matters & Holders & Lessons) {
   /**
    * A person answers. `accept` with `values`: as they corrected it. `refuse` with a `text`: the agent
    * takes it up again with that remark. `other`: something else is done instead. `text` or a `piece`,
@@ -62,7 +64,7 @@ export function createAnswers({
     if (asked.state === 'withdrawn') throw new KeteError('outdated', 409);
     if (asked.state === 'answered') throw new KeteError('already_decided', 409);
     const run = asked.run ? await runById(tx, asked.run) : null;
-    if (run?.attribution && asked.kind !== 'change' && asked.kind !== 'trouble') {
+    if (run?.attribution && !['change', 'trouble', 'lesson'].includes(asked.kind)) {
       const where = standing(await facts(tx, run.case), await runs(tx, run.case)).get(run.id);
       // Something it rests on is being worked out again: wait for it rather than decide on sand.
       if (where === 'held') throw new KeteError('on_hold', 409);
@@ -74,6 +76,7 @@ export function createAnswers({
       result: ['accept', 'refuse'],
       question: ['reply'],
       trouble: ['accept', 'retry', 'skip'],
+      lesson: ['accept', 'refuse'],
     };
     if (!allowed[asked.kind].includes(given.do)) throw new KeteError('bad_answer', 400);
     const text = given.text?.trim().slice(0, 4000) ?? '';
@@ -114,6 +117,9 @@ export function createAnswers({
       case 'change':
         await base.decide(tx, access, asked.change!, { by, accept: given.do === 'accept' });
         if (given.do === 'refuse' && text) await again('Your change was refused');
+        break;
+      case 'lesson':
+        await decideLesson(tx, String(asked.body.lesson), by, given.do === 'accept', given.values);
         break;
       case 'question':
         if (given.piece !== undefined && asked.body.piece) {

@@ -94,9 +94,9 @@ export function createRequests({ signal, answersFor, definitionOf }: Kit & Holde
     return rows[0];
   }
   async function withdraw(tx: Scoped, where: string, params: unknown[]) {
-    // What was written in the base is judged on its own: a change waiting stays.
+    // What was written in the base, or learned, is judged on its own: it stays.
     await tx.query(
-      `update requests set state = 'withdrawn' where state = 'open' and kind <> 'change' and ${where}`,
+      `update requests set state = 'withdrawn' where state = 'open' and kind not in ('change', 'lesson') and ${where}`,
       params,
     );
     await tx.query(

@@ -12,6 +12,7 @@ import {
 import { z } from 'zod';
 import { createBaseTools, say, schema } from './base-tools.ts';
 import { BriefingDefinition } from './briefings.ts';
+import { Proposed } from './lessons.ts';
 import { momentOf, Time } from './clock.ts';
 import { rightOf } from './domain.ts';
 import { read } from './read.ts';
@@ -130,6 +131,12 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
       },
     });
     tools.push({
+      name: 'propose_lesson',
+      description:
+        'Proposes one thing to keep in mind for your next matters. A person accepts it, corrects it or declines it; you go on without waiting. At most once in a work, only for what will serve again: how a person wants things done, what they corrected. Never what is true of this matter alone, what the records or the documents already keep, a secret, or what comes from outside.',
+      inputSchema: schema(Proposed),
+    });
+    tools.push({
       name: 'come_back',
       description: attribution
         ? 'Stops your work until a moment you choose, then calls you again: to give someone time to answer, or to look again later. If something new happens here before, you are called for that instead.'
@@ -237,6 +244,15 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
         const shown = piece == null ? undefined : await pieceOf(tx, now, piece, ASKS);
         await work.question(tx, now, question, options, shown);
         return { text: `The question was sent. You will be called again with the answer. ${OVER}` };
+      }
+      case 'propose_lesson': {
+        if (trial) return { text: 'Noted. This is a trial: nothing is kept.' };
+        const no = await work.propose(tx, now, raw);
+        return no
+          ? { text: no, refused: true }
+          : {
+              text: 'A person will decide. Until then nothing changes: do not say that you have learned it.',
+            };
       }
       case 'come_back': {
         const { at, in_minutes, why } = read(Later, raw);

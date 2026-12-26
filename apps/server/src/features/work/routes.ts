@@ -26,6 +26,7 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
     inSpace(db, c.get('company'), job);
   /** Who does what has changed: every open screen shows it. */
   const changed = (c: Asked) => hub.tell(`company:${c.get('company')}`, 'work');
+  const learned = (c: Asked) => hub.tell(`company:${c.get('company')}`, 'lessons');
   // That an agent is at work is for all to see; on what, only for those it concerns.
   co.get('/work', async (c) =>
     c.json(
@@ -38,6 +39,21 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
       })),
     ),
   );
+  /** What agents keep in mind. */
+  co.get('/lessons', async (c) => c.json(await here(c, (tx) => work.lessons(tx))));
+  co.post('/lessons', may('manage'), async (c) => {
+    const said = z
+      .object({ id: z.uuid().optional(), text: z.string(), agent: z.uuid().nullable() })
+      .parse(await json(c));
+    const made = await here(c, (tx) => work.saveLesson(tx, me(c), said));
+    learned(c);
+    return c.json({ id: made }, 201);
+  });
+  co.delete('/lessons/:id', may('manage'), async (c) => {
+    await here(c, (tx) => work.forget(tx, id(c), me(c)));
+    learned(c);
+    return c.body(null, 204);
+  });
   /** How the agents did. What a private conversation is called is only for those in it. */
   co.get('/review', async (c) => c.json(await here(c, (tx) => work.review(tx, c.req.query()))));
   co.get('/recent', async (c) => c.json(await here(c, (tx) => work.recent(tx))));
@@ -281,6 +297,14 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
     // It was put to someone: they answer, or who manages the company.
     if (asked.person !== c.get('account').id && c.get('role') !== 'admin')
       throw new KeteError('not_yours', 403);
+    // What every agent will follow is for who manages the company.
+    if (
+      asked.kind === 'lesson' &&
+      what === 'accept' &&
+      (values?.for ?? asked.body.for) === 'everyone' &&
+      c.get('role') !== 'admin'
+    )
+      throw new KeteError('not_allowed', 403);
     // A file given in the answer is one of the matter from then on: the agent may read it.
     const shown = asked.body.piece as Piece | undefined;
     const given =
@@ -298,6 +322,7 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
       });
       if (asked.case) await files.attach(tx, given, [{ kind: 'case', id: asked.case }]);
     });
+    if (asked.kind === 'lesson') learned(c);
     return c.body(null, 204);
   });
 }

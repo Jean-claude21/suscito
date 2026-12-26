@@ -2,6 +2,7 @@ import { type Scoped } from '@kete/core';
 import { createAnswers } from './answers.ts';
 import { createBriefings } from './briefings.ts';
 import { createHolders } from './holders.ts';
+import { createLessons } from './lessons.ts';
 import { createMatters } from './matters.ts';
 import type { Kit, Signal, WorkOptions } from './model.ts';
 import { createPasses } from './passes.ts';
@@ -40,7 +41,8 @@ export function createWork({
   const starts = createStarts({ ...kit, ...holders, ...matters });
   const words = createWords({ ...kit, ...holders, ...matters });
   const passes = createPasses({ ...kit, ...holders, ...requests, ...matters, ...words });
-  const answers = createAnswers({ ...kit, ...holders, ...requests, ...matters });
+  const lessons = createLessons({ ...kit, ...requests });
+  const answers = createAnswers({ ...kit, ...holders, ...requests, ...matters, ...lessons });
   const briefings = createBriefings({ ...kit, ...holders, ...matters });
   const watches = createWatches({ ...kit, ...holders, ...matters });
   const trials = createTrials({ ...kit, ...holders, ...matters });
@@ -56,6 +58,11 @@ export function createWork({
       await briefings.removeBriefings(tx, { agent: id });
     },
     review,
+    lessons: lessons.lessons,
+    propose: lessons.propose,
+    saveLesson: lessons.saveLesson,
+    forget: lessons.forget,
+    learned: lessons.learned,
     teams,
     saveTeam,
     removeTeam,

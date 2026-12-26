@@ -10,6 +10,7 @@ import type {
   Case,
   Fact,
   HeldAttribution,
+  Lesson,
   Listed,
   RankedAgent,
   Review,
@@ -224,6 +225,8 @@ export const useServiceUses = (id: string) =>
 export const useBriefings = () => useRead<BriefingJ[]>(['briefings'], '/briefings');
 export const useMembers = () => useRead<Member[]>(['members'], '/members');
 export const useRecent = () => useRead<FactJ[]>(['recent'], '/recent');
+export type LessonJ = Json<Lesson>;
+export const useLessons = () => useRead<LessonJ[]>(['lessons'], '/lessons');
 export type ReviewJ = Json<Review>;
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 /** How agents did over the last days, those of the reader. One agent, or all of them. */

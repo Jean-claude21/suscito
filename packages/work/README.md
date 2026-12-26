@@ -20,6 +20,9 @@ seen from a machine), `answers` (what people decide), `reading`.
 Each pass leaves a line, however it ended. `review` reads them over a period: how many, how long, what
 failed, what people decided, and what was consumed when the program said it.
 
+What an agent keeps in mind (`lessons`) is made of short sentences: it proposes one, a person accepts it, for
+one agent or for all. What a person corrected is shown once, the next time the agent does the same.
+
 The rules are in `docs/RULES.md`. The module knows no person, only their ids, and performs no action
 itself: the application does, after `begin`, and tells how it `ended`.
 

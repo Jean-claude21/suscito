@@ -5,6 +5,7 @@ import { call, useCompany, useDo } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { actionName, useTeam } from '../../shared/team.tsx';
 import { BriefingPart } from '../briefings/index.ts';
+import { MemoryPart } from '../memory/index.ts';
 import { ReviewPart } from '../review/index.ts';
 import { PROGRAMS } from '../machines/index.ts';
 import {
@@ -67,6 +68,7 @@ export function AgentAbout({
         help={t('skills_tip')}
         onSave={(skills) => save({ skills })}
       />
+      <MemoryPart agent={agent} />
       <Held holders={[agent.id]} />
       <ReviewPart agent={agent} />
       <Made agents={[agent.id]} />
