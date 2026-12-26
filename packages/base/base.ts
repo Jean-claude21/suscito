@@ -29,7 +29,17 @@ import {
   type EntryRow,
   ENTRY,
 } from './model.ts';
-import { type Named, models, get, list, count, summary, search, history } from './reading.ts';
+import {
+  type Named,
+  models,
+  get,
+  list,
+  count,
+  matches,
+  summary,
+  search,
+  history,
+} from './reading.ts';
 
 const WriteInput = z.object({
   actor: ActorSchema,
@@ -399,7 +409,7 @@ export function createBase({ onChange, outside }: BaseOptions = {}) {
     return view(rows[0]!, access)!;
   }
 
-  return { write, decide, undo, models, get, list, count, summary, search, history };
+  return { write, decide, undo, models, get, list, count, matches, summary, search, history };
 }
 
 export type Base = ReturnType<typeof createBase>;

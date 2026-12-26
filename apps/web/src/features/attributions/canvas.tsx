@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { type AttributionJ, useCompany, useRequests } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, moodText, type Team } from '../../shared/team.tsx';
+import { startIcon, useWakes } from './start.tsx';
 import { BOX, type Doubt, layout, type Node } from './layout.ts';
 
 export const nodesOf = (list: AttributionJ[]): Node[] =>
@@ -30,6 +31,7 @@ export function Canvas({
 }) {
   const { id: company } = useCompany();
   const { data: requests } = useRequests();
+  const wakesOf = useWakes(team.factName);
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 1000, height: 700 });
   useLayoutEffect(() => {
@@ -120,13 +122,15 @@ export function Canvas({
                       name={
                         doubt
                           ? 'alert'
-                          : a.definition.wake.facts.includes('message')
-                            ? 'mail'
-                            : 'arrow'
+                          : a.definition.wake.start
+                            ? startIcon(a.definition.wake.start)
+                            : a.definition.wake.facts.includes('message')
+                              ? 'mail'
+                              : 'arrow'
                       }
                       size={13}
                     />
-                    <i>{a.definition.wake.facts.map(team.factName).join(', ')}</i>
+                    <i>{wakesOf(a.definition.wake).join(', ')}</i>
                   </span>
                   <b>{a.definition.name}</b>
                   {step >= 0 ? (

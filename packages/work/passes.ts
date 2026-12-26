@@ -19,10 +19,12 @@ import type { Words } from './words.ts';
 import type { Requests } from './requests.ts';
 import {
   type Agent,
+  type Case,
   type Run,
   type Action,
   LEASE_MINUTES,
   PASSES,
+  BACKS,
   RUN,
   ACTION,
   hash,
@@ -47,6 +49,7 @@ export function createPasses({
   say,
   trouble,
   ask,
+  zoneOf,
 }: Kit & Matters & Holders & Words & Requests) {
   /**
    * Gives the oldest run that this place of this person may take, with a token good for it alone. An
@@ -273,6 +276,40 @@ export function createPasses({
     });
     await moved(tx, now.run.case);
   }
+  /** Whoever the agent works for here: their clock is the one that counts. */
+  const clockOf = async (tx: Scoped, now: { run: Run; case: Case }): Promise<string> =>
+    zoneOf(
+      tx,
+      (now.case.kind === 'talk' && (await lastPerson(tx, now.run.case))) || now.run.owner!,
+    );
+  /**
+   * The agent comes back by itself then. Its work stops and waits; in a talk, it goes on now and is
+   * called once more. Whatever happens before, and changes what it works on, takes its place.
+   */
+  async function later(tx: Scoped, now: Current, at: Date, why: string): Promise<void> {
+    const { run } = now;
+    const waits = await tx.query<{ n: number }>(
+      `select count(*)::int as n from runs where case_id = $1 and agent_id = $2 and state = 'ready'
+         and back is not null`,
+      [run.case, run.agent],
+    );
+    if (waits.rows[0]!.n >= BACKS) throw new KeteError('too_many_returns', 409);
+    if (run.attribution) {
+      const { rowCount } = await tx.query(
+        `update runs set state = 'ready', not_before = $2, back = $3, backs = backs + 1, attempts = 0,
+           token_hash = null, lease_until = null where id = $1 and backs < $4`,
+        [run.id, at, why, BACKS],
+      );
+      if (!rowCount) throw new KeteError('too_many_returns', 409);
+    } else
+      await tx.query(
+        `insert into runs (space_id, case_id, agent_id, owner, state, not_before, back, key)
+         values (kete_space(), $1, $2, $3, 'ready', $4, $5, 'back|' || gen_random_uuid())`,
+        [run.case, run.agent, run.owner, at, why],
+      );
+    await signal(tx, { kind: 'due', at });
+    await moved(tx, run.case);
+  }
   /** Shows a person the change an agent proposed in the base. */
   async function showChange(tx: Scoped, now: Current, change: Change) {
     if (change.state !== 'proposed') return;
@@ -299,6 +336,8 @@ export function createPasses({
     const by: Actor = { kind: 'agent', id: run.agent! };
     if (end.said?.trim() && run.state !== 'dropped' && run.state !== 'skipped')
       await say(tx, { case: run.case, actor: by, text: end.said, run: id });
+    if (run.back && run.state === 'running' && !run.attribution && end.how === 'done' && end.said)
+      await signal(tx, { kind: 'came_back', case: run.case });
     if (run.state !== 'running') return;
     if (end.how === 'limit') {
       const until = end.until ?? new Date(Date.now() + 60 * 60_000);
@@ -335,6 +374,8 @@ export function createPasses({
     lost: { space: string; run: string }[];
     unsure: { space: string; action: string }[];
     ready: string[];
+    /** Attributions whose hour came. */
+    rings: { space: string; attribution: string }[];
     next: Date | null;
   }> {
     const lost = await tx.query<{ space: string; run: string }>(
@@ -349,15 +390,20 @@ export function createPasses({
       `select distinct owner from runs where state = 'ready' and owner is not null
          and (not_before is null or not_before <= now())`,
     );
+    const rings = await tx.query<{ space: string; attribution: string }>(
+      'select space_id as space, attribution_id as attribution from alarms where at <= now()',
+    );
     const next = await tx.query<{ at: Date | null }>(
       `select least(
          (select min(lease_until) from runs where state = 'running' and lease_until > now()),
-         (select min(not_before) from runs where state = 'ready' and not_before > now())) as at`,
+         (select min(not_before) from runs where state = 'ready' and not_before > now()),
+         (select min(at) from alarms where at > now())) as at`,
     );
     return {
       lost: lost.rows,
       unsure: unsure.rows,
       ready: ready.rows.map((r) => r.owner),
+      rings: rings.rows,
       next: next.rows[0]!.at,
     };
   }
@@ -382,6 +428,8 @@ export function createPasses({
     act,
     question,
     linksExist,
+    later,
+    clockOf,
     showChange,
     finish,
     tidy,

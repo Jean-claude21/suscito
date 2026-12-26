@@ -52,7 +52,10 @@ export function createReading({
     const { rows } = await tx.query<Listed>(
       `select ${CASE},
          (select count(*)::int from requests q where q.case_id = cases.id and q.state = 'open') as waiting,
-         (select count(*)::int from runs r where r.case_id = cases.id and r.state in ('ready', 'running')) as working,
+         (select count(*)::int from runs r where r.case_id = cases.id and r.state in ('ready', 'running')
+           and (r.back is null or r.not_before is null or r.not_before <= now())) as working,
+         (select min(r.not_before) from runs r where r.case_id = cases.id and r.state = 'ready'
+           and r.back is not null and r.not_before > now()) as back,
          (select count(*)::int from messages m join talk_members t on t.case_id = m.case_id
           where m.case_id = cases.id and t.id = kete_viewer() and m.position > t.seen) as unread,
          (select jsonb_build_object('actor', m.actor, 'text',
@@ -115,7 +118,7 @@ export function createReading({
   async function busy(tx: Scoped): Promise<{ agent: string; running: number; ready: number }[]> {
     const { rows } = await tx.query<{ agent: string; running: number; ready: number }>(
       `select agent_id as agent, count(*) filter (where state = 'running')::int as running,
-         count(*) filter (where state = 'ready')::int as ready
+         count(*) filter (where state = 'ready' and (not_before is null or not_before <= now()))::int as ready
        from runs where state in ('ready', 'running') and agent_id is not null group by agent_id`,
     );
     return rows;

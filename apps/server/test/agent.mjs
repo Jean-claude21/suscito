@@ -31,6 +31,16 @@ async function work(prompt) {
   const full =
     'need' in (tools.find((t) => t.name === 'publish_result')?.inputSchema.properties ?? {});
   const read = JSON.parse(await tool('read_case'));
+  // It comes back as it had said it would.
+  const back = /^You had chosen to come back now, for this: (.+)$/m.exec(prompt)?.[1];
+  if (back && !names.includes('publish_result')) return `Here I am: ${back}`;
+  // An attribution that says what to do: a tool a line, until it comes back.
+  const todo = [...prompt.matchAll(/^DO (\w+) (.+)$/gm)];
+  if (todo.length) {
+    for (const [, name, input] of todo)
+      if (!(back && name === 'come_back')) await tool(name, JSON.parse(input));
+    return '';
+  }
   const fact = (name) => read.facts.find((f) => f.name === name)?.values;
   if (prompt.startsWith('You are Nora') && fact('message')) {
     const { from: sender, text } = fact('message');

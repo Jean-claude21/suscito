@@ -125,6 +125,22 @@ export async function count(tx: Scoped, access: Access, request: Query): Promise
   return rows[0]!.n;
 }
 
+/** Whether this record meets these conditions, read by the same rules as a list. */
+export async function matches(
+  tx: Scoped,
+  access: Access,
+  record: string,
+  where: Query['where'] = [],
+): Promise<boolean> {
+  const { model } = await get(tx, access, record);
+  const found = await filtered(tx, access, parse(Query, { model, where }));
+  const { rowCount } = await tx.query(
+    `select 1 from records where id = ${found.params.add(record)}::uuid and ${found.where}`,
+    found.params.list,
+  );
+  return !!rowCount;
+}
+
 /** Counts, adds up and shares out, by the database: exact, and through the same door as `list`. */
 export async function summary(
   tx: Scoped,

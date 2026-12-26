@@ -47,6 +47,7 @@ export interface Me {
   email: string;
   name: string;
   locale: 'fr' | 'en';
+  zone: string;
   terms: boolean;
   companies: { id: string; name: string; role: Role }[];
   machines: Machine[];

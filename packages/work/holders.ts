@@ -2,8 +2,9 @@
 import { randomUUID } from 'node:crypto';
 import { KeteError, type Scoped } from '@kete/core';
 import type { z } from 'zod';
-import { AgentDefinition, Attribution } from './domain.ts';
+import { AgentDefinition, Attribution, HOUR_CAME, RECORD_MOVED } from './domain.ts';
 import { read as check, known as asKnown } from './read.ts';
+import { setAlarm } from './starts.ts';
 import { leaveTeams } from './teams.ts';
 import {
   type Agent,
@@ -14,7 +15,7 @@ import {
   type Kit,
 } from './model.ts';
 
-export function createHolders({ kinds }: Kit) {
+export function createHolders({ base, kinds, signal }: Kit) {
   async function agents(tx: Scoped): Promise<RankedAgent[]> {
     const { rows } = await tx.query<RankedAgent>(
       `select ${AGENT}, rank from (
@@ -89,8 +90,21 @@ export function createHolders({ kinds }: Kit) {
     const others = (await attributions(tx)).filter((a) => a.id !== input.id);
     const same = others.find((a) => a.definition.result.fact === definition.result.fact);
     if (same) throw new KeteError('fact_taken', 409, { attribution: same.definition.name });
+    if ([RECORD_MOVED, HOUR_CAME].includes(definition.result.fact))
+      throw new KeteError('fact_taken', 409);
     if (definition.wake.facts.includes(definition.result.fact))
       throw new KeteError('wakes_itself', 400);
+    const { start } = definition.wake;
+    // Asked once now: a model or a field that is not there is refused here, not in the night.
+    if (start?.on === 'record') {
+      await base.count(tx, { level: 'manage' }, { model: start.model, where: start.where });
+      if (start.field)
+        await base.summary(
+          tx,
+          { level: 'manage' },
+          { model: start.model, where: [{ field: start.field, is: 'filled' }] },
+        );
+    }
     const enabled = input.enabled ?? true;
     let id = input.id;
     let version = 1;
@@ -114,6 +128,8 @@ export function createHolders({ kinds }: Kit) {
        values ($1, $2, kete_space(), $3)`,
       [id, version, json(definition)],
     );
+    const at = await setAlarm(tx, id, enabled && start?.on === 'time' ? start : null);
+    if (at) await signal(tx, { kind: 'due', at });
     return { id, version, enabled, definition };
   }
   async function removeAttribution(tx: Scoped, id: string): Promise<void> {
@@ -122,6 +138,7 @@ export function createHolders({ kinds }: Kit) {
       [id],
     );
     if (!gone.rowCount) throw new KeteError('attribution_unknown', 404);
+    await setAlarm(tx, id, null);
   }
   async function definitionOf(tx: Scoped, id: string, version: number): Promise<Attribution> {
     const { rows } = await tx.query<{ definition: Attribution }>(

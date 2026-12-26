@@ -11,6 +11,7 @@ import {
 import { KeteError, type Scoped } from '@kete/core';
 import { ASKS, filesOf, type Piece, pieceSchema, readPiece, SHOWS } from '@kete/pieces';
 import { z } from 'zod';
+import { momentOf } from './clock.ts';
 import { rightOf } from './domain.ts';
 import { read } from './read.ts';
 import { createTelling, describeModel, mayBeSilent } from './telling.ts';
@@ -80,6 +81,19 @@ const schema = (of: z.ZodType) => {
   delete made.$schema;
   return made;
 };
+
+const Later = z
+  .object({
+    at: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
+      .optional()
+      .describe('The day and hour there, such as 2027-03-09T09:00.'),
+    in_minutes: z.number().int().min(1).max(527_040).optional(),
+    why: z.string().trim().min(1).max(1000).describe('What you will have to do then.'),
+  })
+  .refine((l) => (l.at === undefined) !== (l.in_minutes === undefined), 'either at or in_minutes');
+const YEAR = 366 * 86_400_000;
 
 const ACT = 'act_';
 const OVER = 'Your work on this is over. Stop now.';
@@ -169,6 +183,20 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
         required: ['question'],
       },
     });
+    tools.push({
+      name: 'come_back',
+      description: attribution
+        ? 'Stops your work until a moment you choose, then calls you again: to give someone time to answer, or to look again later. If something new happens here before, you are called for that instead.'
+        : 'Calls you again here at a moment you choose: a reminder someone asks for, or something to look at again. Say in your answer when you come back.',
+      inputSchema: schema(Later),
+    });
+    if (!attribution)
+      tools.push({
+        name: 'forget_return',
+        description:
+          'Cancels a moment you had chosen to come back. Its id is in `you_come_back_later` of the case.',
+        inputSchema: schema(z.object({ id: z.uuid() })),
+      });
     if (now.case.kind === 'talk')
       tools.push({
         name: 'show',
@@ -311,6 +339,25 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
         const shown = piece == null ? undefined : await pieceOf(tx, now, piece, ASKS);
         await work.question(tx, now, question, options, shown);
         return { text: `The question was sent. You will be called again with the answer. ${OVER}` };
+      }
+      case 'come_back': {
+        const { at, in_minutes, why } = read(Later, raw);
+        const moment =
+          at === undefined
+            ? Date.now() + in_minutes! * 60_000
+            : momentOf(Date.parse(`${at}Z`), await work.clockOf(tx, now));
+        if (!(moment > Date.now()) || moment > Date.now() + YEAR)
+          return { text: 'Refused: choose a moment to come, within a year.', refused: true };
+        await work.later(tx, now, new Date(moment), why);
+        return { text: now.attribution ? `You will be called then. ${OVER}` : 'Noted.' };
+      }
+      case 'forget_return': {
+        const { id } = read(z.object({ id: z.uuid() }), raw);
+        const story = await work.story(tx, now.run.case);
+        if (story.runs.find((r) => r.id === id)?.agent !== agent.id)
+          return { text: 'There is no such return of yours.', refused: true };
+        await work.goOn(tx, now.run.case, id, 'never');
+        return { text: 'Cancelled.' };
       }
       case 'show': {
         const piece = await pieceOf(tx, now, raw.piece, SHOWS);

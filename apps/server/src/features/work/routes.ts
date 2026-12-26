@@ -101,6 +101,9 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
     await here(c, (tx) => work.removeAttribution(tx, id(c)));
     return c.body(null, 204);
   });
+  co.post('/attributions/:id/start', may('work'), async (c) =>
+    c.json({ case: await here(c, (tx) => work.startNow(tx, id(c), me(c))) }, 201),
+  );
   co.get('/cases', async (c) => {
     const { state, kind, before, person } = c.req.query();
     const agents = idsIn(c.req.query('agents'));
@@ -191,6 +194,12 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
       await json(c),
     );
     await here(c, (tx) => work.setFollows(tx, id(c), agent, follows));
+    return c.body(null, 204);
+  });
+  /** An agent said when it comes back: at once, or never. */
+  co.post('/cases/:id/returns/:run', may('work'), async (c) => {
+    const { when } = read(z.object({ when: z.enum(['now', 'never']) }), await json(c));
+    await here(c, (tx) => work.goOn(tx, id(c), z.uuid().parse(c.req.param('run')), when));
     return c.body(null, 204);
   });
   co.post('/cases/:id/leave', async (c) => {

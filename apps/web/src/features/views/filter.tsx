@@ -34,11 +34,16 @@ const how = (field: Field, is: Is) => {
   const own = `is_${is}_${field.kind}`;
   return t(has(own) ? own : `is_${is}`);
 };
-const start = (field: Field): Condition => {
+/** `impersonal`: nobody in particular asks, so « me » means nobody. */
+export const begin = (field: Field, impersonal = false): Condition => {
   const is = MEANS[field.kind][0]!;
-  const value = { date: 'week', choice: [], who: ['me'], checkbox: true, text: '' }[
-    field.kind as string
-  ];
+  const value = {
+    date: 'week',
+    choice: [],
+    who: impersonal ? [] : ['me'],
+    checkbox: true,
+    text: '',
+  }[field.kind as string];
   return { field: field.key, is, ...(value === undefined ? {} : { value }) };
 };
 /** Half written, it asks nothing yet. */
@@ -50,10 +55,14 @@ export const complete = (c: Condition) =>
 export function Filter({
   fields,
   where,
+  most = 20,
+  impersonal = false,
   onChange,
 }: {
   fields: Field[];
   where: Condition[];
+  most?: number;
+  impersonal?: boolean;
   onChange(next: Condition[]): void;
 }) {
   const set = (at: number, next: Condition) => onChange(where.map((c, i) => (i === at ? next : c)));
@@ -68,7 +77,15 @@ export function Filter({
               className="inp"
               aria-label={t('field')}
               value={c.field}
-              onChange={(e) => set(i, start(fields.find((f) => f.key === e.target.value)!))}
+              onChange={(e) =>
+                set(
+                  i,
+                  begin(
+                    fields.find((f) => f.key === e.target.value)!,
+                    impersonal,
+                  ),
+                )
+              }
             >
               {fields.map((f) => (
                 <option key={f.key} value={f.key}>
@@ -84,7 +101,7 @@ export function Filter({
                 onChange={(e) => {
                   const is = e.target.value as Is;
                   const bare = is === 'filled' || is === 'empty';
-                  const was = c.value ?? start(field).value;
+                  const was = c.value ?? begin(field, impersonal).value;
                   set(i, {
                     field: c.field,
                     is,
@@ -102,6 +119,7 @@ export function Filter({
             {c.is !== 'filled' && c.is !== 'empty' && (
               <What
                 field={field}
+                impersonal={impersonal}
                 value={c.value}
                 onChange={(value) =>
                   set(i, { ...c, value, ...(Array.isArray(value) ? { is: 'any' } : {}) })
@@ -118,11 +136,14 @@ export function Filter({
       })}
       <Button
         icon="plus"
-        disabled={where.length >= 20}
+        disabled={where.length >= most}
         onClick={() =>
           onChange([
             ...where,
-            start(fields.find((f) => MEANS[f.kind].length > 1 && f.key !== 'title') ?? fields[0]!),
+            begin(
+              fields.find((f) => MEANS[f.kind].length > 1 && f.key !== 'title') ?? fields[0]!,
+              impersonal,
+            ),
           ])
         }
       >
@@ -134,10 +155,12 @@ export function Filter({
 
 function What({
   field,
+  impersonal,
   value,
   onChange,
 }: {
   field: Field;
+  impersonal: boolean;
   value: Condition['value'];
   onChange(value: NonNullable<Condition['value']> | undefined): void;
 }) {
@@ -151,10 +174,11 @@ function What({
         field.kind === 'choice'
           ? field.options.map((o) => [o, o])
           : [
-              ['me', t('me')],
-              ...[...people.filter((p) => !(p.kind === 'person' && p.you)), ...agents].map(
-                (w): [string, string] => [w.id, w.name],
-              ),
+              ...(impersonal ? [] : [['me', t('me')] as [string, string]]),
+              ...[
+                ...people.filter((p) => impersonal || !(p.kind === 'person' && p.you)),
+                ...agents,
+              ].map((w): [string, string] => [w.id, w.name]),
             ];
       return (
         <span className="picks" role="group" aria-label={name}>
