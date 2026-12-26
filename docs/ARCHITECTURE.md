@@ -14,10 +14,12 @@ flowchart BT
   work --> pieces
   files[files] --> core
   tools[tools] --> core
+  push[push] --> core
   agents[agents, ACP] --> core
   server[apps/server] --> work
   server --> files
   server --> tools
+  server --> push
   server --> views
   machine[apps/machine] --> agents
   chat[chat, écrans] --> ui[ui, écrans]
@@ -44,6 +46,7 @@ chaque module n'expose que `index.ts`, aucun fichier ne dépasse 500 lignes.
 | `work`           | une base, une façon de prévenir                              | dossiers, travaux à faire, demandes, faits                                     |
 | `files`          | un espace, un rangement (écrire, lire, retirer)              | des fichiers, leurs endroits, leur texte                                       |
 | `tools`          | une base, une clé pour chiffrer, le nom de l'application     | les services reliés, ce qui y est permis, leurs réponses                       |
+| `push`           | une base, un secret, une façon d'atteindre le monde          | les appareils d'une personne, prévenus par un message chiffré                  |
 | `agents`         | une commande d'agent, une porte MCP, une consigne            | le déroulé et la fin d'un passage                                              |
 | `views`          | une base                                                     | des vues enregistrées et des tableaux de bord, avec ce qui en reste utilisable |
 | `ui`             | des données et des gestes, jamais une adresse ni une requête | les composants, un lecteur de Markdown, un lecteur de fichiers                 |

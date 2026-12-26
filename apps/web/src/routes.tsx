@@ -11,6 +11,7 @@ import {
 } from '@tanstack/react-router';
 import { call, type Me, useMe } from './shared/api.ts';
 import { t } from './i18n/index.ts';
+import { keptHere } from './shared/keep.ts';
 import {
   Forgot,
   Reset,
@@ -96,6 +97,17 @@ function SignedIn() {
   if (!me) return <Loading />;
   return me.terms ? <Outlet /> : <Terms />;
 }
+/** Where an installed Suscito opens: the company one was in. */
+function Open() {
+  const { data: me } = useMe();
+  const last = keptHere('company');
+  const at = me!.companies.find((c) => c.id === last) ?? me!.companies[0];
+  return at ? (
+    <Navigate to="/c/$company/today" params={{ company: at.id }} replace />
+  ) : (
+    <Navigate to="/start" replace />
+  );
+}
 function InCompany() {
   const { company } = inside.useParams();
   const { data: me } = useMe();
@@ -137,6 +149,7 @@ const tree = root.addChildren([
   createRoute({ getParentRoute: () => root, path: 'legal/$page', component: Legal }),
   signed.addChildren([
     createRoute({ getParentRoute: () => signed, path: 'start', component: Start }),
+    createRoute({ getParentRoute: () => signed, path: 'open', component: Open }),
     inside.addChildren([
       createRoute({
         getParentRoute: under,

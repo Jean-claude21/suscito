@@ -10,7 +10,7 @@ export {
   type ToolRight,
   type ToolUse,
 } from './connections.ts';
-export { isPublic, publicFetch } from './net.ts';
+export { checkAddress, isPublic, publicFetch } from './net.ts';
 export { createRemote, type Remote, type RemoteAnswer, type RemoteTool } from './remote.ts';
 export { createSeal, type Seal } from './seal.ts';
 

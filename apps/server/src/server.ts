@@ -1,6 +1,13 @@
 import type { Database } from '@kete/core';
 import type { FileStore } from '@kete/files';
-import { createConnections, createRemote, createSeal, publicFetch } from '@kete/tools';
+import { createPush, keysFrom } from '@kete/push';
+import {
+  checkAddress,
+  createConnections,
+  createRemote,
+  createSeal,
+  publicFetch,
+} from '@kete/tools';
 import { createAccounts } from './features/accounts/index.ts';
 import { createApp } from './app.ts';
 import { createCompanies } from './features/companies/index.ts';
@@ -31,18 +38,27 @@ export interface ServerOptions extends Pick<
 }
 
 export function createServer(options: ServerOptions) {
-  const { db, mailer, publicUrl, anywhere = false } = options;
+  const { db, mailer, publicUrl, anywhere = false, log } = options;
+  const reach = publicFetch({ anywhere });
   const hub = createHub();
   const places = createPlaces({ ...options, hub });
   const remote = createRemote({
-    reach: publicFetch({ anywhere }),
+    reach,
     name: 'Suscito',
     back: `${publicUrl}/tools/back`,
     ...(publicUrl.startsWith('https:') ? { about: `${publicUrl}/tools/client.json` } : {}),
   });
   const seal = createSeal(options.secretsKey);
   const connections = createConnections({ db, seal, remote, anywhere });
-  const engine = createEngine({ ...options, hub, connections, wanted: places.wanted });
+  const push = createPush({
+    db,
+    keys: keysFrom(options.secretsKey),
+    contact: 'mailto:contact@kete.digital',
+    reach,
+    check: anywhere ? () => {} : checkAddress,
+    log,
+  });
+  const engine = createEngine({ ...options, hub, connections, push, wanted: places.wanted });
   const accounts = createAccounts(db, mailer, publicUrl);
   const companies = createCompanies(db, mailer, publicUrl);
   return {
@@ -54,6 +70,7 @@ export function createServer(options: ServerOptions) {
       companies,
       places,
       connections,
+      push,
       card: remote.card,
     }),
     engine,

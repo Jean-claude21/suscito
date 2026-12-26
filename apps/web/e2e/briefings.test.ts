@@ -140,7 +140,8 @@ test('027. in between, it tells of a problem; twice not useful, it stops and say
   await shot(phone, 'alert-phone');
   await fits(page);
   await first.getByRole('button', { name: 'Pas utile' }).first().click();
-  await first.getByRole('button', { name: 'Pas utile', pressed: true }).first().waitFor();
+  // On the other screen: here it shows before it is written.
+  await phone.getByRole('button', { name: 'Pas utile', pressed: true }).first().waitFor();
   const second = await alert('Wrong amount');
   await second.getByRole('button', { name: 'Pas utile' }).first().click();
   await second.getByText(/ne vous prévient plus/).waitFor();

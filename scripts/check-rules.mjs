@@ -22,6 +22,7 @@ export const MAY_USE = {
   views: ['core', 'base'],
   files: ['core'],
   tools: ['core'],
+  push: ['core'],
   agents: ['core'],
   testing: [],
   ui: [],

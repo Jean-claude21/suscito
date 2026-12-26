@@ -197,3 +197,4 @@ export async function until<T>(what: () => Promise<T | undefined | false | null>
   }
 }
 export type Person = Awaited<ReturnType<World['person']>>;
+export { createTestDevice, type TestDevice } from '@kete/testing';

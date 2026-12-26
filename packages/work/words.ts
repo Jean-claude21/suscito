@@ -86,9 +86,21 @@ export function createWords({
     if (held.kind === 'talk') {
       await markSeen(tx, held.id, input.actor.id);
       await call(tx, held, rows[0]!);
+      // What an agent says is told once it is done: it may say several things.
+      if (input.actor.kind === 'person') await toPeople(tx, held, rows[0]!);
     }
     await moved(tx, held.id);
     return rows[0]!;
+  }
+  /** Tells the application to whom it is said, among the people. */
+  async function toPeople(tx: Scoped, talk: Case, said: Pick<Message, 'actor' | 'text'>) {
+    const people = talk.members.filter((m) => m.kind === 'person' && m.id !== said.actor.id);
+    if (!people.length) return;
+    const alone = talk.members.length === 2;
+    const named = alone ? [] : namedIn(said.text, await present(tx, talk.members));
+    const to = people.map((p) => p.id).filter((id) => alone || named.some((n) => n.id === id));
+    if (to.length)
+      await signal(tx, { kind: 'said', case: talk.id, by: said.actor, text: said.text, to });
   }
   /**
    * Tells the agents of a talk. Alone with a person, or named, an agent answers; otherwise it reads and
@@ -138,6 +150,6 @@ export function createWords({
     await moved(tx, now.run.case);
   }
 
-  return { open, inTalk, seen, present, say, silent };
+  return { open, inTalk, seen, present, say, toPeople, silent };
 }
 export type Words = ReturnType<typeof createWords>;

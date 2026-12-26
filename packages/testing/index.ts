@@ -1,3 +1,4 @@
+export { createTestDevice, type TestDevice } from './device.ts';
 export { createTestDatabase, type TestDatabase } from './database.ts';
 
 /**

@@ -3,12 +3,15 @@ import { useNavigate } from '@tanstack/react-router';
 import { call, client, useCompany, useDo, useMembers } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { drafts } from '../../shared/keep.ts';
+import { Devices, forgetHere } from '../devices/index.ts';
 import { LegalLinks } from '../site/index.ts';
 
 /** Leaves nothing of the person in this browser. */
 export function useSignOut() {
   const go = useNavigate();
   return async () => {
+    // Without a network this device cannot be forgotten: leaving still can be.
+    await forgetHere().catch(() => {});
     try {
       await call('POST', '/auth/sign-out');
     } catch (error) {
@@ -71,6 +74,7 @@ export function Account() {
               </Field>
             </>
           )}
+          <Devices />
           <h2>{t('your_data')}</h2>
           <p>{t('your_data_tip')}</p>
           <LegalLinks />

@@ -233,6 +233,25 @@ export const en: Record<keyof typeof fr, string> = {
   run_old: 'Outdated by something new',
   run_skipped: 'Skipped',
   run_held: 'On hold: what it rests on is being redone',
+  // the devices one is told on
+  devices: 'Being told',
+  devices_tip:
+    'A decision, a briefing, an answer, a message: the device tells you when Suscito is not open.',
+  devices_install:
+    'On iPhone and iPad, install Suscito first: tap Share, then “Add to Home Screen”. Then open it from its icon.',
+  devices_refused:
+    'This browser blocks the notifications of Suscito. Allow them in its settings for this site, then come back here.',
+  devices_unable:
+    'This browser cannot tell you anything when Suscito is closed. You are told by e-mail.',
+  tell_me_here: 'Tell me on this device',
+  install: 'Install Suscito',
+  a_device: 'A device',
+  this_device: 'This device',
+  invite_device: 'Be told on this phone',
+  invite_device_tip:
+    'A decision awaits you, an agent answered: you know it without opening Suscito.',
+  not_now: 'Not now',
+  error_bad_device: 'This device could not be added. Try again.',
   // what an agent brings by itself
   briefing: 'Briefing',
   briefing_of: '{name}’s briefing',
