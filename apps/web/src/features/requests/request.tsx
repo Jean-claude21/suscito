@@ -1,21 +1,14 @@
-import { Button, Icon, tell } from '@kete/ui';
+import { Button, tell } from '@kete/ui';
 import type { Piece } from '@kete/pieces';
-import type { Effect, Field, Value, Values } from '@kete/base';
+import type { Effect, Field, Values } from '@kete/base';
 import { Link } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
-import {
-  ApiError,
-  type AskJ,
-  call,
-  type Json,
-  useCompany,
-  useDo,
-  useModels,
-} from '../../shared/api.ts';
+import { ApiError, type AskJ, call, type Json, useCompany, useDo } from '../../shared/api.ts';
 import { fullDate, has, t, when } from '../../i18n/index.ts';
 import { actionName, Face, useTeam } from '../../shared/team.tsx';
 import { ToolInput } from '../tools/index.ts';
-import { Input, Shown, ValueList } from '../base/index.ts';
+import { Input, ValueList } from '../base/index.ts';
+import { Effects } from './effects.tsx';
 import { PieceAsked, PieceShown } from './piece.tsx';
 
 type Do = 'accept' | 'refuse' | 'reply' | 'retry' | 'skip' | 'other';
@@ -196,85 +189,6 @@ function Trouble({ body }: { body: Body }) {
           <pre>{body.detail}</pre>
         </details>
       )}
-    </>
-  );
-}
-
-/** What a change does to the base, field by field. */
-export function Effects({ effects, reason }: { effects: Json<Effect>[]; reason?: string }) {
-  const { data: models } = useModels();
-  return (
-    <>
-      {reason && <p>{reason}</p>}
-      {effects.map((e, i) => {
-        if (e.on === 'model') {
-          const state = e.after ?? e.before;
-          const old = new Set(e.before?.fields.filter((f) => !f.archived).map((f) => f.key));
-          const now = new Set(e.after?.fields.filter((f) => !f.archived).map((f) => f.key));
-          const added = e.after?.fields.filter((f) => !f.archived && !old.has(f.key)) ?? [];
-          const gone = e.after
-            ? (e.before?.fields.filter((f) => !f.archived && !now.has(f.key)) ?? [])
-            : [];
-          return (
-            <div key={i} className="fx1">
-              <h4>
-                {t(!e.before ? 'model_made' : !e.after ? 'model_gone' : 'model_changed', {
-                  name: state?.name ?? '',
-                })}
-              </h4>
-              {added.length > 0 && (
-                <p>{t('fields_added', { list: added.map((f) => f.label).join(', ') })}</p>
-              )}
-              {gone.length > 0 && (
-                <p>{t('fields_gone', { list: gone.map((f) => f.label).join(', ') })}</p>
-              )}
-            </div>
-          );
-        }
-        const model = models?.find((m) => m.id === e.model);
-        const name = String(e.after?.values.title ?? e.before?.values.title ?? '');
-        const keys = [
-          ...new Set([
-            ...Object.keys(e.before?.values ?? {}),
-            ...Object.keys(e.after?.values ?? {}),
-          ]),
-        ].filter((k) => JSON.stringify(e.before?.values[k]) !== JSON.stringify(e.after?.values[k]));
-        return (
-          <div key={i} className="fx1">
-            <h4>
-              {t(!e.before ? 'record_made' : !e.after ? 'record_removed' : 'record_changed', {
-                name,
-              })}
-              {model && <i> {model.name}</i>}
-            </h4>
-            {e.after && (
-              <dl className="vals">
-                {keys.map((k) => {
-                  const field = model?.fields.find((f) => f.key === k) as Field | undefined;
-                  if (!field) return null;
-                  const before = e.before?.values[k] as Value | undefined;
-                  return (
-                    <div key={k}>
-                      <dt>{field.label}</dt>
-                      <dd>
-                        {before !== undefined && (
-                          <>
-                            <del>
-                              <Shown field={field} value={before} />
-                            </del>
-                            <Icon name="arrow" size={13} />
-                          </>
-                        )}
-                        <Shown field={field} value={e.after!.values[k] as Value | undefined} />
-                      </dd>
-                    </div>
-                  );
-                })}
-              </dl>
-            )}
-          </div>
-        );
-      })}
     </>
   );
 }

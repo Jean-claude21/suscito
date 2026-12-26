@@ -13,8 +13,8 @@ import {
   useViews,
 } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
-import { live, ModelForm, RecordForm, RecordPanel } from '../base/index.ts';
-import { complete, Filter, PartName } from './filter.tsx';
+import { complete, Filter, live, ModelForm, RecordForm, RecordPanel } from '../base/index.ts';
+import { PartName } from './part-name.tsx';
 import { partOf, SHAPES } from './fits.ts';
 import { Settings } from './settings.tsx';
 import { Shape } from './shape.tsx';

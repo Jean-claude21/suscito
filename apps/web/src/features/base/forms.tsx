@@ -12,8 +12,16 @@ import {
   useWrite,
 } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
-import { type Draft, FieldsEditor, fromDrafts, newDraft, toDrafts } from './fields-editor.tsx';
+import {
+  type Draft,
+  FieldsEditor,
+  fromDrafts,
+  keysOf,
+  newDraft,
+  toDrafts,
+} from './fields-editor.tsx';
 import { Input } from './inputs.tsx';
+import { fromRules, pruned, type RuleDraft, RulesEditor, useBreaches } from './rules-editor.tsx';
 import { live } from './base.tsx';
 import { Record } from './record.tsx';
 
@@ -129,6 +137,10 @@ export function ModelForm({
           newDraft(),
         ],
   );
+  const [rules, setRules] = useState<RuleDraft[]>(model?.rules ?? []);
+  const keys = keysOf(fields);
+  const kept = { fields: fromDrafts(fields), rules: fromRules(rules, (id) => keys.get(id) ?? id) };
+  const said = useBreaches(model?.id, kept.fields, kept.rules);
   const [removing, remove] = useState(false);
   const write = useWrite({ quiet: true });
   const send = (op: OpInput, then: (change: ChangeJ) => void) =>
@@ -138,7 +150,7 @@ export function ModelForm({
     const shape = {
       name,
       description: about,
-      fields: fromDrafts(fields),
+      ...kept,
     };
     send(
       model
@@ -174,8 +186,18 @@ export function ModelForm({
             onChange={(e) => setAbout(e.target.value)}
           />
         </Field>
-        <FieldsEditor drafts={fields} onChange={setFields} locked={['title']} />
+        <FieldsEditor
+          drafts={fields}
+          doubles={said?.unique ?? {}}
+          onChange={(next) => {
+            setFields(next);
+            // What named a field that left goes with it, under the eyes of who removes it.
+            setRules((now) => pruned(now, next));
+          }}
+          locked={['title']}
+        />
         {model && <p className="tx">{t('fields_kept')}</p>}
+        <RulesEditor drafts={fields} rules={rules} said={said?.rules} onChange={setRules} />
         <FormError error={write.error} />
         <div className="row">
           <Button type="submit" kind="pri" busy={write.isPending}>

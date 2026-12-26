@@ -11,17 +11,21 @@ const base = {
   help: z.string().trim().max(200).optional(),
   required: z.boolean().default(false),
 };
+/** Two records never have the same value there. */
+const unique = z.boolean().optional();
 
 export const Field = z.discriminatedUnion('kind', [
   z.object({
     ...base,
     kind: z.literal('text'),
+    unique,
     long: z.boolean().default(false),
     format: z.enum(['plain', 'email', 'phone', 'url']).default('plain'),
   }),
   z.object({
     ...base,
     kind: z.literal('number'),
+    unique,
     unit: z.string().trim().max(12).optional(),
     min: z.number().optional(),
     max: z.number().optional(),
@@ -34,7 +38,7 @@ export const Field = z.discriminatedUnion('kind', [
       .regex(/^[A-Z]{3}$/)
       .default('EUR'),
   }),
-  z.object({ ...base, kind: z.literal('date'), time: z.boolean().default(false) }),
+  z.object({ ...base, kind: z.literal('date'), unique, time: z.boolean().default(false) }),
   z.object({
     ...base,
     kind: z.literal('choice'),
@@ -47,6 +51,7 @@ export const Field = z.discriminatedUnion('kind', [
   z.object({
     ...base,
     kind: z.literal('link'),
+    unique,
     model: z.uuid(),
     multiple: z.boolean().default(false),
   }),
@@ -62,6 +67,13 @@ export const Field = z.discriminatedUnion('kind', [
   z.object({ ...base, kind: z.literal('who'), multiple: z.boolean().default(false) }),
 ]);
 export type Field = z.infer<typeof Field>;
+export const isUnique = (f: Field) => 'unique' in f && !!f.unique;
+/** Whether a field holds one short value, that a record may have to itself. */
+export const canBeUnique = (f: { kind: FieldKind; long?: boolean; multiple?: boolean }) =>
+  (f.kind === 'text' && !f.long) ||
+  f.kind === 'number' ||
+  f.kind === 'date' ||
+  (f.kind === 'link' && !f.multiple);
 export type FieldInput = z.input<typeof Field>;
 export type FieldKind = Field['kind'];
 
@@ -75,7 +87,9 @@ export type StoredField = Field & { archived?: true };
 export const Fields = z
   .array(Field)
   .max(80)
-  .refine((list) => new Set(list.map((f) => f.key)).size === list.length, 'duplicate_key');
+  .refine((list) => new Set(list.map((f) => f.key)).size === list.length, 'duplicate_key')
+  // A long text and a list are not one value to hold.
+  .refine((list) => list.every((f) => !isUnique(f) || canBeUnique(f)), 'unique_impossible');
 
 /** The fields of a model: a list that holds a short, required title. */
 export const ModelFields = Fields.refine((list) => {
@@ -250,7 +264,9 @@ export function fieldsProblem(before: Field[], after: Field[]): { key: string } 
 /** The fields as a JSON Schema: what an agent is asked to fill. */
 export function asJsonSchema(fields: Field[]): Record<string, unknown> {
   const one = (f: Field): Record<string, unknown> => {
-    const text = [f.label, f.help, expected(f)].filter(Boolean).join('. ');
+    const text = [f.label, f.help, expected(f), isUnique(f) && 'no two records have the same']
+      .filter(Boolean)
+      .join('. ');
     switch (f.kind) {
       case 'number':
         return { type: 'number', description: text };

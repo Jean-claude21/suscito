@@ -21,6 +21,8 @@ export const Condition = z.object({
   value: z
     .union([z.string().max(500), z.number(), z.boolean(), z.array(z.string().max(500)).max(100)])
     .optional(),
+  /** Another field of the same kind, compared instead of a value: an end `from` its start. */
+  than: z.string().max(40).optional(),
 });
 export type Condition = z.infer<typeof Condition>;
 
@@ -105,6 +107,20 @@ export function conditionSql(
   if (c.is === 'empty') return `not (${present()})`;
   if (c.is === 'filled') return present();
   if (field.kind === 'file') throw wrong();
+  if (c.than) {
+    const other = fields.find((f) => f.key === c.than);
+    if (!other) throw new KeteError('unknown_field', 400, { key: c.than });
+    const sign = { equal: '=', not: '<>', over: '>', under: '<', from: '>=', until: '<=' }[
+      c.is as 'over'
+    ];
+    if (!sign || other.kind !== field.kind || !['number', 'money', 'date'].includes(field.kind))
+      throw wrong();
+    // A day against a moment: the days are what is compared.
+    const days = field.kind === 'date' && other.kind === 'date' && field.time !== other.time;
+    const read = (f: Field) =>
+      days ? `left(${expression(f, params)}, 10)` : expression(f, params);
+    return `${read(field)} ${sign} ${read(other)}`;
+  }
   const list = 'multiple' in field && field.multiple;
   let v = c.value;
   if (v === undefined) throw wrong();

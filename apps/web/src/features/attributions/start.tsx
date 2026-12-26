@@ -4,7 +4,7 @@ import type { Attribution, Start } from '@kete/work';
 import { useModels } from '../../shared/api.ts';
 import { currentLocale, t } from '../../i18n/index.ts';
 import { HourChoice, hourText, myZone, town, WeekDays, weekday } from '../../shared/time.tsx';
-import { begin, complete, Filter } from '../views/index.ts';
+import { begin, complete, Filter } from '../base/index.ts';
 
 type OfRecord = Extract<Start, { on: 'record' }>;
 type OfTime = Extract<Start, { on: 'time' }>;

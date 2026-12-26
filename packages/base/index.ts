@@ -10,6 +10,7 @@ export { everyRecord, toCsv } from './export.ts';
 export {
   applyValues,
   asJsonSchema,
+  canBeUnique,
   exactAmount,
   expected,
   readValue,
@@ -33,6 +34,7 @@ export {
   Source,
   type Sources,
 } from './ops.ts';
+export { type Breaches, Rule, Rules } from './rules.ts';
 export { type DayRange, dayRange } from './days.ts';
 export { Asker, Condition, Measure, Part, Query, Step, Summary } from './query.ts';
 

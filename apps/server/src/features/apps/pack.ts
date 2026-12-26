@@ -87,7 +87,13 @@ export async function pack(
     about: picked.about,
     models: [...models].map((id) => {
       const m = known.models.get(id)!;
-      return { id, name: m.name, description: m.description, fields: live(m) };
+      const fields = live(m);
+      // A rule that names someone or something of here means nothing elsewhere.
+      const rules = m.rules.filter(
+        (r) => ![...r.when, ...r.hold].some((c) => isPersonal(c, fields)),
+      );
+      const { name, description } = m;
+      return { id, name, description, fields, ...(rules.length && { rules }) };
     }),
     agents: [...agents].map((id) => {
       // Where it thinks is a machine of this company; what it may do is decided where it arrives.

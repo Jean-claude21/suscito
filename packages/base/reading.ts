@@ -2,7 +2,9 @@
 import { KeteError, type Scoped } from '@kete/core';
 import { z } from 'zod';
 import { type Access, seenFields, sees, without } from './access.ts';
-import type { StoredField } from './fields.ts';
+import { isUnique, ModelFields, type StoredField } from './fields.ts';
+import { type Breaches, breaches, checkRules, Rules, seenRules } from './rules.ts';
+import { doubles } from './unique.ts';
 import {
   conditionSql,
   measureSql,
@@ -65,7 +67,11 @@ export async function models(tx: Scoped, access: Access): Promise<Model[]> {
   );
   return rows
     .filter((m) => sees(access, m.id))
-    .map(({ deleted: _, ...m }) => ({ ...m, fields: seenFields(access, m.id, m.fields) }));
+    .map(({ deleted: _, ...m }) => ({
+      ...m,
+      fields: seenFields(access, m.id, m.fields),
+      rules: seenRules(access, m.id, m.rules),
+    }));
 }
 
 const show = (access: Access, fields: StoredField[], { deleted: _, ...e }: EntryRow): Entry => {
@@ -234,4 +240,24 @@ export async function history(
     changes: rows.map((c) => view(c, access)).filter((c) => c !== null),
     next: rows.length === size ? rows.at(-1)!.position : null,
   };
+}
+
+const Shape = z.object({ fields: ModelFields, rules: Rules.default([]) });
+
+/** What the real records say of rules and unique fields before anyone keeps them. Writes nothing. */
+export async function tryRules(
+  tx: Scoped,
+  access: Access,
+  id: string,
+  shape: z.input<typeof Shape>,
+): Promise<{ rules: Record<string, Breaches>; unique: Record<string, Breaches> }> {
+  const model = await lockModel(tx, access, parse(z.uuid(), id), false);
+  const { fields, rules } = parse(Shape, shape);
+  const seen = new Set(seenFields(access, model.id, model.fields).map((f) => f.key));
+  checkRules(fields, rules);
+  const said = { rules: {} as Record<string, Breaches>, unique: {} as Record<string, Breaches> };
+  for (const rule of rules) said.rules[rule.key] = await breaches(tx, model.id, fields, rule);
+  for (const f of fields)
+    if (isUnique(f) && seen.has(f.key)) said.unique[f.key] = await doubles(tx, model.id, f);
+  return said;
 }

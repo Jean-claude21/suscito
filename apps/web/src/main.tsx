@@ -10,7 +10,15 @@ import './styles/index.css';
 
 describeErrors((error) => {
   const key = `error_${error instanceof ApiError ? error.code : 'internal'}`;
-  return t(has(key) ? key : 'error_internal');
+  const { rule, field, records } = (error instanceof ApiError ? error.details : {}) as {
+    rule?: string;
+    field?: string;
+    records?: { title: string }[];
+  };
+  // A rule is said in the words of who wrote it.
+  if (key === 'error_rule_broken' && rule) return rule;
+  const list = records?.map((r) => r.title).join(', ') ?? '';
+  return t(has(key) ? key : 'error_internal', { field: field ?? '', list });
 });
 
 /** Another language draws everything again: no text is left behind. */

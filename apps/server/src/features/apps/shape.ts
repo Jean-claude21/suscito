@@ -1,5 +1,5 @@
 // The file of an application: what it holds, and how its parts name one another.
-import { type Condition, type Field, ModelFields } from '@kete/base';
+import { type Condition, type Field, ModelFields, Rules } from '@kete/base';
 import { KeteError } from '@kete/core';
 import { View } from '@kete/views';
 import { AgentDefinition, Attribution, read, TeamDefinition } from '@kete/work';
@@ -23,6 +23,7 @@ export const AppFile = z.object({
         name: z.string().trim().min(1).max(60),
         description: z.string().trim().max(500).default(''),
         fields: ModelFields,
+        rules: Rules.optional(),
       }),
     )
     .max(40)

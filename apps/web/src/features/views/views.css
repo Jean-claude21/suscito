@@ -39,41 +39,6 @@
   gap: 12px;
   grid-template-columns: minmax(0, 1fr);
 }
-.filt {
-  display: grid;
-  gap: 8px;
-  justify-items: start;
-}
-.cond {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-.cond .inp {
-  width: auto;
-  max-width: 220px;
-}
-.picks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-.picks button {
-  min-height: 32px;
-  padding: 4px 11px;
-  border: 1px solid var(--b2);
-  border-radius: var(--r2);
-  color: var(--t2);
-}
-.picks button:hover {
-  background: var(--sec);
-}
-.picks .on {
-  border-color: var(--acc);
-  background: var(--soft);
-  color: var(--text);
-}
 .cut,
 .unsaved {
   display: flex;

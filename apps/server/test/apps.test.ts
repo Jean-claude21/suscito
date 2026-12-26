@@ -73,6 +73,21 @@ describe.skipIf(!url)('apps', () => {
         },
       ],
     });
+    // What must stay true travels, unless it names someone of here.
+    const calm = {
+      key: 'calm',
+      name: 'A title is said.',
+      hold: [{ field: 'title', is: 'filled' }],
+    };
+    const hers = {
+      key: 'hers',
+      name: 'Ada holds them.',
+      hold: [{ field: 'who', is: 'any', value: [ada.id] }],
+    };
+    const { status: ruled } = await ada.post(`${from}/changes`, {
+      ops: [{ kind: 'model.update', model: contents.id, rules: [calm, hers] }],
+    });
+    expect(ruled).toBe(200);
     // Trusted here, on a machine of this company, and with a view of someone's own.
     await ada.post(`${from}/agents`, {
       id: iris.id,
@@ -123,6 +138,8 @@ describe.skipIf(!url)('apps', () => {
     expect(again.rights).toEqual({});
     expect(again.thinks).toEqual({});
     const theirs = there.models.find((m: any) => m.name === 'Contents').id;
+    const { rules } = there.models.find((m: any) => m.id === theirs);
+    expect(rules).toEqual([{ ...calm, when: [] }]);
     expect(again.access.models).toEqual({ [theirs]: { hidden: ['remarks'] } });
     // The condition on a person did not travel.
     expect(there.views.find((v: any) => v.view.name === 'Of Ada').view.where).toEqual([]);

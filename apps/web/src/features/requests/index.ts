@@ -1,3 +1,4 @@
 export { OneRequest } from './one-request.tsx';
 export { PieceShown } from './piece.tsx';
-export { Effects, RequestCard } from './request.tsx';
+export { Effects } from './effects.tsx';
+export { RequestCard } from './request.tsx';

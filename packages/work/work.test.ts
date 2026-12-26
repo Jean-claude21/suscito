@@ -615,6 +615,9 @@ describe.skipIf(!url)('work', () => {
     await call(run, 'propose_model', {
       model,
       add: [{ kind: 'date', key: 'birthday', label: 'Birthday' }],
+      rules: [
+        { name: 'Born already.', hold: [{ field: 'birthday', is: 'until', value: 'today' }] },
+      ],
       reason: 'They told it',
     });
     const waiting = await asks();
@@ -624,6 +627,13 @@ describe.skipIf(!url)('work', () => {
     expect((await here((tx) => base.get(tx, manage, saved.record))).values.phone).toBe('01 02 03');
     const [person] = await here((tx) => base.models(tx, manage));
     expect(person!.fields.map((f) => f.key)).toContain('birthday');
+    // It reads the rule before writing, and is told it when it breaks it.
+    expect((await call(run, 'describe_models', {})).text).toContain('Born already.');
+    const early = { model, values: { title: 'Zoe', birthday: '2999-01-01' } };
+    expect(await call(run, 'save_record', early)).toMatchObject({
+      refused: true,
+      text: expect.stringMatching(/rule_broken.*Born already.*"until".*"today"/),
+    });
   });
 
   it('keeps one answer per result, and an agent in charge', async () => {

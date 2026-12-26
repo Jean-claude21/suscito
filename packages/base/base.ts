@@ -30,7 +30,10 @@ import {
   summary,
   search,
   history,
+  tryRules,
 } from './reading.ts';
+import { checkRules, claimRules, seenRules } from './rules.ts';
+import { holdUnique } from './unique.ts';
 import { named, saveEntry, saveModel } from './saving.ts';
 import { createTrying, waitsFor, withIds, WriteInput, type WriteRequest } from './trying.ts';
 
@@ -38,6 +41,7 @@ const modelState = (m: Model): ModelState => ({
   name: m.name,
   description: m.description,
   fields: m.fields,
+  ...(m.rules.length && { rules: m.rules }),
 });
 
 const recordState = (e: Entry): RecordState => ({ values: e.values, sources: e.sources });
@@ -71,11 +75,14 @@ export function createBase({ onChange, outside }: BaseOptions = {}) {
     const shaping = access.level !== 'manage';
     switch (op.kind) {
       case 'model.create': {
+        const { name, description, fields, rules = [] } = op;
+        checkRules(fields, rules);
         await tx.query(
-          `insert into models (id, space_id, name, description, fields) values ($1, kete_space(), $2, $3, $4)`,
-          [op.id, op.name, op.description, JSON.stringify(op.fields)],
+          `insert into models (id, space_id, name, description, fields, rules)
+           values ($1, kete_space(), $2, $3, $4, $5)`,
+          [op.id, name, description, JSON.stringify(fields), JSON.stringify(rules)],
         );
-        const after = { name: op.name, description: op.description, fields: op.fields };
+        const after = { name, description, fields, ...(rules.length && { rules }) };
         return { effect: { on: 'model', id: op.id!, before: null, after }, ask: shaping };
       }
       case 'model.update': {
@@ -94,10 +101,17 @@ export function createBase({ onChange, outside }: BaseOptions = {}) {
             .map((f) => (hidden.includes(f.key) ? f : { ...f, archived: true as const }));
           fields = [...op.fields, ...kept];
         }
-        const after = {
+        // A rule they cannot read is left as it is too.
+        const read = seenRules(access, model.id, model.rules);
+        const rules = op.rules
+          ? [...model.rules.filter((r) => !read.includes(r)), ...op.rules]
+          : model.rules;
+        checkRules(fields, rules);
+        const after: ModelState = {
           name: op.name ?? model.name,
           description: op.description ?? model.description,
           fields,
+          ...(rules.length && { rules }),
         };
         const before = modelState(model);
         if (isDeepStrictEqual(before, after)) return { effect: null, ask: false };
@@ -149,6 +163,11 @@ export function createBase({ onChange, outside }: BaseOptions = {}) {
       case 'record.update':
       case 'record.confirm':
       case 'record.delete': {
+        // Shared: its fields and rules do not change while this is written.
+        await tx.query(
+          'select 1 from models where id = (select model_id from records where id = $1) for share',
+          [op.record],
+        );
         const entry = await lockEntry(tx, access, op.record);
         requireWrite(access, entry.model);
         const before = recordState(entry);
@@ -207,11 +226,12 @@ export function createBase({ onChange, outside }: BaseOptions = {}) {
   }
 
   /** Links lead to live things of the right model, checked once everything is written. */
-  async function checkLinks(tx: Scoped, access: Access, effects: Effect[]) {
-    const { rows } = await tx.query<ModelRow>(
-      `select ${MODEL} from models where deleted_at is null`,
-    );
-    const models = new Map(rows.map((m) => [m.id, m]));
+  async function checkLinks(
+    tx: Scoped,
+    access: Access,
+    models: Map<string, ModelRow>,
+    effects: Effect[],
+  ) {
     const wanted: { id: string; model: string; key: string }[] = [];
     const named: Named[] = [];
     for (const e of effects) {
@@ -267,7 +287,10 @@ export function createBase({ onChange, outside }: BaseOptions = {}) {
       if (done.effect) effects.push(done.effect);
       ask ||= done.ask;
     }
-    await checkLinks(tx, access, effects);
+    const models = await alive(tx);
+    await checkLinks(tx, access, models, effects);
+    await holdUnique(tx, models, effects);
+    await claimRules(tx, access, models, effects);
     return { effects, ask };
   }
 
@@ -369,6 +392,9 @@ export function createBase({ onChange, outside }: BaseOptions = {}) {
         await saveEntry(tx, e.id, e.before);
       }
     }
+    // What comes back must still be the only one.
+    const back = change.effects.map((e) => ({ ...e, before: e.after, after: e.before }) as Effect);
+    await holdUnique(tx, await alive(tx), back);
     const { rows } = await tx.query<ChangeRow>(
       `update changes set state = 'undone', undone_by = $2, undone_at = now()
        where id = $1 returning ${CHANGE}`,
@@ -394,6 +420,7 @@ export function createBase({ onChange, outside }: BaseOptions = {}) {
     summary,
     search,
     history,
+    tryRules,
   };
 }
 
@@ -422,6 +449,11 @@ function sourcesOf(
   }
   return next;
 }
+
+const alive = async (tx: Scoped) => {
+  const { rows } = await tx.query<ModelRow>(`select ${MODEL} from models where deleted_at is null`);
+  return new Map(rows.map((m) => [m.id, m]));
+};
 
 const plain = (value: unknown) => JSON.parse(JSON.stringify(value)) as unknown;
 
