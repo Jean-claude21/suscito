@@ -75,6 +75,38 @@ async function work(prompt) {
     await tool('publish_result', { summary: 'answered' });
     return '';
   }
+  // The hour of a briefing: what waits, what moved, or nothing worth saying.
+  if (names.includes('what_changed')) {
+    const news = JSON.parse(await tool('what_changed'));
+    const judged = read.conversation.filter((m) => m.they_found_it).map((m) => m.they_found_it);
+    const points = [
+      ...news.waits_for_them.map((w) => ({
+        label: w.title,
+        tone: 'waits',
+        about: { kind: 'request', id: w.id },
+      })),
+      ...news.cases.map((c) => ({
+        label: c.title,
+        detail: c.what.map((w) => w.what).join(', '),
+        about: { kind: 'case', id: c.id },
+        offers: ['Relancer'],
+      })),
+      ...news.records.flatMap((m) =>
+        m.latest.map((r) => ({
+          label: `${m.model}: ${r.title}`,
+          detail: r.what,
+          about: { kind: 'record', id: r.id },
+        })),
+      ),
+    ].slice(0, 7);
+    if (!points.length) {
+      await tool('stay_silent');
+      return '';
+    }
+    const piece = { kind: 'points', points };
+    const told = await tool('show', { piece });
+    return `Told: ${told.startsWith('It is shown')}. Judged: ${judged.join(', ') || 'never'}.`;
+  }
   // Not named among several: it listens.
   if (names.includes('stay_silent')) {
     await tool('stay_silent', {});

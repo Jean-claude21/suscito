@@ -5,10 +5,12 @@ import type { KeptBoard, KeptView } from '@kete/views';
 import type {
   ActionKind,
   Ask,
+  Briefing,
   Case,
   Fact,
   HeldAttribution,
   Listed,
+  Message,
   RankedAgent,
   Right,
   Team,
@@ -85,6 +87,8 @@ export interface ServiceUseJ {
   outcome: 'done' | 'refused' | 'failed';
   at: string;
 }
+/** What one asked an agent to bring, and what it brought last. */
+export type BriefingJ = Json<Briefing> & { last: Json<Message>[] };
 export type CaseJ = Json<Listed>;
 /** A talk, wherever it comes from. */
 export type TalkJ = Json<Case>;
@@ -216,6 +220,7 @@ export const useRequest = (id: string) => useRead<AskJ>(['request', id], `/reque
 export const useServices = () => useRead<ServiceJ[]>(['tools'], '/tools');
 export const useServiceUses = (id: string) =>
   useRead<ServiceUseJ[]>(['tools', id, 'uses'], `/tools/${id}/uses`);
+export const useBriefings = () => useRead<BriefingJ[]>(['briefings'], '/briefings');
 export const useMembers = () => useRead<Member[]>(['members'], '/members');
 export const useRecent = () => useRead<FactJ[]>(['recent'], '/recent');
 export const useStory = (id: string | null) => useRead<Story>(['case', id], `/cases/${id}`, !!id);

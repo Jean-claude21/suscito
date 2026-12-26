@@ -5,6 +5,7 @@ import { Button } from '@kete/ui';
 import { Component, type FormEvent, type ReactNode, useState } from 'react';
 import { Choices, Slots, Steps } from './choose.tsx';
 import { Picture } from './picture.tsx';
+import { Points } from './points.tsx';
 import { measured, Table } from './table.tsx';
 import { t } from './texts.ts';
 import { complete, first, type Version } from './version.ts';
@@ -21,7 +22,12 @@ export interface Lend {
   value(field: Field, value: Value | undefined): ReactNode;
   /** The address of a picture. */
   picture(file: string): string;
+  /** Leads to something of the application, named so. */
+  open?(about: NonNullable<Point['about']>, label: string): ReactNode;
+  /** Says it for the person, where the piece stands. Without it, nothing can be asked. */
+  ask?: { done(text: string): boolean; send(text: string): Promise<unknown> } | undefined;
 }
+type Point = PieceOf<'points'>['points'][number];
 export interface PieceProps {
   piece: Piece;
   lend: Lend;
@@ -160,6 +166,8 @@ function Body({
     }
     case 'chart':
       return <Drawn piece={piece} />;
+    case 'points':
+      return <Points piece={piece} lend={lend} />;
     default:
       return <p className="tx">{t('unreadable')}</p>;
   }

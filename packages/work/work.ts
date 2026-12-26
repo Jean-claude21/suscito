@@ -1,5 +1,6 @@
 import { type Scoped } from '@kete/core';
 import { createAnswers } from './answers.ts';
+import { createBriefings } from './briefings.ts';
 import { createHolders } from './holders.ts';
 import { createMatters } from './matters.ts';
 import type { Kit, Signal, WorkOptions } from './model.ts';
@@ -19,6 +20,7 @@ export function createWork({
   answersFor,
   peopleNames,
   zoneOf = async () => 'UTC',
+  briefingTitle = async () => '…',
 }: WorkOptions) {
   const kit: Kit = {
     base,
@@ -27,6 +29,7 @@ export function createWork({
     answersFor,
     peopleNames,
     zoneOf,
+    briefingTitle,
   };
   const holders = createHolders(kit);
   const requests = createRequests({ ...kit, ...holders });
@@ -35,6 +38,7 @@ export function createWork({
   const words = createWords({ ...kit, ...holders, ...matters });
   const passes = createPasses({ ...kit, ...holders, ...requests, ...matters, ...words });
   const answers = createAnswers({ ...kit, ...holders, ...requests, ...matters });
+  const briefings = createBriefings({ ...kit, ...holders, ...matters });
   const reading = createReading({ ...kit, ...holders, ...requests, ...matters });
 
   return {
@@ -42,7 +46,10 @@ export function createWork({
     agents: holders.agents,
     agent: holders.agent,
     saveAgent: holders.saveAgent,
-    removeAgent: holders.removeAgent,
+    removeAgent: async (tx: Scoped, id: string) => {
+      await holders.removeAgent(tx, id);
+      await briefings.removeBriefings(tx, { agent: id });
+    },
     teams,
     saveTeam,
     removeTeam,
@@ -79,6 +86,14 @@ export function createWork({
     showChange: passes.showChange,
     later: passes.later,
     clockOf: passes.clockOf,
+    briefings: briefings.briefings,
+    setBriefing: briefings.setBriefing,
+    removeBriefings: briefings.removeBriefings,
+    ringBriefing: briefings.ringBriefing,
+    lookNow: briefings.lookNow,
+    whatChanged: briefings.whatChanged,
+    judge: briefings.judge,
+    lastBriefings: briefings.lastBriefings,
     recordsMoved: starts.recordsMoved,
     ring: starts.ring,
     startNow: starts.startNow,
@@ -93,6 +108,7 @@ export function createWork({
     linked: reading.linked,
     recent: reading.recent,
     busy: reading.busy,
+    isOpen: reading.isOpen,
     story: reading.story,
   };
 }

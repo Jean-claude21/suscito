@@ -34,6 +34,8 @@ export interface Said {
   /** Written by hand: shown as it is, not as Markdown. */
   plain?: boolean;
   files: FileCard[];
+  /** What one may do with it. */
+  foot?: ReactNode;
 }
 /** Someone, as a conversation knows them. */
 export interface Present {
@@ -247,7 +249,12 @@ function Message({ said, more, names }: { said: Said; more: boolean; names: stri
           ))}
         {said.shown}
         {!mine && files.length > 0 && <FileRow files={files} />}
-        {!plain && text && <CopyButton text={text} />}
+        {(said.foot || (!plain && text)) && (
+          <div className="mg-e">
+            {said.foot}
+            {!plain && text && <CopyButton text={text} />}
+          </div>
+        )}
       </div>
     </div>
   );

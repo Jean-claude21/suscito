@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { call, useCompany, useDo } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { actionName, useTeam } from '../../shared/team.tsx';
+import { BriefingPart } from '../briefings/index.ts';
 import { PROGRAMS } from '../machines/index.ts';
 import {
   AgentSetting,
@@ -53,6 +54,7 @@ export function AgentAbout({
         </div>
       )}
       <Now agents={[agent.id]} talk={talk} />
+      <BriefingPart agent={agent} />
       <Documents
         place={`agent:${agent.id}`}
         inherited={teams.map((x) => ({ id: x.id, name: x.definition.name }))}

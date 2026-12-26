@@ -10,6 +10,7 @@ import {
   type Who,
 } from './talks.ts';
 import type { Piece } from '@kete/pieces';
+import { looked } from './briefings.ts';
 import type { Current } from './passes.ts';
 import type { Holders } from './holders.ts';
 import type { Matters } from './matters.ts';
@@ -115,7 +116,8 @@ export function createWords({
       // Several messages in a row make one reading.
       const waiting = await tx.query(
         `update runs set must = must or $3
-         where case_id = $1 and agent_id = $2 and state = 'ready' and note is null and back is null`,
+         where case_id = $1 and agent_id = $2 and state = 'ready' and note is null and back is null
+           and briefing_id is null`,
         [talk.id, id, must],
       );
       if (waiting.rowCount) continue;
@@ -132,6 +134,7 @@ export function createWords({
       `update runs set state = 'skipped', ended_at = now(), token_hash = null where id = $1`,
       [now.run.id],
     );
+    if (now.run.briefing) await looked(tx, now.run);
     await moved(tx, now.run.case);
   }
 

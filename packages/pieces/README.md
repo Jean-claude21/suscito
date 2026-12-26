@@ -1,7 +1,7 @@
 # @kete/pieces
 
 What an agent may put before a person: `form`, `choices`, `table`, `steps`, `slots`, `text`, `chart`,
-`picture`.
+`picture`, `points` (what deserves attention, each with where it is and what can be asked).
 
 - An agent sends a **description**, never code. `readPiece` checks it whole and says everything that is
   wrong, so that the agent corrects it in one go.

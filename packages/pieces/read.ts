@@ -106,6 +106,7 @@ export interface Given {
   text: string;
   picture: Mark[];
   chart: never;
+  points: never;
 }
 type Settled = {
   /** Their version, whole: with what is calculated. */
@@ -170,7 +171,8 @@ export function settle(piece: Piece, raw: unknown): Settled {
       return { value, changed: same(value, piece.marks) ? [] : ['marks'] };
     }
     case 'chart':
-      return refuse('bad_values', [{ at: '', what: 'a chart is only looked at' }]);
+    case 'points':
+      return refuse('bad_values', [{ at: '', what: `${piece.kind} are only looked at` }]);
   }
 }
 

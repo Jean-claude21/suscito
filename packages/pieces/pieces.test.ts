@@ -43,6 +43,12 @@ test('1. reads each kind, as an agent writes it', () => {
     { kind: 'text', text: 'Hello' },
     { kind: 'chart', labels: ['a', 'b'], series: [{ name: 's', values: [1, null] }] },
     { kind: 'picture', file: FILE, marks: [{ x: 10, y: 20, text: 'here' }] },
+    {
+      kind: 'points',
+      points: [
+        { label: 'Paul waits', about: { kind: 'case', id: FILE }, offers: ['Write to him'] },
+      ],
+    },
   ];
   for (const one of all) {
     const kinds = [...ASKS, ...SHOWS];
@@ -97,6 +103,7 @@ test('2. refuses what is wrong, and says what', () => {
     ],
     [{ kind: 'slots', slots: [{ from: '2027-02-30T10:00' }] }, /real day/],
     [{ kind: 'picture', file: 'photo.png' }, /file/],
+    [{ kind: 'points', points: [] }, /one of: form/],
     [{ kind: 'picture', file: FILE, marks: [{ x: 120, y: 0, text: 'a' }] }, /marks/],
   ];
   for (const [raw, why] of wrong) expect(refused(() => readPiece(raw, ASKS))).toMatch(why);

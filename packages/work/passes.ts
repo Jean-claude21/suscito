@@ -9,6 +9,7 @@ import {
   type Values,
 } from '@kete/base';
 import { type Actor, KeteError, type Scoped } from '@kete/core';
+import { looked } from './briefings.ts';
 import type { Piece } from '@kete/pieces';
 import type { z } from 'zod';
 import { rightOf, wakeKey } from './domain.ts';
@@ -273,6 +274,7 @@ export function createPasses({
       `update runs set state = 'asked', ended_at = now(), token_hash = null where id = $1`,
       [now.run.id],
     );
+    if (now.run.briefing) await looked(tx, now.run);
     // In a talk, whoever spoke last knows what it is about.
     const spoke = now.case.kind === 'talk' && (await lastPerson(tx, now.run.case));
     await ask(tx, {
@@ -348,8 +350,9 @@ export function createPasses({
     const by: Actor = { kind: 'agent', id: run.agent! };
     if (end.said?.trim() && run.state !== 'dropped' && run.state !== 'skipped')
       await say(tx, { case: run.case, actor: by, text: end.said, run: id });
-    if (run.back && run.state === 'running' && !run.attribution && end.how === 'done' && end.said)
-      await signal(tx, { kind: 'came_back', case: run.case });
+    const over = run.state === 'running' && !run.attribution && end.how === 'done';
+    const spoke = over && (run.briefing ? await looked(tx, run) : !!run.back && !!end.said);
+    if (spoke) await signal(tx, { kind: 'came_back', case: run.case, briefing: !!run.briefing });
     if (run.state !== 'running') return;
     if (end.how === 'limit') {
       const until = end.until ?? new Date(Date.now() + 60 * 60_000);
@@ -388,6 +391,8 @@ export function createPasses({
     ready: string[];
     /** Attributions whose hour came. */
     rings: { space: string; attribution: string }[];
+    /** Briefings whose hour came. */
+    briefings: { space: string; briefing: string }[];
     next: Date | null;
   }> {
     const lost = await tx.query<{ space: string; run: string }>(
@@ -405,17 +410,22 @@ export function createPasses({
     const rings = await tx.query<{ space: string; attribution: string }>(
       'select space_id as space, attribution_id as attribution from alarms where at <= now()',
     );
+    const briefings = await tx.query<{ space: string; briefing: string }>(
+      'select space_id as space, id as briefing from briefings where at <= now()',
+    );
     const next = await tx.query<{ at: Date | null }>(
       `select least(
          (select min(lease_until) from runs where state = 'running' and lease_until > now()),
          (select min(not_before) from runs where state = 'ready' and not_before > now()),
-         (select min(at) from alarms where at > now())) as at`,
+         (select min(at) from alarms where at > now()),
+         (select min(at) from briefings where at > now())) as at`,
     );
     return {
       lost: lost.rows,
       unsure: unsure.rows,
       ready: ready.rows.map((r) => r.owner),
       rings: rings.rows,
+      briefings: briefings.rows,
       next: next.rows[0]!.at,
     };
   }

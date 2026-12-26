@@ -84,6 +84,7 @@ export async function createWorld(
       jar,
       get: (path: string) => call(jar, 'GET', path),
       post: (path: string, b?: unknown) => call(jar, 'POST', path, b),
+      put: (path: string, b?: unknown) => call(jar, 'PUT', path, b),
       delete: (path: string) => call(jar, 'DELETE', path),
       send: async (path: string, name: string, bytes: Uint8Array<ArrayBuffer> | string) => {
         const answer = await fetch(`${url}${path}/files?name=${encodeURIComponent(name)}`, {

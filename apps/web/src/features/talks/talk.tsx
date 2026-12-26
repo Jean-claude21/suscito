@@ -15,6 +15,7 @@ import {
 } from '../../shared/api.ts';
 import { has, t, when } from '../../i18n/index.ts';
 import { drafts } from '../../shared/keep.ts';
+import { BriefingAwaited, Judge } from '../briefings/index.ts';
 import { PieceShown, RequestCard } from '../requests/index.ts';
 import { forget, useAtPen, useSteps, useWriting } from './steps.ts';
 import { actionName, Face, moodText, useTeam } from '../../shared/team.tsx';
@@ -149,6 +150,7 @@ export function TalkRoom({ id }: { id: string }) {
   return (
     <Conversation
       items={itemsOf(story)}
+      empty={<BriefingAwaited talk={id} />}
       working={working}
       show={show}
       names={[...present.map((p) => p.name), me.name]}
@@ -170,6 +172,16 @@ export function TalkRoom({ id }: { id: string }) {
 
   /** What was said and what was asked, in the order it happened. */
   function itemsOf({ messages, requests, files, runs }: Story): Item[] {
+    // What an agent brought by itself: one says once whether it was worth it, at its end.
+    const brought = new Set(
+      runs.flatMap((r) => (r.since ? (messages.findLast((m) => m.run === r.id)?.id ?? []) : [])),
+    );
+    const ask = mayWork
+      ? {
+          done: (text: string) => messages.some((m) => m.actor.id === me.id && m.text === text),
+          send: (text: string) => say.mutateAsync({ text, files: [] }),
+        }
+      : undefined;
     const filesOn = (kind: string, at: string | null) =>
       files
         .filter((f) => f.on.some((p) => p.kind === kind && p.id === at))
@@ -186,7 +198,8 @@ export function TalkRoom({ id }: { id: string }) {
         },
         mine: m.actor.id === me.id,
         text: m.text,
-        shown: m.piece && <PieceShown piece={m.piece} />,
+        shown: m.piece && <PieceShown piece={m.piece} ask={ask} />,
+        foot: brought.has(m.id) && <Judge talk={id} message={m.id} useful={m.useful} />,
         plain: m.actor.kind === 'person',
         files: [...filesOn('message', m.id), ...(m.run ? filesOn('run', m.run) : [])],
       })),

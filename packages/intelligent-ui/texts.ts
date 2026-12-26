@@ -32,6 +32,10 @@ const fr = {
   yes: 'Oui',
   no: 'Non',
   choose: 'Choisir…',
+  tone_waits: 'Attend une réponse',
+  tone_wrong: 'Problème',
+  tone_good: 'Bonne nouvelle',
+  asked: 'demandé',
 };
 const en: Record<keyof typeof fr, string> = {
   send: 'Confirm',
@@ -65,5 +69,9 @@ const en: Record<keyof typeof fr, string> = {
   yes: 'Yes',
   no: 'No',
   choose: 'Choose…',
+  tone_waits: 'Awaits an answer',
+  tone_wrong: 'Problem',
+  tone_good: 'Good news',
+  asked: 'asked',
 };
 export const t = texts({ fr, en });

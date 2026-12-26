@@ -334,3 +334,74 @@
     gap: 2px;
   }
 }
+
+/* What deserves attention */
+.pi-q {
+  width: 100%;
+  list-style: none;
+}
+.pi-q li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--b1);
+}
+.pi-q li:first-child {
+  border-top: 0;
+  padding-top: 2px;
+}
+.pi-q li:last-child {
+  padding-bottom: 2px;
+}
+.pi-qi {
+  display: grid;
+  place-items: center;
+  height: 21px;
+  color: var(--t3);
+}
+.pi-qi:empty::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.pi-q .wrong .pi-qi {
+  color: var(--bad);
+}
+.pi-q .waits .pi-qi {
+  color: var(--wait);
+}
+.pi-q .good .pi-qi {
+  color: var(--ok);
+}
+.pi-q p {
+  color: var(--t2);
+  overflow-wrap: anywhere;
+}
+.pi-q .pi-ql {
+  color: var(--text);
+  font-weight: 550;
+}
+.pi-ql a {
+  text-decoration: underline;
+  text-decoration-color: var(--b2);
+  text-underline-offset: 3px;
+}
+.pi-ql a:hover {
+  text-decoration-color: currentColor;
+}
+.pi-q .row {
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.pi-qd {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 4px;
+  color: var(--t3);
+  font-size: 13px;
+}

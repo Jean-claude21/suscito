@@ -107,6 +107,9 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-059 | 2026-12-26 | Lire est libre, écrire se demande à celui qui tient la connexion, et à lui seul : ni remplaçant, ni administrateur ne répond à sa place, car le geste est fait en son nom                                                         |
 | D-060 | 2026-12-26 | Deux outils pour l'agent, `find_tools` et `use_tool`, quel que soit le nombre de services : sa consigne ne grossit pas                                                                                                            |
 | D-061 | 2026-12-26 | Le serveur ne joint que des adresses publiques en https, vérifiées au moment de la connexion. Ce qui ouvre un service est chiffré par une clé absente de la base                                                                  |
+| D-062 | 2026-12-26 | Un point appartient à une personne : elle seule le voit et le règle. L'agent n'y lit que ce que toute l'entreprise voit, ce que ses droits ouvrent et ce qui attend cette personne ; jamais une discussion privée                 |
+| D-063 | 2026-12-26 | Un agent qui n'a rien d'utile à dire se tait, et l'écran dit qu'il est passé. Plusieurs points manqués en font un seul                                                                                                            |
+| D-064 | 2026-12-26 | Un geste proposé dans un point est une phrase que la personne envoie d'un appui : aucun droit nouveau, l'agent demande comme toujours ce qu'il doit demander                                                                      |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 
