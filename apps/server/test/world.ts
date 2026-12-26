@@ -93,6 +93,7 @@ export async function createWorld(
     errors,
     post,
     engine,
+    places,
     call,
     person,
     /** A company where a message is understood by Nora, then answered by Paul with a person's word. */

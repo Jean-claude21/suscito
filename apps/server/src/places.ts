@@ -117,6 +117,46 @@ export function createPlaces(options: PlacesOptions) {
       }
     });
   }
+  /** Makes the sandbox if it is not made, leaves the key and the program there, and waits for it. */
+  function prepareIn(place: Place, token: string) {
+    const job = then(place.id, 'prepare', async () => {
+      try {
+        let { host } = place;
+        if (!host) {
+          host = await sandbox!.create(`suscito-${place.id.slice(0, 8)}`);
+          const known = await inSystem(db, (tx) =>
+            tx.query('update machines set host_id = $2 where id = $1', [place.id, host]),
+          );
+          // Taken away while it was being made.
+          if (!known.rowCount) return await sandbox!.remove(host);
+        }
+        await sandbox!.run(host, prepare(publicUrl, token));
+        if (!(await comes(place.id, 180_000))) throw new Error('never came');
+      } catch (error) {
+        await trouble(place.id, 'failed');
+        throw error;
+      } finally {
+        const at = kept.get(place.id);
+        if (at) at.preparing = false;
+        showed(place.owner);
+      }
+    });
+    kept.get(place.id)!.preparing = true;
+    showed(place.owner);
+    return job;
+  }
+  /** From the start again, with a new key: the first one was never kept. */
+  async function prepareAgain(place: Place) {
+    const token = newToken();
+    await inSystem(db, (tx) =>
+      tx.query('update machines set token_hash = $2, problem = null where id = $1', [
+        place.id,
+        hash(token),
+      ]),
+    );
+    if (place.host) await sandbox!.wake(place.host).catch(() => {});
+    void prepareIn(place, token);
+  }
   function rest(place: Pick<Place, 'id' | 'owner' | 'host'>) {
     return then(place.id, 'sleep', async () => {
       const at = kept.get(place.id)!;
@@ -202,27 +242,7 @@ export function createPlaces(options: PlacesOptions) {
       );
       const place = rows[0];
       if (!place) throw new KeteError('sandbox_already', 409);
-      void then(place.id, 'prepare', async () => {
-        let host: string | undefined;
-        try {
-          host = await sandbox!.create(`suscito-${place.id.slice(0, 8)}`);
-          const known = await inSystem(db, (tx) =>
-            tx.query('update machines set host_id = $2 where id = $1', [place.id, host]),
-          );
-          // Taken away while it was being made.
-          if (!known.rowCount) return await sandbox!.remove(host);
-          await sandbox!.run(host, prepare(publicUrl, token));
-          if (!(await comes(place.id, 180_000))) throw new Error('never came');
-        } catch (error) {
-          await trouble(place.id, 'failed');
-          throw error;
-        } finally {
-          const at = kept.get(place.id);
-          if (at) at.preparing = false;
-          showed(place.owner);
-        }
-      });
-      kept.get(place.id)!.preparing = true;
+      void prepareIn(place, token);
       return { id: place.id };
     },
     async newKey(owner: string, id: string): Promise<{ token: string }> {
@@ -240,7 +260,9 @@ export function createPlaces(options: PlacesOptions) {
     /** Tries again what did not come. */
     async retry(owner: string, id: string): Promise<void> {
       const place = await one(owner, id);
-      if (place.kind !== 'sandbox' || !place.host) throw new KeteError('not_allowed', 403);
+      if (place.kind !== 'sandbox' || !sandbox) throw new KeteError('not_allowed', 403);
+      // It never came once: it was not finished.
+      if (!place.host || !place.agents.length) return prepareAgain(place);
       await trouble(id, null);
       showed(owner);
       void wake(place);
@@ -326,6 +348,19 @@ export function createPlaces(options: PlacesOptions) {
       await one(owner, id);
       return signing.get(id) ?? null;
     },
+    /** What a server that stopped left half made is made again by the next one. */
+    async resume(): Promise<void> {
+      if (!sandbox) return;
+      const { rows } = await inSystem(db, (tx) =>
+        tx.query<Place>(
+          `select ${PLACE} from machines
+           where kind = 'sandbox' and agents = '{}' and problem is null`,
+        ),
+      );
+      for (const place of rows)
+        if (!kept.get(place.id)?.preparing && !here(place.id)) await prepareAgain(place);
+    },
+    /** For the trials: nothing goes on once they are over. */
     async settle(): Promise<void> {
       for (const at of kept.values()) clearTimeout(at.timer);
       await Promise.all([...kept.values()].map((at) => at.last));
