@@ -1,0 +1,17 @@
+/* A sentence is read whole. */
+.lsn {
+  align-items: flex-start;
+}
+.lsn > .ic {
+  margin-top: 4px;
+}
+.lsn b {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.lsn-all {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 26px;
+  align-content: start;
+}

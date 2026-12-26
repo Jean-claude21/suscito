@@ -23,6 +23,7 @@ const WORK = [
 ] as const satisfies Page[];
 const KNOW = [
   ['files', 'image', 'nav_files'],
+  ['memory', 'brain', 'memory'],
   ['diagram', 'map', 'nav_diagram'],
 ] as const satisfies Page[];
 const NAV = [...TALK, ...WORK, ...KNOW];

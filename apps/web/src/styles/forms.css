@@ -45,7 +45,7 @@ label:has(> input[type='radio']),
   display: grid;
   gap: 14px;
 }
-.ed > .btn {
+.ed > :is(.btn, .seg) {
   justify-self: start;
 }
 .ed .row {

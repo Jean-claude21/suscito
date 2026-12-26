@@ -48,7 +48,9 @@ export function createNews({ db, work, notices, names }: NewsOptions) {
     return locale === 'fr' ? `${company}\u00a0: ${words.fr}` : `${company}: ${words.en}`;
   }
   return {
-    async asked(space: string, { id, person, body }: Ask) {
+    async asked(space: string, { id, kind, person, body }: Ask) {
+      // What an agent would keep in mind can wait until they come.
+      if (kind === 'lesson') return;
       await notices.tell(space, person, {
         about: 'decision',
         key: `request:${id}`,

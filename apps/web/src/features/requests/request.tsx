@@ -9,6 +9,7 @@ import { actionName, Face, useTeam } from '../../shared/team.tsx';
 import { ToolInput } from '../tools/index.ts';
 import { Input, ValueList } from '../base/index.ts';
 import { Effects } from './effects.tsx';
+import { LessonAsked, LessonContent, lessonTitle } from '../memory/index.ts';
 import { PieceAsked, PieceShown } from './piece.tsx';
 
 type Do = 'accept' | 'refuse' | 'reply' | 'retry' | 'skip' | 'other';
@@ -54,6 +55,8 @@ export function requestTitle(ask: AskJ): string {
       return ask.agent ? t('ask_result', { what: title }) : title;
     case 'change':
       return t('ask_change');
+    case 'lesson':
+      return lessonTitle(ask);
     case 'trouble':
       if (action === 'use_tool')
         return t(problem === 'action_unsure' ? 'ask_unsure_tool' : 'ask_failed_tool', {
@@ -115,7 +118,11 @@ export function RequestCard({
           {ask.state !== 'open' ? (
             <Answered ask={ask} />
           ) : may ? (
-            <Decide key={ask.id} ask={ask} />
+            ask.kind === 'lesson' ? (
+              <LessonAsked key={ask.id} ask={ask} />
+            ) : (
+              <Decide key={ask.id} ask={ask} />
+            )
           ) : (
             <>
               <Content ask={ask} />
@@ -149,6 +156,7 @@ function Answered({ ask }: { ask: AskJ }) {
 
 function Content({ ask }: { ask: AskJ }) {
   const body = ask.body as Body;
+  if (ask.kind === 'lesson') return <LessonContent ask={ask} />;
   if (body.piece) return <PieceShown piece={body.piece} />;
   if (ask.kind === 'change')
     return <Effects effects={body.effects ?? []} reason={body.title ?? ''} />;

@@ -1,3 +1,4 @@
+import { Memory } from './features/memory/index.ts';
 import { Allow } from './features/assistants/index.ts';
 import { useEffect } from 'react';
 import { Loading, Problem } from '@kete/ui';
@@ -238,6 +239,7 @@ const tree = root.addChildren([
           ...(typeof search.problem === 'string' && { problem: search.problem }),
         }),
       }),
+      createRoute({ getParentRoute: under, path: 'memory', component: Memory }),
       createRoute({ getParentRoute: under, path: 'administration', component: Administration }),
       createRoute({ getParentRoute: under, path: 'account', component: Account }),
     ]),
