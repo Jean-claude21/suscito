@@ -1,3 +1,4 @@
+import { inSystem } from '@kete/core';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -63,6 +64,14 @@ describe.skipIf(!url)('server', () => {
 
     const again = { from: `Anne <${from}>`, subject: `Re: ${mail!.subject}`, text: 'Two, in fact' };
     expect((await deliver(c.door, again)).body.case).toBe(id);
+    // The same while the sending is not noted as done yet.
+    const state = (now: string) =>
+      inSystem(w.db, (tx) =>
+        tx.query('update actions set state = $2 where case_id = $1', [id, now]),
+      );
+    await until(async () => (await state('doing')).rowCount);
+    expect((await deliver(c.door, again)).body.case).toBe(id);
+    await state('done');
     // Someone else who copies the mark opens another case.
     const other = await deliver(c.door, { ...again, from: 'thief@else.org' });
     expect(other.body.case).not.toBe(id);
