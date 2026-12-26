@@ -1,0 +1,57 @@
+import type { Access } from '@kete/base';
+import { type Database, inSpace, KeteError, type Scoped } from '@kete/core';
+import type { Context, Hono, MiddlewareHandler } from 'hono';
+import { z } from 'zod';
+import type { Engine } from '../engine.ts';
+import type { Account, Accounts } from '../features/accounts/index.ts';
+import {
+  ACCESS,
+  ACCESS_NAMES,
+  type Allowed,
+  type Companies,
+  type Role,
+} from '../features/companies/index.ts';
+import type { Places } from '../features/machines/index.ts';
+import type { Hub } from './hub.ts';
+
+/** What every feature may need. Put together once, in `server.ts`. */
+export interface Services {
+  db: Database;
+  engine: Engine;
+  accounts: Accounts;
+  companies: Companies;
+  places: Places;
+  hub: Hub;
+  publicUrl: string;
+  version: string;
+  log(message: string, error?: unknown): void;
+}
+export type Env = { Variables: { account: Account; company: string; role: Role } };
+export type App = Hono<Env>;
+export type Asked = Context<Env>;
+
+/** What was sent, or nothing: each address checks what it reads. */
+export const json = async (c: Context) =>
+  ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+
+export const id = (c: Context) => {
+  const read = z.uuid().safeParse(c.req.param('id'));
+  if (!read.success) throw new KeteError('not_found', 404);
+  return read.data;
+};
+
+/** Someone inside one company: what they may do, and the only space they reach. */
+export const allowed = (c: Asked, what: Allowed) =>
+  (ACCESS_NAMES[what] as readonly Role[]).includes(c.get('role'));
+export const may =
+  (what: Allowed): MiddlewareHandler<Env> =>
+  async (c, next) => {
+    if (!allowed(c, what)) throw new KeteError('not_allowed', 403);
+    await next();
+  };
+export const access = (c: Asked): Access => ACCESS[c.get('role')];
+export const me = (c: Asked) => ({ kind: 'person', id: c.get('account').id }) as const;
+export const inCompany =
+  (db: Database) =>
+  <T>(c: Asked, job: (tx: Scoped) => Promise<T>) =>
+    inSpace(db, c.get('company'), job);

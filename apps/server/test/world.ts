@@ -1,13 +1,16 @@
 import { join } from 'node:path';
+import { mkdtemp, rm } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
 import { type ServerType, serve } from '@hono/node-server';
 import { BASE_MIGRATIONS } from '@kete/base';
 import { CORE_MIGRATIONS, createDatabase, runMigrations } from '@kete/core';
+import { diskStore, FILES_MIGRATIONS } from '@kete/files';
 import { createTestDatabase } from '@kete/testing';
 import { WORK_MIGRATIONS } from '@kete/work';
 import { startMachine } from '@suscito/machine';
-import type { Mail, Mailer } from '../src/mail.ts';
-import type { Pages } from '../src/pages.ts';
+import type { Mail, Mailer } from '../src/platform/mail.ts';
+import type { Pages } from '../src/platform/pages.ts';
 import { createServer, type ServerOptions } from '../src/server.ts';
 
 export const PASSWORD = 'a long password';
@@ -24,8 +27,10 @@ export async function createWorld(
     CORE_MIGRATIONS,
     BASE_MIGRATIONS,
     WORK_MIGRATIONS,
+    FILES_MIGRATIONS,
     { scope: 'app', dir: join(import.meta.dirname, '../migrations') },
   ]);
+  const dir = await mkdtemp(join(tmpdir(), 'suscito-files-'));
   const sent: Mail[] = [];
   const errors: string[] = [];
   const post: { fail?: () => Error } = {};
@@ -44,6 +49,7 @@ export async function createWorld(
     ...(typeof more === 'function' ? more(url) : more),
     db,
     mailer,
+    store: diskStore(dir),
     publicUrl: url,
     version: 'test',
     ...(pages && { pages }),
@@ -82,6 +88,15 @@ export async function createWorld(
       get: (path: string) => call(jar, 'GET', path),
       post: (path: string, b?: unknown) => call(jar, 'POST', path, b),
       delete: (path: string) => call(jar, 'DELETE', path),
+      send: async (path: string, name: string, bytes: Uint8Array<ArrayBuffer> | string) => {
+        const answer = await fetch(`${url}${path}/files?name=${encodeURIComponent(name)}`, {
+          method: 'POST',
+          headers: { cookie: jar, 'content-type': 'application/octet-stream' },
+          body: bytes,
+        });
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        return { status: answer.status, body: (await answer.json()) as any };
+      },
     };
   }
   type Person = Awaited<ReturnType<typeof person>>;
@@ -154,6 +169,7 @@ export async function createWorld(
       http.close();
       await db.end();
       await test.drop();
+      await rm(dir, { recursive: true, force: true });
     },
   };
 }

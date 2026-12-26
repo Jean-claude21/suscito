@@ -1,12 +1,13 @@
 import type { Database } from '@kete/core';
-import { createAccounts } from './accounts.ts';
+import type { FileStore } from '@kete/files';
+import { createAccounts } from './features/accounts/index.ts';
 import { createApp } from './app.ts';
-import { createCompanies } from './companies.ts';
+import { createCompanies } from './features/companies/index.ts';
 import { createEngine } from './engine.ts';
-import { createHub } from './hub.ts';
-import type { Mailer } from './mail.ts';
-import type { Pages } from './pages.ts';
-import { createPlaces, type PlacesOptions } from './places.ts';
+import { createHub } from './platform/hub.ts';
+import type { Mailer } from './platform/mail.ts';
+import type { Pages } from './platform/pages.ts';
+import { createPlaces, type PlacesOptions } from './features/machines/index.ts';
 
 export interface ServerOptions extends Pick<
   PlacesOptions,
@@ -15,6 +16,8 @@ export interface ServerOptions extends Pick<
   db: Database;
   mailer: Mailer;
   publicUrl: string;
+  /** Where the bytes of the files are. */
+  store: FileStore;
   version: string;
   pages?: Pages;
   /** The program of the machines, ready to install. */

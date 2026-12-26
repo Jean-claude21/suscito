@@ -8,29 +8,51 @@ flowchart BT
   base[base] --> core
   work[work] --> base
   work --> core
+  files[files] --> core
   agents[agents, ACP] --> core
   server[apps/server] --> work
+  server --> files
   machine[apps/machine] --> agents
-  web[apps/web] -. HTTP .-> server
+  chat[chat, écrans] --> ui[ui, écrans]
+  web[apps/web] --> chat
+  web --> ui
+  web -. HTTP .-> server
   machine -. HTTP + MCP .-> server
 ```
 
 La flèche se lit « connaît ». Elle ne remonte jamais. `scripts/check-rules.mjs` le vérifie dans la CI,
-ainsi que trois autres règles : un module ne nomme aucun métier, chaque table est protégée par ligne,
+ainsi que d'autres règles : un module ne nomme aucun métier, chaque table est protégée par ligne,
 chaque module n'expose que `index.ts`.
 
 ## 2. Les modules
 
-| Module   | Reçoit de l'application                           | Rend                                                 |
-| -------- | ------------------------------------------------- | ---------------------------------------------------- |
-| `base`   | un espace, un accès (niveau, champs cachés)       | modèles, fiches, historique, annonce des changements |
-| `work`   | une base, une façon de prévenir                   | dossiers, travaux à faire, demandes, faits           |
-| `agents` | une commande d'agent, une porte MCP, une consigne | le déroulé et la fin d'un passage                    |
+| Module   | Reçoit de l'application                                      | Rend                                                                        |
+| -------- | ------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `base`   | un espace, un accès (niveau, champs cachés)                  | modèles, fiches, historique, annonce des changements                        |
+| `work`   | une base, une façon de prévenir                              | dossiers, travaux à faire, demandes, faits                                  |
+| `files`  | un espace, un rangement (écrire, lire, retirer)              | des fichiers, leurs endroits, leur texte                                    |
+| `agents` | une commande d'agent, une porte MCP, une consigne            | le déroulé et la fin d'un passage                                           |
+| `ui`     | des données et des gestes, jamais une adresse ni une requête | les composants, un lecteur de Markdown, un lecteur de fichiers              |
+| `chat`   | des messages et des gestes                                   | la discussion entière, avec ses fichiers et ce qui est en train de se faire |
 
 Une fonction entre dans un module quand deux applications en ont besoin. Avant, elle reste dans
 l'application.
 
-## 3. Une machine par personne
+## 3. Dans une application
+
+```
+apps/web/src/        main, routes, shell
+  features/<nom>/    un dossier par besoin : talks, base, cases, agents…
+  shared/            ce que toutes se partagent : appels, ligne en direct, visages
+apps/server/src/     main, server, app (assemble), engine (relie les modules au monde)
+  features/<nom>/    ses adresses et ce qu'elles font
+  platform/          réglages, e-mail, ligne en direct, pages
+```
+
+Une fonctionnalité n'entre dans une autre que par son `index.ts`. Une nouvelle application garde les
+modules et n'écrit que ses propres `features/`.
+
+## 4. Une machine par personne
 
 L'agent tourne avec l'abonnement de la personne, sur sa machine à elle. Le serveur ne détient jamais
 cet abonnement ni ses jetons.
@@ -52,7 +74,7 @@ sequenceDiagram
 Le droit d'agir est vérifié par le serveur, hors de l'agent. La porte MCP d'un travail ne donne accès
 qu'à l'espace, au dossier et aux actions de cette attribution, et se ferme avec lui.
 
-## 4. La base peut dormir
+## 5. La base peut dormir
 
 Aucune boucle n'interroge la base. Un fait ou une décision réveille ce qui l'attend. Un seul réveil est
 programmé en mémoire, pour la prochaine échéance connue, relu au démarrage. `/health` ne touche pas la

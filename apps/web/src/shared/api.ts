@@ -1,0 +1,256 @@
+import { type FileCard, tell } from '@kete/ui';
+import type { Change, Entry, Model, OpInput, Query } from '@kete/base';
+import type { StoredFile } from '@kete/files';
+import type { ActionKind, Agent, Ask, Case, Fact, HeldAttribution, Work } from '@kete/work';
+import {
+  keepPreviousData,
+  QueryClient,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+} from '@tanstack/react-query';
+import { useParams } from '@tanstack/react-router';
+
+/** What a type becomes once it has crossed the network. */
+export type Json<T> = T extends Date
+  ? string
+  : T extends (infer U)[]
+    ? Json<U>[]
+    : T extends object
+      ? { [K in keyof T]: Json<T[K]> }
+      : T;
+
+export type Role = 'admin' | 'member' | 'reader';
+export interface Machine {
+  id: string;
+  name: string;
+  kind: 'own' | 'sandbox';
+  agents: string[];
+  state: 'on' | 'asleep' | 'away' | 'preparing' | 'signed_out' | 'failed';
+}
+/** Agents can think there, now or as soon as work comes. */
+export const ready = (m: Machine) => m.state === 'on' || m.state === 'asleep';
+export interface Me {
+  id: string;
+  email: string;
+  name: string;
+  locale: 'fr' | 'en';
+  terms: boolean;
+  companies: { id: string; name: string; role: Role }[];
+  machines: Machine[];
+  /** Whether a sandbox can be asked for. */
+  sandbox: boolean;
+}
+export interface Member {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  replacedBy: string | null;
+}
+export type AgentJ = Json<Agent>;
+export type AttributionJ = Json<HeldAttribution>;
+export type AskJ = Json<Ask>;
+export type CaseJ = Json<Case> & { waiting: number; working: number };
+export type FactJ = Json<Fact> & { caseTitle: string };
+/** With the places it is attached to. */
+export type FileJ = Json<StoredFile> & { on: { kind: string; id: string }[] };
+export type Story = Json<Awaited<ReturnType<Work['story']>>> & { files: FileJ[] };
+export type RunJ = Story['runs'][number];
+export type ModelJ = Json<Model>;
+export type EntryJ = Json<Entry>;
+export type ChangeJ = Json<Change>;
+export interface WorkNow {
+  agents: AgentJ[];
+  attributions: AttributionJ[];
+  actions: Json<ActionKind>[];
+  busy: { agent: string; running: number; ready: number }[];
+}
+
+export class ApiError extends Error {
+  readonly code: string;
+  readonly status: number;
+  readonly details: Record<string, unknown>;
+  constructor(code: string, status: number, details: Record<string, unknown> = {}) {
+    super(code);
+    this.code = code;
+    this.status = status;
+    this.details = details;
+  }
+}
+
+export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let answer: Response;
+  try {
+    answer = await fetch(path, {
+      method,
+      ...(method === 'GET'
+        ? {}
+        : {
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(body ?? {}),
+          }),
+    });
+  } catch {
+    throw new ApiError('offline', 0);
+  }
+  const text = await answer.text();
+  let read: unknown = null;
+  try {
+    read = text ? JSON.parse(text) : null;
+  } catch {
+    // Not from our server: a proxy, a page in between.
+    throw new ApiError('internal', answer.status || 500);
+  }
+  if (answer.ok) return read as T;
+  // The session ended while the page was open: the way in is shown, and leads back here.
+  if (answer.status === 401 && path.startsWith('/v1/')) client.setQueryData(['me'], null);
+  const { error } = (read ?? {}) as {
+    error?: { code: string; details?: Record<string, unknown> };
+  };
+  throw new ApiError(error?.code ?? 'internal', answer.status, error?.details);
+}
+
+export const cardOf = (path: string, f: Pick<FileJ, 'id' | 'name' | 'type' | 'size'>): FileCard => {
+  const url = `${path}/files/${f.id}`;
+  return { id: f.id, name: f.name, type: f.type, size: f.size, url, download: `${url}?download` };
+};
+/** Sends one file. It is attached where `on` says, or by the message it goes with. */
+export function useSend(on?: string) {
+  const { path } = useCompany();
+  return async (file: File): Promise<FileCard> => {
+    const query = new URLSearchParams({ name: file.name, ...(on ? { on } : {}) });
+    const answer = await fetch(`${path}/files?${query}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/octet-stream' },
+      body: file,
+    }).catch(() => {
+      throw new ApiError('offline', 0);
+    });
+    const read = await answer.json().catch(() => null);
+    if (!answer.ok) throw new ApiError(read?.error?.code ?? 'internal', answer.status);
+    return cardOf(path, read as FileJ);
+  };
+}
+export const client = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // The server says when something moved: nothing is asked again without a reason.
+      staleTime: Infinity,
+      refetchOnWindowFocus: false,
+      retry: (n, error) => n < 2 && !(error instanceof ApiError && error.status in KNOWN),
+    },
+  },
+});
+/** Asking again would answer the same. */
+const KNOWN = { 400: 1, 401: 1, 403: 1, 404: 1, 409: 1 };
+
+export const useMe = () =>
+  useQuery({ queryKey: ['me'], queryFn: () => call<Me | null>('GET', '/auth/me'), retry: false });
+
+/** The company of the address, and what one may do in it. */
+export function useCompany() {
+  const { company } = useParams({ strict: false }) as { company: string };
+  const { data: me } = useMe();
+  const mine = me?.companies.find((c) => c.id === company);
+  const role = mine?.role ?? 'reader';
+  return {
+    id: company,
+    path: `/v1/c/${company}`,
+    name: mine?.name ?? '',
+    role,
+    mayWork: role !== 'reader',
+    mayManage: role === 'admin',
+    me: me!,
+  };
+}
+
+function useRead<T>(key: unknown[], path: string, enabled = true) {
+  const { id, path: base } = useCompany();
+  return useQuery({
+    queryKey: [id, ...key],
+    queryFn: () => call<T>('GET', base + path),
+    enabled,
+  });
+}
+export const useWork = () => useRead<WorkNow>(['work'], '/work');
+export const useRequests = () => useRead<AskJ[]>(['requests'], '/requests');
+export const useRequest = (id: string) => useRead<AskJ>(['request', id], `/requests/${id}`);
+export const useMembers = () => useRead<Member[]>(['members'], '/members');
+export const useRecent = () => useRead<FactJ[]>(['recent'], '/recent');
+export const useStory = (id: string) => useRead<Story>(['case', id], `/cases/${id}`);
+export const useModels = () => useRead<ModelJ[]>(['models'], '/models');
+export const useRecord = (id: string | undefined) =>
+  useRead<EntryJ>(['record', id], `/records/${id}`, !!id);
+
+const PAGE = 50;
+export function useCases(kind: 'case' | 'talk') {
+  const { id, path } = useCompany();
+  return useInfiniteQuery({
+    queryKey: [id, 'cases', kind],
+    queryFn: ({ pageParam }) =>
+      call<CaseJ[]>(
+        'GET',
+        `${path}/cases?kind=${kind}${pageParam ? `&before=${encodeURIComponent(pageParam)}` : ''}`,
+      ),
+    initialPageParam: '',
+    getNextPageParam: (last) => (last.length === PAGE ? last.at(-1)!.moved : undefined),
+  });
+}
+export function useRecords(query: Query, enabled = true) {
+  const { id, path } = useCompany();
+  return useInfiniteQuery({
+    queryKey: [id, 'records', query],
+    queryFn: ({ pageParam }) =>
+      call<{ records: EntryJ[]; next: string | null }>('POST', `${path}/records/list`, {
+        ...query,
+        ...(pageParam ? { after: pageParam } : {}),
+      }),
+    initialPageParam: '',
+    getNextPageParam: (last) => last.next ?? undefined,
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+}
+export function useChanges(record?: string) {
+  const { id, path } = useCompany();
+  return useInfiniteQuery({
+    queryKey: [id, 'changes', record ?? ''],
+    queryFn: ({ pageParam }) => {
+      const query = new URLSearchParams({
+        ...(record ? { record } : {}),
+        ...(pageParam ? { before: pageParam } : {}),
+      });
+      return call<{ changes: ChangeJ[]; next: string | null }>('GET', `${path}/changes?${query}`);
+    },
+    initialPageParam: '',
+    getNextPageParam: (last) => last.next ?? undefined,
+  });
+}
+
+/**
+ * Something done in the company. What it moved comes back by the live line; `then` reads again what
+ * this screen needs at once. An error is said, unless the screen says it itself.
+ */
+export function useDo<I, O = unknown>(
+  job: (path: string, input: I) => Promise<O>,
+  { then = [], quiet = false }: { then?: string[]; quiet?: boolean } = {},
+) {
+  const { id, path } = useCompany();
+  return useMutation<O, Error, I>({
+    mutationFn: (input) => job(path, input),
+    onSuccess: () =>
+      Promise.all(then.map((key) => client.invalidateQueries({ queryKey: [id, key] }))),
+    onError: (error) => {
+      // Someone or something moved first: show it as it is now.
+      if (error instanceof ApiError && error.status === 409)
+        void client.invalidateQueries({ queryKey: [id] });
+      if (!quiet) tell(error);
+    },
+  });
+}
+export const useWrite = (options?: { quiet?: boolean }) =>
+  useDo<{ ops: OpInput[] }, ChangeJ>((path, input) => call('POST', `${path}/changes`, input), {
+    then: ['models', 'records', 'record', 'changes'],
+    ...options,
+  });

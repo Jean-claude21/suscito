@@ -1,0 +1,26 @@
+{
+  "name": "@kete/chat",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A conversation: what is said, by whom, its files, what is being done, and where one writes.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kete/ui": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

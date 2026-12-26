@@ -1,0 +1,26 @@
+{
+  "name": "@kete/ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "What people see and touch: the parts any screen is made of, a reader of Markdown, a viewer of files.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "marked": "^18.4.4"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

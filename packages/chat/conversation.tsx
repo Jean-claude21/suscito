@@ -1,0 +1,229 @@
+import {
+  type DragEvent,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import {
+  clock,
+  CopyButton,
+  dayName,
+  type FileCard,
+  FileRow,
+  fullDate,
+  Icon,
+  lasted,
+  Markdown,
+} from '@kete/ui';
+import { Composer, type ComposerProps } from './composer.tsx';
+import { t } from './texts.ts';
+
+export interface Said {
+  kind: 'said';
+  id: string;
+  at: string;
+  by: { id: string; name: string; face: ReactNode };
+  /** Said by who reads. */
+  mine: boolean;
+  text: string;
+  files: FileCard[];
+}
+/** Anything else that takes its place in the order: a question, a decision. */
+export interface Placed {
+  kind: 'placed';
+  id: string;
+  at: string;
+  node: ReactNode;
+}
+export type Item = Said | Placed;
+
+export interface Working {
+  face: ReactNode;
+  /** What it does now, in words. */
+  text: string;
+  /** What it did before, oldest first. */
+  before?: string[];
+  since?: string | undefined;
+}
+
+/** Said within this time by the same person, messages stand together. */
+const TOGETHER = 5 * 60_000;
+
+/** A conversation: what was said, what is being done, and where one writes. */
+export function Conversation({
+  items,
+  label = t('conversation'),
+  empty,
+  working,
+  composer,
+}: {
+  items: Item[];
+  label?: string;
+  /** Shown before the first word. */
+  empty?: ReactNode;
+  working?: Working | undefined;
+  /** Without it, one only reads. */
+  composer?: ComposerProps | undefined;
+}) {
+  const room = useRef<HTMLDivElement>(null);
+  const hand = useRef<{ take(files: Iterable<File>): void }>(null);
+  /** Whether one reads the end: then, and only then, the page follows. */
+  const following = useRef(true);
+  const [below, setBelow] = useState<'no' | 'more' | 'new'>('no');
+  const [over, setOver] = useState(false);
+  const last = items.at(-1);
+
+  const down = (smooth = false) =>
+    room.current?.scrollTo({
+      top: room.current.scrollHeight,
+      ...(smooth ? { behavior: 'smooth' } : {}),
+    });
+  useLayoutEffect(() => {
+    // One's own words are always followed.
+    if (following.current || (last?.kind === 'said' && last.mine)) down();
+    else setBelow('new');
+  }, [items.length, last?.id]);
+  useEffect(() => {
+    // A picture that arrives, a step more: the end stays at the end.
+    const inside = room.current!.firstElementChild!;
+    const seen = new ResizeObserver(() => following.current && down());
+    seen.observe(inside);
+    seen.observe(room.current!);
+    return () => seen.disconnect();
+  }, []);
+  const scrolled = () => {
+    const e = room.current!;
+    following.current = e.scrollHeight - e.scrollTop - e.clientHeight < 60;
+    setBelow((b) => (following.current ? 'no' : b === 'new' ? b : 'more'));
+  };
+
+  const drops = !!composer?.upload && {
+    onDragOver: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes('Files')) return;
+      e.preventDefault();
+      setOver(true);
+    },
+    onDragLeave: (e: DragEvent) =>
+      e.currentTarget.contains(e.relatedTarget as Node | null) || setOver(false),
+    onDrop: (e: DragEvent) => {
+      if (!e.dataTransfer.files.length) return;
+      e.preventDefault();
+      setOver(false);
+      hand.current?.take(e.dataTransfer.files);
+    },
+  };
+  return (
+    <div className="cv" {...(drops || {})}>
+      <div
+        className="cv-room"
+        ref={room}
+        onScroll={scrolled}
+        tabIndex={0}
+        role="log"
+        aria-label={label}
+      >
+        {items.length || working ? (
+          <div className="cv-in">
+            {items.map((item, i) => {
+              const before = items[i - 1];
+              const day = !before || dayName(before.at) !== dayName(item.at);
+              return (
+                <div key={item.id} className="cv-i">
+                  {day && <p className="cv-day">{dayName(item.at)}</p>}
+                  {item.kind === 'placed' ? (
+                    item.node
+                  ) : (
+                    <Message
+                      said={item}
+                      more={
+                        !day &&
+                        before?.kind === 'said' &&
+                        before.by.id === item.by.id &&
+                        Date.parse(item.at) - Date.parse(before.at) < TOGETHER
+                      }
+                    />
+                  )}
+                </div>
+              );
+            })}
+            {working && <Doing {...working} />}
+          </div>
+        ) : (
+          <div className="cv-none">{empty}</div>
+        )}
+      </div>
+      {below !== 'no' && (
+        <button type="button" className="cv-down" onClick={() => down(true)}>
+          <Icon name="down" size={14} />
+          {t(below === 'new' ? 'new_below' : 'to_last')}
+        </button>
+      )}
+      {composer && (
+        <div className="cv-foot">
+          <Composer {...composer} hand={hand} />
+        </div>
+      )}
+      {over && (
+        <div className="cv-drop">
+          <Icon name="clip" size={20} />
+          {t('drop_here')}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Message({ said, more }: { said: Said; more: boolean }) {
+  const { by, mine, text, at, files } = said;
+  return (
+    <div className={`mg ${mine ? 'me' : ''} ${more ? 'more' : ''}`}>
+      {!mine && <span className="mg-f">{!more && by.face}</span>}
+      <div>
+        <span className={more ? 'sr' : 'by'}>
+          <b className={mine ? 'sr' : ''}>{by.name}</b>
+          <time dateTime={at} title={fullDate(at)}>
+            {clock(at)}
+          </time>
+        </span>
+        {/* One shows, then asks; an answer is read, then its files are opened. */}
+        {mine && files.length > 0 && <FileRow files={files} />}
+        {text && (mine ? <p className="said">{text}</p> : <Markdown text={text} />)}
+        {!mine && files.length > 0 && <FileRow files={files} />}
+        {!mine && text && <CopyButton text={text} />}
+      </div>
+    </div>
+  );
+}
+
+function Doing({ face, text, before = [], since }: Working) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!since) return;
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(tick);
+  }, [since]);
+  return (
+    <div className="mg doing">
+      <span className="mg-f">{face}</span>
+      <div>
+        <p>
+          {/* Said once each time it changes; the time that passes is for the eyes. */}
+          <span role="status">{text}</span>
+          {since && <time aria-hidden="true">{lasted((now - Date.parse(since)) / 1000)}</time>}
+        </p>
+        {before.length > 0 && (
+          <details>
+            <summary>{t('steps_before', { n: before.length })}</summary>
+            <ol>
+              {before.map((b, i) => (
+                <li key={i}>{b}</li>
+              ))}
+            </ol>
+          </details>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,12 +1,12 @@
+import { Dialog, Icon, IconButton, type IconName } from '@kete/ui';
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { call, type CaseJ, type EntryJ, useCases, useCompany, useRequests } from './api.ts';
+import { call, type CaseJ, type EntryJ, useCases, useCompany, useRequests } from './shared/api.ts';
 import { currentLocale, type Key, setLocale, t } from './i18n/index.ts';
-import { keep } from './keep.ts';
-import { useLive } from './live.ts';
-import { Face, moodText, useTeam } from './team.tsx';
-import { Icon, type IconName, Mark } from './ui/icons.tsx';
-import { Dialog, IconButton } from './ui/kit.tsx';
+import { keep } from './shared/keep.ts';
+import { useLive } from './shared/live.ts';
+import { Face, moodText, useTeam } from './shared/team.tsx';
+import { Mark } from './shared/mark.tsx';
 
 const NAV = [
   ['today', 'home', 'nav_today'],

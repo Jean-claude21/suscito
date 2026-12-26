@@ -1,3 +1,4 @@
+import { Loading, Problem } from '@kete/ui';
 import {
   createRootRoute,
   createRoute,
@@ -7,27 +8,29 @@ import {
   Outlet,
   useLocation,
 } from '@tanstack/react-router';
-import { useMe } from './api.ts';
+import { useMe } from './shared/api.ts';
 import { t } from './i18n/index.ts';
-import { Forgot, Reset, SignIn, SignUp } from './public/auth.tsx';
-import { PublicFrame } from './public/frame.tsx';
-import { Landing } from './public/landing.tsx';
-import { Legal } from './public/legal.tsx';
-import { Account } from './screens/account.tsx';
-import { Administration } from './screens/administration.tsx';
-import { Agent } from './screens/agent.tsx';
-import { Attribution } from './screens/attribution.tsx';
-import { Base, ModelPage, Record } from './screens/base.tsx';
-import { BaseDiagram } from './screens/base-diagram.tsx';
-import { Case, Cases } from './screens/cases.tsx';
-import { Connections } from './screens/connections.tsx';
-import { Diagram } from './screens/diagram.tsx';
-import { OneRequest } from './screens/one-request.tsx';
-import { Join, Start, Terms } from './screens/start.tsx';
-import { NoTalk, Talk, Talks } from './screens/talks.tsx';
-import { Today } from './screens/today.tsx';
+import {
+  Forgot,
+  Reset,
+  SignIn,
+  SignUp,
+  Account,
+  Join,
+  Start,
+  Terms,
+} from './features/accounts/index.ts';
+import { PublicFrame, Landing, Legal } from './features/site/index.ts';
+import { Administration } from './features/administration/index.ts';
+import { Agent } from './features/agents/index.ts';
+import { Attribution, Diagram } from './features/attributions/index.ts';
+import { Base, ModelPage, Record, BaseDiagram } from './features/base/index.ts';
+import { Case, Cases } from './features/cases/index.ts';
+import { Connections } from './features/machines/index.ts';
+import { OneRequest } from './features/requests/index.ts';
+import { NoTalk, Talk, Talks } from './features/talks/index.ts';
+import { Today } from './features/today/index.ts';
 import { Shell } from './shell.tsx';
-import { Loading, Problem } from './ui/kit.tsx';
 
 const NotFound = () => (
   <PublicFrame>

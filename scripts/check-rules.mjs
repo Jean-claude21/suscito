@@ -3,8 +3,10 @@
 //  2. a Kete module names a trade: a use case is data, never code;
 //     nor a provider of AI: the program that thinks is given by the application;
 //  3. a migration creates a table without enabling and forcing row level security;
-//  4. the screens import more than types from a module;
-//  5. a module lacks its README.md or exposes more than index.ts.
+//  4. the screens import more than types from a module, `ui` and `chat` excepted;
+//  5. a feature of an application is reached by another only through its index.ts;
+//  6. a module lacks its README.md or exposes more than index.ts;
+//  7. an application gives its own meaning to a class name a module already uses.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,9 +16,14 @@ export const MAY_USE = {
   core: [],
   base: ['core'],
   work: ['core', 'base'],
+  files: ['core'],
   agents: ['core'],
   testing: [],
+  ui: [],
+  chat: ['ui'],
 };
+/** What it may know by its types alone. */
+export const MAY_READ = { ui: ['base', 'files'] };
 
 /** Words of a trade, folded. Tests and comments may use them as examples. */
 export const TRADE = [
@@ -58,6 +65,16 @@ const walk = (dir) =>
 const bare = (source) =>
   source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
 
+/** The classes a style sheet defines by themselves, what adapts them to a screen aside. */
+export function ownClasses(css) {
+  const flat = css
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/@(media|supports|container)[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
+  return [...flat.replace(/\([^()]*\)/g, '').matchAll(/([^{}]+)\{/g)].flatMap(([, selectors]) =>
+    selectors.split(',').flatMap((s) => /^\.([\w-]+)$/.exec(s.trim())?.[1] ?? []),
+  );
+}
+
 export function checkRules(root) {
   const problems = [];
   for (const [name, allowed] of Object.entries(MAY_USE)) {
@@ -84,7 +101,12 @@ export function checkRules(root) {
       const test = file.endsWith('.test.ts');
       for (const [, used, deep] of source.matchAll(/from\s+['"]@kete\/([a-z-]+)(\/[^'"]*)?['"]/g)) {
         if (deep) problems.push(`${path}: imports the inside of @kete/${used}`);
-        if (!allowed.includes(used) && !(test && used === 'testing'))
+        const typed = !new RegExp(`import\\s+(?!type\\b)[^;]*?['"]@kete/${used}['"]`).test(source);
+        if (
+          !allowed.includes(used) &&
+          !(test && used === 'testing') &&
+          !(typed && MAY_READ[name]?.includes(used))
+        )
           problems.push(`${path}: ${name} must not know ${used}`);
       }
       if (/from\s+['"][./]+\/apps\//.test(source)) problems.push(`${path}: imports an application`);
@@ -99,8 +121,38 @@ export function checkRules(root) {
   }
   // The screens know the modules by their types only: no engine ever reaches a browser.
   for (const file of walk(join(root, 'apps/web/src')).filter((f) => CODE.test(f)))
-    if (/import\s+(?!type\b)[^;]*?['"]@(kete|suscito)\//.test(readFileSync(file, 'utf8')))
+    if (
+      /import\s+(?!type\b)[^;]*?['"]@(kete\/(?!(ui|chat)['"])|suscito\/)/.test(
+        readFileSync(file, 'utf8'),
+      )
+    )
       problems.push(`${relative(root, file).split(sep).join('/')}: imports more than types`);
+  for (const app of ['web', 'server'])
+    for (const file of walk(join(root, `apps/${app}/src`)).filter((f) => CODE.test(f))) {
+      const path = relative(root, file).split(sep).join('/');
+      for (const [, at] of readFileSync(file, 'utf8').matchAll(/from\s+['"](\.[^'"]*)['"]/g)) {
+        const target = relative(root, resolve(file, '..', at))
+          .split(sep)
+          .join('/');
+        const [, to, inside] = /\/features\/([a-z-]+)\/(.+)$/.exec(target) ?? [];
+        if (to && inside !== 'index.ts' && !path.includes(`/features/${to}/`))
+          problems.push(`${path}: enters the feature ${to} by ${inside}, not by its index.ts`);
+      }
+    }
+  const styles = (dir) => walk(join(root, dir)).filter((f) => f.endsWith('.css'));
+  const taken = new Map(
+    styles('packages').flatMap((f) =>
+      ownClasses(readFileSync(f, 'utf8')).map((name) => [name, relative(root, f)]),
+    ),
+  );
+  for (const file of styles('apps/web/src'))
+    for (const name of new Set(ownClasses(readFileSync(file, 'utf8'))))
+      if (taken.has(name))
+        problems.push(
+          `${relative(root, file)}: .${name} is already a class of ${taken.get(name)}`
+            .split(sep)
+            .join('/'),
+        );
   return problems;
 }
 

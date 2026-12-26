@@ -22,6 +22,9 @@ COPY --from=build /app/packages ./packages
 COPY --from=build /app/apps/server ./apps/server
 COPY --from=build /app/apps/web/dist ./apps/web/dist
 COPY --from=build /app/apps/machine/dist/machine.tgz ./apps/machine/dist/machine.tgz
+# The files people send: a volume is mounted here, and takes the owner of this folder.
+RUN mkdir /data && chown node:node /data
+ENV FILES_DIR=/data/files
 USER node
 EXPOSE 3000
 # /health never touches the database. The host switches to a new release only once it answers.

@@ -65,6 +65,14 @@ async function work(prompt) {
     await tool('publish_result', { summary: 'answered' });
     return '';
   }
+  // In a conversation, whatever file is given is read, then summed up in a document.
+  if (read.files) {
+    const said = [];
+    for (const f of read.files.filter((f) => f.type !== 'text/markdown'))
+      said.push(`- **${f.name}**: ${await tool('read_file', { file: f.id })}`);
+    await tool('write_file', { name: 'Summary.md', text: `# Summary\n\n${said.join('\n')}` });
+    return `Here is what I read:\n\n${said.join('\n')}`;
+  }
   return `I can use ${names.length} tools. You said: ${read.conversation.at(-1).text}`;
 }
 

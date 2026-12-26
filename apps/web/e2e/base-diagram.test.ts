@@ -48,7 +48,7 @@ describe('the drawing of the base', () => {
     ]);
     await make('Livraison', [link('order', 'Commande', order), link('client', 'Remis à', client)]);
     await make('Note', [text('body', 'Texte')]);
-    const wires = page.locator('.md path.w');
+    const wires = page.locator('.models path.w');
     await expect.poll(() => wires.count()).toBe(4);
     await page.getByText('Sans lien avec les autres').waitFor();
 
@@ -57,7 +57,7 @@ describe('the drawing of the base', () => {
     const panel = page.getByRole('complementary', { name: 'Commande' });
     await panel.getByText('par « Articles », plusieurs fiches').waitFor();
     await panel.getByText('par « Commande », une fiche').waitFor();
-    expect(await page.locator('.md path.w.lit').count()).toBe(3);
+    expect(await page.locator('.models path.w.lit').count()).toBe(3);
 
     // Changed from here, and still here
     await panel.getByRole('button', { name: 'Champs' }).click();
