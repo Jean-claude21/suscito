@@ -93,7 +93,7 @@ export const legalFr: LegalTexts = {
       ],
       [
         'À qui c’est confié',
-        '- Neon garde la base, à Francfort. Contabo fait tourner l’application et garde les fichiers joints, en Allemagne. Resend achemine les e-mails.',
+        '- Neon garde la base, à Francfort. Contabo fait tourner l’application et garde les fichiers joints, en Allemagne. Resend achemine les e-mails, et reçoit ceux que l’on écrit à l’adresse de votre entreprise si vous en créez une.',
         '- Le fournisseur de votre abonnement d’IA : quand un agent travaille, le contenu du dossier passe par votre machine et par ce service, sous votre propre compte chez lui.',
         '- Les services que vous reliez vous-même : ils reçoivent ce qu’un agent leur demande ou y écrit, en votre nom.',
         '- Les assistants que vous laissez entrer vous-même : ils reçoivent ce qu’ils lisent ici en votre nom, dans la limite que vous avez choisie.',

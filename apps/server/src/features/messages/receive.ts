@@ -1,6 +1,7 @@
-import { type Database, inSpace } from '@kete/core';
+import { type Database, inSpace, KeteError } from '@kete/core';
 import { z } from 'zod';
 import type { Engine } from '../../engine.ts';
+import { withoutQuoted } from './mail.ts';
 
 export const Incoming = z.object({
   /** The sender's own id for it: the same message received twice counts once. */
@@ -9,14 +10,16 @@ export const Incoming = z.object({
   subject: z.string().trim().max(500).default(''),
   text: z.string().trim().min(1).max(20_000),
   case: z.uuid().optional(),
+  /** What it carried and that was not kept, by name. */
+  left: z.array(z.string().max(200)).max(20).optional(),
 });
 
 /** A message from outside finds the case it answers, or opens one. The same one twice counts once. */
 export async function receive(
-  db: Database,
-  { work }: Engine,
+  { db, engine: { work, files } }: { db: Database; engine: Engine },
   space: string,
   m: z.infer<typeof Incoming>,
+  carried: { name: string; bytes: Uint8Array }[] = [],
 ): Promise<string> {
   return inSpace(db, space, async (tx) => {
     const once = m.id ? `message:${m.id}` : undefined;
@@ -44,10 +47,32 @@ export async function receive(
     const by = { kind: 'system', id: 'message' } as const;
     const target =
       found ?? (await work.openCase(tx, { title: m.subject || m.text.slice(0, 80), by })).id;
+    const kept: string[] = [];
+    const left = [...(m.left ?? [])];
+    for (const f of carried) {
+      await tx.query('savepoint file');
+      try {
+        const { id } = await files.add(tx, { ...f, actor: by });
+        kept.push(id);
+      } catch (error) {
+        // One that cannot be kept never costs the message.
+        if (!(error instanceof KeteError)) throw error;
+        await tx.query('rollback to savepoint file');
+        left.push(f.name.slice(0, 200));
+      }
+    }
+    await files.attach(tx, kept, [{ kind: 'case', id: target }]);
     await work.publish(tx, {
       case: target,
       name: 'message',
-      values: { from: m.from, subject: m.subject, text: m.text },
+      values: {
+        from: m.from,
+        subject: m.subject,
+        // An answer: what it quotes is already here.
+        text: found ? withoutQuoted(m.text) : m.text,
+        ...(kept.length ? { files: kept } : {}),
+        ...(left.length ? { files_left_out: left } : {}),
+      },
       by,
       outside: true,
       ...(once ? { once } : {}),

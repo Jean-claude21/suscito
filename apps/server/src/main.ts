@@ -5,6 +5,7 @@ import { bypassesRowLevelSecurity, createDatabase, runMigrations } from '@kete/c
 import { diskStore } from '@kete/files';
 import { loadConfig } from './platform/config.ts';
 import { httpMailer, localMailer } from './platform/mail.ts';
+import { httpMailIn } from './platform/mail-in.ts';
 import { loadPages } from './platform/pages.ts';
 import { httpSandbox } from './features/machines/index.ts';
 import { MIGRATIONS } from './migrations.ts';
@@ -29,6 +30,9 @@ if (!config.MAIL_KEY && config.NODE_ENV === 'production') throw new Error('MAIL_
 const mailer = config.MAIL_KEY
   ? httpMailer(config.MAIL_KEY, config.MAIL_FROM)
   : localMailer((mail) => log(`mail kept here for ${mail.to}: ${mail.text}`));
+
+const { MAIL_IN_DOMAIN: domain, MAIL_IN_SECRET: secret, MAIL_IN_KEY: mailInKey } = config;
+const mailIn = domain && secret && mailInKey && httpMailIn({ domain, secret, key: mailInKey });
 
 if (!config.SECRETS_KEY && config.NODE_ENV === 'production')
   throw new Error('SECRETS_KEY is missing');
@@ -56,6 +60,7 @@ const { app, engine, places } = createServer({
   // At home only: what is connected there is worth no key of its own.
   secretsKey: config.SECRETS_KEY ?? Buffer.alloc(32, 'suscito').toString('base64'),
   mailer,
+  ...(mailIn ? { mailIn } : {}),
   store,
   publicUrl: config.PUBLIC_URL,
   version: config.APP_VERSION,

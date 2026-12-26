@@ -766,10 +766,10 @@ export const fr = {
   machine_limits:
     'L’agent n’a ni terminal, ni accès à vos fichiers : il ne peut agir que par Suscito.',
   limits_antigravity: 'Antigravity peut en plus chercher sur le web, avec Google, sans demander.',
-  message_door: 'Adresse d’arrivée des messages',
+  message_door: 'Par un autre outil',
   message_door_tip:
     'Tout outil capable d’envoyer une requête web peut y déposer un message : un formulaire, une automatisation, votre site.',
-  make_address: 'Créer une adresse',
+  make_address: 'Créer une adresse web',
   make_address_tip: 'S’il en existait une, elle cesse de marcher tout de suite.',
   door_format: 'Le message a cette forme. Le même id envoyé deux fois ne compte qu’une fois.',
   // connected services
@@ -1122,4 +1122,21 @@ export const fr = {
     'Recommencez depuis votre assistant. Si cela se répète, donnez-lui de nouveau l’adresse.',
   error_assistant_unknown: 'Cet assistant est déjà retiré.',
   through: 'avec {name}',
+  // messages from outside
+  ways_in: 'Messages du dehors',
+  ways_in_tip:
+    'Ce que vos clients et partenaires écrivent ouvre un dossier ici, et vos agents s’en occupent.',
+  by_mail: 'Par e-mail',
+  by_mail_tip:
+    'Une adresse e-mail à votre entreprise. Écrivez-y, ou transférez-y votre boîte actuelle.',
+  mail_address: 'Adresse e-mail',
+  mail_address_tip:
+    'Dans votre boîte actuelle, réglez le transfert vers cette adresse. Ce que Suscito envoie la porte aussi : les réponses reviennent dans leur dossier.',
+  mail_make: 'Créer l’adresse e-mail',
+  mail_change: 'Changer d’adresse',
+  mail_change_tip:
+    'Celle d’aujourd’hui cesse de marcher tout de suite. Pensez à corriger vos transferts.',
+  mail_remove: 'Retirer',
+  mail_remove_tip: 'Plus aucun e-mail n’entrera par cette adresse. Les dossiers restent.',
+  files_left_out: 'Non gardé, trop lourd ou illisible : {list}',
 };

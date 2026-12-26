@@ -15,6 +15,7 @@ import { createCompanies } from './features/companies/index.ts';
 import { createEngine } from './engine.ts';
 import { createHub } from './platform/hub.ts';
 import type { Mailer } from './platform/mail.ts';
+import type { MailIn } from './platform/mail-in.ts';
 import type { Pages } from './platform/pages.ts';
 import { createPlaces, type PlacesOptions } from './features/machines/index.ts';
 
@@ -24,6 +25,7 @@ export interface ServerOptions extends Pick<
 > {
   db: Database;
   mailer: Mailer;
+  mailIn?: MailIn;
   publicUrl: string;
   /** Where the bytes of the files are. */
   store: FileStore;
@@ -39,7 +41,7 @@ export interface ServerOptions extends Pick<
 }
 
 export function createServer(options: ServerOptions) {
-  const { db, mailer, publicUrl, anywhere = false, log } = options;
+  const { db, mailer, mailIn, publicUrl, anywhere = false, log } = options;
   const reach = publicFetch({ anywhere });
   const hub = createHub();
   const places = createPlaces({ ...options, hub });
@@ -59,9 +61,16 @@ export function createServer(options: ServerOptions) {
     check: anywhere ? () => {} : checkAddress,
     log,
   });
-  const engine = createEngine({ ...options, hub, connections, push, wanted: places.wanted });
+  const companies = createCompanies(db, mailer, publicUrl, mailIn?.domain);
+  const engine = createEngine({
+    ...options,
+    hub,
+    connections,
+    push,
+    wanted: places.wanted,
+    mailOf: companies.mailOf,
+  });
   const accounts = createAccounts(db, mailer, publicUrl);
-  const companies = createCompanies(db, mailer, publicUrl);
   const assistants = createAssistants(db);
   return {
     app: createApp({

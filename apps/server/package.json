@@ -19,12 +19,14 @@
     "@kete/views": "workspace:*",
     "@kete/work": "workspace:*",
     "hono": "^4.13.12",
+    "html-to-text": "^10.0.1",
     "zod": "^4.6.6"
   },
   "devDependencies": {
     "@kete/agents": "workspace:*",
     "@kete/testing": "workspace:*",
     "@modelcontextprotocol/client": "^2.6.0",
-    "@suscito/machine": "workspace:*"
+    "@suscito/machine": "workspace:*",
+    "@types/html-to-text": "^9.0.4"
   }
 }

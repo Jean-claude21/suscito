@@ -122,6 +122,8 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-074 | 2026-12-26 | L'assistant d'une personne entre par une seule adresse, avec l'accord donné sur une page de Suscito (OAuth 2.1) ; une clé n'est que pour les programmes qui ne savent pas le faire                                                |
 | D-075 | 2026-12-26 | Un assistant ne décide jamais : ce qui attend une personne lui est montré avec son lien, sans outil pour répondre. Ses droits sont ceux de la personne, relus à chaque appel, et au plus ceux qu'elle lui laisse                  |
 | D-076 | 2026-12-26 | Agents et assistants passent par les mêmes outils de la base. La page d'accord montre d'où vient la demande, et un logo seulement d'après cette adresse : un nom se prend, une adresse non                                        |
+| D-077 | 2026-12-26 | L'e-mail entre par un service qui prévient Suscito, signature vérifiée ; jamais une boîte interrogée, jamais le mot de passe d'une boîte. Le service est derrière une prise : en changer ne touche que cette prise                |
+| D-078 | 2026-12-26 | Une réponse automatique n'entre pas et une réponse perd le texte qu'elle cite ; ce qui n'a pas pu être gardé est nommé dans le dossier                                                                                            |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 

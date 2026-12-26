@@ -5,6 +5,7 @@ import { type Database, inSpace, KeteError, type Scoped } from '@kete/core';
 import type { Context, Hono, MiddlewareHandler } from 'hono';
 import { z } from 'zod';
 import type { Engine } from '../engine.ts';
+import type { MailIn } from './mail-in.ts';
 import type { Assistants } from '../features/assistants/index.ts';
 import type { Account, Accounts } from '../features/accounts/index.ts';
 import {
@@ -24,6 +25,8 @@ export interface Services {
   accounts: Accounts;
   companies: Companies;
   assistants: Assistants;
+  /** Where e-mail comes in, when it does. */
+  mailIn?: MailIn | undefined;
   places: Places;
   connections: Connections;
   push: Push;

@@ -1,0 +1,19 @@
+.way {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  max-width: 620px;
+  margin-top: 18px;
+}
+.way h3 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.way p {
+  margin: 0;
+}
+.way .copy,
+.way .how {
+  justify-self: stretch;
+}

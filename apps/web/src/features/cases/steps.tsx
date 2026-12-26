@@ -1,6 +1,6 @@
-import { Icon } from '@kete/ui';
+import { FileRow, Icon } from '@kete/ui';
 import { Link } from '@tanstack/react-router';
-import { type RunJ, type Story, useCompany } from '../../shared/api.ts';
+import { cardOf, type RunJ, type Story, useCompany } from '../../shared/api.ts';
 import { fullDate, has, t, when } from '../../i18n/index.ts';
 import { actionName, Face, useTeam } from '../../shared/team.tsx';
 import { nodesOf, trail, useWakes } from '../attributions/index.ts';
@@ -31,7 +31,7 @@ export function Steps({ story }: { story: Story }) {
     <ol className="kl">
       {steps.map((s) =>
         s.kind === 'fact' ? (
-          <FactStep key={s.fact.id} fact={s.fact} />
+          <FactStep key={s.fact.id} fact={s.fact} story={story} />
         ) : (
           <RunStep key={s.run.id} run={s.run} story={story} />
         ),
@@ -62,10 +62,16 @@ export function Steps({ story }: { story: Story }) {
   );
 }
 
-function FactStep({ fact }: { fact: Story['facts'][number] }) {
+function FactStep({ fact, story }: { fact: Story['facts'][number]; story: Story }) {
+  const { path } = useCompany();
   const { factName, work } = useTeam();
   const action = work!.actions.find((a) => `${a.name}_done` === fact.name);
   const v = fact.values as Record<string, string>;
+  const { files: brought = [], files_left_out: left = [] } = fact.values as Record<
+    string,
+    string[]
+  >;
+  const files = story.files.filter((f) => brought.includes(f.id));
   return (
     <li className="k-in">
       <span className="kd">
@@ -103,6 +109,8 @@ function FactStep({ fact }: { fact: Story['facts'][number] }) {
         ) : (
           action && <ValueList fields={action.fields} values={fact.values} own />
         )}
+        {!!files.length && <FileRow files={files.map((f) => cardOf(path, f))} />}
+        {!!left.length && <p className="warn">{t('files_left_out', { list: left.join(', ') })}</p>}
       </div>
     </li>
   );
