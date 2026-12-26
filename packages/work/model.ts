@@ -75,6 +75,9 @@ export interface Run {
   notBefore: Date | null;
   /** The agent chose to come back then: why. */
   back: string | null;
+  /** Nobody wrote: the hour of a briefing came, and it tells of what changed since. */
+  briefing: string | null;
+  since: Date | null;
   problem: string | null;
   created: Date;
   started: Date | null;
@@ -123,6 +126,8 @@ export interface Message {
   /** Something to look at. */
   piece: Piece | null;
   run: string | null;
+  /** What a person thought of it, when an agent brought it by itself. */
+  useful: boolean | null;
   position: number;
   at: Date;
 }
@@ -152,8 +157,8 @@ export type Signal =
   | { kind: 'request.opened'; request: Ask }
   /** Something comes then: the application looks again at that moment. */
   | { kind: 'due'; at: Date }
-  /** An agent came back to a talk, as it had said, and spoke. */
-  | { kind: 'came_back'; case: string }
+  /** An agent spoke in a talk without being spoken to: it came back, or brings a briefing. */
+  | { kind: 'came_back'; case: string; briefing: boolean }
   | { kind: 'action.ready'; action: string }
   | { kind: 'case.moved'; case: string }
   /** Someone read a talk to the end. */
@@ -166,6 +171,8 @@ export interface WorkOptions {
   answersFor?: (tx: Scoped, person: string) => Promise<string>;
   /** The clock a person lives by, such as `Europe/Paris`. */
   zoneOf?: (tx: Scoped, person: string) => Promise<string>;
+  /** What the conversation of a briefing is called, in the language of this person. */
+  briefingTitle?: (tx: Scoped, person: string) => Promise<string>;
   /** The names of people, who are known to the application only. */
   peopleNames?: (tx: Scoped, ids: string[]) => Promise<Map<string, string>>;
 }
@@ -188,7 +195,8 @@ export const FACT =
   'id, case_id as "case", name, version, values, outside, actor, run_id as run, at';
 export const RUN = `id, case_id as "case", attribution_id as attribution,
   attribution_version as "attributionVersion", agent_id as agent, owner, state, woken, note, refusals,
-  attempts, must, not_before as "notBefore", back, problem, created_at as created, started_at as started,
+  attempts, must, not_before as "notBefore", back, briefing_id as briefing, since,
+  problem, created_at as created, started_at as started,
   ended_at as ended`;
 export const ACTION =
   'id, case_id as "case", run_id as run, name, input, key, state, way, result, problem, at';
@@ -203,7 +211,7 @@ export const ASK = `id, case_id as "case", run_id as run, action_id as action, c
      on v.attribution_id = r.attribution_id and v.version = r.attribution_version
    where r.id = ${ASK_RUN}) as attribution`;
 export const MESSAGE =
-  'id, case_id as "case", actor, text, piece, run_id as run, position::float8 as position, at';
+  'id, case_id as "case", actor, text, piece, run_id as run, useful, position::float8 as position, at';
 export const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 export const json = (value: unknown) => JSON.stringify(value);
 export const sorted = (values: Values) =>
@@ -222,4 +230,5 @@ export interface Kit {
   answersFor: WorkOptions['answersFor'];
   zoneOf: NonNullable<WorkOptions['zoneOf']>;
   peopleNames: WorkOptions['peopleNames'];
+  briefingTitle: NonNullable<WorkOptions['briefingTitle']>;
 }

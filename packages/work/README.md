@@ -19,3 +19,6 @@ seen from a machine), `answers` (what people decide), `reading`.
 
 The rules are in `docs/RULES.md`. The module knows no person, only their ids, and performs no action
 itself: the application does, after `begin`, and tells how it `ended`.
+
+A **briefing** is what a person asks an agent to bring them at an hour they chose: `whatChanged` tells the
+agent what moved since the last time, never what is private; it says what matters, or nothing.

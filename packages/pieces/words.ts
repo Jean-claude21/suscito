@@ -15,6 +15,8 @@ const LOOKS: Record<PieceKind, string> = {
     'chart: numbers to see. labels: [..], series: [{name, values: [one number or null for each label]}], unit? or currency?, along?: time when the labels follow time, line?: true',
   picture:
     'picture: an image with marks on it. file: its id, marks?: [{x, y (0 to 100, from the left and the top), text}]',
+  points:
+    'points: what deserves attention, the most important first. points: [{label, detail?, tone?: plain | waits | wrong | good, about?: {kind: case | record | request, id}, offers?: [up to 3 things they may ask you in one press, each a short order such as « Write to Paul again »]}]',
 };
 const HEAD = 'Every piece may have a title and a note.';
 

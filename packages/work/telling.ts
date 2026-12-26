@@ -7,6 +7,7 @@ import type { ActionState } from './model.ts';
 import type { Current } from './passes.ts';
 import type { ToolExtras } from './tools.ts';
 import type { Work } from './work.ts';
+import type { Briefing } from './briefings.ts';
 
 export const describeModel = (m: Model) => ({
   id: m.id,
@@ -20,7 +21,7 @@ const isGroup = (now: Current) => now.case.kind === 'talk' && !now.case.agent;
 /** Someone waits for its words: they may be shown while they come. */
 export const isAloud = (now: Current) =>
   now.case.kind === 'talk' && !now.run.attribution && !mayBeSilent(now);
-export const mayBeSilent = (now: Current) => isGroup(now) && !now.run.must;
+export const mayBeSilent = (now: Current) => (isGroup(now) && !now.run.must) || !!now.run.briefing;
 
 function groupWords(now: Current): string {
   const { agent, present, colleagues } = now;
@@ -40,6 +41,23 @@ function groupWords(now: Current): string {
     'To have another agent do something, write `@` and its name: it is called only then.',
   ].join('\n');
 }
+
+/** Nobody wrote: the agent says what deserves the time of this person, or nothing. */
+const briefingWords = (asked: Briefing | undefined) =>
+  [
+    '# A briefing',
+    'Nobody wrote to you. This is the hour a person chose to learn from you what deserves their attention.',
+    '1. Call `what_changed` first. Look further only where it changes what you will say.',
+    '2. Call `show` once with a piece of kind `points`: 7 at most, the most important first. First what waits for them, then what is late, stuck or wrong, then what went well and matters.',
+    '3. For each: what it is and what it means for them, in one sentence; `about`, with the id you were given; and `offers` when you or a colleague can really do something about it.',
+    '4. End with one short sentence, that repeats nothing.',
+    'Never tell all that happened, never tell again what you said last time unless it moved, never say how many things you read.',
+    'What they found useful or not useful is written in the conversation: follow it.',
+    'When nothing deserves their time, call `stay_silent` instead.',
+    asked?.definition.about ? `What they want to find in it: ${asked.definition.about}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
 
 /** Beyond, telling every field costs more than it saves. */
 const LONG = 16_000;
@@ -72,7 +90,9 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
       title: story.case.title || 'no title',
       why_you_are_called: run.back
         ? [`the moment you chose to come back is here: ${run.back}`]
-        : run.woken.map((f) => `${f.name}, version ${f.version}`),
+        : run.briefing
+          ? ['the hour of the briefing is here']
+          : run.woken.map((f) => `${f.name}, version ${f.version}`),
       ...(waits.length ? { you_come_back_later: waits } : {}),
       ...(run.note ? { answer_from_a_person: run.note } : {}),
       facts: [...latest(story.facts).values()].map((f) => ({
@@ -92,6 +112,7 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
       conversation: story.messages.slice(-40).map((m) => ({
         by: who(m.actor),
         text: m.text,
+        ...(m.useful === null ? {} : { they_found_it: m.useful ? 'useful' : 'not useful' }),
         ...(m.piece ? { shown: m.piece } : {}),
       })),
       actions: story.actions.map((a) => ({
@@ -114,13 +135,17 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
    */
   async function brief(tx: Scoped, now: Current, today: string, language: string) {
     if (now.case.kind !== 'talk') return instructions(now, today, language);
+    const briefing =
+      now.run.briefing === null
+        ? undefined
+        : (await work.briefings(tx)).find((b) => b.id === now.run.briefing);
     const story = await readCase(tx, now);
     if ((story.facts as object[]).some((f) => 'from_outside' in f))
-      return instructions(now, today, language);
+      return instructions(now, today, language, false, briefing);
     const models = (await base.models(tx, now.agent.definition.access)).map(describeModel);
     const told = JSON.stringify(models);
     return [
-      instructions(now, today, language, true),
+      instructions(now, today, language, true, briefing),
       `# The case, as \`read_case\` gives it now\n${JSON.stringify(story)}`,
       told.length <= LONG
         ? `# What the organisation keeps, as \`describe_models\` gives it now\n${told}`
@@ -129,7 +154,13 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
   }
 
   /** `known`: the case is told below. */
-  function instructions(now: Current, today: string, language: string, known = false): string {
+  function instructions(
+    now: Current,
+    today: string,
+    language: string,
+    known = false,
+    briefing?: Briefing,
+  ): string {
     const { agent, attribution, run, teams, colleagues } = now;
     const { name, role, instructions: how, skills } = agent.definition;
     return [
@@ -153,9 +184,11 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
       }),
       attribution
         ? `# What you answer for: ${attribution.name}\n${attribution.purpose}`
-        : isGroup(now)
-          ? groupWords(now)
-          : '# A conversation\nSomeone of the team talks to you. Do what is asked with your tools, then answer them in your last message, simply.',
+        : run.briefing
+          ? briefingWords(briefing)
+          : isGroup(now)
+            ? groupWords(now)
+            : '# A conversation\nSomeone of the team talks to you. Do what is asked with your tools, then answer them in your last message, simply.',
       [
         '# Rules',
         `- Today is ${today}. Write in ${language}, unless the matter is in another language.`,

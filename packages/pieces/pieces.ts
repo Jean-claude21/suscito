@@ -170,6 +170,33 @@ const Picture = z.object({
   marks: z.array(Mark).max(30).default([]),
 });
 
+/** What deserves someone's attention, each with where it is and what can be asked about it. */
+const Points = z.object({
+  kind: z.literal('points'),
+  ...head,
+  points: z
+    .array(
+      z.object({
+        label: z.string().trim().min(1).max(160),
+        detail: z.string().trim().min(1).max(500).optional(),
+        tone: z.enum(['plain', 'waits', 'wrong', 'good']).default('plain'),
+        /** Where it can be read in full. */
+        about: z
+          .object({
+            kind: z.enum(['case', 'record', 'request']),
+            id: z.uuid(),
+            /** Of a record: filled in by whoever checks that it is there. */
+            model: z.uuid().optional(),
+          })
+          .optional(),
+        /** What the person may ask in one press, said as they would say it. */
+        offers: z.array(z.string().trim().min(1).max(80)).max(3).default([]),
+      }),
+    )
+    .min(1)
+    .max(7)
+    .refine((all) => alone(all, (p) => p.label), 'two points have the same label'),
+});
 export const Piece = z.discriminatedUnion('kind', [
   Form,
   Choices,
@@ -179,6 +206,7 @@ export const Piece = z.discriminatedUnion('kind', [
   Text,
   Chart,
   Picture,
+  Points,
 ]);
 export type Piece = z.output<typeof Piece>;
 export type PieceKind = Piece['kind'];
@@ -187,7 +215,7 @@ export type PieceOf<K extends PieceKind> = Extract<Piece, { kind: K }>;
 /** Those a person can answer; the others are only looked at. */
 export const ASKS: PieceKind[] = ['form', 'choices', 'table', 'steps', 'slots', 'text', 'picture'];
 /** Those that show something without waiting for an answer. */
-export const SHOWS: PieceKind[] = ['table', 'steps', 'text', 'chart', 'picture'];
+export const SHOWS: PieceKind[] = ['table', 'steps', 'text', 'chart', 'picture', 'points'];
 
 function real(moment: string) {
   const day = moment.slice(0, 10);

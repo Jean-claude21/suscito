@@ -15,6 +15,7 @@ import {
 } from '../../shared/api.ts';
 import { doubts, nodesOf } from '../attributions/index.ts';
 import { fullDate, t, when } from '../../i18n/index.ts';
+import { LatestBriefings } from '../briefings/index.ts';
 import { RequestCard } from '../requests/index.ts';
 import { kept } from '../talks/index.ts';
 import { Face, moodText, useTeam } from '../../shared/team.tsx';
@@ -45,6 +46,8 @@ export function Today() {
         </p>
         <MachineNotice />
         <FirstSteps />
+        {/* Before anything happened there is nothing to be told. */}
+        <LatestBriefings invite={!!recent?.length} />
         {mayWork && team.agents.length > 0 && <Ask />}
         {team.agents.length > 0 && (
           <div className="crew">

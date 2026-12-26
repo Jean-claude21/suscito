@@ -21,6 +21,7 @@ export function first(piece: Piece): Version {
     case 'picture':
       return piece.marks;
     case 'chart':
+    case 'points':
       return '';
   }
 }
@@ -56,6 +57,7 @@ export function answered(piece: Piece, value: unknown): Piece {
     case 'picture':
       return { ...piece, marks: value as Given['picture'] };
     case 'chart':
+    case 'points':
       return piece;
   }
 }

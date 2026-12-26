@@ -17,6 +17,7 @@ export function Editing({
   onRemove,
   wide,
   may,
+  ready = true,
   children,
 }: {
   title: string;
@@ -25,6 +26,8 @@ export function Editing({
   onRemove?: (() => Promise<unknown>) | undefined;
   /** Who manages may, when nothing is said. */
   may?: boolean;
+  /** Whether it can be kept as it is. */
+  ready?: boolean;
   wide?: boolean;
   children: ReactNode;
 }) {
@@ -61,7 +64,7 @@ export function Editing({
         <FormError error={error} />
         {allowed && (
           <div className="row">
-            <Button type="submit" kind="pri" busy={busy}>
+            <Button type="submit" kind="pri" busy={busy} disabled={!ready}>
               {t('save')}
             </Button>
             <Button onClick={onClose}>{t('cancel')}</Button>

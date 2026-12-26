@@ -9,6 +9,7 @@ import { fileRoutes, fileSending } from './features/files/index.ts';
 import { viewRoutes } from './features/views/index.ts';
 import { machineRoutes, ownMachineRoutes } from './features/machines/index.ts';
 import { doorRoutes, messageRoutes } from './features/messages/index.ts';
+import { briefingRoutes } from './features/briefings/index.ts';
 import { workRoutes } from './features/work/index.ts';
 import { toolBack, toolRoutes } from './features/tools/index.ts';
 import type { Env, Services } from './platform/http.ts';
@@ -114,6 +115,7 @@ export function createApp(options: AppOptions) {
   workRoutes(co, options);
   messageRoutes(co, options);
   toolRoutes(co, options);
+  briefingRoutes(co, options);
   // Mounting copies the routes: only once they are all there.
   app.route('/v1/c/:company', co);
 

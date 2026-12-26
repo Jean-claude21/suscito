@@ -1,4 +1,4 @@
-import { KeteError } from '@kete/core';
+import { inSpace, KeteError } from '@kete/core';
 import { type App, id, inCompany, json, may, type Services } from '../../platform/http.ts';
 import { installStarter } from './starter.ts';
 
@@ -39,7 +39,11 @@ export function companyRoutes(co: App, { db, engine, companies }: Services) {
     const held = await here(c, (tx) => work.agents(tx));
     if (held.some((a) => a.owner === id(c))) throw new KeteError('member_has_agents', 409);
     await companies.remove(c.get('company'), id(c));
-    await here(c, (tx) => work.leaveTeams(tx, id(c)));
+    // As the company, not as whoever removes them: a briefing is seen by its person only.
+    await inSpace(db, c.get('company'), async (tx) => {
+      await work.leaveTeams(tx, id(c));
+      await work.removeBriefings(tx, { person: id(c) });
+    });
     return c.body(null, 204);
   });
   co.post('/door', may('manage'), async (c) =>

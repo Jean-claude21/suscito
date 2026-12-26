@@ -37,7 +37,7 @@ export const finished = (start: Start): Start =>
 export const isReady = (start: Start) =>
   start.on === 'record' || !['week', 'month'].includes(start.every) || start.days.length > 0;
 
-function timeText({ every, hour: h, days, zone }: OfTime): string {
+export function timeText({ every, hour: h, days, zone }: OfTime): string {
   const at = hour(h);
   const text =
     every === 'hour'
@@ -202,7 +202,8 @@ function RecordStart({ start, onChange }: { start: OfRecord; onChange(next: Star
   );
 }
 
-function TimeStart({ start, onChange }: { start: OfTime; onChange(next: Start): void }) {
+/** How often, and at what hour. */
+export function TimeStart({ start, onChange }: { start: OfTime; onChange(next: OfTime): void }) {
   const { days } = start;
   return (
     <>

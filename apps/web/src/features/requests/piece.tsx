@@ -2,24 +2,51 @@
 import { answered, Asked, type Lend, Shown as ShownPiece } from '@kete/intelligent-ui';
 import type { Piece } from '@kete/pieces';
 import { Button } from '@kete/ui';
+import { Link } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
 import { t } from '../../i18n/index.ts';
 import { useCompany } from '../../shared/api.ts';
 import { drafts } from '../../shared/keep.ts';
 import { Input, Shown } from '../base/index.ts';
 
-function useLend(): Lend {
-  const { path } = useCompany();
+function useLend(ask?: Lend['ask']): Lend {
+  const { id: company, path } = useCompany();
   return {
     input: (field, value, onChange) => <Input field={field} value={value} onChange={onChange} />,
     value: (field, value) => <Shown field={field} value={value} />,
     picture: (file) => `${path}/files/${file}`,
+    open: ({ kind, id, model }, label) =>
+      kind === 'case' ? (
+        <Link to="/c/$company/cases/$case" params={{ company, case: id }}>
+          {label}
+        </Link>
+      ) : kind === 'request' ? (
+        <Link to="/c/$company/requests/$request" params={{ company, request: id }}>
+          {label}
+        </Link>
+      ) : (
+        model && (
+          <Link to="/c/$company/base/$model/$record" params={{ company, model, record: id }}>
+            {label}
+          </Link>
+        )
+      ),
+    ask,
   };
 }
 
 /** Something to look at in a conversation; `value`: as someone answered it. */
-export function PieceShown({ piece, value }: { piece: Piece; value?: unknown }) {
-  const lend = useLend();
+export function PieceShown({
+  piece,
+  value,
+  ask,
+}: {
+  piece: Piece;
+  value?: unknown;
+  /** Where it stands, one can say something. */
+  ask?: Lend['ask'];
+}) {
+  const lend = useLend(ask);
   return <ShownPiece piece={value === undefined ? piece : answered(piece, value)} lend={lend} />;
 }
 

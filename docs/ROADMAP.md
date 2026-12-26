@@ -42,7 +42,7 @@ Le 26 décembre 2026, l'ordre a changé : les modules génériques et la refonte
 | 009 outside-access                      | Une autre IA travaille dans Suscito par MCP, avec ses droits et sa trace                                  | ⏳   |
 | 010 mail-in                             | Une adresse e-mail à soi fait entrer les messages                                                         | ⏳   |
 | 011 channels                            | Être prévenu ailleurs que par e-mail, choisir quoi et quand                                               | ⏳   |
-| [012 tools](../specs/012-tools/spec.md) | Chacun relie ses services (notes, tâches, boutique) par MCP ; un agent y lit, et demande avant d'y écrire | 🔨   |
+| [012 tools](../specs/012-tools/spec.md) | Chacun relie ses services (notes, tâches, boutique) par MCP ; un agent y lit, et demande avant d'y écrire | ✅   |
 
 ## P4 · Mieux travailler ensemble
 
@@ -50,7 +50,7 @@ Le 26 décembre 2026, l'ordre a changé : les modules génériques et la refonte
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---- |
 | [013 rich-talk](../specs/013-rich-talk/spec.md)           | Module `files` (images, documents, lus et écrits par les agents) et module `ui` : une discussion avec fichiers, mise en forme, et ce que l'agent est en train de faire. La voix vient avec 019         | ✅   |
 | [014 intelligent-ui](../specs/014-intelligent-ui/spec.md) | Module réutilisable : l'agent répond ou demande par des pièces que l'on corrige sur place, formulaire compris. Un accord offre d'autres issues, comme « garder en brouillon »                          | ✅   |
-| [015 wakes](../specs/015-wakes/spec.md)                   | Un seul système de réveil, le même partout : un résultat, un message, une fiche qui change, une heure, un délai. Il démarre une attribution, reprend un agent qui attend, prévient une personne        | 🔨   |
+| [015 wakes](../specs/015-wakes/spec.md)                   | Un seul système de réveil, le même partout : un résultat, un message, une fiche qui change, une heure, un délai. Il démarre une attribution, reprend un agent qui attend, prévient une personne        | ✅   |
 | 016 dry-run                                               | Essayer une boucle à blanc avant de la mettre en service                                                                                                                                               | ⏳   |
 | 023 base-rules                                            | Champ unique et règles de validation, essayées sur de vraies fiches ; elles tiennent pour les personnes et pour les agents                                                                             | ⏳   |
 | 024 agent-review                                          | Le bilan de chaque agent : passages, durée, échecs, consommation quand le programme la donne                                                                                                           | ⏳   |
@@ -58,16 +58,16 @@ Le 26 décembre 2026, l'ordre a changé : les modules génériques et la refonte
 
 ## P5 · Plus loin
 
-| Spec                                      | Ce que cela apporte                                                                                                                                                                                                           | État |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| [017 groups](../specs/017-groups/spec.md) | Le fil de l'entreprise : personnes et agents se parlent, à deux ou en groupe ; chaque message prévient les agents présents, qui répondent, agissent ou se taisent ; une conversation privée le reste                          | ✅   |
-| [022 views](../specs/022-views/spec.md)   | Des vues enregistrées sur tout modèle (table, colonnes, calendrier, frise, galerie, graphique, chiffre), avec filtres et ordre ; des tableaux de bord, pour l'entreprise ou une équipe ; un agent demande un compte à la base | ✅   |
-| 018 knowledge                             | Ce qu'un agent apprend, avec sa source, relu par une personne                                                                                                                                                                 | ⏳   |
-| 019 calls                                 | Parler de vive voix à un agent, pendant que l'écran bouge                                                                                                                                                                     | ⏳   |
-| 026 briefing                              | Le point : quand on le choisit, un agent lit ce qui a changé et l'apporte, avec de quoi agir ; « utile » ou « pas utile »                                                                                                     | ⏳   |
-| 027 initiative                            | Entre deux points, un agent signale un problème et propose un geste ; il se tait quand il n'a rien d'utile à dire                                                                                                             | ⏳   |
-| 028 phone                                 | Suscito s'installe sur le téléphone et prévient                                                                                                                                                                               | ⏳   |
-| 029 apps                                  | Une application : des modèles, des vues, un tableau de bord et les agents qui la tiennent ; elle s'exporte et s'installe                                                                                                      | ⏳   |
+| Spec                                          | Ce que cela apporte                                                                                                                                                                                                           | État |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| [017 groups](../specs/017-groups/spec.md)     | Le fil de l'entreprise : personnes et agents se parlent, à deux ou en groupe ; chaque message prévient les agents présents, qui répondent, agissent ou se taisent ; une conversation privée le reste                          | ✅   |
+| [022 views](../specs/022-views/spec.md)       | Des vues enregistrées sur tout modèle (table, colonnes, calendrier, frise, galerie, graphique, chiffre), avec filtres et ordre ; des tableaux de bord, pour l'entreprise ou une équipe ; un agent demande un compte à la base | ✅   |
+| 018 knowledge                                 | Ce qu'un agent apprend, avec sa source, relu par une personne                                                                                                                                                                 | ⏳   |
+| 019 calls                                     | Parler de vive voix à un agent, pendant que l'écran bouge                                                                                                                                                                     | ⏳   |
+| [026 briefing](../specs/026-briefing/spec.md) | Le point : quand on le choisit, un agent lit ce qui a changé et l'apporte, avec de quoi agir ; « utile » ou « pas utile »                                                                                                     | 🔨   |
+| 027 initiative                                | Entre deux points, un agent signale un problème et propose un geste ; il se tait quand il n'a rien d'utile à dire                                                                                                             | ⏳   |
+| 028 phone                                     | Suscito s'installe sur le téléphone et prévient                                                                                                                                                                               | ⏳   |
+| 029 apps                                      | Une application : des modèles, des vues, un tableau de bord et les agents qui la tiennent ; elle s'exporte et s'installe                                                                                                      | ⏳   |
 
 ## L'ordre à suivre
 

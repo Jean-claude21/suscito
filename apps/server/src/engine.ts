@@ -59,6 +59,13 @@ export function createEngine(options: EngineOptions) {
     answersFor,
     peopleNames,
     zoneOf: (tx, person) => zoneOf(tx, person),
+    briefingTitle: async (tx, person) => {
+      const { rows } = await tx.query<{ locale: string }>(
+        'select locale from accounts where id::text = $1',
+        [person],
+      );
+      return rows[0]?.locale === 'en' ? 'Briefing' : 'Le point';
+    },
   });
   // A file of a talk is seen by those who see the talk; what comes from elsewhere, by all.
   const files = createFiles({
@@ -107,7 +114,9 @@ export function createEngine(options: EngineOptions) {
       case 'due':
         return afterCommit(tx, () => plan(signal.at.getTime() - Date.now()));
       case 'came_back':
-        return afterCommit(tx, () => aside('reminder', () => remind(space, signal.case)));
+        return afterCommit(tx, () =>
+          aside('reminder', () => remind(space, signal.case, signal.briefing)),
+        );
       case 'request.opened':
         return afterCommit(tx, () => {
           hub.tell(`company:${space}`, 'request');
@@ -169,16 +178,27 @@ export function createEngine(options: EngineOptions) {
       en: ['a decision awaits you', 'To read it and answer:'],
     });
   /** An agent said something at the moment it was asked to: whoever is away learns of it. */
-  async function remind(space: string, talk: string) {
+  async function remind(space: string, talk: string, briefing: boolean) {
     const [people, last] = await inSpace(db, space, async (tx) => [
       (await work.membersOf(tx, talk)).filter((m) => m.kind === 'person'),
       (await work.story(tx, talk)).messages.at(-1)?.id,
     ]);
     for (const { id } of people)
-      await write(space, id, `reminder:${last}:${id}`, `talks/${talk}`, {
-        fr: ['un rappel pour vous', 'Pour le lire :'],
-        en: ['a reminder for you', 'To read it:'],
-      });
+      await write(
+        space,
+        id,
+        `reminder:${last}:${id}`,
+        `talks/${talk}`,
+        briefing
+          ? {
+              fr: ['votre point est prêt', 'Pour le lire :'],
+              en: ['your briefing is ready', 'To read it:'],
+            }
+          : {
+              fr: ['un rappel pour vous', 'Pour le lire :'],
+              en: ['a reminder for you', 'To read it:'],
+            },
+      );
   }
 
   /** By e-mail, only for someone who does not have the application open. */
@@ -304,6 +324,11 @@ export function createEngine(options: EngineOptions) {
     for (const { space, attribution } of left.rings)
       aside('ring', async () => {
         const next = await inSpace(db, space, (tx) => work.ring(tx, attribution));
+        if (next) plan(next.getTime() - Date.now());
+      });
+    for (const { space, briefing } of left.briefings)
+      aside('briefing', async () => {
+        const next = await inSpace(db, space, (tx) => work.ringBriefing(tx, briefing));
         if (next) plan(next.getTime() - Date.now());
       });
     for (const owner of left.ready) aside('call', () => wanted(owner));

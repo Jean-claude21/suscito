@@ -95,7 +95,7 @@ export function createReading({
   ): Promise<(Message & { caseTitle: string; caseKind: Case['kind'] })[]> {
     const { rows } = await tx.query<Message & { caseTitle: string; caseKind: Case['kind'] }>(
       `select m.id, m.case_id as "case", m.actor, m.text, m.run_id as run,
-         m.position::float8 as position, m.at, c.title as "caseTitle", c.kind as "caseKind"
+         m.useful, m.position::float8 as position, m.at, c.title as "caseTitle", c.kind as "caseKind"
        from messages m join cases c on c.id = m.case_id
        where m.text ~* 'https?://' and ($1::text[] is null or m.actor ->> 'id' = any($1))
          and ($2::text is null or strpos(kete_fold(m.text), kete_fold($2)) > 0)
@@ -122,6 +122,17 @@ export function createReading({
        from runs where state in ('ready', 'running') and agent_id is not null group by agent_id`,
     );
     return rows;
+  }
+  /** Whether the whole space may see it; or it belongs to the talk one is in. */
+  async function isOpen(tx: Scoped, what: 'cases' | 'requests', id: string, talk: string) {
+    const { rowCount } = await tx.query(
+      what === 'cases'
+        ? 'select 1 from cases where id = $1 and (not private or id = $2)'
+        : `select 1 from requests q left join cases c on c.id = q.case_id
+           where q.id = $1 and (c.id is null or not c.private or c.id = $2)`,
+      [id, talk],
+    );
+    return !!rowCount;
   }
   /** Everything about one case, in the order it happened. */
   async function story(tx: Scoped, id: string) {
@@ -158,6 +169,6 @@ export function createReading({
     };
   }
 
-  return { cases, titles, linked, recent, busy, story };
+  return { cases, titles, linked, recent, busy, isOpen, story };
 }
 export type Reading = ReturnType<typeof createReading>;

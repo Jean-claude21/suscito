@@ -138,6 +138,11 @@
 .doing time {
   color: var(--t3);
 }
+.mg-e {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .mg .cpy {
   margin-left: -6px;
   opacity: 0;

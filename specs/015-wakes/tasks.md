@@ -6,5 +6,5 @@
 - [x] T004 Retour choisi par l'agent : outils, reprise, annulation, e-mail (4, 5)
 - [x] T005 Écran d'une attribution, schéma, dossier, discussion (5, 8)
 - [x] T006 Essais au navigateur, captures (8)
-- [ ] T007 En ligne avec un vrai agent (9)
-- [ ] T008 Feuille de route, décisions, leçons
+- [x] T007 En ligne avec un vrai agent (9)
+- [x] T008 Feuille de route, décisions, leçons
