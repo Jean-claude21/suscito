@@ -56,6 +56,8 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-016 | 2026-12-25 | Spec Kit : spec, plan et tâches avant le code, à partir de 006                                                      |
 | D-017 | 2026-12-25 | Les programmes d'IA sont un catalogue dans `apps/machine` ; aucun fournisseur nommé dans `packages/`, vérifié en CI |
 | D-018 | 2026-12-25 | Un travail commencé par un abonnement n'est jamais fini par un autre : rien n'est fait deux fois                    |
+| D-019 | 2026-12-26 | L'image contrôle elle-même sa santé, et ne reçoit ses adresses et ses clés qu'au démarrage                          |
+| D-020 | 2026-12-26 | Une fusion met en ligne par un appel signé vers l'hébergeur ; aucune clé d'administration chez GitHub               |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 
