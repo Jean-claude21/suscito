@@ -8,8 +8,10 @@ import {
   Measure,
   ModelFields,
   Part,
+  Rule,
   Source,
 } from '@kete/base';
+import { randomUUID } from 'node:crypto';
 import type { Actor, Scoped } from '@kete/core';
 import { z } from 'zod';
 import { read } from './read.ts';
@@ -40,7 +42,11 @@ const Shape = z.object({
   model: z.uuid().optional(),
   name: z.string().min(1).max(60).optional(),
   description: z.string().max(400).optional(),
-  add: z.array(z.record(z.string(), z.unknown())).min(1).max(40),
+  add: z.array(z.record(z.string(), z.unknown())).max(40).default([]),
+  rules: z
+    .array(Rule.omit({ key: true }))
+    .max(20)
+    .default([]),
   reason: z.string().min(1).max(400),
 });
 
@@ -101,7 +107,7 @@ const WRITES: Tool[] = [
   {
     name: 'propose_model',
     description:
-      'Proposes a new model (give `name`) or new fields on one (give `model`), when something worth keeping has no place. A person decides. Each field: key (a-z, 0-9, _), label, kind (text, number, money, date, choice with options and step true when it says how far the record is, checkbox, link with model, file with pictures true or false, who for a person or an agent).',
+      'Proposes a new model (give `name`), or new fields and rules on one (give `model`), when something worth keeping has no place or something must stay true. A person decides. Each field: key (a-z, 0-9, _), label, kind (text, number, money, date, choice with options and step true when it says how far the record is, checkbox, link with model, file with pictures true or false, who for a person or an agent), unique true when two records never have the same. Each rule: `name`, a sentence for people; `hold`, the conditions that must be true, written as in `list_records`, `than` naming another field to compare with; `when`, the conditions for it to apply.',
     inputSchema: schema(Shape),
   },
 ];
@@ -175,6 +181,12 @@ export function createBaseTools(base: Base) {
         const start = old?.fields ?? [{ kind: 'text', key: 'title', label: 'Name' }];
         const added = input.add.filter((f) => !start.some((s) => s.key === f.key));
         const fields = read(ModelFields, [...start, ...added]);
+        if (!added.length && !input.rules.length)
+          return { text: 'Give the fields or the rules to add.', refused: true };
+        const rules = [
+          ...(old?.rules ?? []),
+          ...input.rules.map((r) => ({ ...r, key: randomUUID() })),
+        ];
         const change = await base.write(tx, access, {
           actor,
           via,
@@ -182,12 +194,13 @@ export function createBaseTools(base: Base) {
           propose: true,
           ops: [
             old
-              ? { kind: 'model.update', model: old.id, fields }
+              ? { kind: 'model.update', model: old.id, fields, rules }
               : {
                   kind: 'model.create',
                   name: input.name!,
                   description: input.description ?? '',
                   fields,
+                  rules,
                 },
           ],
         });

@@ -9,6 +9,9 @@ and a **history** that says who wrote what, from where, and can be undone.
 - A hidden field does not exist for whoever may not see it: reading, filtering, sorting, history,
   export.
 - Reading is done by the database, page after page. Nothing loads a whole model in memory.
+- A field may be **unique**: the database itself settles two writings made at once.
+- A model has **rules**: a sentence, what must be true and when, written with the conditions of a list.
+  They hold for whoever writes, through whichever door; a record made before a rule stays as it is.
 - A field's kind never changes, so an old record always reads.
 
 It knows no account, no agent and no trade. The application gives an `Access` and hears `onChange`.

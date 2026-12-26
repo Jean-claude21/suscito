@@ -3,11 +3,13 @@ import { isDeepStrictEqual } from 'node:util';
 import { type Actor, KeteError, type Scoped } from '@kete/core';
 import { z } from 'zod';
 import { type Access, hiddenKeys, sees, without } from './access.ts';
+import { type Rule, seenRules } from './rules.ts';
 import { type Effect, type ModelState, Op, type RecordState } from './ops.ts';
 
 export interface Model extends ModelState {
   id: string;
   version: number;
+  rules: Rule[];
 }
 
 export interface Entry extends RecordState {
@@ -39,7 +41,7 @@ export type EntryRow = Entry & { deleted: boolean };
 
 export type ChangeRow = Change & { ops: Op[]; position: string };
 
-export const MODEL = `id, name, description, fields, version, deleted_at is not null as deleted`;
+export const MODEL = `id, name, description, fields, rules, version, deleted_at is not null as deleted`;
 
 export const ENTRY = `id, model_id as model, title, values, sources, version, created_at as created,
   updated_at as updated, deleted_at is not null as deleted`;
@@ -59,7 +61,11 @@ export function view(row: ChangeRow, access: Access): Change | null {
     const hidden = hiddenKeys(access, model);
     if (e.on === 'model') {
       const cut = (s: ModelState | null) =>
-        s && { ...s, fields: s.fields.filter((f) => !hidden.includes(f.key)) };
+        s && {
+          ...s,
+          fields: s.fields.filter((f) => !hidden.includes(f.key)),
+          ...(s.rules && { rules: seenRules(access, model, s.rules) }),
+        };
       effects.push({ ...e, before: cut(e.before), after: cut(e.after) });
     } else {
       const cut = (s: RecordState | null) =>

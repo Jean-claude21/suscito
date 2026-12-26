@@ -1,7 +1,9 @@
 import { Button, Field, IconButton } from '@kete/ui';
-import type { FieldInput, FieldKind } from '@kete/base';
+import type { Breaches, FieldInput, FieldKind } from '@kete/base';
 import { useModels } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
+import { canBeUnique } from './unique.ts';
+import { Breach } from './rules-editor.tsx';
 
 /** A field being written: its key is made from its name, once. `kept` ones keep their kind. */
 export type Draft = FieldInput & { kept?: boolean; id: string };
@@ -51,13 +53,23 @@ export function fromDrafts(drafts: Draft[]): FieldInput[] {
   });
 }
 
+/** The key each draft will have once saved. */
+export const keysOf = (drafts: Draft[]): Map<string, string> => {
+  const named = drafts.filter((d) => d.kept || d.label.trim());
+  const fields = fromDrafts(drafts);
+  return new Map(named.map((d, i) => [d.id, fields[i]!.key]));
+};
+
 export function FieldsEditor({
   drafts,
+  doubles,
   onChange,
   locked = [],
   without = [],
 }: {
   drafts: Draft[];
+  /** Given when a field may be unique: what is known of its doubles, by field. */
+  doubles?: Record<string, Breaches> | undefined;
   onChange(next: Draft[]): void;
   locked?: string[];
   /** Kinds that mean nothing here. */
@@ -157,22 +169,39 @@ export function FieldsEditor({
                 </select>
               </Field>
             )}
-            {!fixed && (
+            {(!fixed || doubles) && (
               <span className="opts">
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={d.required ?? false}
-                    onChange={(e) => set(d.id, { required: e.target.checked })}
-                  />
-                  {t('required')}
-                </label>
-                {d.kind === 'text' && (
+                {!fixed && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={d.required ?? false}
+                      onChange={(e) => set(d.id, { required: e.target.checked })}
+                    />
+                    {t('required')}
+                  </label>
+                )}
+                {doubles && canBeUnique(d) && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={('unique' in d && d.unique) ?? false}
+                      onChange={(e) => set(d.id, { unique: e.target.checked || undefined })}
+                    />
+                    {t('field_unique')}
+                  </label>
+                )}
+                {d.kind === 'text' && !fixed && (
                   <label>
                     <input
                       type="checkbox"
                       checked={d.long ?? false}
-                      onChange={(e) => set(d.id, { long: e.target.checked })}
+                      onChange={(e) =>
+                        set(d.id, {
+                          long: e.target.checked,
+                          ...(e.target.checked && { unique: undefined }),
+                        })
+                      }
                     />
                     {t('field_long')}
                   </label>
@@ -182,7 +211,12 @@ export function FieldsEditor({
                     <input
                       type="checkbox"
                       checked={('multiple' in d && d.multiple) ?? false}
-                      onChange={(e) => set(d.id, { multiple: e.target.checked })}
+                      onChange={(e) =>
+                        set(d.id, {
+                          multiple: e.target.checked,
+                          ...(d.kind === 'link' && { unique: undefined }),
+                        })
+                      }
                     />
                     {t('field_multiple')}
                   </label>
@@ -219,6 +253,7 @@ export function FieldsEditor({
                 )}
               </span>
             )}
+            {'unique' in d && d.unique && <Breach unique of={doubles?.[d.key]} />}
           </fieldset>
         );
       })}

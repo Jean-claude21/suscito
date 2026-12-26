@@ -20,6 +20,10 @@ export function baseRoutes(co: App, { db, engine }: Services) {
     asker: { ...(asker as object | undefined), me: c.get('account').id },
   });
   co.get('/models', async (c) => c.json(await here(c, (tx) => base.models(tx, access(c)))));
+  co.post('/models/:id/check', async (c) => {
+    const shape = (await json(c)) as unknown as Parameters<typeof base.tryRules>[3];
+    return c.json(await here(c, (tx) => base.tryRules(tx, access(c), id(c), shape)));
+  });
   co.post('/records/list', async (c) => {
     const query = asked(c, await json(c)) as unknown as Parameters<typeof base.list>[2];
     return c.json(await here(c, (tx) => base.list(tx, access(c), query)));

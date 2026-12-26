@@ -69,7 +69,7 @@ describe('csv', () => {
     { kind: 'text', key: 'phone', label: 'Phone' },
     { kind: 'money', key: 'price', label: 'Price' },
   ]);
-  const model = { id: 'm', name: 'M', description: '', fields, version: 1 };
+  const model = { id: 'm', name: 'M', description: '', fields, rules: [], version: 1 };
   const row = (values: Entry['values']) => ({ values }) as Entry;
   it('defuses formulas and keeps phones and amounts', () => {
     const csv = toCsv(

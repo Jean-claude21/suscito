@@ -14,6 +14,10 @@ export const describeModel = (m: Model) => ({
   name: m.name,
   ...(m.description ? { description: m.description } : {}),
   fields: asJsonSchema(m.fields as z.output<typeof Fields>),
+  // Refused when broken: they are known before writing.
+  ...(m.rules.length
+    ? { rules: m.rules.map(({ name, when, hold }) => ({ rule: name, when, hold })) }
+    : {}),
 });
 
 /** Several are there: what is said is not always for this agent. */

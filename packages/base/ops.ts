@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ModelFields, type StoredField, type Values } from './fields.ts';
+import { type Rule, Rules } from './rules.ts';
 
 /** Where a value comes from. `confirmed`: a person checked what was read or deduced. */
 export const Source = z.object({
@@ -24,6 +25,7 @@ export const Op = z.discriminatedUnion('kind', [
     name,
     description: description.default(''),
     fields: ModelFields,
+    rules: Rules.optional(),
   }),
   z.object({
     kind: z.literal('model.update'),
@@ -31,6 +33,7 @@ export const Op = z.discriminatedUnion('kind', [
     name: name.optional(),
     description: description.optional(),
     fields: ModelFields.optional(),
+    rules: Rules.optional(),
     expect,
   }),
   z.object({ kind: z.literal('model.delete'), model: z.uuid() }),
@@ -56,6 +59,8 @@ export interface ModelState {
   name: string;
   description: string;
   fields: StoredField[];
+  /** Absent when there are none. */
+  rules?: Rule[];
 }
 export interface RecordState {
   values: Values;

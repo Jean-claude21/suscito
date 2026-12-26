@@ -1,9 +1,7 @@
-import type { Condition, Field, Value } from '@kete/base';
+import type { Condition, Field } from '@kete/base';
 import { Button, IconButton } from '@kete/ui';
 import { has, t } from '../../i18n/index.ts';
 import { useTeam } from '../../shared/team.tsx';
-import { RecordName } from '../base/index.ts';
-import { saySpan } from '@kete/displays';
 
 type Is = Condition['is'];
 /** What makes sense for each kind, the most asked first. */
@@ -17,6 +15,12 @@ const MEANS: Record<Field['kind'], Is[]> = {
   checkbox: ['equal'],
   link: ['filled', 'empty'],
   file: ['filled', 'empty'],
+};
+/** Kinds that two fields can be compared in. */
+const PAIRS: Partial<Record<Field['kind'], Is[]>> = {
+  number: ['over', 'under'],
+  money: ['over', 'under'],
+  date: ['over', 'under'],
 };
 const DAYS = [
   ['today', 'day_today'],
@@ -49,28 +53,39 @@ export const begin = (field: Field, impersonal = false): Condition => {
 /** Half written, it asks nothing yet. */
 export const complete = (c: Condition) =>
   ['filled', 'empty'].includes(c.is) ||
+  !!c.than ||
   (c.value !== undefined && c.value !== '' && !(Array.isArray(c.value) && !c.value.length));
 
-/** The conditions of a view, all of which hold. */
+/** Conditions, all of which hold. `pairs`: a field may be compared to another one of its kind. */
 export function Filter({
   fields,
   where,
   most = 20,
   impersonal = false,
+  pairs = false,
+  name,
   onChange,
 }: {
   fields: Field[];
   where: Condition[];
   most?: number;
   impersonal?: boolean;
+  pairs?: boolean;
+  /** What they are for. By default, to filter. */
+  name?: string;
   onChange(next: Condition[]): void;
 }) {
   const set = (at: number, next: Condition) => onChange(where.map((c, i) => (i === at ? next : c)));
   return (
-    <div className="filt" role="group" aria-label={t('filter')}>
+    <div className="filt" role="group" aria-label={name ?? t('filter')}>
       {where.map((c, i) => {
         const field = fields.find((f) => f.key === c.field);
         if (!field) return null;
+        const means = [...MEANS[field.kind], ...((pairs && PAIRS[field.kind]) || [])];
+        const others =
+          pairs && PAIRS[field.kind]
+            ? fields.filter((f) => f.kind === field.kind && f.key !== field.key)
+            : [];
         return (
           <div key={i} className="cond">
             <select
@@ -93,7 +108,7 @@ export function Filter({
                 </option>
               ))}
             </select>
-            {MEANS[field.kind].length > 1 && (
+            {means.length > 1 && (
               <select
                 className="inp"
                 aria-label={t('compares')}
@@ -105,18 +120,50 @@ export function Filter({
                   set(i, {
                     field: c.field,
                     is,
-                    ...(bare || was === undefined ? {} : { value: was }),
+                    ...(bare
+                      ? {}
+                      : c.than
+                        ? { than: c.than }
+                        : was === undefined
+                          ? {}
+                          : { value: was }),
                   });
                 }}
               >
-                {[...new Set([...MEANS[field.kind], c.is])].map((is) => (
+                {[...new Set([...means, c.is])].map((is) => (
                   <option key={is} value={is}>
                     {how(field, is)}
                   </option>
                 ))}
               </select>
             )}
-            {c.is !== 'filled' && c.is !== 'empty' && (
+            {others.length > 0 && c.is !== 'filled' && c.is !== 'empty' && (
+              <select
+                className="inp"
+                aria-label={t('compared_to')}
+                value={c.than ?? ''}
+                onChange={(e) => {
+                  const { value } = begin(field, impersonal);
+                  set(i, {
+                    field: c.field,
+                    is: c.is,
+                    ...(e.target.value
+                      ? { than: e.target.value }
+                      : value === undefined
+                        ? {}
+                        : { value }),
+                  });
+                }}
+              >
+                <option value="">{t('a_value')}</option>
+                {others.map((f) => (
+                  <option key={f.key} value={f.key}>
+                    {f.label}
+                  </option>
+                ))}
+              </select>
+            )}
+            {c.is !== 'filled' && c.is !== 'empty' && !c.than && (
               <What
                 field={field}
                 impersonal={impersonal}
@@ -266,35 +313,4 @@ function What({
         />
       );
   }
-}
-
-/** The part of a chart one came from: what is shown is only that. */
-export function PartName({
-  field,
-  part,
-  step,
-}: {
-  field: Field;
-  part: Value | null;
-  step?: 'day' | 'week' | 'month' | 'quarter' | 'year' | undefined;
-}) {
-  const { who } = useTeam();
-  if (part === null) return <>{`${field.label} : ${t('not_filled')}`}</>;
-  const key = String(part);
-  return (
-    <>
-      {`${field.label} : `}
-      {field.kind === 'link' ? (
-        <RecordName id={key} />
-      ) : field.kind === 'who' ? (
-        (who(key)?.name ?? t('someone_gone'))
-      ) : field.kind === 'date' ? (
-        saySpan(key, step ?? 'day')
-      ) : field.kind === 'checkbox' ? (
-        t(key === 'true' ? 'yes' : 'no')
-      ) : (
-        key
-      )}
-    </>
-  );
 }
