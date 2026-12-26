@@ -39,6 +39,7 @@ export function companyRoutes(co: App, { db, engine, companies }: Services) {
     const held = await here(c, (tx) => work.agents(tx));
     if (held.some((a) => a.owner === id(c))) throw new KeteError('member_has_agents', 409);
     await companies.remove(c.get('company'), id(c));
+    await here(c, (tx) => work.leaveTeams(tx, id(c)));
     return c.body(null, 204);
   });
   co.post('/door', may('manage'), async (c) =>

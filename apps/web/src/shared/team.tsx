@@ -1,4 +1,12 @@
-import { type AgentJ, type Member, useCompany, useMembers, useRequests, useWork } from './api.ts';
+import {
+  type AgentJ,
+  type Member,
+  type TeamJ,
+  useCompany,
+  useMembers,
+  useRequests,
+  useWork,
+} from './api.ts';
 import { has, type Key, t } from '../i18n/index.ts';
 import { AgentFace, type Mood, PersonFace } from './face.tsx';
 
@@ -23,11 +31,11 @@ export function useTeam() {
   const { data: members } = useMembers();
   const { data: requests } = useRequests();
 
-  const agents = (work?.agents ?? []).map((agent, look): Who & { kind: 'agent' } => ({
+  const agents = (work?.agents ?? []).map((agent): Who & { kind: 'agent' } => ({
     kind: 'agent',
     id: agent.id,
     name: agent.definition.name,
-    look,
+    look: agent.rank,
     agent,
     mood: work!.busy.some((b) => b.agent === agent.id && b.running)
       ? 'work'
@@ -57,8 +65,12 @@ export function useTeam() {
   const nameOf = (actor: { kind: string; id: string }) =>
     actor.kind === 'system' ? 'Suscito' : (who(actor.id)?.name ?? t('someone_gone'));
 
+  const isIn = (team: TeamJ, id: string) => team.definition.members.some((m) => m.id === id);
+
   return {
     agents,
+    teams: work?.teams ?? [],
+    isIn,
     people,
     all,
     who,

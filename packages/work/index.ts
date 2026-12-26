@@ -1,10 +1,18 @@
 import { join } from 'node:path';
 import type { MigrationSource } from '@kete/core';
 
-export { AgentDefinition, Attribution, type FactRef, type Right, rightOf } from './domain.ts';
+export {
+  AgentDefinition,
+  Attribution,
+  type FactRef,
+  type Right,
+  rightOf,
+  TeamDefinition,
+} from './domain.ts';
+export { read } from './read.ts';
+export type { Team } from './teams.ts';
 export {
   createTools,
-  read,
   type Tool,
   type ToolAnswer,
   toolError,
@@ -16,6 +24,7 @@ export {
   type ActionKind,
   type ActionState,
   type Agent,
+  type RankedAgent,
   type Ask,
   type Case,
   createWork,

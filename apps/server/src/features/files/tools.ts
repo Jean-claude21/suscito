@@ -21,9 +21,10 @@ const WRITTEN = /\.(md|txt|csv|json)$/i;
 export function fileTools(files: Files): ToolExtras {
   type Now = Parameters<ToolExtras['list']>[0];
   /** What it may see: this matter, and what it was entrusted with for good. */
-  const seen = ({ run, agent }: Now): FilePlace[] => [
+  const seen = ({ run, agent, teams }: Now): FilePlace[] => [
     { kind: 'case', id: run.case },
     { kind: 'agent', id: agent.id },
+    ...teams.map((t) => ({ kind: 'team', id: t.id })),
   ];
   const listed = async (tx: Parameters<ToolExtras['call']>[0], now: Now) =>
     (await files.on(tx, seen(now))).map((f) => ({
@@ -32,7 +33,11 @@ export function fileTools(files: Files): ToolExtras {
       type: f.type,
       size: f.size,
       at: f.at,
-      where: f.on.some((p) => p.kind === 'case') ? 'given in this matter' : 'one of your documents',
+      where: f.on.some((p) => p.kind === 'case')
+        ? 'given in this matter'
+        : f.on.some((p) => p.kind === 'agent')
+          ? 'one of your documents'
+          : 'a document of your team',
     }));
   return {
     rules: [
@@ -42,7 +47,7 @@ export function fileTools(files: Files): ToolExtras {
     list: () => [
       {
         name: 'list_files',
-        description: 'Lists the files of this matter and your own documents.',
+        description: 'Lists the files of this matter, your own documents and those of your team.',
         inputSchema: { type: 'object', properties: {} },
       },
       {

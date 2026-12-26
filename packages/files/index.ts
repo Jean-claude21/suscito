@@ -7,9 +7,10 @@ export {
   type FilePlace,
   type Files,
   type FilesOptions,
+  type PlacedFile,
   type StoredFile,
 } from './files.ts';
-export { isShown, typeOf } from './kind.ts';
+export { FILE_GROUPS, type FileGroup, isShown, typeOf } from './kind.ts';
 export { diskStore, type FileStore } from './store.ts';
 export { textOf } from './text.ts';
 

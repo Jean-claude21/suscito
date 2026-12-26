@@ -25,6 +25,16 @@ beforeAll(async () => {
     get('/cases?kind=case'),
     get('/requests'),
   ]);
+  const team = (
+    await anne.post(`${api}/teams`, {
+      definition: {
+        name: 'Une équipe au nom vraiment très long, plus long que la barre',
+        purpose: `Dire ce qui est vrai. https://example.com/${'b'.repeat(120)}`,
+        members: [...work.agents.map((a: { id: string }) => ({ kind: 'agent', id: a.id }))],
+        skills: [{ name: 'Une compétence au nom plutôt long, lui aussi', text: '# Ton\n\nSobre.' }],
+      },
+    })
+  ).body;
   const talk = (await anne.post(`${api}/talks`, { agent: work.agents[0].id, text: 'Bonjour' }))
     .body;
   const [record] = await get(`/search?q=example`);
@@ -40,7 +50,11 @@ beforeAll(async () => {
       'diagram/new',
       `diagram/${work.attributions[0].id}`,
       `agents/${work.agents[0].id}`,
+      `agents/${work.agents[0].id}?beside=agent`,
       'agents/new',
+      'files',
+      'teams',
+      `teams/${team.id}`,
       `base/${models[0].id}`,
       'base/diagram',
       `base/${models[0].id}/${record.id}`,

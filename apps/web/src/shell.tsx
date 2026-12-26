@@ -5,17 +5,20 @@ import { call, type CaseJ, type EntryJ, useCases, useCompany, useRequests } from
 import { currentLocale, type Key, setLocale, t } from './i18n/index.ts';
 import { keep } from './shared/keep.ts';
 import { useLive } from './shared/live.ts';
-import { Face, moodText, useTeam } from './shared/team.tsx';
+import { Face, moodText, useTeam, type Who } from './shared/team.tsx';
 import { Mark } from './shared/mark.tsx';
 
 const NAV = [
   ['today', 'home', 'nav_today'],
   ['talks', 'chat', 'nav_talks'],
+  ['files', 'image', 'nav_files'],
   ['cases', 'folder', 'nav_cases'],
   ['diagram', 'map', 'nav_diagram'],
   ['base', 'table', 'nav_base'],
 ] as const satisfies [string, IconName, Key][];
-type Place = (typeof NAV)[number][0] | 'connections' | 'administration' | 'account';
+/** What a thumb reaches first. The rest is one step further. */
+const DOCK = NAV.filter(([place]) => ['today', 'talks', 'files', 'cases'].includes(place));
+type Place = (typeof NAV)[number][0] | 'teams' | 'connections' | 'administration' | 'account';
 
 /** French or English, at the top of every page. `saved`: also kept in the account. */
 export function LocaleSwitch({ saved }: { saved?: boolean }) {
@@ -80,7 +83,7 @@ export function Shell() {
 
   const mine = requests?.filter((r) => r.person === me.id).length ?? 0;
   const to = (place: Place) => ({ to: `/c/$company/${place}` as const, params: { company } });
-  const current = (place: Place) => at === place || (place === 'diagram' && at === 'agents');
+  const current = (place: Place) => at === place || (place === 'teams' && at === 'agents');
   const nav = (place: Place, icon: IconName, key: Key, big = false) => (
     <Link
       key={place}
@@ -91,6 +94,18 @@ export function Shell() {
       <Icon name={icon} size={big ? 19 : 16} />
       <span>{t(key)}</span>
       {place === 'today' && mine > 0 && <em aria-label={t('n_decisions', { n: mine })}>{mine}</em>}
+    </Link>
+  );
+  const agentLink = (w: Who) => (
+    <Link
+      key={w.id}
+      className={`nv ac ${path.endsWith(w.id) ? 'on' : ''}`}
+      to="/c/$company/agents/$agent"
+      params={{ company, agent: w.id }}
+    >
+      <Face who={w} size={22} />
+      <span>{w.name}</span>
+      <i className={w.kind === 'agent' ? `m-${w.mood}` : ''}>{moodText(w)}</i>
     </Link>
   );
   const rest: ReactNode = (
@@ -121,7 +136,9 @@ export function Shell() {
           {NAV.map(([place, icon, key]) => nav(place, icon, key))}
         </nav>
         <h2 className="sh">
-          <span>{t('agents_people')}</span>
+          <Link {...to('teams')} aria-current={at === 'teams' ? 'page' : undefined}>
+            {t('nav_teams')}
+          </Link>
           {mayManage && (
             <Link
               className="ib sm"
@@ -135,18 +152,20 @@ export function Shell() {
           )}
         </h2>
         <div className="sl">
-          {team.agents.map((w) => (
-            <Link
-              key={w.id}
-              className={`nv ac ${path.endsWith(w.id) ? 'on' : ''}`}
-              to="/c/$company/agents/$agent"
-              params={{ company, agent: w.id }}
-            >
-              <Face who={w} size={22} />
-              <span>{w.name}</span>
-              <i className={`m-${w.mood}`}>{moodText(w)}</i>
-            </Link>
+          {team.teams.map((g) => (
+            <div key={g.id} className="grp">
+              <Link
+                className={`nv ${path.endsWith(g.id) ? 'on' : ''}`}
+                to="/c/$company/teams/$team"
+                params={{ company, team: g.id }}
+              >
+                <Icon name="users" />
+                <span>{g.definition.name}</span>
+              </Link>
+              {team.agents.filter((a) => team.isIn(g, a.id)).map(agentLink)}
+            </div>
           ))}
+          {team.agents.filter((a) => !team.teams.some((g) => team.isIn(g, a.id))).map(agentLink)}
           {team.people.map((w) => (
             <div key={w.id} className="nv ac">
               <Face who={w} size={22} />
@@ -189,7 +208,7 @@ export function Shell() {
         <Outlet />
       </main>
       <nav id="dock" aria-label={t('main_menu')}>
-        {NAV.slice(0, 4).map(([place, icon, key]) => nav(place, icon, key, true))}
+        {DOCK.map(([place, icon, key]) => nav(place, icon, key, true))}
         <button
           type="button"
           aria-expanded={more}
@@ -201,7 +220,10 @@ export function Shell() {
         </button>
         {more && (
           <div className="menu" onKeyDown={(e) => e.key === 'Escape' && setMore(false)}>
-            {nav('base', 'table', 'nav_base')}
+            {nav('teams', 'users', 'nav_teams')}
+            {NAV.filter((n) => !DOCK.includes(n)).map(([place, icon, key]) =>
+              nav(place, icon, key),
+            )}
             {rest}
             <Link className="nv" to="/start">
               <Icon name="folder" />
@@ -243,6 +265,7 @@ function Search({ onClose }: { onClose(): void }) {
   const holds = (s: string) => s.toLowerCase().includes(q);
   const places = [
     ...NAV.map(([place, icon, key]) => [place, icon, key] as const),
+    ['teams', 'users', 'nav_teams'] as const,
     ['connections', 'plug', 'nav_connections'] as const,
     ...(mayManage ? [['administration', 'shield', 'nav_administration'] as const] : []),
   ];
@@ -255,6 +278,15 @@ function Search({ onClose }: { onClose(): void }) {
         text: t(key),
         what: t('page'),
         open: () => go({ to: `/c/$company/${place}`, params: { company } }),
+      })),
+    ...team.teams
+      .filter((g) => holds(g.definition.name))
+      .map((g) => ({
+        key: g.id,
+        face: <Icon name="users" />,
+        text: g.definition.name,
+        what: t('team'),
+        open: () => go({ to: '/c/$company/teams/$team', params: { company, team: g.id } }),
       })),
     ...team.agents
       .filter((a) => holds(a.name))

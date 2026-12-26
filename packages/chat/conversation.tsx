@@ -15,6 +15,7 @@ import {
   fullDate,
   Icon,
   lasted,
+  Linked,
   Markdown,
 } from '@kete/ui';
 import { Composer, type ComposerProps } from './composer.tsx';
@@ -58,6 +59,7 @@ export function Conversation({
   empty,
   working,
   composer,
+  show,
 }: {
   items: Item[];
   label?: string;
@@ -66,6 +68,8 @@ export function Conversation({
   working?: Working | undefined;
   /** Without it, one only reads. */
   composer?: ComposerProps | undefined;
+  /** A message to go to. Given again, it is gone to again. */
+  show?: { id: string } | undefined;
 }) {
   const room = useRef<HTMLDivElement>(null);
   const hand = useRef<{ take(files: Iterable<File>): void }>(null);
@@ -93,6 +97,18 @@ export function Conversation({
     seen.observe(room.current!);
     return () => seen.disconnect();
   }, []);
+  useEffect(() => {
+    const at = show && room.current?.querySelector(`[data-said="${CSS.escape(show.id)}"]`);
+    if (!at) return;
+    following.current = false;
+    at.scrollIntoView({ block: 'center' });
+    at.classList.add('shown');
+    const end = setTimeout(() => at.classList.remove('shown'), 2400);
+    return () => {
+      clearTimeout(end);
+      at.classList.remove('shown');
+    };
+  }, [show]);
   const scrolled = () => {
     const e = room.current!;
     following.current = e.scrollHeight - e.scrollTop - e.clientHeight < 60;
@@ -178,7 +194,7 @@ export function Conversation({
 function Message({ said, more }: { said: Said; more: boolean }) {
   const { by, mine, text, at, files } = said;
   return (
-    <div className={`mg ${mine ? 'me' : ''} ${more ? 'more' : ''}`}>
+    <div data-said={said.id} className={`mg ${mine ? 'me' : ''} ${more ? 'more' : ''}`}>
       {!mine && <span className="mg-f">{!more && by.face}</span>}
       <div>
         <span className={more ? 'sr' : 'by'}>
@@ -189,7 +205,14 @@ function Message({ said, more }: { said: Said; more: boolean }) {
         </span>
         {/* One shows, then asks; an answer is read, then its files are opened. */}
         {mine && files.length > 0 && <FileRow files={files} />}
-        {text && (mine ? <p className="said">{text}</p> : <Markdown text={text} />)}
+        {text &&
+          (mine ? (
+            <p className="said">
+              <Linked text={text} />
+            </p>
+          ) : (
+            <Markdown text={text} />
+          ))}
         {!mine && files.length > 0 && <FileRow files={files} />}
         {!mine && text && <CopyButton text={text} />}
       </div>

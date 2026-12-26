@@ -108,6 +108,8 @@ describe('designing the company', () => {
       .getByRole('link', { name: /Basile/ })
       .first()
       .click();
+    const rights = page.getByRole('button', { name: /^Ce qu’il peut faire/ });
+    await rights.click();
     const right = page.getByRole('group', { name: 'Envoyer un e-mail' });
     expect(await right.getByRole('button', { pressed: true }).innerText()).toBe('Demande');
     await right.getByRole('button', { name: 'Jamais' }).click();
@@ -121,6 +123,7 @@ describe('designing the company', () => {
       send_message: 'never',
     });
     await page.reload();
+    await rights.click();
     expect(await right.getByRole('button', { pressed: true }).innerText()).toBe('Jamais');
     expect(s.complaints.splice(0)).toEqual([]);
   });

@@ -10,6 +10,7 @@ import {
 import { KeteError, type Scoped } from '@kete/core';
 import { z } from 'zod';
 import { latest, rightOf } from './domain.ts';
+import { read } from './read.ts';
 import type { ActionState, Current, Work } from './work.ts';
 
 export interface Tool {
@@ -303,7 +304,7 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
 
   /** What the agent is told when it starts. The matter itself is read through the tools. */
   function instructions(
-    { agent, attribution, run }: Current,
+    { agent, attribution, run, teams, colleagues }: Current,
     today: string,
     language: string,
   ): string {
@@ -312,6 +313,21 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
       `You are ${name}${role ? `, ${role}` : ''}. You are a full member of a team of people and agents.`,
       how,
       ...skills.map((s) => `## ${s.name}\n${s.text}`),
+      ...teams.map(({ definition: team }) => {
+        const others = colleagues.filter(
+          (c) => c.id !== agent.id && team.members.some((m) => m.id === c.id),
+        );
+        return [
+          `# Your team: ${team.name}`,
+          team.purpose,
+          others.length
+            ? `With you: ${others.map(({ definition: o }) => `${o.name}${o.role ? ` (${o.role})` : ''}`).join(', ')}.`
+            : '',
+          ...team.skills.map((s) => `## ${s.name}\n${s.text}`),
+        ]
+          .filter(Boolean)
+          .join('\n');
+      }),
       attribution
         ? `# What you answer for: ${attribution.name}\n${attribution.purpose}`
         : '# A conversation\nSomeone of the team talks to you. Read the case, do what is asked with your tools, then answer them in your last message, simply.',
@@ -375,12 +391,3 @@ const brief = (e: { id: string; model: string; values: unknown; sources: unknown
   values: e.values,
   sources: e.sources,
 });
-
-/** What an agent gave, checked; refused with what is wrong, so it can correct itself. */
-export function read<S extends z.ZodType>(of: S, raw: unknown): z.output<S> {
-  const done = of.safeParse(raw);
-  if (done.success) return done.data;
-  throw new KeteError('bad_request', 400, {
-    issues: done.error.issues.slice(0, 10).map((i) => ({ at: i.path.join('.'), what: i.message })),
-  });
-}

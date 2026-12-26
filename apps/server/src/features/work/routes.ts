@@ -1,10 +1,12 @@
 import { KeteError, type Scoped } from '@kete/core';
+import { read, TeamDefinition } from '@kete/work';
 import { z } from 'zod';
 import {
   access,
   type App,
   type Asked,
   id,
+  idsIn,
   inCompany,
   json,
   may,
@@ -15,13 +17,16 @@ import {
 const Attached = z.array(z.uuid()).max(10).default([]);
 
 /** Agents and attributions, cases and talks, and what is asked to people. */
-export function workRoutes(co: App, { db, engine, companies }: Services) {
+export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
   const { files, work } = engine;
   const here = inCompany(db);
+  /** Who does what has changed: every open screen shows it. */
+  const changed = (c: Asked) => hub.tell(`company:${c.get('company')}`, 'work');
   co.get('/work', async (c) =>
     c.json(
       await here(c, async (tx) => ({
         agents: await work.agents(tx),
+        teams: await work.teams(tx),
         attributions: await work.attributions(tx),
         actions: work.actions,
         busy: await work.busy(tx),
@@ -40,10 +45,38 @@ export function workRoutes(co: App, { db, engine, companies }: Services) {
       definition: definition as never,
       ...(known ? { id: String(known) } : {}),
     };
-    return c.json(await here(c, (tx) => work.saveAgent(tx, input)));
+    const saved = await here(c, (tx) => work.saveAgent(tx, input));
+    changed(c);
+    return c.json(saved);
   });
   co.delete('/agents/:id', may('manage'), async (c) => {
-    await here(c, (tx) => work.removeAgent(tx, id(c)));
+    await here(c, async (tx) => {
+      await work.removeAgent(tx, id(c));
+      await files.clear(tx, { kind: 'agent', id: id(c) });
+    });
+    changed(c);
+    return c.body(null, 204);
+  });
+  co.post('/teams', may('manage'), async (c) => {
+    const { id: known, definition } = read(
+      z.object({ id: z.uuid().optional(), definition: TeamDefinition }),
+      await json(c),
+    );
+    const present = new Set((await companies.members(c.get('company'))).map((m) => m.id));
+    if (definition.members.some((m) => m.kind === 'person' && !present.has(m.id)))
+      throw new KeteError('bad_holder', 400);
+    const saved = await here(c, (tx) =>
+      work.saveTeam(tx, { definition, ...(known ? { id: known } : {}) }),
+    );
+    changed(c);
+    return c.json(saved);
+  });
+  co.delete('/teams/:id', may('manage'), async (c) => {
+    await here(c, async (tx) => {
+      await work.removeTeam(tx, id(c));
+      await files.clear(tx, { kind: 'team', id: id(c) });
+    });
+    changed(c);
     return c.body(null, 204);
   });
   co.post('/attributions', may('manage'), async (c) => {
@@ -61,10 +94,12 @@ export function workRoutes(co: App, { db, engine, companies }: Services) {
   });
   co.get('/cases', async (c) => {
     const { state, kind, before } = c.req.query();
+    const agents = idsIn(c.req.query('agents'));
     const filter = {
       ...(state ? { state } : {}),
       ...(kind ? { kind } : {}),
       ...(before ? { before } : {}),
+      ...(agents ? { agents } : {}),
     };
     return c.json(await here(c, (tx) => work.cases(tx, filter)));
   });

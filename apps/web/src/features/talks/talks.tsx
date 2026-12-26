@@ -4,11 +4,12 @@ import { useState } from 'react';
 import { useCases, useCompany, useStory } from '../../shared/api.ts';
 import { t, when } from '../../i18n/index.ts';
 import { NewRoom, TalkRoom } from './talk.tsx';
-import { Face, moodText, useTeam } from '../../shared/team.tsx';
+import { Face, useTeam } from '../../shared/team.tsx';
+import { Room } from './room.tsx';
 
 export function Talks() {
   const { id: company, mayWork } = useCompany();
-  const { who } = useTeam();
+  const { who, agents } = useTeam();
   const { talk } = useParams({ strict: false }) as { talk?: string };
   const talks = useCases('talk');
   return (
@@ -28,6 +29,15 @@ export function Talks() {
             </Link>
           )}
         </div>
+        {/* On a phone, the bar at the bottom has no room for them: they stand here. */}
+        <nav className="faces" aria-label={t('agents')}>
+          {agents.map((a) => (
+            <Link key={a.id} to="/c/$company/agents/$agent" params={{ company, agent: a.id }}>
+              <Face who={a} size={44} />
+              <span>{a.name}</span>
+            </Link>
+          ))}
+        </nav>
         <div className="cls">
           {talks.error && <Problem error={talks.error} retry={() => void talks.refetch()} />}
           {talks.data?.pages.flat().map((c) => (
@@ -147,30 +157,13 @@ export function Talk() {
 }
 
 function OneTalk({ id }: { id: string }) {
-  const { id: company } = useCompany();
-  const { who } = useTeam();
+  const { agents } = useTeam();
   const { data: story } = useStory(id);
-  const agent = who(story?.case.agent);
+  const agent = agents.find((a) => a.id === story?.case.agent);
+  if (!story && !agent) return <TalkRoom id={id} />;
   return (
-    <div className="cm">
-      <header className="ch">
-        <Back />
-        <Face who={agent} size={34} />
-        <span>
-          <h1>{agent?.name ?? (story ? t('someone_gone') : '')}</h1>
-          <i>{agent ? moodText(agent) : ''}</i>
-        </span>
-        {agent?.kind === 'agent' && (
-          <Link
-            className="btn gh"
-            to="/c/$company/agents/$agent"
-            params={{ company, agent: agent.id }}
-          >
-            {t('its_settings')}
-          </Link>
-        )}
-      </header>
+    <Room agent={agent} talk={id} back={<Back />}>
       <TalkRoom id={id} />
-    </div>
+    </Room>
   );
 }

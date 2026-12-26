@@ -92,6 +92,11 @@
   align-items: flex-start;
   margin-top: 20px;
 }
+.mg.shown {
+  border-radius: var(--r3);
+  background: var(--soft);
+  box-shadow: 0 0 0 8px var(--soft);
+}
 .mg.more {
   margin-top: 6px;
 }

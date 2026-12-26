@@ -1,6 +1,7 @@
 import './styles/tokens.css';
 import './styles/kit.css';
 import './styles/files.css';
+import './styles/panel.css';
 
 export {
   type FileCard,
@@ -8,6 +9,7 @@ export {
   FileIcon,
   fileKind,
   FileRow,
+  FileTiles,
   isPicture,
   rowsOf,
 } from './files.tsx';
@@ -29,6 +31,8 @@ export {
   Seg,
   Sure,
 } from './kit.tsx';
+export { Linked, linksIn } from './links.tsx';
 export { Markdown } from './markdown.tsx';
+export { Panel, Part } from './panel.tsx';
 export { type Locale, texts } from './texts.ts';
 export { describeErrors, tell, Toaster } from './toast.tsx';

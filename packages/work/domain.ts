@@ -6,18 +6,23 @@ const Right = z.enum(['alone', 'ask', 'never']);
 export type Right = z.infer<typeof Right>;
 const Rights = z.record(Slug, Right);
 
+/** What one knows how to do, written once and followed each time. */
+const Skills = z
+  .array(z.object({ name: z.string().trim().min(1).max(60), text: z.string().trim().max(20_000) }))
+  .max(40)
+  .default([]);
+const Someone = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('agent'), id: z.uuid() }),
+  z.object({ kind: z.literal('person'), id: z.string().min(1).max(80) }),
+]);
+
 export const AgentDefinition = z.object({
   name: z.string().trim().min(1).max(60),
   /** In a few words, for the people. */
   role: z.string().trim().max(200).default(''),
   /** How it works, for the agent itself. */
   instructions: z.string().trim().max(20_000).default(''),
-  skills: z
-    .array(
-      z.object({ name: z.string().trim().min(1).max(60), text: z.string().trim().max(20_000) }),
-    )
-    .max(40)
-    .default([]),
+  skills: Skills,
   /** What it may do in the base. */
   access: z
     .object({
@@ -49,10 +54,7 @@ export const Attribution = z.object({
   name: z.string().trim().min(1).max(80),
   /** What must be done, and when it is well done. */
   purpose: z.string().trim().min(1).max(4000),
-  holder: z.discriminatedUnion('kind', [
-    z.object({ kind: z.literal('agent'), id: z.uuid() }),
-    z.object({ kind: z.literal('person'), id: z.string().min(1).max(80) }),
-  ]),
+  holder: Someone,
   wake: z.object({
     facts: z.array(Slug).min(1).max(8),
     mode: z.enum(['any', 'all']).default('any'),
@@ -69,6 +71,15 @@ export const Attribution = z.object({
   rights: Rights.default({}),
 });
 export type Attribution = z.infer<typeof Attribution>;
+
+/** Agents and people gathered for one purpose. What it knows, each of its agents knows. */
+export const TeamDefinition = z.object({
+  name: z.string().trim().min(1).max(60),
+  purpose: z.string().trim().max(4000).default(''),
+  members: z.array(Someone).max(60).default([]),
+  skills: Skills,
+});
+export type TeamDefinition = z.infer<typeof TeamDefinition>;
 
 /** Without a rule, a person is asked. */
 export const rightOf = (
