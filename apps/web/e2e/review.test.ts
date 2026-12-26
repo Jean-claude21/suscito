@@ -35,17 +35,23 @@ afterAll(async () => {
 });
 
 test('7. how an agent does is read on its page, then beside the others', async () => {
+  const say = (text: string) =>
+    ada.post(`${c.api}/talks`, { with: [{ kind: 'agent', id: nora.id }], text });
   const page = await s.open(`${c.at}/agents/${nora.id}`, { as: ada });
   await page.getByText('Attributions').first().waitFor();
   // Before it has worked, there is nothing to say.
   expect(await page.getByRole('heading', { name: 'Bilan' }).count()).toBe(0);
-  for (const text of ['Bonjour', 'Encore'])
-    await ada.post(`${c.api}/talks`, { with: [{ kind: 'agent', id: nora.id }], text });
+  await say('Bonjour');
+  await until(async () => (await read())?.passes === 1);
+  // Beside a conversation, the agent is one gesture away.
+  await page.goto(`${s.world.url}${c.at}/agents/${nora.id}`);
+  await page.getByRole('complementary').getByRole('button', { name: 'Nora' }).click();
+  await page.getByRole('button', { name: /^Voir le bilan.*1 passage,/ }).waitFor();
+  // What follows comes by itself, on the open page.
+  await say('Encore');
   await until(async () => (await read())?.passes === 2);
   // The program of the trial says what it consumed.
   expect(await read()).toMatchObject({ tokens: 2400, counted: 2 });
-
-  // It comes by itself, on the open page.
   const line = page.getByRole('button', { name: /^Voir le bilan.*2 passages/ });
   await line.waitFor();
   await shot(page, 'panel');
