@@ -40,6 +40,14 @@ export const id = (c: Context) => {
   return read.data;
 };
 
+/** Several, separated by commas; undefined when none is asked for. */
+export const idsIn = (raw: string | undefined): string[] | undefined => {
+  if (!raw) return undefined;
+  const read = z.array(z.uuid()).max(100).safeParse(raw.split(','));
+  if (!read.success) throw new KeteError('bad_request');
+  return read.data;
+};
+
 /** Someone inside one company: what they may do, and the only space they reach. */
 export const allowed = (c: Asked, what: Allowed) =>
   (ACCESS_NAMES[what] as readonly Role[]).includes(c.get('role'));

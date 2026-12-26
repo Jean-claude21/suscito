@@ -46,37 +46,38 @@ Le 26 décembre 2026, l'ordre a changé : les modules génériques et la refonte
 
 ## P4 · Mieux travailler ensemble
 
-| Spec                                            | Ce que cela apporte                                                                                                                                                                             | État |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| [013 rich-talk](../specs/013-rich-talk/spec.md) | Module `files` (images, documents, lus et écrits par les agents) et module `ui` : une discussion avec fichiers, mise en forme, et ce que l'agent est en train de faire. La voix vient avec 019  | 🔨   |
-| 014 intelligent-ui                              | Module réutilisable : l'agent répond ou demande par des pièces que l'on corrige sur place, formulaire compris. Un accord offre d'autres issues, comme « garder en brouillon »                   | ⏳   |
-| 015 wakes                                       | Un seul système de réveil, le même partout : un résultat, un message, une fiche qui change, une heure, un délai. Il démarre une attribution, reprend un agent qui attend, prévient une personne | ⏳   |
-| 016 dry-run                                     | Essayer une boucle à blanc avant de la mettre en service                                                                                                                                        | ⏳   |
-| 022 views                                       | Module `views` : des vues enregistrées sur tout modèle (table, colonnes par étape, calendrier, frise, galerie, graphique), avec filtres, tris et groupes, et des tableaux de bord               | ⏳   |
-| 023 base-rules                                  | Champ unique et règles de validation, essayées sur de vraies fiches ; elles tiennent pour les personnes et pour les agents                                                                      | ⏳   |
-| 024 agent-review                                | Le bilan de chaque agent : passages, durée, échecs, consommation quand le programme la donne                                                                                                    | ⏳   |
-| 025 agent-first                                 | Un agent ou une équipe s'ouvre sur la discussion ; à côté, un panneau : ce qui se passe, compétences, fichiers, attributions, réglages. Les équipes, avec leurs compétences et leurs documents  | ⏳   |
+| Spec                                                | Ce que cela apporte                                                                                                                                                                                    | État |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---- |
+| [013 rich-talk](../specs/013-rich-talk/spec.md)     | Module `files` (images, documents, lus et écrits par les agents) et module `ui` : une discussion avec fichiers, mise en forme, et ce que l'agent est en train de faire. La voix vient avec 019         | ✅   |
+| 014 intelligent-ui                                  | Module réutilisable : l'agent répond ou demande par des pièces que l'on corrige sur place, formulaire compris. Un accord offre d'autres issues, comme « garder en brouillon »                          | ⏳   |
+| 015 wakes                                           | Un seul système de réveil, le même partout : un résultat, un message, une fiche qui change, une heure, un délai. Il démarre une attribution, reprend un agent qui attend, prévient une personne        | ⏳   |
+| 016 dry-run                                         | Essayer une boucle à blanc avant de la mettre en service                                                                                                                                               | ⏳   |
+| 022 views                                           | Module `views` : des vues enregistrées sur tout modèle (table, colonnes par étape, calendrier, frise, galerie, graphique), avec filtres, tris et groupes, et des tableaux de bord                      | ⏳   |
+| 023 base-rules                                      | Champ unique et règles de validation, essayées sur de vraies fiches ; elles tiennent pour les personnes et pour les agents                                                                             | ⏳   |
+| 024 agent-review                                    | Le bilan de chaque agent : passages, durée, échecs, consommation quand le programme la donne                                                                                                           | ⏳   |
+| [025 agent-first](../specs/025-agent-first/spec.md) | Un agent ou une équipe s'ouvre sur la discussion ; à côté, ce que la discussion contient, puis ce que l'agent sait ; tous les fichiers de l'entreprise, classés ; les équipes et ce qu'elles partagent | 🔨   |
 
 ## P5 · Plus loin
 
-| Spec           | Ce que cela apporte                                                                                                       | État |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------- | ---- |
-| 017 groups     | Plusieurs agents et personnes discutent, et finissent par une décision                                                    | ⏳   |
-| 018 knowledge  | Ce qu'un agent apprend, avec sa source, relu par une personne                                                             | ⏳   |
-| 019 calls      | Parler de vive voix à un agent, pendant que l'écran bouge                                                                 | ⏳   |
-| 026 briefing   | Le point : quand on le choisit, un agent lit ce qui a changé et l'apporte, avec de quoi agir ; « utile » ou « pas utile » | ⏳   |
-| 027 initiative | Entre deux points, un agent signale un problème et propose un geste ; il se tait quand il n'a rien d'utile à dire         | ⏳   |
-| 028 phone      | Suscito s'installe sur le téléphone et prévient                                                                           | ⏳   |
-| 029 apps       | Une application : des modèles, des vues, un tableau de bord et les agents qui la tiennent ; elle s'exporte et s'installe  | ⏳   |
+| Spec           | Ce que cela apporte                                                                                                                                                                                  | État |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| 017 groups     | Le fil de l'entreprise : personnes et agents se parlent, à deux ou en groupe ; chaque message prévient les agents présents, qui répondent, agissent ou se taisent ; une conversation privée le reste | ⏳   |
+| 018 knowledge  | Ce qu'un agent apprend, avec sa source, relu par une personne                                                                                                                                        | ⏳   |
+| 019 calls      | Parler de vive voix à un agent, pendant que l'écran bouge                                                                                                                                            | ⏳   |
+| 026 briefing   | Le point : quand on le choisit, un agent lit ce qui a changé et l'apporte, avec de quoi agir ; « utile » ou « pas utile »                                                                            | ⏳   |
+| 027 initiative | Entre deux points, un agent signale un problème et propose un geste ; il se tait quand il n'a rien d'utile à dire                                                                                    | ⏳   |
+| 028 phone      | Suscito s'installe sur le téléphone et prévient                                                                                                                                                      | ⏳   |
+| 029 apps       | Une application : des modèles, des vues, un tableau de bord et les agents qui la tiennent ; elle s'exporte et s'installe                                                                             | ⏳   |
 
 ## L'ordre à suivre
 
-1. 013 rich-talk, 025 agent-first, 022 views : les modules génériques et la refonte.
+1. 013 rich-talk, 025 agent-first, 017 groups, 022 views : les modules génériques, la refonte et le
+   fil de l'entreprise.
 2. 008 volume, avec la vitesse d'une réponse. La production (`staging` → `main`) vient après, avec
    l'accord de l'auteur.
 3. 014 intelligent-ui, puis 015 wakes et 012 tools ensemble (chaque personne relie ses outils : lire
    d'abord, écrire demande un accord).
 4. 026 briefing, 027 initiative, 028 phone.
-5. 017 groups, 029 apps, puis le reste.
+5. 029 apps, puis le reste.
 
 Le premier cas réel : une équipe qui prépare et publie des contenus.

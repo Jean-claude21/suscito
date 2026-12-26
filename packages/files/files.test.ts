@@ -153,4 +153,37 @@ describe.skipIf(!url)('files', () => {
     body += `xref\n0 6\n0000000000 65535 f \n${at.map((a) => `${a} 00000 n \n`).join('')}trailer<</Size 6/Root 1 0 R>>\nstartxref\n${end}\n%%EOF`;
     expect(await textOf('application/pdf', strToU8(body))).toBe('[page 1]\nTotal 480 euros');
   });
+
+  test('all that is attached is found again: by what it is, by whom, by its name', async () => {
+    const space = randomUUID();
+    const png = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 1);
+    const given = [
+      await add(space, 'Été.png', png),
+      await add(space, 'prix.csv', strToU8('a;b')),
+      await add(space, 'note.md', text),
+    ];
+    await add(space, 'nowhere.txt');
+    await inSpace(db, space, (tx) =>
+      files.attach(
+        tx,
+        given.map((f) => f.id),
+        [
+          { kind: 'case', id: 'c1' },
+          { kind: 'message', id: 'm1' },
+        ],
+      ),
+    );
+    const names = async (asked: Parameters<Files['list']>[1], at = space) =>
+      (await inSpace(db, at, (tx) => files.list(tx, asked))).map((f) => f.name).sort();
+    expect(await names({})).toEqual(['note.md', 'prix.csv', 'Été.png']);
+    expect(await names({ group: 'image' })).toEqual(['Été.png']);
+    expect(await names({ group: 'table' })).toEqual(['prix.csv']);
+    expect(await names({ group: 'document' })).toEqual(['note.md']);
+    expect(await names({ group: 'media' })).toEqual([]);
+    expect(await names({ text: 'ete' })).toEqual(['Été.png']);
+    expect(await names({ by: ['someone'] })).toEqual([]);
+    expect(await names({}, randomUUID())).toEqual([]);
+    const [first] = await inSpace(db, space, (tx) => files.list(tx, { limit: 1 }));
+    expect(first!.on).toHaveLength(2);
+  });
 });

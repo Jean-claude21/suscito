@@ -49,6 +49,11 @@ describe('people', () => {
     const { agents, attributions } = (await anne.get(`${api}/work`)).body;
     const [item] = (await anne.get(`${api}/cases?kind=case`)).body;
     const [ask] = (await anne.get(`${api}/requests`)).body;
+    const team = (
+      await anne.post(`${api}/teams`, {
+        definition: { name: 'Accueil', members: [{ kind: 'agent', id: agents[0].id }] },
+      })
+    ).body;
     for (const place of [
       '/today',
       '/talks',
@@ -57,7 +62,10 @@ describe('people', () => {
       `/requests/${ask.id}`,
       '/diagram',
       `/diagram/${attributions[0].id}`,
-      `/agents/${agents[0].id}`,
+      `/agents/${agents[0].id}?beside=agent`,
+      '/files',
+      '/teams',
+      `/teams/${team.id}`,
       `/base/${models[0].id}`,
     ]) {
       await guest.goto(s.world.url + at + place);
@@ -68,16 +76,29 @@ describe('people', () => {
         .locator('button:enabled:not(.dh), input:enabled, textarea:enabled, select:enabled')
         .evaluateAll((all) =>
           all
-            .filter((e) => (e as HTMLElement).checkVisibility())
+            // What closes the panel beside changes nothing.
+            .filter(
+              (e) =>
+                (e as HTMLElement).checkVisibility() &&
+                !e.matches('.pan > header *, .ch [aria-expanded]'),
+            )
             .map((e) => e.getAttribute('aria-label') ?? e.textContent ?? ''),
         );
       const acts =
         /Envoyer|Corriger|Refuser|Accepter|Supprimer|Enregistrer|Créer|Ajouter|Fermer|Modèle|Fiche$|Champs|Écrire|faire/;
       expect(
-        does.filter((name) => acts.test(name)),
+        // The line that tells its rights is read-only: see below.
+        does.filter((name) => acts.test(name) && !name.startsWith('Ce qu’il peut faire')),
         place,
       ).toEqual([]);
     }
+    // What an agent may do can be read, and only read.
+    await guest.goto(`${s.world.url}${at}/agents/${agents[0].id}?beside=agent`);
+    await guest.getByRole('button', { name: /^Ce qu’il peut faire/ }).click();
+    const rights = guest.getByRole('dialog');
+    await rights.getByRole('group', { name: 'Envoyer un e-mail' }).waitFor();
+    expect(await rights.getByRole('button', { name: 'Enregistrer' }).count()).toBe(0);
+    expect(await rights.getByRole('button', { name: 'Jamais' }).first().isDisabled()).toBe(true);
     expect(await guest.getByRole('link', { name: 'Administration' }).count()).toBe(0);
     expect(s.complaints.splice(0)).toEqual([]);
   });

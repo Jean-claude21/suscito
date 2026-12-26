@@ -1,0 +1,221 @@
+.pan {
+  display: flex;
+  flex-direction: column;
+  width: 348px;
+  min-height: 0;
+  flex: none;
+  border-left: 1px solid var(--b1);
+  background: var(--panel);
+  outline: 0;
+}
+.pan > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 60px;
+  padding: 0 12px 0 20px;
+  border-bottom: 1px solid var(--b1);
+  flex: none;
+}
+.pan > header h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pan-in {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 20px 20px 40px;
+  display: grid;
+  gap: 28px;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.part {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.part > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+}
+.part > header :is(h2, h3) {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text);
+  letter-spacing: -0.005em;
+}
+.part > header h2 {
+  font-size: 15px;
+}
+.part > header .num {
+  margin-left: 7px;
+  color: var(--t3);
+  font-weight: 500;
+}
+/* What is chosen is underlined, on the line that closes the head. */
+.tabl {
+  display: flex;
+  align-self: stretch;
+  gap: 20px;
+  min-width: 0;
+}
+.tabl button {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 550;
+  color: var(--t2);
+}
+.tabl button:hover {
+  color: var(--text);
+}
+.tabl .on {
+  color: var(--text);
+  font-weight: 650;
+}
+.tabl .on::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--acc-ink);
+}
+/* A line one opens: what it is, and what it says. */
+.line {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 7px 8px;
+  border-radius: var(--r2);
+  text-align: left;
+}
+:is(a, button).line:hover,
+.line.on {
+  background: var(--sec);
+}
+.line > .ic {
+  color: var(--t3);
+  flex: none;
+}
+.line > span {
+  flex: 1;
+  min-width: 0;
+}
+.line :is(b, i) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.45;
+}
+.line b {
+  font-weight: 550;
+}
+.line i {
+  font-size: 12.5px;
+  color: var(--t3);
+}
+.lines {
+  display: grid;
+  gap: 1px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Files seen together */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 12px 8px;
+}
+.tiles.large {
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 16px 12px;
+}
+.tile {
+  position: relative;
+  min-width: 0;
+}
+.tile > button:first-child {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+.tile .see {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--card);
+  color: var(--acc-ink);
+  overflow: hidden;
+}
+.tile > button:first-child:hover .see {
+  border-color: var(--b2);
+}
+.tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tile :is(b, i) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+.tile b {
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.tile i {
+  font-size: 12px;
+  color: var(--t3);
+}
+.part > header > .ib {
+  margin-right: -6px;
+}
+.tile > .ib {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: var(--card);
+  opacity: 0;
+}
+.tile:hover > .ib,
+.tile > .ib:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .tile > .ib {
+    opacity: 1;
+  }
+}
+@media (max-width: 860px) {
+  .pan {
+    position: fixed;
+    inset: 0;
+    width: auto;
+    border: 0;
+    z-index: 30;
+  }
+  .tiles {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  }
+}

@@ -6,5 +6,5 @@
 - [x] T004 Étapes en direct (6)
 - [x] T005 Module `ui` : composants de base, Markdown, discussion, écriture (7, 9)
 - [x] T006 Écran des discussions sur le nouveau module (3, 5, 9)
-- [ ] T007 En ligne : volume, essai réel (10)
+- [x] T007 En ligne : volume, essai réel (10)
 - [x] T008 Feuille de route, décisions et leçons à jour

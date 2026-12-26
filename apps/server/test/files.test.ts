@@ -115,7 +115,12 @@ describe.skipIf(!url)('files', () => {
       const by = { kind: 'person', id: ada.id } as const;
       const held = await work.openCase(tx, { title: 't', by, talkTo: home.nora.id });
       const agent = await work.agent(tx, home.nora.id);
-      const now = { run: { case: held.id, id: randomUUID() }, agent, attribution: null } as never;
+      const now = {
+        run: { case: held.id, id: randomUUID() },
+        agent,
+        attribution: null,
+        teams: [],
+      } as never;
       const ask = (file: string) => tools.call(tx, now, 'read_file', { file });
       expect(await ask(alone.body.id)).toMatchObject({ refused: true });
       expect((await ask(own.id)).text).toBe('the guide');
@@ -131,5 +136,26 @@ describe.skipIf(!url)('files', () => {
       204,
     );
     expect((await ada.get(`${home.path}/files?on=agent:${home.nora.id}`)).body).toEqual([]);
+  });
+
+  test('what went by in the conversations is found in one place, with the way back', async () => {
+    const file = await ada.send(home.path, 'bilan.csv', 'a;b');
+    const talk = await ada.post(`${home.path}/talks`, {
+      agent: home.nora.id,
+      text: 'see https://example.org/page',
+      files: [file.body.id],
+    });
+    const found = (await ada.get(`${home.path}/files?group=table&q=bilan&by=${ada.id}`)).body;
+    expect(found).toEqual([
+      expect.objectContaining({
+        name: 'bilan.csv',
+        case: expect.objectContaining({ id: talk.body.id, kind: 'talk' }),
+      }),
+    ]);
+    const links = (await ada.get(`${home.path}/links?q=example.org`)).body;
+    expect(links).toEqual([expect.objectContaining({ case: talk.body.id, caseKind: 'talk' })]);
+    expect((await eve.get(`${home.path}/files`)).status).toBe(404);
+    expect((await eve.get(`${other.path}/links`)).body).toEqual([]);
+    expect((await ada.get(`${home.path}/files?group=secret`)).status).toBe(400);
   });
 });

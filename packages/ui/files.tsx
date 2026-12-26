@@ -98,14 +98,81 @@ export function FileRow({
   );
 }
 
+/** Files seen together: pictures by themselves, the others by what they are. */
+export function FileTiles({
+  files,
+  first = 6,
+  large,
+  note,
+  act,
+  more,
+}: {
+  files: FileCard[];
+  /** How many are shown before one asks for all. */
+  first?: number;
+  large?: boolean;
+  /** Said under the name, in place of what it is. */
+  note?: (file: FileCard) => string | undefined;
+  act?: (file: FileCard) => ReactNode;
+  /** What can be done with one that is open. */
+  more?: (file: FileCard) => ReactNode;
+}) {
+  const [open, setOpen] = useState<string | null>(null);
+  const [all, showAll] = useState(false);
+  const shown = files.find((f) => f.id === open);
+  return (
+    <>
+      <div className={`tiles ${large ? 'large' : ''}`}>
+        {(all ? files : files.slice(0, first)).map((f) => (
+          <div key={f.id} className="tile">
+            <button
+              type="button"
+              aria-label={t('file_open', { name: f.name })}
+              title={f.name}
+              onClick={() => setOpen(f.id)}
+            >
+              <span className="see">
+                {isPicture(f) ? (
+                  <img src={f.url} alt="" loading="lazy" decoding="async" />
+                ) : (
+                  <FileIcon file={f} size={22} />
+                )}
+              </span>
+              <b>{f.name}</b>
+              <i>{note?.(f) ?? fileKind(f)}</i>
+            </button>
+            {act?.(f)}
+          </div>
+        ))}
+      </div>
+      {files.length > first && !all && (
+        <button type="button" className="lnk" onClick={() => showAll(true)}>
+          {t('see_all', { n: files.length })}
+        </button>
+      )}
+      {shown && (
+        <FileView
+          file={shown}
+          among={files.filter(isPicture)}
+          more={more?.(shown)}
+          onChange={setOpen}
+          onClose={() => setOpen(null)}
+        />
+      )}
+    </>
+  );
+}
+
 function FileView({
   file,
   among,
+  more,
   onChange,
   onClose,
 }: {
   file: FileCard;
   among: FileCard[];
+  more?: ReactNode;
   onChange(id: string): void;
   onClose(): void;
 }) {
@@ -146,13 +213,15 @@ function FileView({
               />
             </span>
           )}
+          <span className="end" />
+          {more}
           {shape !== 'other' && (
-            <a className="btn gh end" href={file.url} target="_blank" rel="noopener noreferrer">
+            <a className="btn gh" href={file.url} target="_blank" rel="noopener noreferrer">
               <Icon name="out" size={15} />
               <span>{t('file_new_tab')}</span>
             </a>
           )}
-          <a className={`btn ${shape === 'other' ? 'end' : ''}`} href={file.download} download>
+          <a className="btn" href={file.download} download>
             <Icon name="save" size={15} />
             <span>{t('file_download')}</span>
           </a>

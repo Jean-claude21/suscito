@@ -1,6 +1,7 @@
 import { Conversation, type Item, type Working } from '@kete/chat';
 import { Loading, Problem } from '@kete/ui';
-import { type ReactNode, useEffect } from 'react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
+import { type ReactNode, useEffect, useState } from 'react';
 import {
   call,
   cardOf,
@@ -46,6 +47,20 @@ export function TalkRoom({ id }: { id: string }) {
   useEffect(() => {
     if (run && !running) forget(id);
   }, [id, run, running]);
+  // An address may name a message, by itself or by the run that said it. Shown, it leaves the address.
+  const { message } = useSearch({ strict: false }) as { message?: string };
+  const [show, setShow] = useState<{ id: string }>();
+  const go = useNavigate();
+  useEffect(() => {
+    if (!message || !story) return;
+    const found = story.messages.find((m) => m.id === message || m.run === message);
+    if (found) setShow({ id: found.id });
+    void go({
+      to: '.',
+      search: (now: { message?: string }) => ({ ...now, message: undefined }),
+      replace: true,
+    });
+  }, [message, story]);
   if (error) return <Problem error={error} retry={() => void refetch()} />;
   if (!story) return <Loading />;
   const agent = who(story.case.agent);
@@ -72,6 +87,7 @@ export function TalkRoom({ id }: { id: string }) {
     <Conversation
       items={itemsOf(story)}
       working={working}
+      show={show}
       composer={
         mayWork && agent
           ? {

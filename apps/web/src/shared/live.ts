@@ -4,7 +4,8 @@ import { stepped } from '../features/talks/index.ts';
 
 /** What each thing said by the server makes old. */
 const MOVES: Record<string, string[]> = {
-  case: ['cases', 'recent', 'work', 'requests', 'request'],
+  case: ['cases', 'recent', 'work', 'requests', 'request', 'files'],
+  work: ['work'],
   request: ['requests', 'request', 'cases', 'case'],
   files: ['files'],
   base: ['models', 'records', 'record', 'changes'],

@@ -1,7 +1,16 @@
 import { type FileCard, tell } from '@kete/ui';
 import type { Change, Entry, Model, OpInput, Query } from '@kete/base';
-import type { StoredFile } from '@kete/files';
-import type { ActionKind, Agent, Ask, Case, Fact, HeldAttribution, Work } from '@kete/work';
+import type { FileGroup, StoredFile } from '@kete/files';
+import type {
+  ActionKind,
+  Ask,
+  Case,
+  Fact,
+  HeldAttribution,
+  RankedAgent,
+  Team,
+  Work,
+} from '@kete/work';
 import {
   keepPreviousData,
   QueryClient,
@@ -48,7 +57,8 @@ export interface Member {
   role: Role;
   replacedBy: string | null;
 }
-export type AgentJ = Json<Agent>;
+export type AgentJ = Json<RankedAgent>;
+export type TeamJ = Json<Team>;
 export type AttributionJ = Json<HeldAttribution>;
 export type AskJ = Json<Ask>;
 export type CaseJ = Json<Case> & { waiting: number; working: number };
@@ -62,6 +72,7 @@ export type EntryJ = Json<Entry>;
 export type ChangeJ = Json<Change>;
 export interface WorkNow {
   agents: AgentJ[];
+  teams: TeamJ[];
   attributions: AttributionJ[];
   actions: Json<ActionKind>[];
   busy: { agent: string; running: number; ready: number }[];
@@ -183,15 +194,61 @@ export const useModels = () => useRead<ModelJ[]>(['models'], '/models');
 export const useRecord = (id: string | undefined) =>
   useRead<EntryJ>(['record', id], `/records/${id}`, !!id);
 
+/** The files on these places. */
+export const useFilesOn = (places: string[]) =>
+  useRead<FileJ[]>(['files', 'on', ...places], `/files?on=${places.join(',')}`, places.length > 0);
+
+/** What one looks for among all that went by, page after page. */
+export interface Looked {
+  group?: FileGroup;
+  by?: string[];
+  q?: string;
+  limit?: number;
+}
+function useLibrary<T extends { at: string }>(what: 'files' | 'links', asked: Looked) {
+  const { id, path } = useCompany();
+  const { limit = 48, by, ...rest } = asked;
+  return useInfiniteQuery({
+    queryKey: [id, 'files', what, asked],
+    queryFn: ({ pageParam }) =>
+      call<T[]>(
+        'GET',
+        `${path}/${what}?${new URLSearchParams({
+          ...rest,
+          limit: String(limit),
+          ...(by?.length ? { by: by.join(',') } : {}),
+          ...(pageParam ? { before: pageParam } : {}),
+        })}`,
+      ),
+    initialPageParam: '',
+    getNextPageParam: (last) => (last.length === limit ? last.at(-1)!.at : undefined),
+    placeholderData: keepPreviousData,
+  });
+}
+export type FoundFile = FileJ & {
+  case: { id: string; title: string; kind: 'case' | 'talk'; agent: string | null } | null;
+};
+export type FoundLink = Story['messages'][number] & {
+  caseTitle: string;
+  caseKind: 'case' | 'talk';
+};
+export const useFiles = (asked: Looked) => useLibrary<FoundFile>('files', asked);
+export const useLinks = (asked: Looked) => useLibrary<FoundLink>('links', asked);
+
 const PAGE = 50;
-export function useCases(kind: 'case' | 'talk') {
+/** Talks, cases or both, the last moved first; with `agents`, only what these took part in. */
+export function useCases(kind?: 'case' | 'talk', agents: string[] = []) {
   const { id, path } = useCompany();
   return useInfiniteQuery({
-    queryKey: [id, 'cases', kind],
+    queryKey: [id, 'cases', kind ?? '', ...agents],
     queryFn: ({ pageParam }) =>
       call<CaseJ[]>(
         'GET',
-        `${path}/cases?kind=${kind}${pageParam ? `&before=${encodeURIComponent(pageParam)}` : ''}`,
+        `${path}/cases?${new URLSearchParams({
+          ...(kind ? { kind } : {}),
+          ...(agents.length ? { agents: agents.join(',') } : {}),
+          ...(pageParam ? { before: pageParam } : {}),
+        })}`,
       ),
     initialPageParam: '',
     getNextPageParam: (last) => (last.length === PAGE ? last.at(-1)!.moved : undefined),

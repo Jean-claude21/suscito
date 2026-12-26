@@ -1,5 +1,6 @@
 import { KeteError } from '@kete/core';
-import { FILE_SIZE, type FilePlace, isShown } from '@kete/files';
+import { FILE_GROUPS, FILE_SIZE, type FilePlace, isShown } from '@kete/files';
+import { read } from '@kete/work';
 import type { Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
@@ -8,6 +9,7 @@ import {
   type App,
   type Asked,
   id,
+  idsIn,
   inCompany,
   may,
   me,
@@ -15,7 +17,7 @@ import {
 } from '../../platform/http.ts';
 
 /** What a file may be attached to by itself; to a message, it goes with the message. */
-const Place = z.templateLiteral([z.enum(['agent', 'case']), ':', z.uuid()]);
+const Place = z.templateLiteral([z.enum(['agent', 'team', 'case']), ':', z.uuid()]);
 const SEND = /^\/v1\/c\/[^/]+\/files$/;
 
 /** The one address that takes bytes, and how many. */
@@ -38,7 +40,7 @@ export const fileSending = {
 };
 
 export function fileRoutes(co: App, { db, engine, hub }: Services) {
-  const { files } = engine;
+  const { files, work } = engine;
   const here = inCompany(db);
   const place = (raw: string | undefined): FilePlace => {
     const read = Place.safeParse(raw);
@@ -62,9 +64,44 @@ export function fileRoutes(co: App, { db, engine, hub }: Services) {
     if (on) hub.tell(`company:${c.get('company')}`, 'files');
     return c.json(file, 201);
   });
-  co.get('/files', async (c) =>
-    c.json(await here(c, (tx) => files.on(tx, [place(c.req.query('on'))]))),
-  );
+  /** What one looks for among all that went by. */
+  const Search = z.object({
+    group: z.enum(FILE_GROUPS).optional(),
+    q: z.string().max(200).optional(),
+    before: z.iso.datetime().optional(),
+    limit: z.coerce.number().int().min(1).max(100).optional(),
+  });
+  const searched = (c: Asked) => {
+    const { q, group, before, limit } = read(Search, c.req.query());
+    const by = idsIn(c.req.query('by'));
+    return {
+      ...(group ? { group } : {}),
+      ...(q ? { text: q } : {}),
+      ...(before ? { before } : {}),
+      ...(limit ? { limit } : {}),
+      ...(by ? { by } : {}),
+    };
+  };
+  co.get('/files', async (c) => {
+    const { on } = c.req.query();
+    if (on) {
+      const places = on.split(',').slice(0, 60).map(place);
+      return c.json(await here(c, (tx) => files.on(tx, places)));
+    }
+    return c.json(
+      await here(c, async (tx) => {
+        const found = await files.list(tx, searched(c));
+        const cases = found.flatMap((f) => f.on.flatMap((p) => (p.kind === 'case' ? [p.id] : [])));
+        const titles = await work.titles(tx, [...new Set(cases)]);
+        // Where each was first given, so that one can go back there.
+        return found.map((f) => ({
+          ...f,
+          case: titles.find((t) => f.on.some((p) => p.kind === 'case' && p.id === t.id)) ?? null,
+        }));
+      }),
+    );
+  });
+  co.get('/links', async (c) => c.json(await here(c, (tx) => work.linked(tx, searched(c)))));
   co.get('/files/:id', async (c) => {
     const { file, bytes } = await here(c, async (tx) => ({
       file: await files.get(tx, id(c)),

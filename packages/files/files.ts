@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { type Actor, afterCommit, KeteError, type Scoped } from '@kete/core';
 import { z } from 'zod';
-import { typeOf } from './kind.ts';
+import { typeOf, type FileGroup, GROUP_TYPES } from './kind.ts';
 import type { FileStore } from './store.ts';
 import { textOf } from './text.ts';
 
@@ -32,6 +32,7 @@ const tidyName = (name: string) =>
     .trim()
     .slice(-200) || 'file';
 
+export type PlacedFile = StoredFile & { on: FilePlace[] };
 export interface FilesOptions {
   store: FileStore;
   /** What a space may keep, all files together. */
@@ -100,18 +101,57 @@ export function createFiles({ store, room = 2 * 2 ** 30 }: FilesOptions) {
   }
 
   /** What is attached to any of these places, in the order it was, each with those of them it is on. */
-  async function on(
-    tx: Scoped,
-    places: FilePlace[],
-  ): Promise<(StoredFile & { on: FilePlace[] })[]> {
+  async function on(tx: Scoped, places: FilePlace[]): Promise<PlacedFile[]> {
     if (!places.length) return [];
-    const { rows } = await tx.query<StoredFile & { on: FilePlace[] }>(
+    const { rows } = await tx.query<PlacedFile>(
       `select ${FILE}, jsonb_agg(jsonb_build_object('kind', p.on_kind, 'id', p.on_id)) as on
        from files f join file_places p on p.file_id = f.id
        join jsonb_to_recordset($1::jsonb) w(kind text, id text)
          on w.kind = p.on_kind and w.id = p.on_id
        where p.space_id = kete_space() group by f.id order by min(p.position)`,
       [JSON.stringify(places)],
+    );
+    return rows;
+  }
+  /** Every file attached somewhere, the newest first, each with all its places. */
+  async function list(
+    tx: Scoped,
+    {
+      group,
+      by,
+      text: named,
+      before,
+      limit = 48,
+    }: {
+      group?: FileGroup;
+      /** Made or sent by one of these. */
+      by?: string[];
+      /** In its name. */
+      text?: string;
+      before?: string;
+      limit?: number;
+    } = {},
+  ): Promise<PlacedFile[]> {
+    const others = Object.values(GROUP_TYPES).flat();
+    const { rows } = await tx.query<PlacedFile>(
+      `select ${FILE}, jsonb_agg(jsonb_build_object('kind', p.on_kind, 'id', p.on_id)
+           order by p.position) as on
+       from files f join file_places p on p.file_id = f.id
+       where f.space_id = kete_space()
+         and ($1::text[] is null or f.type like any($1))
+         and ($2::text[] is null or not f.type like any($2))
+         and ($3::text[] is null or f.actor ->> 'id' = any($3))
+         and ($4::text is null or strpos(kete_fold(f.name), kete_fold($4)) > 0)
+         and ($5::timestamptz is null or f.at < $5)
+       group by f.id order by f.at desc, f.id limit $6`,
+      [
+        group && group !== 'document' ? GROUP_TYPES[group] : null,
+        group === 'document' ? others : null,
+        by ?? null,
+        named?.trim() || null,
+        before ?? null,
+        Math.min(Math.max(limit, 1), 100),
+      ],
     );
     return rows;
   }
@@ -128,6 +168,10 @@ export function createFiles({ store, room = 2 * 2 ** 30 }: FilesOptions) {
     ]);
     const left = await tx.query('select 1 from file_places where file_id = $1 limit 1', [id]);
     if (!left.rowCount) await drop(tx, id);
+  }
+  /** A place that no longer exists keeps nothing. */
+  async function clear(tx: Scoped, place: FilePlace): Promise<void> {
+    for (const { id } of await on(tx, [place])) await detach(tx, id, place);
   }
   async function drop(tx: Scoped, id: string) {
     const key = await keyOf(tx, id);
@@ -159,6 +203,6 @@ export function createFiles({ store, room = 2 * 2 ** 30 }: FilesOptions) {
     return rows.length;
   }
 
-  return { add, find, get, attach, on, isOn, detach, bytes, text, tidy };
+  return { add, find, get, attach, on, list, isOn, detach, clear, bytes, text, tidy };
 }
 export type Files = ReturnType<typeof createFiles>;

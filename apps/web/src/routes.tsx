@@ -22,13 +22,14 @@ import {
 } from './features/accounts/index.ts';
 import { PublicFrame, Landing, Legal } from './features/site/index.ts';
 import { Administration } from './features/administration/index.ts';
-import { Agent } from './features/agents/index.ts';
 import { Attribution, Diagram } from './features/attributions/index.ts';
 import { Base, ModelPage, Record, BaseDiagram } from './features/base/index.ts';
 import { Case, Cases } from './features/cases/index.ts';
+import { Files } from './features/files/index.ts';
 import { Connections } from './features/machines/index.ts';
 import { OneRequest } from './features/requests/index.ts';
-import { NoTalk, Talk, Talks } from './features/talks/index.ts';
+import { AgentTalk, type Beside, NoTalk, Talk, Talks } from './features/talks/index.ts';
+import { Team, Teams } from './features/teams/index.ts';
 import { Today } from './features/today/index.ts';
 import { Shell } from './shell.tsx';
 
@@ -64,6 +65,14 @@ const next = (search: { [key: string]: unknown }): { next?: string } => {
 const token = (search: { [key: string]: unknown }): { token?: string } => {
   const given = text(search.token);
   return given ? { token: given } : {};
+};
+
+/** What is beside a conversation, and the message to go to in it. */
+type InTalk = { beside?: Beside; message?: string };
+const inTalk = (search: { [key: string]: unknown }): InTalk => {
+  const message = text(search.message);
+  const beside = (['talk', 'agent', 'no'] as const).find((b) => b === search.beside);
+  return { ...(beside ? { beside } : {}), ...(message ? { message } : {}) };
 };
 
 /** Behind this, someone is signed in and accepted the present terms. */
@@ -126,13 +135,37 @@ const tree = root.addChildren([
       createRoute({ getParentRoute: under, path: 'requests/$request', component: OneRequest }),
       talks.addChildren([
         createRoute({ getParentRoute: () => talks, path: '/', component: NoTalk }),
-        createRoute({ getParentRoute: () => talks, path: '$talk', component: Talk }),
+        createRoute({
+          getParentRoute: () => talks,
+          path: '$talk',
+          component: Talk,
+          validateSearch: inTalk,
+        }),
       ]),
       createRoute({ getParentRoute: under, path: 'cases', component: Cases }),
       createRoute({ getParentRoute: under, path: 'cases/$case', component: Case }),
+      createRoute({
+        getParentRoute: under,
+        path: 'files',
+        component: Files,
+        validateSearch: (search): { group?: string } => {
+          const group = text(search.group);
+          return group ? { group } : {};
+        },
+      }),
       createRoute({ getParentRoute: under, path: 'diagram', component: Diagram }),
       createRoute({ getParentRoute: under, path: 'diagram/$attribution', component: Attribution }),
-      createRoute({ getParentRoute: under, path: 'agents/$agent', component: Agent }),
+      createRoute({
+        getParentRoute: under,
+        path: 'agents/$agent',
+        component: AgentTalk,
+        validateSearch: (search): InTalk & { talk?: string } => {
+          const talk = text(search.talk);
+          return { ...(talk ? { talk } : {}), ...inTalk(search) };
+        },
+      }),
+      createRoute({ getParentRoute: under, path: 'teams', component: Teams }),
+      createRoute({ getParentRoute: under, path: 'teams/$team', component: Team }),
       createRoute({ getParentRoute: under, path: 'base/diagram', component: BaseDiagram }),
       base.addChildren([
         createRoute({ getParentRoute: () => base, path: '$model', component: ModelPage }),

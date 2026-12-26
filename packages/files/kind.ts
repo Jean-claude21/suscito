@@ -53,6 +53,16 @@ export function typeOf(name: string, bytes: Uint8Array): string {
   return TEXTS[extension(name)] ?? 'text/plain';
 }
 
+/** How people sort files. What fits nowhere else is a document. */
+export const FILE_GROUPS = ['image', 'document', 'table', 'media'] as const;
+export type FileGroup = (typeof FILE_GROUPS)[number];
+/** The types of each group, as patterns the database reads. */
+export const GROUP_TYPES: Record<Exclude<FileGroup, 'document'>, string[]> = {
+  image: ['image/%'],
+  table: ['text/csv', SHEET],
+  media: ['audio/%', 'video/%'],
+};
+
 /** What a browser may show in place. Anything else is taken away, never opened. */
 export const isShown = (type: string) =>
   /^(image\/(png|jpeg|gif|webp)|audio\/|video\/|application\/pdf$|text\/)/.test(type) ||

@@ -21,12 +21,16 @@ import {
   wakeKey,
   wakeUp,
 } from './domain.ts';
+import { read as check } from './read.ts';
+import { leaveTeams, removeTeam, saveTeam, teams, teamsOf } from './teams.ts';
 
 export interface Agent {
   id: string;
   owner: string;
   definition: AgentDefinition;
 }
+/** `rank`: its place among all those the company ever had. It never changes. */
+export type RankedAgent = Agent & { rank: number };
 export interface HeldAttribution {
   id: string;
   version: number;
@@ -39,6 +43,7 @@ export interface Case {
   title: string;
   state: 'open' | 'closed';
   agent: string | null;
+  by: Actor;
   created: Date;
   moved: Date;
 }
@@ -143,7 +148,8 @@ const PASSES = 3;
 const TURNS = 3;
 
 const AGENT = 'id, owner, definition';
-const CASE = 'id, kind, title, state, agent_id as agent, created_at as created, moved_at as moved';
+const CASE = `id, kind, title, state, agent_id as agent, created_by as by,
+  created_at as created, moved_at as moved`;
 const FACT = 'id, case_id as "case", name, version, values, outside, actor, run_id as run, at';
 const RUN = `id, case_id as "case", attribution_id as attribution,
   attribution_version as "attributionVersion", agent_id as agent, owner, state, woken, note, refusals,
@@ -171,9 +177,11 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
 
   // ---- agents and attributions
 
-  async function agents(tx: Scoped): Promise<Agent[]> {
-    const { rows } = await tx.query<Agent>(
-      `select ${AGENT} from agents where deleted_at is null order by created_at, id`,
+  async function agents(tx: Scoped): Promise<RankedAgent[]> {
+    const { rows } = await tx.query<RankedAgent>(
+      `select ${AGENT}, rank from (
+         select *, (row_number() over (order by created_at, id))::int - 1 as rank from agents) a
+       where deleted_at is null order by rank`,
     );
     return rows;
   }
@@ -217,6 +225,7 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
       [id],
     );
     if (!gone.rowCount) throw new KeteError('agent_unknown', 404);
+    await leaveTeams(tx, id);
   }
   const known = (rights: Record<string, unknown>) => {
     const strange = Object.keys(rights).find((name) => !kinds.has(name));
@@ -875,6 +884,8 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
       attribution: run.attribution
         ? await definitionOf(tx, run.attribution, run.attributionVersion!)
         : null,
+      teams: await teamsOf(tx, run.agent!),
+      colleagues: await agents(tx),
     };
   }
   type Current = Awaited<ReturnType<typeof current>>;
@@ -1161,9 +1172,17 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
     {
       state,
       kind,
+      agents: of,
       before,
       limit = 50,
-    }: { state?: string; kind?: string; before?: string; limit?: number } = {},
+    }: {
+      state?: string;
+      kind?: string;
+      /** Only what one of these talked about or worked on. */
+      agents?: string[];
+      before?: string;
+      limit?: number;
+    } = {},
   ): Promise<(Case & { waiting: number; working: number })[]> {
     const { rows } = await tx.query<Case & { waiting: number; working: number }>(
       `select ${CASE},
@@ -1171,8 +1190,39 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
          (select count(*)::int from runs r where r.case_id = c.id and r.state in ('ready', 'running')) as working
        from cases c where ($1::text is null or state = $1) and ($2::text is null or kind = $2)
          and ($3::timestamptz is null or moved_at < $3)
+         and ($5::uuid[] is null or c.agent_id = any($5)
+           or exists (select 1 from runs r where r.case_id = c.id and r.agent_id = any($5)))
        order by moved_at desc, id limit $4`,
-      [state ?? null, kind ?? null, before ?? null, Math.min(Math.max(limit, 1), 200)],
+      [state ?? null, kind ?? null, before ?? null, Math.min(Math.max(limit, 1), 200), of ?? null],
+    );
+    return rows;
+  }
+  const titles = async (tx: Scoped, ids: string[]) =>
+    (
+      await tx.query<Pick<Case, 'id' | 'title' | 'kind' | 'agent'>>(
+        'select id, title, kind, agent_id as agent from cases where id = any($1::uuid[])',
+        [ids],
+      )
+    ).rows;
+  /** The messages that carry an address of the web, the newest first. */
+  async function linked(
+    tx: Scoped,
+    {
+      by,
+      text,
+      before,
+      limit = 48,
+    }: { by?: string[]; text?: string; before?: string; limit?: number } = {},
+  ): Promise<(Message & { caseTitle: string; caseKind: Case['kind'] })[]> {
+    const { rows } = await tx.query<Message & { caseTitle: string; caseKind: Case['kind'] }>(
+      `select m.id, m.case_id as "case", m.actor, m.text, m.run_id as run, m.at,
+         c.title as "caseTitle", c.kind as "caseKind"
+       from messages m join cases c on c.id = m.case_id
+       where m.text ~* 'https?://' and ($1::text[] is null or m.actor ->> 'id' = any($1))
+         and ($2::text is null or strpos(kete_fold(m.text), kete_fold($2)) > 0)
+         and ($3::timestamptz is null or m.at < $3)
+       order by m.at desc, m.id limit $4`,
+      [by ?? null, text?.trim() || null, before ?? null, Math.min(Math.max(limit, 1), 100)],
     );
     return rows;
   }
@@ -1235,6 +1285,10 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
     agent,
     saveAgent,
     removeAgent,
+    teams,
+    saveTeam,
+    removeTeam,
+    leaveTeams,
     attributions,
     saveAttribution,
     removeAttribution,
@@ -1259,6 +1313,8 @@ export function createWork({ base, actions = [], tell, answersFor }: WorkOptions
     tidy,
     lose,
     cases,
+    titles,
+    linked,
     recent,
     busy,
     story,
@@ -1274,12 +1330,4 @@ function checked(fields: z.output<typeof Fields>, raw: Record<string, unknown>):
   const { values, problems } = applyValues(fields, {}, raw, true);
   if (problems.length) throw new KeteError('bad_values', 422, { problems });
   return values;
-}
-
-function check<S extends z.ZodType>(schema: S, raw: unknown): z.output<S> {
-  const read = schema.safeParse(raw);
-  if (read.success) return read.data;
-  throw new KeteError('bad_request', 400, {
-    issues: read.error.issues.slice(0, 20).map((i) => ({ at: i.path.join('.'), what: i.message })),
-  });
 }
