@@ -1,6 +1,6 @@
 import { inSystem } from '@kete/core';
 import { mkdir } from 'node:fs/promises';
-import type { Page } from 'playwright-core';
+import type { Locator, Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { createStage, DESK, type Person, PHONE, type Stage } from './stage.ts';
 
@@ -132,6 +132,15 @@ test('027. in between, it tells of a problem; twice not useful, it stops and say
     await card.getByText(new RegExp(title)).first().waitFor();
     return card;
   };
+  /** Judged for good before going on: leaving the page would lose it on its way. */
+  const judge = async (card: Locator) => {
+    const button = card.getByRole('button', { name: 'Pas utile' }).first();
+    const [kept] = await Promise.all([
+      page.waitForResponse((r) => r.url().endsWith('/judge')),
+      button.click(),
+    ]);
+    expect(kept.status()).toBe(204);
+  };
   const first = await alert('Wrong date');
   await first.getByText('À regarder').waitFor();
   await phone.goto(`${at}/today`);
@@ -139,15 +148,11 @@ test('027. in between, it tells of a problem; twice not useful, it stops and say
   await shot(page, 'alert');
   await shot(phone, 'alert-phone');
   await fits(page);
-  await first.getByRole('button', { name: 'Pas utile' }).first().click();
+  await judge(first);
   // On the other screen: here it shows before it is written.
   await phone.getByRole('button', { name: 'Pas utile', pressed: true }).first().waitFor();
   const second = await alert('Wrong amount');
-  // The page is still settling: a click that fell beside the button is made again.
-  const no = second.getByRole('button', { name: 'Pas utile' }).first();
-  await no.click();
-  const taken = second.getByRole('button', { name: 'Pas utile', pressed: true }).first();
-  await taken.waitFor({ timeout: 3000 }).catch(() => no.click());
+  await judge(second);
   await second.getByText(/ne vous prévient plus/).waitFor();
   await shot(page, 'hushed');
   await page.getByRole('link', { name: 'Ouvrir' }).first().click();

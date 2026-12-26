@@ -5,6 +5,7 @@ import { call, useCompany, useDo } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { actionName, useTeam } from '../../shared/team.tsx';
 import { BriefingPart } from '../briefings/index.ts';
+import { ReviewPart } from '../review/index.ts';
 import { PROGRAMS } from '../machines/index.ts';
 import {
   AgentSetting,
@@ -67,6 +68,7 @@ export function AgentAbout({
         onSave={(skills) => save({ skills })}
       />
       <Held holders={[agent.id]} />
+      <ReviewPart agent={agent} />
       <Made agents={[agent.id]} />
       <Lately agents={[agent.id]} kind="talk" />
       <Settings agent={agent} />

@@ -1,6 +1,7 @@
 export {
   DOOR,
   type PassEnd,
+  type Used,
   type PassInput,
   type Program,
   type Ready,

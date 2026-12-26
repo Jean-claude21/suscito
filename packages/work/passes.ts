@@ -12,6 +12,7 @@ import { type Actor, KeteError, type Scoped } from '@kete/core';
 import { looked } from './briefings.ts';
 import type { Piece } from '@kete/pieces';
 import type { z } from 'zod';
+import { keepPass, type Used } from './review.ts';
 import { rightOf, wakeKey } from './domain.ts';
 import { teamsOf } from './teams.ts';
 import { note, triedBase, tryAct } from './tried.ts';
@@ -351,12 +352,27 @@ export function createPasses({
   async function finish(
     tx: Scoped,
     id: string,
-    end: { how: 'done' | 'limit' | 'error'; said?: string; until?: Date; problem?: string },
+    end: {
+      how: 'done' | 'limit' | 'error';
+      said?: string;
+      until?: Date;
+      problem?: string;
+      program?: string;
+      used?: Used;
+    },
   ): Promise<void> {
     const first = await runById(tx, id);
     const held = await lockCase(tx, first.case);
     const run = await runById(tx, id);
     const by: Actor = { kind: 'agent', id: run.agent! };
+    // Still running at the end, an attribution gave nothing.
+    const empty = run.state === 'running' && !!run.attribution && end.how === 'done';
+    await keepPass(tx, run, {
+      how: end.how === 'limit' ? 'limit' : end.how === 'error' || empty ? 'failed' : 'done',
+      problem: empty ? 'no_result' : 'agent_error',
+      program: end.program,
+      used: end.used,
+    });
     if (end.said?.trim() && run.state !== 'dropped' && run.state !== 'skipped')
       await say(tx, { case: run.case, actor: by, text: end.said, run: id });
     const over = run.state === 'running' && !run.attribution && end.how === 'done';
@@ -458,6 +474,7 @@ export function createPasses({
       [id],
     );
     if (!rows[0]) return;
+    await keepPass(tx, rows[0], { how: 'failed', problem: 'machine_silent' });
     await failed(tx, rows[0], 'machine_silent');
     await moved(tx, first.case);
   }

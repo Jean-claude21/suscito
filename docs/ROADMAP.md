@@ -41,7 +41,7 @@ Le 26 décembre 2026, l'ordre a changé : les modules génériques et la refonte
 | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---- |
 | [009 outside-access](../specs/009-outside-access/spec.md) | Une autre IA travaille dans Suscito par MCP, avec ses droits et sa trace                                  | ✅   |
 | [010 mail-in](../specs/010-mail-in/spec.md)               | Une adresse e-mail à soi fait entrer les messages                                                         | 🔨   |
-| [011 channels](../specs/011-channels/spec.md)             | Être prévenu ailleurs que par e-mail, choisir quoi et quand                                               | 🔨   |
+| [011 channels](../specs/011-channels/spec.md)             | Être prévenu ailleurs que par e-mail, choisir quoi et quand                                               | ✅   |
 | [012 tools](../specs/012-tools/spec.md)                   | Chacun relie ses services (notes, tâches, boutique) par MCP ; un agent y lit, et demande avant d'y écrire | ✅   |
 
 ## P4 · Mieux travailler ensemble
@@ -52,8 +52,8 @@ Le 26 décembre 2026, l'ordre a changé : les modules génériques et la refonte
 | [014 intelligent-ui](../specs/014-intelligent-ui/spec.md) | Module réutilisable : l'agent répond ou demande par des pièces que l'on corrige sur place, formulaire compris. Un accord offre d'autres issues, comme « garder en brouillon »                          | ✅   |
 | [015 wakes](../specs/015-wakes/spec.md)                   | Un seul système de réveil, le même partout : un résultat, un message, une fiche qui change, une heure, un délai. Il démarre une attribution, reprend un agent qui attend, prévient une personne        | ✅   |
 | [016 dry-run](../specs/016-dry-run/spec.md)               | Essayer une boucle à blanc avant de la mettre en service                                                                                                                                               | ✅   |
-| [023 base-rules](../specs/023-base-rules/spec.md)         | Champ unique et règles de validation, essayées sur de vraies fiches ; elles tiennent pour les personnes et pour les agents                                                                             | 🔨   |
-| 024 agent-review                                          | Le bilan de chaque agent : passages, durée, échecs, consommation quand le programme la donne                                                                                                           | ⏳   |
+| [023 base-rules](../specs/023-base-rules/spec.md)         | Champ unique et règles de validation, essayées sur de vraies fiches ; elles tiennent pour les personnes et pour les agents                                                                             | ✅   |
+| [024 agent-review](../specs/024-agent-review/spec.md)     | Le bilan de chaque agent : passages, durée, échecs, consommation quand le programme la donne                                                                                                           | 🔨   |
 | [025 agent-first](../specs/025-agent-first/spec.md)       | Un agent ou une équipe s'ouvre sur la discussion ; à côté, ce que la discussion contient, puis ce que l'agent sait ; tous les fichiers de l'entreprise, classés ; les équipes et ce qu'elles partagent | ✅   |
 
 ## P5 · Plus loin

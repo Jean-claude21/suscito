@@ -107,3 +107,12 @@ it('learns how a program announces its tools', async () => {
   expect((await pass('dialect door', { program })).said).toBe('selected');
   expect((await pass('dialect mail', { program })).said).toBe('cancelled');
 });
+
+it('tells what the program says it consumed, and nothing when it does not', async () => {
+  const used = { total: 320, input: 300, output: 20 };
+  expect(await pass('spend')).toMatchObject({ how: 'done', used });
+  // What failed was consumed too.
+  expect(await pass('spend fails')).toMatchObject({ how: 'error', used });
+  expect((await pass('later')).used).toEqual({ total: 7 });
+  expect(await pass('go')).not.toHaveProperty('used');
+});

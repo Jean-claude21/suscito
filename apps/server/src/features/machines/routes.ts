@@ -1,7 +1,7 @@
 import { type Actor, inSpace, inSystem, KeteError } from '@kete/core';
 import type { Context } from 'hono';
 import { streamSSE } from 'hono/streaming';
-import { isAloud } from '@kete/work';
+import { isAloud, Used } from '@kete/work';
 import { z } from 'zod';
 import { type App, id, json, type Services } from '../../platform/http.ts';
 import { pump } from '../../platform/line.ts';
@@ -170,12 +170,14 @@ export function machineRoutes(app: App, services: Services & { machine?: Uint8Ar
     said: z.string().max(40_000).default(''),
     until: z.coerce.date().optional(),
     problem: z.string().max(1000).optional(),
+    program: z.string().max(60).optional(),
+    used: Used.optional(),
   });
   app.post('/machine/runs/:id/end', async (c) => {
     const place = await machine(c);
     const read = End.safeParse(await json(c));
     if (!read.success) throw new KeteError('bad_request');
-    const { space, how, said, until, problem } = read.data;
+    const { space, how, said, until, problem, program, used } = read.data;
     writing.delete(id(c));
     const elsewhere = (how === 'limit' || how === 'signed_out') && (await places.another(place));
     await inSpace(db, space, async (tx) => {
@@ -198,6 +200,8 @@ export function machineRoutes(app: App, services: Services & { machine?: Uint8Ar
               ? { until }
               : {}),
         ...(problem ? { problem } : {}),
+        ...(program ? { program } : {}),
+        ...(used ? { used } : {}),
       });
     });
     if (how === 'signed_out') await places.signedOut(place);

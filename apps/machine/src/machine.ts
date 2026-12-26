@@ -103,18 +103,20 @@ export function startMachine(options: MachineOptions): {
       if (!answer.ok) throw new Error(`claim ${answer.status}`);
       const job = (await answer.json()) as Job;
       log(`begins ${job.run}`);
-      const end = await pass(job);
+      let program = '';
+      const end = await pass(job, (id) => (program = id));
       log(`ends ${job.run}: ${end.how}`);
-      await report(job, end);
+      await report(job, { ...end, ...(program && { program }) });
     }
   }
   /** The first program able to, then the next when it is out of breath. */
-  async function pass(job: Job): Promise<PassEnd> {
+  async function pass(job: Job, onProgram: (id: string) => void): Promise<PassEnd> {
     let end: PassEnd | undefined;
     const mine = agents.filter((a) => !job.program || a.id === job.program);
     for (const agent of mine) {
       if (!able().includes(agent)) continue;
       let begun = false;
+      onProgram(agent.id);
       end = await passWith(agent, job, () => (begun = true));
       if (end.how !== 'limit' && end.how !== 'signed_out') return end;
       const until = end.how === 'limit' ? (end.until?.getTime() ?? Date.now() + REST) : Infinity;
@@ -130,7 +132,12 @@ export function startMachine(options: MachineOptions): {
     // Another can go on at once with the rest; this one waits for the first that comes back.
     return back === Infinity
       ? { how: 'signed_out', said: '' }
-      : { how: 'limit', said: end?.said ?? '', until: new Date(Math.max(back, Date.now())) };
+      : {
+          how: 'limit',
+          said: end?.said ?? '',
+          until: new Date(Math.max(back, Date.now())),
+          ...(end?.used && { used: end.used }),
+        };
   }
   async function passWith(agent: Agent, job: Job, onBegun: () => void) {
     const { id, program } = agent;
@@ -183,7 +190,7 @@ export function startMachine(options: MachineOptions): {
     };
   }
   /** Tried a few times; if it never arrives, the server takes the work back by itself. */
-  async function report({ run, space }: Job, end: PassEnd) {
+  async function report({ run, space }: Job, end: PassEnd & { program?: string }) {
     for (let i = 0; i < 5; i++) {
       const answer = await post(`runs/${run}/end`, { space, ...end }).catch(() => null);
       if (answer && answer.status < 500) return;

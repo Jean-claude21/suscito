@@ -7,6 +7,7 @@ import type { Kit, Signal, WorkOptions } from './model.ts';
 import { createPasses } from './passes.ts';
 import { createReading } from './reading.ts';
 import { createRequests } from './requests.ts';
+import { review } from './review.ts';
 import { createStarts } from './starts.ts';
 import { leaveTalk, membersOf, setFollows, setMembers, type TalkMember } from './talks.ts';
 import { leaveTeams, removeTeam, saveTeam, teams } from './teams.ts';
@@ -54,6 +55,7 @@ export function createWork({
       await holders.removeAgent(tx, id);
       await briefings.removeBriefings(tx, { agent: id });
     },
+    review,
     teams,
     saveTeam,
     removeTeam,

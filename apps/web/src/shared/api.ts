@@ -12,6 +12,7 @@ import type {
   HeldAttribution,
   Listed,
   RankedAgent,
+  Review,
   Right,
   Team,
   Work,
@@ -223,6 +224,14 @@ export const useServiceUses = (id: string) =>
 export const useBriefings = () => useRead<BriefingJ[]>(['briefings'], '/briefings');
 export const useMembers = () => useRead<Member[]>(['members'], '/members');
 export const useRecent = () => useRead<FactJ[]>(['recent'], '/recent');
+export type ReviewJ = Json<Review>;
+const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+/** How agents did over the last days, those of the reader. One agent, or all of them. */
+export const useReview = (days: number, agent?: string) =>
+  useRead<ReviewJ[]>(
+    ['review', agent ?? 'all', days],
+    `/review?${new URLSearchParams({ days: `${days}`, zone, ...(agent && { agent }) })}`,
+  );
 /** What an attribution can be tried with, and what was tried before. */
 export const useTrials = (attribution: string) =>
   useRead<{ examples: { id: string; title: string; at: string }[]; trials: CaseJ[] }>(
