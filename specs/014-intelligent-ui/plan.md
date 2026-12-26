@@ -1,15 +1,15 @@
 # Plan : 014-intelligent-ui
 
-## Deux modules
+## Trois modules
 
-- `pieces` (connaît `core` et `base`) : la description de chaque pièce, `readPiece` (vérifie), `settle`
-  (vérifie ce que la personne rend), `worked` (colonnes et totaux calculés, exacts), `inWords` (ce que
-  l'agent lit ensuite). Aucune base de données.
-- `intelligent-ui`, écrans (connaît `ui`, lit les types de `pieces`) : `<Piece>` dessine, garde la version
-  en cours et la rend. Les champs d'un formulaire, un fichier et un graphique sont dessinés par ce que
-  l'application lui prête.
-
-Les deux calculent les totaux par la même règle ; un essai commun le prouve sur les mêmes cas.
+- `sums` (ne connaît rien) : `worked`, les colonnes calculées et les totaux, exacts. Le serveur et le
+  navigateur comptent avec ce même code.
+- `pieces` (connaît `core`, `base` et `sums`) : la description de chaque pièce, `readPiece` (vérifie),
+  `settle` (vérifie ce que la personne rend et dit ce qu'elle a changé), `pieceSchema` (ce que l'agent en
+  lit). Aucune base de données.
+- `intelligent-ui`, écrans (connaît `ui`, `displays` et `sums`, lit les types de `base` et `pieces`) :
+  `Shown` montre, `Asked` laisse corriger et rend la version de la personne, `answered` la redessine
+  ensuite. Les champs d'un formulaire et l'adresse d'une image sont prêtés par l'application.
 
 ## `work`
 

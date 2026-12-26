@@ -95,6 +95,9 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-047 | 2026-12-26 | La machine garde un programme prêt d'avance, dix minutes au plus ; il ne sert qu'une fois et ne sait rien d'un travail avant de le prendre                                                                               |
 | D-048 | 2026-12-26 | La barre suit les trois besoins : se parler, travailler, savoir (P-31). Au téléphone : Aujourd'hui, Discussions, Tableaux, Base, Plus                                                                                    |
 | D-049 | 2026-12-26 | Un style vit à côté de son écran ; un fichier de code ou de style de plus de 500 lignes est refusé par la CI                                                                                                             |
+| D-050 | 2026-12-26 | Un agent demande et montre par une description vérifiée, jamais du code. Ce que la personne rend est vérifié par la même description, et l'agent apprend ce qu'elle a changé                                             |
+| D-051 | 2026-12-26 | Un total n'est jamais calculé par un agent : un seul code compte, au serveur et à l'écran, sans nombre à virgule flottante                                                                                               |
+| D-052 | 2026-12-26 | Une action peut déclarer d'autres issues. Celle que la personne prend donne son nom au fait publié : un e-mail gardé en brouillon n'est jamais dit parti                                                                 |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 
