@@ -81,6 +81,10 @@ test('2, 4, 5 and 8. a group: agents listen, the named one answers', async () =>
   expect(await hers.getByRole('log').getByText('I have nothing to add').count()).toBe(0);
 
   const box = hers.getByRole('textbox', { name: 'Écrire à Salon de printemps' });
+  // A slow screen: whoever types on after a name must not see their words mixed.
+  await hers.evaluate(() => {
+    window.requestAnimationFrame = (then) => window.setTimeout(() => then(0), 150);
+  });
   await box.pressSequentially('Dis-moi @no');
   const list = hers.getByRole('listbox', { name: 'Qui voulez-vous nommer ?' });
   await list.getByRole('option', { name: /Nora/ }).waitFor();
@@ -88,7 +92,16 @@ test('2, 4, 5 and 8. a group: agents listen, the named one answers', async () =>
   await hers.keyboard.press('Enter');
   expect(await box.inputValue()).toBe('Dis-moi @Nora ');
   await box.pressSequentially('où en est le stand ?');
+  await hers.route('**/say', async (route) => {
+    await new Promise((ok) => setTimeout(ok, 400));
+    await route.continue();
+  });
   await hers.keyboard.press('Enter');
+  // What is typed while a message leaves is the next one.
+  await box.pressSequentially(' Merci');
+  await expect.poll(() => box.inputValue()).toBe('Merci');
+  await box.fill('');
+  await hers.unroute('**/say');
   await hers.getByRole('log').getByText('You said: Dis-moi @Nora où en est le stand ?').waitFor();
 
   await his

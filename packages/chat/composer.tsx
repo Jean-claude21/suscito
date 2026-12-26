@@ -64,6 +64,14 @@ export function Composer({
     e.style.height = 'auto';
     e.style.height = `${Math.min(e.scrollHeight, 220)}px`;
   }, [text]);
+  /** Where the cursor goes once a name is written: at once, for whoever types on without looking. */
+  const cursor = useRef<number>(null);
+  useLayoutEffect(() => {
+    if (cursor.current === null) return;
+    box.current!.focus();
+    box.current!.setSelectionRange(cursor.current, cursor.current);
+    cursor.current = null;
+  });
 
   const change = (next: string) => {
     setText(next);
@@ -93,11 +101,7 @@ export function Composer({
     const rest = text.slice(after);
     change(`${text.slice(0, calling!.from)}${p.name}${/^\s/.test(rest) ? '' : ' '}${rest}`);
     setCalling(null);
-    const cursor = calling!.from + p.name.length + 1;
-    requestAnimationFrame(() => {
-      box.current?.focus();
-      box.current?.setSelectionRange(cursor, cursor);
-    });
+    cursor.current = calling!.from + p.name.length + 1;
   };
   const mark = (key: number, what: Partial<Joined>) =>
     setJoined((all) => all.map((j) => (j.key === key ? { ...j, ...what } : j)));
@@ -129,7 +133,9 @@ export function Composer({
     if (!may) return;
     onSend({ text: text.trim(), files: joined.map((j) => j.done!.id) }).then(
       () => {
-        change('');
+        // What was typed while it left is the next message.
+        const now = box.current?.value ?? '';
+        change(now.startsWith(text) ? now.slice(text.length).trimStart() : '');
         setJoined([]);
         setFull(false);
       },
