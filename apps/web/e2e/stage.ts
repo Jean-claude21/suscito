@@ -1,12 +1,19 @@
 import { join } from 'node:path';
 import { type Browser, chromium, type Page } from 'playwright-core';
 import { loadPages } from '../../server/src/platform/pages.ts';
+import { afterEach } from 'vitest';
 import { createWorld, PASSWORD, type World } from '../../server/test/world.ts';
 
 export type Person = Awaited<ReturnType<World['person']>>;
 export const DESK = { width: 1360, height: 850 };
 export const PHONE = { width: 390, height: 844 };
 export { PASSWORD };
+
+/** What a failure is understood by: what the machines did, what the server said, what each page shows. */
+let tale: (() => Promise<string>) | undefined;
+afterEach(async ({ task }) => {
+  if (task.result?.state === 'fail' && tale) console.log(await tale());
+});
 
 /** A real server, a real database, a real browser. The only stand-in is the program that thinks. */
 export async function createStage(more?: Parameters<typeof createWorld>[2]) {
@@ -21,6 +28,21 @@ export async function createStage(more?: Parameters<typeof createWorld>[2]) {
   /** What a browser complained about: nothing is expected here. */
   const complaints: string[] = [];
   const opened: Page[] = [];
+
+  tale = async () => {
+    const pages = opened.filter((p) => !p.isClosed());
+    const shown = await Promise.all(
+      pages.map((p) =>
+        p
+          .evaluate(() => {
+            const box = document.querySelector('textarea');
+            return `${location.pathname}\n${document.body.innerText}\nwritten: ${box?.value ?? ''}`;
+          })
+          .catch(String),
+      ),
+    );
+    return [...world.journal.slice(-60), ...world.errors, ...shown].join('\n---\n');
+  };
 
   async function open(
     path: string,

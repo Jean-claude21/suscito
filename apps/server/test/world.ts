@@ -26,6 +26,8 @@ export async function createWorld(
   const dir = await mkdtemp(join(tmpdir(), 'suscito-files-'));
   const sent: Mail[] = [];
   const errors: string[] = [];
+  /** What the machines wrote: to understand a failure. */
+  const journal: string[] = [];
   const post: { fail?: () => Error } = {};
   const mailer: Mailer = {
     async send(mail) {
@@ -99,6 +101,7 @@ export async function createWorld(
     db,
     sent,
     errors,
+    journal,
     post,
     engine,
     places,
@@ -156,6 +159,7 @@ export async function createWorld(
         server: url,
         token: body.token,
         agents: [standIn(env)],
+        log: (line) => journal.push(`${new Date().toISOString().slice(14, 23)} ${line}`),
       });
       machines.push(machine);
       return { ...machine, token: body.token as string };
