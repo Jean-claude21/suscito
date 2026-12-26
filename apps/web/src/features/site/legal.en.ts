@@ -83,6 +83,7 @@ export const legalEn: LegalTexts = {
         '- A fingerprint of each open session, 30 days at most.',
         '- A fingerprint of each new-password link, one hour, and of each invitation with the invited address, seven days.',
         '- A fingerprint of your machine’s key, and its state.',
+        '- For each service you connect: its address, the list of its tools, the key or permission that opens it, sealed, and its last uses. All of it is erased when you remove the service.',
       ],
       [
         'What is kept in a company',
@@ -92,6 +93,7 @@ export const legalEn: LegalTexts = {
         'Who it is entrusted to',
         '- Neon keeps the base, in Frankfurt. Contabo runs the application and keeps the attached files, in Germany. Resend delivers the e-mails.',
         '- The provider of your AI subscription: when an agent works, the content of the case goes through your machine and that service, under your own account there.',
+        '- The services you connect yourself: they receive what an agent asks of them or writes there, in your name.',
         'Kete sells no data and shows no advertising.',
       ],
       [

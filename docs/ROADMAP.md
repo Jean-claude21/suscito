@@ -33,7 +33,7 @@ Le 26 décembre 2026, l'ordre a changé : les modules génériques et la refonte
 | [021 base-diagram](../specs/021-base-diagram/spec.md) | Le diagramme de la base : les modèles, leurs champs, leurs liens                                                                                | ✅   |
 | [006 online](../specs/006-online/spec.md)             | Staging en ligne, vrais e-mails, mise à jour à chaque fusion                                                                                    | ✅   |
 | [007 places](../specs/007-places/spec.md)             | Où pensent les agents : ordinateur, serveur de la personne, ou sandbox fournie. Plusieurs machines par personne, un abonnement choisi par agent | 🔨   |
-| [008 volume](../specs/008-volume/spec.md)             | Une réponse qui commence vite et se lit pendant qu\'elle s\'écrit ; trente messages avec un vrai agent, et le taux de réussite mesuré           | 🔨   |
+| [008 volume](../specs/008-volume/spec.md)             | Une réponse qui commence vite et se lit pendant qu\'elle s\'écrit ; trente messages avec un vrai agent, et le taux de réussite mesuré           | ✅   |
 
 ## P3 · Relier
 
@@ -49,7 +49,7 @@ Le 26 décembre 2026, l'ordre a changé : les modules génériques et la refonte
 | Spec                                                      | Ce que cela apporte                                                                                                                                                                                    | État |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---- |
 | [013 rich-talk](../specs/013-rich-talk/spec.md)           | Module `files` (images, documents, lus et écrits par les agents) et module `ui` : une discussion avec fichiers, mise en forme, et ce que l'agent est en train de faire. La voix vient avec 019         | ✅   |
-| [014 intelligent-ui](../specs/014-intelligent-ui/spec.md) | Module réutilisable : l'agent répond ou demande par des pièces que l'on corrige sur place, formulaire compris. Un accord offre d'autres issues, comme « garder en brouillon »                          | 🔨   |
+| [014 intelligent-ui](../specs/014-intelligent-ui/spec.md) | Module réutilisable : l'agent répond ou demande par des pièces que l'on corrige sur place, formulaire compris. Un accord offre d'autres issues, comme « garder en brouillon »                          | ✅   |
 | [015 wakes](../specs/015-wakes/spec.md)                   | Un seul système de réveil, le même partout : un résultat, un message, une fiche qui change, une heure, un délai. Il démarre une attribution, reprend un agent qui attend, prévient une personne        | 🔨   |
 | 016 dry-run                                               | Essayer une boucle à blanc avant de la mettre en service                                                                                                                                               | ⏳   |
 | 023 base-rules                                            | Champ unique et règles de validation, essayées sur de vraies fiches ; elles tiennent pour les personnes et pour les agents                                                                             | ⏳   |
