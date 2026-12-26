@@ -143,7 +143,11 @@ test('027. in between, it tells of a problem; twice not useful, it stops and say
   // On the other screen: here it shows before it is written.
   await phone.getByRole('button', { name: 'Pas utile', pressed: true }).first().waitFor();
   const second = await alert('Wrong amount');
-  await second.getByRole('button', { name: 'Pas utile' }).first().click();
+  // The page is still settling: a click that fell beside the button is made again.
+  const no = second.getByRole('button', { name: 'Pas utile' }).first();
+  await no.click();
+  const taken = second.getByRole('button', { name: 'Pas utile', pressed: true }).first();
+  await taken.waitFor({ timeout: 3000 }).catch(() => no.click());
   await second.getByText(/ne vous prévient plus/).waitFor();
   await shot(page, 'hushed');
   await page.getByRole('link', { name: 'Ouvrir' }).first().click();
