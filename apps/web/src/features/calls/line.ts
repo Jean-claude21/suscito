@@ -102,7 +102,9 @@ export function hangUp(why?: unknown) {
   held = undefined;
   set(null);
   if (line?.readyState === WebSocket.OPEN) line.send(JSON.stringify({ end: true }));
-  line?.close(1000);
+  // Closed before it is open, the browser would complain: it closes as it opens.
+  if (line?.readyState === WebSocket.CONNECTING) line.onopen = () => line.close(1000);
+  else line?.close(1000);
   mic?.close();
   speaker?.close();
   if (why && why !== 'ended') tell(typeof why === 'string' ? new ApiError(why, 0) : (why as Error));
