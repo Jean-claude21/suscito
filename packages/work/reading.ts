@@ -1,0 +1,159 @@
+// Reading what happened: it changes nothing.
+import { isDeepStrictEqual } from 'node:util';
+import { KeteError, type Scoped } from '@kete/core';
+import { standing } from './domain.ts';
+import { pairOf } from './talks.ts';
+import type { Holders } from './holders.ts';
+import type { Matters } from './matters.ts';
+import type { Requests } from './requests.ts';
+import {
+  type Case,
+  type Listed,
+  type Fact,
+  type Action,
+  type Message,
+  CASE,
+  FACT,
+  ACTION,
+  MESSAGE,
+  type Kit,
+} from './model.ts';
+
+export function createReading({
+  definitionOf,
+  presentPlan,
+  facts,
+  runs,
+  requests,
+}: Kit & Holders & Matters & Requests) {
+  async function cases(
+    tx: Scoped,
+    {
+      state,
+      kind,
+      agents: of,
+      member,
+      pair,
+      before,
+      limit = 50,
+    }: {
+      state?: string;
+      kind?: string;
+      /** Only what one of these talked about or worked on. */
+      agents?: string[];
+      /** Only talks this one is in. */
+      member?: string;
+      /** The talk of these two people. */
+      pair?: [string, string];
+      before?: string;
+      limit?: number;
+    } = {},
+  ): Promise<Listed[]> {
+    const { rows } = await tx.query<Listed>(
+      `select ${CASE},
+         (select count(*)::int from requests q where q.case_id = cases.id and q.state = 'open') as waiting,
+         (select count(*)::int from runs r where r.case_id = cases.id and r.state in ('ready', 'running')) as working,
+         (select count(*)::int from messages m join talk_members t on t.case_id = m.case_id
+          where m.case_id = cases.id and t.id = kete_viewer() and m.position > t.seen) as unread,
+         (select jsonb_build_object('actor', m.actor, 'text', left(m.text, 200)) from messages m
+          where m.case_id = cases.id order by m.position desc limit 1) as last
+       from cases where ($1::text is null or state = $1) and ($2::text is null or kind = $2)
+         and ($3::timestamptz is null or moved_at < $3)
+         and ($5::uuid[] is null or agent_id = any($5)
+           or exists (select 1 from runs r where r.case_id = cases.id and r.agent_id = any($5)))
+         and ($6::text is null
+           or exists (select 1 from talk_members t where t.case_id = cases.id and t.id = $6))
+         and ($7::text is null or pair = $7)
+       order by moved_at desc, id limit $4`,
+      [
+        state ?? null,
+        kind ?? null,
+        before ?? null,
+        Math.min(Math.max(limit, 1), 200),
+        of ?? null,
+        member ?? null,
+        pair ? pairOf(...pair) : null,
+      ],
+    );
+    return rows;
+  }
+  const titles = async (tx: Scoped, ids: string[]) =>
+    (await tx.query<Case>(`select ${CASE} from cases where id = any($1::uuid[])`, [ids])).rows;
+  /** The messages that carry an address of the web, the newest first. */
+  async function linked(
+    tx: Scoped,
+    {
+      by,
+      text,
+      before,
+      limit = 48,
+    }: { by?: string[]; text?: string; before?: string; limit?: number } = {},
+  ): Promise<(Message & { caseTitle: string; caseKind: Case['kind'] })[]> {
+    const { rows } = await tx.query<Message & { caseTitle: string; caseKind: Case['kind'] }>(
+      `select m.id, m.case_id as "case", m.actor, m.text, m.run_id as run,
+         m.position::float8 as position, m.at, c.title as "caseTitle", c.kind as "caseKind"
+       from messages m join cases c on c.id = m.case_id
+       where m.text ~* 'https?://' and ($1::text[] is null or m.actor ->> 'id' = any($1))
+         and ($2::text is null or strpos(kete_fold(m.text), kete_fold($2)) > 0)
+         and ($3::timestamptz is null or m.at < $3)
+       order by m.at desc, m.id limit $4`,
+      [by ?? null, text?.trim() || null, before ?? null, Math.min(Math.max(limit, 1), 100)],
+    );
+    return rows;
+  }
+  /** The last facts of every case, the newest first. */
+  async function recent(tx: Scoped, limit = 20): Promise<(Fact & { caseTitle: string })[]> {
+    const { rows } = await tx.query<Fact & { caseTitle: string }>(
+      `select ${FACT}, (select title from cases c where c.id = facts.case_id) as "caseTitle"
+       from facts order by at desc, id limit $1`,
+      [Math.min(Math.max(limit, 1), 100)],
+    );
+    return rows;
+  }
+  /** What each agent has in hand now. One that is not here has nothing. */
+  async function busy(tx: Scoped): Promise<{ agent: string; running: number; ready: number }[]> {
+    const { rows } = await tx.query<{ agent: string; running: number; ready: number }>(
+      `select agent_id as agent, count(*) filter (where state = 'running')::int as running,
+         count(*) filter (where state = 'ready')::int as ready
+       from runs where state in ('ready', 'running') and agent_id is not null group by agent_id`,
+    );
+    return rows;
+  }
+  /** Everything about one case, in the order it happened. */
+  async function story(tx: Scoped, id: string) {
+    const found = await tx.query<Case & { plan: Record<string, number> }>(
+      `select ${CASE}, plan from cases where id = $1`,
+      [id],
+    );
+    if (!found.rows[0]) throw new KeteError('case_unknown', 404);
+    const { plan, ...held } = found.rows[0];
+    const said = await tx.query<Message>(
+      `select ${MESSAGE} from messages where case_id = $1 order by position desc limit 500`,
+      [id],
+    );
+    const acted = await tx.query<Action>(
+      `select ${ACTION} from actions where case_id = $1 order by at`,
+      [id],
+    );
+    const all = { facts: await facts(tx, id), runs: await runs(tx, id) };
+    const state = standing(all.facts, all.runs);
+    const names = new Map<string, string>();
+    for (const [a, v] of Object.entries(plan)) names.set(a, (await definitionOf(tx, a, v)).name);
+    return {
+      case: held,
+      facts: all.facts,
+      runs: all.runs.map((r) => ({
+        ...r,
+        name: r.attribution ? (names.get(r.attribution) ?? '') : '',
+        standing: r.attribution ? state.get(r.id)! : 'fresh',
+      })),
+      messages: said.rows.reverse(),
+      actions: acted.rows,
+      requests: (await requests(tx, { case: id })).reverse(),
+      ownPlan: isDeepStrictEqual(plan, await presentPlan(tx)),
+    };
+  }
+
+  return { cases, titles, linked, recent, busy, story };
+}
+export type Reading = ReturnType<typeof createReading>;

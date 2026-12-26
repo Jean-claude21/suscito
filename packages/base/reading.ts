@@ -1,0 +1,221 @@
+// Reading the base, as far as an access sees it.
+import { KeteError, type Scoped } from '@kete/core';
+import { z } from 'zod';
+import { type Access, seenFields, sees, without } from './access.ts';
+import type { StoredField } from './fields.ts';
+import {
+  conditionSql,
+  measureSql,
+  pageSql,
+  Params,
+  partSql,
+  Query,
+  Summary,
+  writeCursor,
+} from './query.ts';
+import {
+  type Model,
+  type ModelRow,
+  MODEL,
+  type EntryRow,
+  type Entry,
+  ENTRY,
+  parse,
+  lockModel,
+  type ChangeState,
+  type Change,
+  type ChangeRow,
+  CHANGE,
+  view,
+} from './model.ts';
+
+/** A file, a person or an agent that a record names, and where. */
+export interface Named {
+  kind: 'file' | 'who';
+  id: string;
+  record: string;
+  key: string;
+  /** Only a picture is right there. */
+  pictures?: boolean;
+}
+
+export interface Group {
+  /** One per part. Null: nothing there. */
+  keys: (string | null)[];
+  count: number;
+  /** Exact, as text. Null when nothing could be measured. */
+  value: string | null;
+}
+
+export interface SummaryResult {
+  total: Omit<Group, 'keys'>;
+  /** Records left out of the measure, for their currency is another one. */
+  apart: number;
+  groups: Group[];
+  /** There are more groups than these. */
+  more: boolean;
+}
+
+/** Enough for a year of days; beyond, nobody reads it. */
+const GROUPS = 400;
+
+export async function models(tx: Scoped, access: Access): Promise<Model[]> {
+  const { rows } = await tx.query<ModelRow>(
+    `select ${MODEL} from models where deleted_at is null order by created_at, id`,
+  );
+  return rows
+    .filter((m) => sees(access, m.id))
+    .map(({ deleted: _, ...m }) => ({ ...m, fields: seenFields(access, m.id, m.fields) }));
+}
+
+const show = (access: Access, fields: StoredField[], { deleted: _, ...e }: EntryRow): Entry => {
+  const keys = new Set(seenFields(access, e.model, fields).map((f) => f.key));
+  const gone = [...Object.keys(e.values), ...Object.keys(e.sources)].filter((k) => !keys.has(k));
+  return { ...e, values: without(e.values, gone), sources: without(e.sources, gone) };
+};
+
+export async function get(tx: Scoped, access: Access, id: string): Promise<Entry> {
+  const { rows } = await tx.query<EntryRow & { fields: StoredField[] }>(
+    `select r.*, m.fields from (select ${ENTRY} from records where id = $1 and deleted_at is null) r
+     join models m on m.id = r.model`,
+    [parse(z.uuid(), id)],
+  );
+  if (!rows[0] || !sees(access, rows[0].model)) throw new KeteError('record_unknown', 404);
+  const { fields, ...entry } = rows[0];
+  return show(access, fields, entry);
+}
+
+async function filtered<Q extends z.infer<typeof Query> | z.infer<typeof Summary>>(
+  tx: Scoped,
+  access: Access,
+  query: Q,
+) {
+  const model = await lockModel(tx, access, query.model, false);
+  const fields = seenFields(access, model.id, model.fields);
+  const params = new Params();
+  const where = [`model_id = ${params.add(model.id)}::uuid`, 'deleted_at is null'];
+  for (const c of query.where) where.push(conditionSql(fields, c, params, query.asker));
+  return { query, model, fields, params, where: where.join(' and ') };
+}
+
+/** One page of records, filtered and sorted by the database. */
+export async function list(tx: Scoped, access: Access, request: Query) {
+  const { query, model, fields, params, where } = await filtered(tx, access, parse(Query, request));
+  const page = pageSql(fields, query.order, query.after, params);
+  const { rows } = await tx.query<EntryRow & { cursor: string | null }>(
+    `select ${ENTRY}, (${page.sort})::text as cursor from records
+     where ${where} and ${page.start} order by ${page.order} limit ${params.add(query.limit + 1)}`,
+    params.list,
+  );
+  const more = rows.length > query.limit;
+  const kept = more ? rows.slice(0, query.limit) : rows;
+  const last = kept.at(-1);
+  return {
+    records: kept.map(({ cursor: _, ...e }) => show(access, model.fields, e)),
+    next: more && last ? writeCursor(last.cursor, last.id) : null,
+  };
+}
+
+export async function count(tx: Scoped, access: Access, request: Query): Promise<number> {
+  const { params, where } = await filtered(tx, access, parse(Query, request));
+  const { rows } = await tx.query<{ n: number }>(
+    `select count(*)::int as n from records where ${where}`,
+    params.list,
+  );
+  return rows[0]!.n;
+}
+
+/** Counts, adds up and shares out, by the database: exact, and through the same door as `list`. */
+export async function summary(
+  tx: Scoped,
+  access: Access,
+  request: Summary,
+): Promise<SummaryResult> {
+  const { query, model, fields, params, where } = await filtered(
+    tx,
+    access,
+    parse(Summary, request),
+  );
+  const { value, apart } = measureSql(fields, query.measure, params);
+  const measured = `count(*)::int as count, ${value} as value`;
+  const totals = await tx.query<Omit<Group, 'keys'> & { apart: number }>(
+    `select ${measured}, ${apart} as apart from records where ${where}`,
+    params.list,
+  );
+  const { apart: left, ...total } = totals.rows[0]!;
+  if (!query.parts.length) return { total, apart: left, groups: [], more: false };
+  const parts = query.parts.map((p, i) => partSql(fields, p, `p${i}`, params));
+  const by = parts.map((_, i) => i + 1).join(', ');
+  const { rows } = await tx.query<{ [key: `k${number}`]: string | null } & Omit<Group, 'keys'>>(
+    `select ${parts.map((p, i) => `${p.key} as k${i}`).join(', ')}, ${measured}
+     from records ${parts.map((p) => p.from).join(' ')} where ${where}
+     group by ${by} order by ${by} limit ${GROUPS + 1}`,
+    params.list,
+  );
+  const groups = rows.slice(0, GROUPS).map((r) => ({
+    keys: parts.map((_, i) => r[`k${i}`] ?? null),
+    count: r.count,
+    value: r.value,
+  }));
+  // Choices keep the order they were given; what holds nothing comes last.
+  const ranks = query.parts.map(({ by }) => {
+    const f = model.fields.find((f) => f.key === by);
+    return f?.kind === 'choice' ? new Map(f.options.map((o, i) => [o, i])) : undefined;
+  });
+  const place = (g: Group, i: number) =>
+    g.keys[i] === null ? Infinity : (ranks[i]?.get(g.keys[i]!) ?? 0);
+  groups.sort((a, b) => {
+    for (const i of parts.keys()) {
+      const [x, y] = [place(a, i), place(b, i)];
+      if (x !== y) return x - y;
+    }
+    return 0;
+  });
+  return { total, apart: left, groups, more: rows.length > GROUPS };
+}
+
+/** Records that hold a text in something this access sees. Best first: the name begins with it. */
+export async function search(tx: Scoped, access: Access, text: string, limit = 20) {
+  const asked = parse(z.string().trim().min(1).max(200), text);
+  const seen = await models(tx, access);
+  const keys = Object.fromEntries(seen.map((m) => [m.id, m.fields.map((f) => f.key)]));
+  const { rows } = await tx.query<{ id: string; model: string; title: string }>(
+    `select id, model_id as model, title from records r
+     where deleted_at is null and model_id = any($1::uuid[]) and exists (
+       select 1 from jsonb_each_text(r.values) v
+       where $2::jsonb -> r.model_id::text ? v.key
+         and position(kete_fold($3) in kete_fold(v.value)) > 0)
+     order by position(kete_fold($3) in kete_fold(title)) <> 1, updated_at desc, id limit $4`,
+    [Object.keys(keys), JSON.stringify(keys), asked, Math.min(Math.max(limit, 1), 100)],
+  );
+  return rows;
+}
+
+/** Newest first. What someone may not see is left out of the story. */
+export async function history(
+  tx: Scoped,
+  access: Access,
+  {
+    record,
+    state,
+    before,
+    limit = 50,
+  }: { record?: string; state?: ChangeState; before?: string; limit?: number } = {},
+): Promise<{ changes: Change[]; next: string | null }> {
+  const size = Math.min(Math.max(limit, 1), 200);
+  const params = new Params();
+  const where = ['true'];
+  if (record)
+    where.push(`effects @> ${params.add(JSON.stringify([{ on: 'record', id: record }]))}::jsonb`);
+  if (state) where.push(`state = ${params.add(state)}`);
+  if (before) where.push(`position < ${params.add(parse(z.string().regex(/^\d{1,18}$/), before))}`);
+  const { rows } = await tx.query<ChangeRow>(
+    `select ${CHANGE} from changes where ${where.join(' and ')}
+     order by position desc limit ${params.add(size)}`,
+    params.list,
+  );
+  return {
+    changes: rows.map((c) => view(c, access)).filter((c) => c !== null),
+    next: rows.length === size ? rows.at(-1)!.position : null,
+  };
+}

@@ -1,0 +1,266 @@
+.canvas {
+  margin: 0 auto;
+  padding-bottom: 40px;
+}
+.heads {
+  display: flex;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--panel);
+  border-bottom: 1px solid var(--b1);
+}
+.hd {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 66px;
+  flex: none;
+}
+.hd:hover b {
+  color: var(--acc-ink);
+}
+.hd span {
+  min-width: 0;
+}
+.hd b,
+.hd i {
+  display: block;
+  line-height: 1.35;
+}
+.hd i {
+  font-size: 12px;
+  color: var(--t3);
+}
+.lanes {
+  position: relative;
+  margin-top: 10px;
+}
+.lane {
+  position: absolute;
+  top: -10px;
+  bottom: -40px;
+}
+.lane.odd {
+  background: var(--lane);
+}
+.bx {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 12px 4px;
+  background: var(--card);
+  border: 1px solid var(--b2);
+  border-radius: var(--r3);
+  transition:
+    border-color 0.15s,
+    opacity 0.2s,
+    background 0.2s;
+}
+.bx:hover {
+  border-color: var(--acc-ink);
+}
+.bx b {
+  font-size: 13px;
+  line-height: 1.25;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.wk {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--t3);
+  line-height: 1.2;
+  min-width: 0;
+  padding-right: 14px;
+}
+.wk i {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wk .ic {
+  width: 12px;
+}
+.dt {
+  position: absolute;
+  right: 9px;
+  top: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e8743b;
+}
+.nb {
+  position: absolute;
+  right: -1px;
+  top: -1px;
+  min-width: 20px;
+  height: 20px;
+  background: var(--acc);
+  color: #fff;
+  font: 600 11px/20px Inter;
+  text-align: center;
+  border-radius: 0 var(--r3) 0 var(--r2);
+}
+.fx {
+  position: absolute;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--r2);
+  background: color-mix(in srgb, var(--panel), var(--acc) 13%);
+  color: var(--acc-ink);
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.fx i {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fx.bad {
+  background: color-mix(in srgb, var(--panel), #e8743b 16%);
+  color: var(--wait);
+  pointer-events: auto;
+}
+.st {
+  display: grid;
+  gap: 0;
+}
+.st li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 10px;
+  padding-bottom: 16px;
+  position: relative;
+}
+.st li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 24px;
+  bottom: 2px;
+  width: 1px;
+  background: var(--b2);
+}
+.st em {
+  font: 600 11px/21px Inter;
+  width: 21px;
+  height: 21px;
+  text-align: center;
+  border-radius: var(--r1);
+  background: var(--acc);
+  color: #fff;
+}
+.st button {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 24px;
+}
+.st button:hover b {
+  color: var(--acc-ink);
+}
+.st p {
+  color: var(--t2);
+  margin-top: 4px;
+}
+.lk {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--card);
+}
+.lk > span:not(.xt) {
+  flex: 1;
+  min-width: 0;
+}
+.lk b,
+.lk i,
+.lk .lnk {
+  display: block;
+}
+.lk i {
+  font-size: 12.5px;
+  color: var(--t3);
+}
+.lk .lnk {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.lk:has(> .ib) {
+  align-items: center;
+}
+.fm {
+  display: grid;
+  gap: 18px;
+  max-width: 560px;
+  padding: 28px 24px 60px;
+  align-content: start;
+}
+.cm .fm {
+  margin: 0 auto;
+}
+.nw {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+.nw .fm {
+  padding-top: 32px;
+  gap: 24px;
+  max-width: none;
+  padding-right: 48px;
+}
+.pvw {
+  padding: 32px 24px 40px 0;
+  display: flex;
+  flex-direction: column;
+}
+.pvw h2 {
+  margin-bottom: 12px;
+}
+.pvw h2:not(:first-child) {
+  margin-top: 26px;
+}
+.pv.mid {
+  border-color: var(--acc);
+  padding: 14px;
+}
+.vv {
+  width: 1.5px;
+  height: 22px;
+  background: var(--wire);
+  margin-left: 26px;
+}
+.pvw .tx {
+  margin-top: 12px;
+}
+@media (max-width: 860px) {
+  .nw {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nw .fm {
+    padding: 20px 16px 24px;
+  }
+  .pvw {
+    padding: 0 16px 40px;
+  }
+}

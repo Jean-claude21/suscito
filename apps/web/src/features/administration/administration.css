@@ -1,0 +1,43 @@
+.cp {
+  display: flex;
+  gap: 6px;
+  border: 1px solid var(--b2);
+  border-radius: var(--r3);
+  background: var(--card);
+  padding: 5px 5px 5px 14px;
+}
+.cp:focus-within {
+  border-color: var(--acc-ink);
+  box-shadow: 0 0 0 1px var(--acc-ink);
+}
+.cp input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  outline: 0;
+  height: 36px;
+}
+.cp.one {
+  margin-top: 14px;
+}
+.cp select {
+  border: 0;
+  background: var(--card);
+}
+@media (max-width: 860px) {
+  .cp input {
+    font-size: 16px;
+  }
+  .cp:has(select) {
+    flex-wrap: wrap;
+    padding-left: 5px;
+  }
+  .cp:has(select) input {
+    flex: 1 0 100%;
+    padding: 0 8px;
+  }
+  .cp select {
+    flex: 1;
+  }
+}

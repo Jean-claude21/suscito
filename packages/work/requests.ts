@@ -1,0 +1,91 @@
+// What is asked of a person, and the trouble only a person can end.
+import { KeteError, type Scoped } from '@kete/core';
+import type { Holders } from './holders.ts';
+import { type Run, type RequestKind, type Ask, ASK, json, type Kit } from './model.ts';
+
+export function createRequests({ signal, answersFor, definitionOf }: Kit & Holders) {
+  async function ask(
+    tx: Scoped,
+    input: {
+      case: string | null;
+      run?: string;
+      action?: string;
+      change?: string;
+      kind: RequestKind;
+      person: string;
+      body: Record<string, unknown>;
+    },
+  ): Promise<Ask> {
+    const person = (await answersFor?.(tx, input.person)) ?? input.person;
+    const { rows } = await tx.query<Ask>(
+      `insert into requests (space_id, case_id, run_id, action_id, change_id, kind, person, body)
+       values (kete_space(), $1, $2, $3, $4, $5, $6, $7) returning ${ASK}`,
+      [
+        input.case,
+        input.run ?? null,
+        input.action ?? null,
+        input.change ?? null,
+        input.kind,
+        person,
+        json(input.body),
+      ],
+    );
+    await signal(tx, { kind: 'request.opened', request: rows[0]! });
+    return rows[0]!;
+  }
+  async function trouble(tx: Scoped, run: Run, problem: string, detail?: string): Promise<void> {
+    await tx.query(
+      `update runs set state = 'failed', problem = $2, ended_at = now(), token_hash = null where id = $1`,
+      [run.id, problem],
+    );
+    const definition = run.attribution
+      ? await definitionOf(tx, run.attribution, run.attributionVersion!)
+      : null;
+    const person =
+      run.owner ?? (definition?.holder.kind === 'person' ? definition.holder.id : 'nobody');
+    await ask(tx, {
+      case: run.case,
+      run: run.id,
+      kind: 'trouble',
+      person,
+      body: {
+        title: definition?.name ?? '',
+        problem,
+        ...(detail ? { detail: detail.slice(0, 1000) } : {}),
+        fields: definition?.result.fields ?? [],
+      },
+    });
+  }
+  async function requests(
+    tx: Scoped,
+    filter: { person?: string; case?: string; state?: Ask['state'] } = {},
+  ): Promise<Ask[]> {
+    const { rows } = await tx.query<Ask>(
+      `select ${ASK} from requests
+       where ($1::text is null or person = $1) and ($2::uuid is null or case_id = $2)
+         and ($3::text is null or state = $3) order by position desc limit 200`,
+      [filter.person ?? null, filter.case ?? null, filter.state ?? null],
+    );
+    return rows;
+  }
+  async function request(tx: Scoped, id: string): Promise<Ask> {
+    const { rows } = await tx.query<Ask>(`select ${ASK} from requests where id = $1`, [id]);
+    if (!rows[0]) throw new KeteError('request_unknown', 404);
+    return rows[0];
+  }
+  async function withdraw(tx: Scoped, where: string, params: unknown[]) {
+    // What was written in the base is judged on its own: a change waiting stays.
+    await tx.query(
+      `update requests set state = 'withdrawn' where state = 'open' and kind <> 'change' and ${where}`,
+      params,
+    );
+    await tx.query(
+      `update actions set state = 'withdrawn', ended_at = now()
+       where state in ('asked', 'ready') and ${where}`,
+      params,
+    );
+  }
+
+  return { ask, trouble, requests, request, withdraw };
+}
+export type Requests = ReturnType<typeof createRequests>;

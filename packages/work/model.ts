@@ -1,0 +1,195 @@
+// What the engine keeps, and how it is read from the database.
+import { createHash } from 'node:crypto';
+import { applyValues, type Base, type Fields, type Values } from '@kete/base';
+import { type Actor, KeteError, type Scoped } from '@kete/core';
+import type { z } from 'zod';
+import { AgentDefinition, Attribution, type FactRef } from './domain.ts';
+import type { TalkMember } from './talks.ts';
+
+export interface Agent {
+  id: string;
+  owner: string;
+  definition: AgentDefinition;
+}
+/** `rank`: its place among all those the company ever had. It never changes. */
+export type RankedAgent = Agent & { rank: number };
+export interface HeldAttribution {
+  id: string;
+  version: number;
+  enabled: boolean;
+  definition: Attribution;
+}
+export interface Case {
+  id: string;
+  kind: 'case' | 'talk';
+  title: string;
+  state: 'open' | 'closed';
+  /** The one agent a person talks to. In a group there may be several: see `members`. */
+  agent: string | null;
+  by: Actor;
+  created: Date;
+  moved: Date;
+  /** Only those who are in it know of it. */
+  private: boolean;
+  /** The talk of a team. */
+  team: string | null;
+  /** Several people and agents, chosen freely: one may come in, go, and rename it. */
+  group: boolean;
+  members: TalkMember[];
+}
+/** As it stands in a list, for who looks. */
+export type Listed = Case & {
+  waiting: number;
+  working: number;
+  /** What others said since they last read it, when they are in it. */
+  unread: number;
+  last: { actor: Actor; text: string } | null;
+};
+export interface Fact extends FactRef {
+  id: string;
+  case: string;
+  values: Values;
+  outside: boolean;
+  actor: Actor;
+  run: string | null;
+  at: Date;
+}
+export type RunState = 'ready' | 'running' | 'done' | 'asked' | 'failed' | 'dropped' | 'skipped';
+export interface Run {
+  id: string;
+  case: string;
+  attribution: string | null;
+  attributionVersion: number | null;
+  agent: string | null;
+  owner: string | null;
+  state: RunState;
+  woken: FactRef[];
+  note: { question: string; answer: string } | null;
+  refusals: number;
+  attempts: number;
+  /** Whether it has to answer. In a group, an agent that is not named may stay silent. */
+  must: boolean;
+  notBefore: Date | null;
+  problem: string | null;
+  created: Date;
+  started: Date | null;
+  ended: Date | null;
+}
+export type ActionState =
+  'asked' | 'ready' | 'doing' | 'done' | 'failed' | 'unsure' | 'refused' | 'withdrawn';
+export interface Action {
+  id: string;
+  case: string;
+  run: string;
+  name: string;
+  input: Values;
+  key: string;
+  state: ActionState;
+  result: unknown;
+  problem: string | null;
+  at: Date;
+}
+export type RequestKind = 'action' | 'question' | 'result' | 'change' | 'trouble';
+export interface Ask {
+  id: string;
+  case: string | null;
+  run: string | null;
+  action: string | null;
+  change: string | null;
+  kind: RequestKind;
+  person: string;
+  body: Record<string, unknown>;
+  state: 'open' | 'answered' | 'withdrawn';
+  answer: Record<string, unknown> | null;
+  answeredBy: Actor | null;
+  at: Date;
+  /** Where it comes from, to say who asks. */
+  caseTitle: string | null;
+  agent: string | null;
+  attribution: string | null;
+}
+export interface Message {
+  id: string;
+  case: string;
+  actor: Actor;
+  text: string;
+  run: string | null;
+  position: number;
+  at: Date;
+}
+export interface ActionKind {
+  name: string;
+  /** What it does, in words an agent and a person understand. */
+  title: string;
+  fields: z.output<typeof Fields>;
+}
+/** What the application is told, inside the transaction. Reach outside only `afterCommit`. */
+export type Signal =
+  | { kind: 'run.ready'; owner: string }
+  /** The subscription reached its limit: the work waits until then. */
+  | { kind: 'run.limited'; case: string; owner: string; until: Date }
+  | { kind: 'request.opened'; request: Ask }
+  | { kind: 'action.ready'; action: string }
+  | { kind: 'case.moved'; case: string }
+  /** Someone read a talk to the end. */
+  | { kind: 'talk.seen'; case: string; who: string };
+export interface WorkOptions {
+  base: Base;
+  actions?: ActionKind[];
+  tell?: (tx: Scoped, signal: Signal) => void | Promise<void>;
+  /** Who answers for a person today: their replacement when they are away. */
+  answersFor?: (tx: Scoped, person: string) => Promise<string>;
+  /** The names of people, who are known to the application only. */
+  peopleNames?: (tx: Scoped, ids: string[]) => Promise<Map<string, string>>;
+}
+/** Without news from a machine for this long, its run is taken back. */
+export const LEASE_MINUTES = 5;
+export const PASSES = 3;
+/** What an attribution may do in a row in one case before a person looks. */
+export const TURNS = 3;
+/** How often agents may call one another in a talk without a word of a person. */
+export const CALLS = 6;
+export const AGENT = 'id, owner, definition';
+export const CASE = `id, kind, title, state, agent_id as agent, created_by as by,
+  created_at as created, moved_at as moved, private, team_id as team,
+  (kind = 'talk' and agent_id is null and team_id is null and pair is null) as "group",
+  (select coalesce(jsonb_agg(jsonb_build_object('kind', t.kind, 'id', t.id, 'follows', t.follows,
+     'seen', t.seen) order by t.position), '[]') from talk_members t where t.case_id = cases.id) as members`;
+export const FACT =
+  'id, case_id as "case", name, version, values, outside, actor, run_id as run, at';
+export const RUN = `id, case_id as "case", attribution_id as attribution,
+  attribution_version as "attributionVersion", agent_id as agent, owner, state, woken, note, refusals,
+  attempts, must, not_before as "notBefore", problem, created_at as created, started_at as started,
+  ended_at as ended`;
+export const ACTION =
+  'id, case_id as "case", run_id as run, name, input, key, state, result, problem, at';
+/** Trouble with an action knows the action, not its run. */
+export const ASK_RUN =
+  'coalesce(requests.run_id, (select a.run_id from actions a where a.id = requests.action_id))';
+export const ASK = `id, case_id as "case", run_id as run, action_id as action, change_id as change, kind,
+  person, body, state, answer, answered_by as "answeredBy", at,
+  (select title from cases c where c.id = requests.case_id) as "caseTitle",
+  (select r.agent_id from runs r where r.id = ${ASK_RUN}) as agent,
+  (select v.definition ->> 'name' from runs r join attribution_versions v
+     on v.attribution_id = r.attribution_id and v.version = r.attribution_version
+   where r.id = ${ASK_RUN}) as attribution`;
+export const MESSAGE =
+  'id, case_id as "case", actor, text, run_id as run, position::float8 as position, at';
+export const hash = (token: string) => createHash('sha256').update(token).digest('hex');
+export const json = (value: unknown) => JSON.stringify(value);
+export const sorted = (values: Values) =>
+  Object.fromEntries(Object.entries(values).sort(([a], [b]) => (a < b ? -1 : 1)));
+export function checked(fields: z.output<typeof Fields>, raw: Record<string, unknown>): Values {
+  const { values, problems } = applyValues(fields, {}, raw, true);
+  if (problems.length) throw new KeteError('bad_values', 422, { problems });
+  return values;
+}
+
+/** What every part of the engine is given. */
+export interface Kit {
+  base: Base;
+  kinds: Map<string, ActionKind>;
+  signal(tx: Scoped, s: Signal): Promise<void>;
+  answersFor: WorkOptions['answersFor'];
+  peopleNames: WorkOptions['peopleNames'];
+}

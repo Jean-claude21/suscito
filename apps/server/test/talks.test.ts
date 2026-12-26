@@ -27,6 +27,45 @@ describe.skipIf(!url)('talks', () => {
     expect(world?.errors).toEqual([]);
   });
 
+  test('what an agent writes is seen as it comes, by those of the talk alone, then said once', async () => {
+    const machine = await world.machine(ada);
+    const heard = async (p: Person) => {
+      const stop = new AbortController();
+      const line = await fetch(`${world.url}${home.path}/events`, {
+        headers: { cookie: p.jar },
+        signal: stop.signal,
+      });
+      const seen: string[] = [];
+      void (async () => {
+        for await (const part of line.body!.pipeThrough(new TextDecoderStream()))
+          seen.push(...part.split('\n').filter((l) => l.startsWith('data: saying:')));
+      })().catch(() => {});
+      return { seen, stop: () => stop.abort() };
+    };
+    const [hers, his] = [await heard(ada), await heard(eve)];
+    const said = 'one two: three four five six';
+    const { id } = (
+      await ada.post(`${home.path}/talks`, {
+        with: [{ kind: 'agent', id: home.nora.id }],
+        text: `SLOW ${said}`,
+      })
+    ).body;
+    const words = async () => (await ada.get(`${home.path}/cases/${id}`)).body.messages;
+    await until(async () => (await words()).length === 2);
+    expect((await words())[1].text).toBe(said);
+    expect(hers.seen.length).toBeGreaterThan(1);
+    // Each time the whole of it, so that none is needed to read the next.
+    for (const line of hers.seen) {
+      const [, at, , ...text] = line.slice(6).split(':');
+      expect(at).toBe(id);
+      expect(said.startsWith(text.join(':').trim())).toBe(true);
+    }
+    expect(his.seen).toEqual([]);
+    hers.stop();
+    his.stop();
+    await machine.stop();
+  });
+
   test('two people have one talk; even who manages the company sees nothing of it', async () => {
     const file = (await ada.send(home.path, 'pay.txt', 'a secret')).body.id as string;
     const talk = await ada.post(`${home.path}/talks`, {

@@ -1,0 +1,252 @@
+/* Base */
+.tabs {
+  display: flex;
+  gap: 4px;
+  overflow: auto;
+  min-width: 0;
+}
+.tabs a {
+  padding: 6px 11px;
+  border-radius: var(--r2);
+  color: var(--t2);
+  font-weight: 550;
+  white-space: nowrap;
+}
+.tabs a:hover {
+  background: var(--sec);
+}
+.tabs .on {
+  background: var(--sec-h);
+  color: var(--text);
+}
+.base {
+  padding: 20px 22px 60px;
+  display: grid;
+  gap: 16px;
+}
+.base table {
+  min-width: 640px;
+}
+.base th,
+.base td {
+  text-align: left !important;
+  padding: 9px 18px 9px 0 !important;
+  max-width: 320px;
+  vertical-align: top;
+}
+.base td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.base tbody tr:hover {
+  background: var(--sec);
+}
+th button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+}
+th button:hover {
+  color: var(--text);
+}
+.q {
+  display: grid;
+  gap: 10px;
+}
+.q .fd > span {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -0.015em;
+}
+/* Connections and administration */
+.col section > h2:first-child {
+  margin-bottom: 8px;
+}
+.how {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+/* A command is read whole, however narrow the screen. */
+p.more {
+  margin-top: 10px;
+}
+.how > .seg {
+  justify-self: start;
+}
+ol.num {
+  display: grid;
+  gap: 14px;
+  counter-reset: n;
+}
+ol.num > li {
+  position: relative;
+  padding-left: 34px;
+  counter-increment: n;
+}
+ol.num > li::before {
+  content: counter(n);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 22px;
+  font: 600 12px/22px Inter;
+  text-align: center;
+  border-radius: var(--r1);
+  background: var(--soft);
+  color: var(--acc-ink);
+}
+ol.num > li > * + *,
+ol.num .copy {
+  margin-top: 8px;
+}
+.tl > span:not(.xt, .ib, .hu) {
+  flex: 1;
+  min-width: 0;
+}
+.roles {
+  margin-top: 18px;
+  color: var(--t2);
+  grid-template-columns: minmax(0, 1fr);
+}
+.roles > div {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 14px;
+}
+ol.num.big > li::before {
+  line-height: 24px;
+}
+@media (max-width: 860px) {
+  .roles > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+  .base {
+    padding: 14px 14px 48px;
+  }
+  .inp {
+    font-size: 16px;
+  }
+}
+.cv2 > div,
+.cv2 > aside,
+.db,
+.mail {
+  grid-template-columns: minmax(0, 1fr);
+}
+.tl b,
+.ph h1,
+.pr span {
+  overflow-wrap: anywhere;
+}
+.col section > .lead {
+  margin-bottom: 14px;
+}
+@media (max-width: 860px) {
+  .tl:has(select) {
+    flex-wrap: wrap;
+  }
+  .tl > span:not(.xt, .ib, .hu) {
+    min-width: 60%;
+  }
+  .tl:has(select) select {
+    flex: 1;
+  }
+}
+.row.more {
+  margin: 16px 0 10px;
+}
+ol.num > li > p > .btn {
+  margin-top: 8px;
+}
+/* An agent, a team */
+.room {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+.room > .cm {
+  flex: 1;
+}
+.who {
+  display: grid;
+  gap: 4px;
+}
+.in {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.in legend {
+  padding: 0 0 4px;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--t2);
+}
+.lnkl > a {
+  flex: 1;
+  min-width: 0;
+}
+.lnkl b span {
+  color: var(--t3);
+  font-weight: 450;
+}
+/* Several in one conversation */
+.bdg {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 26%;
+  background: var(--soft);
+  color: var(--acc-ink);
+}
+.sev {
+  position: relative;
+  display: inline-block;
+  flex: none;
+}
+.sev > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.sev > :last-child {
+  top: auto;
+  left: auto;
+  right: 0;
+  bottom: 0;
+}
+.hello > .inp {
+  max-width: 340px;
+}
+.btn.has {
+  color: var(--acc-ink);
+}
+.base {
+  grid-template-columns: minmax(0, 1fr);
+}
+.base > .btn {
+  justify-self: start;
+}
+.base tr.on {
+  background: var(--soft);
+}
+.base .tw .vw-n {
+  text-align: right !important;
+}
+@media (max-width: 720px) {
+  .ph > .seg ~ .acts {
+    order: 1;
+  }
+  .ph > .seg ~ .tabs {
+    order: 2;
+    flex: 1 0 100%;
+  }
+  .base {
+    padding: 14px 14px 40px;
+  }
+}
