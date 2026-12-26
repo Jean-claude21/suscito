@@ -1,6 +1,5 @@
 import { inSpace, KeteError } from '@kete/core';
 import { type App, id, inCompany, json, may, type Services } from '../../platform/http.ts';
-import { installStarter } from './starter.ts';
 
 /** Making a company, or entering one by an invitation. */
 export function joinRoutes(app: App, { companies }: Services) {
@@ -49,11 +48,4 @@ export function companyRoutes(co: App, { db, engine, companies }: Services) {
   co.post('/door', may('manage'), async (c) =>
     c.json({ url: await companies.openDoor(c.get('company')) }, 201),
   );
-
-  /** Fills an empty company with a first loop, ready to try. */
-  co.post('/starter', may('manage'), async (c) => {
-    const { id: owner, locale } = c.get('account');
-    await here(c, (tx) => installStarter(tx, engine, owner, locale));
-    return c.body(null, 201);
-  });
 }

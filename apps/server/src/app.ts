@@ -7,6 +7,7 @@ import { baseRoutes } from './features/base/index.ts';
 import { companyRoutes, joinRoutes } from './features/companies/index.ts';
 import { fileRoutes, fileSending } from './features/files/index.ts';
 import { viewRoutes } from './features/views/index.ts';
+import { appRoutes } from './features/apps/index.ts';
 import { deviceRoutes } from './features/devices/index.ts';
 import { machineRoutes, ownMachineRoutes } from './features/machines/index.ts';
 import { doorRoutes, messageRoutes } from './features/messages/index.ts';
@@ -37,7 +38,10 @@ export function createApp(options: AppOptions) {
     return c.json(body, status as 400);
   });
   app.notFound((c) => c.json({ error: { code: 'not_found' } }, 404));
-  const small = bodyLimit({ maxSize: 2 ** 20 });
+  const small = bodyLimit({
+    maxSize: 2 ** 20,
+    onError: (c) => c.json({ error: { code: 'too_large' } }, 413),
+  });
   app.use((c, next) => (fileSending.is(c) ? fileSending.limit : small)(c, next));
   app.use(async (c, next) => {
     await next();
@@ -118,6 +122,7 @@ export function createApp(options: AppOptions) {
   messageRoutes(co, options);
   toolRoutes(co, options);
   briefingRoutes(co, options);
+  appRoutes(co, options);
   // Mounting copies the routes: only once they are all there.
   app.route('/v1/c/:company', co);
 

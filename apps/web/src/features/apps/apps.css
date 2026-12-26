@@ -1,0 +1,31 @@
+.app-do + section {
+  margin-top: 32px;
+}
+.app-in dd {
+  display: grid;
+  gap: 6px;
+}
+.app-in b {
+  font-weight: 600;
+  margin-right: 4px;
+}
+.app-in i {
+  color: var(--t3);
+}
+.reu {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+}
+.dlg-f {
+  display: grid;
+  gap: 16px;
+}
+.dlg-f .opts {
+  border: 0;
+  padding: 0;
+}
+.dlg-f legend {
+  font-weight: 600;
+  margin-bottom: 6px;
+}

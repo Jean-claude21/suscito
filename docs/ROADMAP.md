@@ -67,7 +67,7 @@ Le 26 décembre 2026, l'ordre a changé : les modules génériques et la refonte
 | [026 briefing](../specs/026-briefing/spec.md)     | Le point : quand on le choisit, un agent lit ce qui a changé et l'apporte, avec de quoi agir ; « utile » ou « pas utile »                                                                                                     | ✅   |
 | [027 initiative](../specs/027-initiative/spec.md) | Entre deux points, un agent signale un problème et propose un geste ; il se tait quand il n'a rien d'utile à dire                                                                                                             | 🔨   |
 | [028 phone](../specs/028-phone/spec.md)           | Suscito s'installe sur le téléphone et prévient                                                                                                                                                                               | 🔨   |
-| 029 apps                                          | Une application : des modèles, des vues, un tableau de bord et les agents qui la tiennent ; elle s'exporte et s'installe                                                                                                      | ⏳   |
+| [029 apps](../specs/029-apps/spec.md)             | Une application : des modèles, des vues, un tableau de bord et les agents qui la tiennent ; elle s'exporte et s'installe                                                                                                      | 🔨   |
 
 ## L'ordre à suivre
 
