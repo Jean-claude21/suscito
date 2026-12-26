@@ -247,6 +247,13 @@ export const fr = {
   briefing_coming: 'Il arrive…',
   briefing_nothing: 'Rien à signaler, vu {at}',
   briefing_next: 'Prochain : {at}',
+  briefing_between: 'Me prévenir aussi entre deux points si quelque chose ne va pas',
+  briefing_between_tip:
+    'Trois fois par jour au plus, et seulement quand cela ne peut pas attendre.',
+  briefing_alert: 'À regarder',
+  briefing_hushed:
+    'Deux alertes de suite ne vous ont pas été utiles : {name} ne vous prévient plus entre deux points.',
+  briefing_again: 'Rallumer',
   was_it_useful: 'Était-ce utile ?',
   useful: 'Utile',
   not_useful: 'Pas utile',

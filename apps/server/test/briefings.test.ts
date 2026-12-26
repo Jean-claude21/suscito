@@ -122,6 +122,95 @@ describe.skipIf(!url)('briefings', () => {
     expect((await judge(own.id, true)).status).toBe(404);
   });
 
+  test('in between, it looks once when something moved, and speaks only of what is wrong', async () => {
+    const [{ talk }] = await mine();
+    const watch = async () =>
+      (await later('select watch_at as at, hushed_at as hushed from briefings')).rows[0] as any;
+    /** The next hour comes. */
+    const next = async () => {
+      await later(`update briefings set watch_at = now() - interval '1 second'
+        where watch_at is not null`);
+      await world.engine.start();
+      await world.engine.settle();
+    };
+    const runs = async () => (await story(talk)).runs.filter((r: any) => r.watching);
+    const over = () =>
+      until(async () => (await runs()).every((r: any) => !['ready', 'running'].includes(r.state)));
+    const byBob = (title: string) =>
+      bob.post(`${home.path}/changes`, {
+        ops: [{ kind: 'record.create', model, values: { title } }],
+      });
+    // What was said before is answered first.
+    await until(async () =>
+      (await story(talk)).runs.every((r: any) => !['ready', 'running'].includes(r.state)),
+    );
+    // Not asked for: nothing is planned.
+    await byBob('Before');
+    await world.engine.settle();
+    expect((await watch()).at).toBeNull();
+    // The briefing itself is far enough.
+    await set({ time: { ...time, every: 'month', days: [31] }, between: true });
+    await record('By herself');
+    await world.engine.settle();
+    expect((await watch()).at).toBeNull();
+    for (let i = 0; i < 4; i++) await byBob(`Fine ${i}`);
+    await world.engine.settle();
+    const at = new Date((await watch()).at);
+    expect(at.getMinutes() + at.getSeconds()).toBe(0);
+    expect(at.getTime() - Date.now()).toBeLessThanOrEqual(3_600_000);
+
+    const said = (await story(talk)).messages.length;
+    const sent = world.sent.length;
+    await next();
+    await over();
+    expect((await runs()).map((r: any) => r.state)).toEqual(['skipped']);
+    expect((await story(talk)).messages).toHaveLength(said);
+    expect(world.sent).toHaveLength(sent);
+    // Nothing moved since: nothing is planned.
+    expect((await watch()).at).toBeNull();
+
+    const alert = async (title: string) => {
+      const before = (await runs()).length;
+      await byBob(title);
+      await world.engine.settle();
+      await next();
+      await until(async () => (await runs()).length > before);
+      await over();
+      return (await mine())[0].last.findLast((m: any) => m.alert);
+    };
+    const first = await alert('Wrong 1');
+    expect((await story(talk)).messages.findLast((m: any) => m.piece).piece.points).toMatchObject([
+      { label: 'Person: Wrong 1', tone: 'wrong' },
+    ]);
+    const mail = await until(async () => world.sent.slice(sent)[0]);
+    expect(mail.subject).toContain('a problem to look at');
+    // Twice not useful: it stops by itself, and says so.
+    const judge = (id: string) =>
+      ada.post(`${home.path}/cases/${talk}/judge`, { message: id, useful: false });
+    await judge(first.id);
+    expect((await mine())[0]).toMatchObject({ hushed: null, definition: { between: true } });
+    await judge((await alert('Wrong 2')).id);
+    expect((await mine())[0]).toMatchObject({ definition: { between: false } });
+    expect((await mine())[0].hushed).toBeTruthy();
+    await byBob('Wrong 3');
+    await world.engine.settle();
+    expect((await watch()).at).toBeNull();
+    // Asked for again; and after three in a day, all waits for the briefing.
+    await set({ time: { ...time, every: 'month', days: [31] }, between: true });
+    expect((await mine())[0].hushed).toBeNull();
+    await alert('Wrong 4');
+    const count = (await runs()).length;
+    await byBob('Wrong 5');
+    await world.engine.settle();
+    await next();
+    expect(await runs()).toHaveLength(count);
+    // The briefing tells of it all: the alert is not shown any more.
+    const [{ looked }] = await mine();
+    await ada.post(`${home.path}/briefings/${home.nora.id}/now`, {});
+    await until(async () => (await mine())[0].looked !== looked);
+    expect((await mine())[0].last.some((m: any) => m.alert)).toBe(false);
+  });
+
   test('is set and stopped with words, and goes with its agent', async () => {
     const paul = (await ada.get(`${home.path}/work`)).body.agents.find(
       (a: any) => a.definition.name === 'Paul',

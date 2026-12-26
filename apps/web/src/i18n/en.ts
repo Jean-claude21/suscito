@@ -247,6 +247,12 @@ export const en: Record<keyof typeof fr, string> = {
   briefing_coming: 'On its way…',
   briefing_nothing: 'Nothing to report, looked {at}',
   briefing_next: 'Next: {at}',
+  briefing_between: 'Also tell me in between when something is wrong',
+  briefing_between_tip: 'Three times a day at most, and only when it cannot wait.',
+  briefing_alert: 'To look at',
+  briefing_hushed:
+    'Two alerts in a row were not useful to you: {name} no longer tells you in between.',
+  briefing_again: 'Turn it on again',
   was_it_useful: 'Was it useful?',
   useful: 'Useful',
   not_useful: 'Not useful',

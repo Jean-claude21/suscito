@@ -25,6 +25,23 @@ const ACTIONS = [
   USE_TOOL,
 ];
 
+type Words = Record<'fr' | 'en', [title: string, before: string]>;
+/** What an agent brings by itself, told by e-mail to whoever is away. */
+const REMINDERS: Record<'reminder' | 'briefing' | 'alert', Words> = {
+  reminder: {
+    fr: ['un rappel pour vous', 'Pour le lire :'],
+    en: ['a reminder for you', 'To read it:'],
+  },
+  briefing: {
+    fr: ['votre point est prêt', 'Pour le lire :'],
+    en: ['your briefing is ready', 'To read it:'],
+  },
+  alert: {
+    fr: ['un problème à regarder', 'Pour le lire :'],
+    en: ['a problem to look at', 'To read it:'],
+  },
+};
+
 export interface EngineOptions {
   db: Database;
   hub: Hub;
@@ -48,6 +65,7 @@ export function createEngine(options: EngineOptions) {
     async onChange(tx, change) {
       await heard('base')(tx);
       await work.recordsMoved(tx, change);
+      if (change.state === 'applied') await tell(tx, { kind: 'news', by: change.actor });
     },
     outside,
   });
@@ -115,7 +133,12 @@ export function createEngine(options: EngineOptions) {
         return afterCommit(tx, () => plan(signal.at.getTime() - Date.now()));
       case 'came_back':
         return afterCommit(tx, () =>
-          aside('reminder', () => remind(space, signal.case, signal.briefing)),
+          aside('reminder', () => remind(space, signal.case, signal.with)),
+        );
+      case 'news':
+        // In the name of no one: a briefing is hidden from whoever moved things.
+        return afterCommit(tx, () =>
+          aside('watch', () => inSpace(db, space, (own) => work.watchFor(own, signal.by))),
         );
       case 'request.opened':
         return afterCommit(tx, () => {
@@ -178,37 +201,17 @@ export function createEngine(options: EngineOptions) {
       en: ['a decision awaits you', 'To read it and answer:'],
     });
   /** An agent said something at the moment it was asked to: whoever is away learns of it. */
-  async function remind(space: string, talk: string, briefing: boolean) {
+  async function remind(space: string, talk: string, what: keyof typeof REMINDERS) {
     const [people, last] = await inSpace(db, space, async (tx) => [
       (await work.membersOf(tx, talk)).filter((m) => m.kind === 'person'),
       (await work.story(tx, talk)).messages.at(-1)?.id,
     ]);
     for (const { id } of people)
-      await write(
-        space,
-        id,
-        `reminder:${last}:${id}`,
-        `talks/${talk}`,
-        briefing
-          ? {
-              fr: ['votre point est prêt', 'Pour le lire :'],
-              en: ['your briefing is ready', 'To read it:'],
-            }
-          : {
-              fr: ['un rappel pour vous', 'Pour le lire :'],
-              en: ['a reminder for you', 'To read it:'],
-            },
-      );
+      await write(space, id, `reminder:${last}:${id}`, `talks/${talk}`, REMINDERS[what]);
   }
 
   /** By e-mail, only for someone who does not have the application open. */
-  async function write(
-    space: string,
-    person: string,
-    key: string,
-    path: string,
-    words: Record<'fr' | 'en', [title: string, before: string]>,
-  ) {
+  async function write(space: string, person: string, key: string, path: string, words: Words) {
     if (hub.present(`person:${person}`)) return;
     const { rows } = await inSystem(db, (tx) =>
       tx.query<{ email: string; locale: string; company: string }>(
@@ -331,6 +334,8 @@ export function createEngine(options: EngineOptions) {
         const next = await inSpace(db, space, (tx) => work.ringBriefing(tx, briefing));
         if (next) plan(next.getTime() - Date.now());
       });
+    for (const { space, briefing } of left.watches)
+      aside('watch', () => inSpace(db, space, (tx) => work.ringWatch(tx, briefing)));
     for (const owner of left.ready) aside('call', () => wanted(owner));
     if (left.next) plan(left.next.getTime() - Date.now() + 200);
   }

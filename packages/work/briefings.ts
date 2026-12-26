@@ -9,11 +9,14 @@ import { type Kit, type Message, MESSAGE, json, type Run } from './model.ts';
 import type { Current } from './passes.ts';
 import { read } from './read.ts';
 import { openTalk } from './talks.ts';
+import { hush } from './watches.ts';
 
 export const BriefingDefinition = z.object({
   time: Time,
   /** What they want to find in it, in their own words. */
   about: z.string().trim().max(2000).default(''),
+  /** Told also in between, when something is wrong and cannot wait. */
+  between: z.boolean().default(false),
 });
 export type BriefingDefinition = z.output<typeof BriefingDefinition>;
 export interface Briefing {
@@ -29,10 +32,14 @@ export interface Briefing {
   spoke: boolean | null;
   /** The agent is about to look, or looks now. */
   looking: 'ready' | 'running' | null;
+  /** It no longer tells what happens in between: twice it was not useful. */
+  hushed: Date | null;
 }
 const BRIEFING = `id, person, agent_id as agent, case_id as talk, definition, at, since,
   looked_at as looked, spoke, (select r.state from runs r where r.briefing_id = briefings.id
-    and r.state in ('ready', 'running') limit 1) as looking`;
+    and not r.watching and r.state in ('ready', 'running') limit 1) as looking, hushed_at as hushed`;
+/** `alert`: told between two briefings. */
+export type Brought = Message & { alert: boolean };
 /** Beyond, an agent reads for a long time what it will not say. */
 const FACTS = 60;
 const CHANGES = 200;
@@ -75,7 +82,7 @@ export function createBriefings({
       `insert into briefings (space_id, person, agent_id, case_id, definition, at, since)
        values (kete_space(), $1, $2, $3, $4, $5, now() - $6::interval)
        on conflict (space_id, person, agent_id) do update
-         set definition = excluded.definition, at = excluded.at
+         set definition = excluded.definition, at = excluded.at, watch_at = null, hushed_at = null
        returning ${BRIEFING}`,
       [input.person, input.agent, talk, json(definition), at, `1 ${definition.time.every}`],
     );
@@ -110,7 +117,7 @@ export function createBriefings({
     const due = rows[0];
     if (!due || due.at.getTime() > Date.now()) return due?.at ?? null;
     const next = nextTime(due.definition.time, new Date());
-    await tx.query('update briefings set at = $2 where id = $1', [id, next]);
+    await tx.query('update briefings set at = $2, watch_at = null where id = $1', [id, next]);
     await look(tx, due);
     return next;
   }
@@ -121,8 +128,14 @@ export function createBriefings({
     if (gone) return;
     if (held.state === 'closed')
       await tx.query(`update cases set state = 'open' where id = $1`, [talk]);
+    // It tells of everything: a look in between has nothing left to say.
+    await tx.query(
+      `update runs set state = 'dropped', ended_at = now()
+       where briefing_id = $1 and watching and state = 'ready'`,
+      [id],
+    );
     const waits = await tx.query(
-      `select 1 from runs where briefing_id = $1 and state in ('ready', 'running')`,
+      `select 1 from runs where briefing_id = $1 and not watching and state in ('ready', 'running')`,
       [id],
     );
     if (!waits.rowCount)
@@ -206,15 +219,20 @@ export function createBriefings({
       [talk, message, useful],
     );
     if (!rowCount) throw new KeteError('message_unknown', 404);
+    if (useful === false) await hush(tx, talk);
     await signal(tx, { kind: 'case.moved', case: talk });
   }
-  /** The last thing each brought. */
-  async function lastBriefings(tx: Scoped, talks: string[]): Promise<Message[]> {
-    const { rows } = await tx.query<Message>(
-      `select ${MESSAGE} from messages where run_id in (
-         select distinct on (r.case_id) r.id from runs r
-         where r.case_id = any($1::uuid[]) and r.since is not null and r.state = 'done'
-         order by r.case_id, r.position desc) order by position`,
+  /** The last thing each brought, and the last alert since. */
+  async function lastBriefings(tx: Scoped, talks: string[]): Promise<Brought[]> {
+    const { rows } = await tx.query<Brought>(
+      `select ${MESSAGE}, (select r.watching from runs r where r.id = messages.run_id) as alert
+       from messages where run_id in (
+         select distinct on (r.case_id, r.watching) r.id from runs r
+         where r.case_id = any($1::uuid[]) and r.since is not null
+           and exists (select 1 from messages m where m.run_id = r.id)
+           and not (r.watching and exists (
+             select 1 from briefings b where b.id = r.briefing_id and b.looked_at > r.created_at))
+         order by r.case_id, r.watching, r.position desc) order by position`,
       [talks],
     );
     return rows;
@@ -235,6 +253,14 @@ export type Briefings = ReturnType<typeof createBriefings>;
 
 /** The agent looked: what came before is told, or was not worth it. Tells which. */
 export async function looked(tx: Scoped, run: Run): Promise<boolean> {
+  if (run.watching) {
+    const { rows } = await tx.query<{ spoke: boolean }>(
+      `update briefings set watched_at = $3 where id = $1
+       returning exists (select 1 from messages where run_id = $2) as spoke`,
+      [run.briefing, run.id, run.started],
+    );
+    return !!rows[0]?.spoke;
+  }
   const { rows } = await tx.query<{ spoke: boolean }>(
     `update briefings set looked_at = now(), since = greatest(since, $3),
        spoke = exists (select 1 from messages where run_id = $2)

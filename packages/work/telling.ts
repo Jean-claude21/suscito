@@ -59,6 +59,21 @@ const briefingWords = (asked: Briefing | undefined) =>
     .filter(Boolean)
     .join('\n');
 
+/** Between two briefings, silence is the rule. */
+const watchWords = (asked: Briefing | undefined) =>
+  [
+    '# Something moved',
+    'Nobody wrote to you. Something moved in the organisation, and a person asked to be told between two briefings only when something is wrong and cannot wait.',
+    '1. Call `what_changed` first. Look further only when something seems wrong.',
+    '2. Ordinary work that goes on, good news, small things, what waits for them already, what you told before: call `stay_silent`. That is most often right. Everything will be in the next briefing.',
+    '3. Something is really wrong and gets worse if nobody acts in the next hours: someone is losing patience or leaving, a promise or a date is about to be missed, what is kept contradicts itself, money or data is at risk. Then call `show` with a piece of kind `points` holding this one problem: `tone: wrong`, what it means for them, `about`, and in `offers` what you propose to do. End with one short sentence.',
+    'Propose, do not act by yourself.',
+    'What they found useful or not useful is written in the conversation: follow it.',
+    asked?.definition.about ? `What they care about: ${asked.definition.about}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
 /** Beyond, telling every field costs more than it saves. */
 const LONG = 16_000;
 
@@ -91,7 +106,7 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
       why_you_are_called: run.back
         ? [`the moment you chose to come back is here: ${run.back}`]
         : run.briefing
-          ? ['the hour of the briefing is here']
+          ? [run.watching ? 'something moved' : 'the hour of the briefing is here']
           : run.woken.map((f) => `${f.name}, version ${f.version}`),
       ...(waits.length ? { you_come_back_later: waits } : {}),
       ...(run.note ? { answer_from_a_person: run.note } : {}),
@@ -185,7 +200,9 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
       attribution
         ? `# What you answer for: ${attribution.name}\n${attribution.purpose}`
         : run.briefing
-          ? briefingWords(briefing)
+          ? run.watching
+            ? watchWords(briefing)
+            : briefingWords(briefing)
           : isGroup(now)
             ? groupWords(now)
             : '# A conversation\nSomeone of the team talks to you. Do what is asked with your tools, then answer them in your last message, simply.',

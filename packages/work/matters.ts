@@ -114,6 +114,7 @@ export function createMatters({
     await sweep(tx, held.id);
     await wake(tx, held, input.name);
     await moved(tx, held.id);
+    if (held.kind === 'case') await signal(tx, { kind: 'news', by: input.by });
     return rows[0]!;
   }
   async function wake(

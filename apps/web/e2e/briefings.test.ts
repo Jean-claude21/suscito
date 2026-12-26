@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- what the server answers is read as it comes */
+import { inSystem } from '@kete/core';
 import { mkdir } from 'node:fs/promises';
 import type { Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, test } from 'vitest';
@@ -100,6 +100,62 @@ test('1, 4, 5. it comes, leads to what it tells, is acted on and judged', async 
     .first()
     .click();
   await page.waitForURL('**/base/**');
+});
+
+test('027. in between, it tells of a problem; twice not useful, it stops and says so', async () => {
+  const at = `${s.world.url}${c.at}`;
+  await page.goto(`${at}/today`);
+  await page.getByRole('link', { name: 'Ouvrir' }).first().click();
+  await page.getByRole('complementary').getByRole('button', { name: 'Nora' }).click();
+  await page.getByRole('button', { name: /Chaque lundi à 8 h/ }).click();
+  await page.getByRole('checkbox', { name: /entre deux points/ }).focus();
+  await page.keyboard.press('Space');
+  await shot(page, 'between');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
+
+  const bob = await s.world.person('bob');
+  await s.world.join(c.api, ada, bob, 'member');
+  const model = (await ada.get(`${c.api}/models`)).body[0].id;
+  const alert = async (title: string) => {
+    await bob.post(`${c.api}/changes`, {
+      ops: [{ kind: 'record.create', model, values: { title } }],
+    });
+    await s.world.engine.settle();
+    await inSystem(s.world.db, (tx) =>
+      tx.query(`update briefings set watch_at = now() - interval '1 second'
+        where watch_at is not null`),
+    );
+    await s.world.engine.start();
+    await page.goto(`${at}/today`);
+    const card = page.getByRole('region', { name: /Le point de/ });
+    await card.getByText(new RegExp(title)).first().waitFor();
+    return card;
+  };
+  const first = await alert('Wrong date');
+  await first.getByText('À regarder').waitFor();
+  await phone.goto(`${at}/today`);
+  await phone.getByText(/Wrong date/).waitFor();
+  await shot(page, 'alert');
+  await shot(phone, 'alert-phone');
+  await fits(page);
+  await first.getByRole('button', { name: 'Pas utile' }).first().click();
+  await first.getByRole('button', { name: 'Pas utile', pressed: true }).first().waitFor();
+  const second = await alert('Wrong amount');
+  await second.getByRole('button', { name: 'Pas utile' }).first().click();
+  await second.getByText(/ne vous prévient plus/).waitFor();
+  await shot(page, 'hushed');
+  await page.getByRole('link', { name: 'Ouvrir' }).first().click();
+  await page
+    .getByText(/ne vous prévient plus/)
+    .first()
+    .waitFor();
+  await shot(page, 'hushed-talk');
+  await page.getByRole('button', { name: 'Rallumer' }).first().click();
+  await page
+    .getByText(/ne vous prévient plus/)
+    .first()
+    .waitFor({ state: 'detached' });
 });
 
 test('6. it is changed, then stopped, beside the agent', async () => {
