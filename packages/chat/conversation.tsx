@@ -25,7 +25,8 @@ export interface Said {
   kind: 'said';
   id: string;
   at: string;
-  by: { id: string; name: string; face: ReactNode };
+  /** `note`: beside the name, such as the program it was said through. */
+  by: { id: string; name: string; note?: string; face: ReactNode };
   /** Said by who reads. */
   mine: boolean;
   text: string;
@@ -180,6 +181,7 @@ export function Conversation({
                         !day &&
                         before?.kind === 'said' &&
                         before.by.id === item.by.id &&
+                        before.by.note === item.by.note &&
                         Date.parse(item.at) - Date.parse(before.at) < TOGETHER
                       }
                     />
@@ -233,6 +235,7 @@ function Message({ said, more, names }: { said: Said; more: boolean; names: stri
       <div>
         <span className={more ? 'sr' : 'by'}>
           <b className={mine ? 'sr' : ''}>{by.name}</b>
+          {by.note && <span>{by.note}</span>}
           <time dateTime={at} title={fullDate(at)}>
             {clock(at)}
           </time>

@@ -68,19 +68,22 @@ export function createWords({
       bare?: boolean;
       /** Something to look at, already checked. */
       piece?: Piece;
+      /** The program that wrote it in the name of this person. */
+      through?: string;
     },
   ): Promise<Message> {
     if (!input.text.trim() && !input.bare && !input.piece) throw new KeteError('empty_message');
     const held = await lockCase(tx, input.case);
     const { rows } = await tx.query<Message>(
-      `insert into messages (space_id, case_id, actor, text, run_id, piece)
-       values (kete_space(), $1, $2, $3, $4, $5) returning ${MESSAGE}`,
+      `insert into messages (space_id, case_id, actor, text, run_id, piece, through)
+       values (kete_space(), $1, $2, $3, $4, $5, $6) returning ${MESSAGE}`,
       [
         held.id,
         json(input.actor),
         input.text.trim().slice(0, 40_000),
         input.run ?? null,
         input.piece ? json(input.piece) : null,
+        input.through ?? null,
       ],
     );
     if (held.kind === 'talk') {

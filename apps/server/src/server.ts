@@ -10,6 +10,7 @@ import {
 } from '@kete/tools';
 import { createAccounts } from './features/accounts/index.ts';
 import { createApp } from './app.ts';
+import { createAssistants } from './features/assistants/index.ts';
 import { createCompanies } from './features/companies/index.ts';
 import { createEngine } from './engine.ts';
 import { createHub } from './platform/hub.ts';
@@ -61,6 +62,7 @@ export function createServer(options: ServerOptions) {
   const engine = createEngine({ ...options, hub, connections, push, wanted: places.wanted });
   const accounts = createAccounts(db, mailer, publicUrl);
   const companies = createCompanies(db, mailer, publicUrl);
+  const assistants = createAssistants(db);
   return {
     app: createApp({
       ...options,
@@ -68,6 +70,7 @@ export function createServer(options: ServerOptions) {
       engine,
       accounts,
       companies,
+      assistants,
       places,
       connections,
       push,

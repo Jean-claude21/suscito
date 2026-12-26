@@ -14,7 +14,7 @@ const TYPES: Record<string, string> = {
   '.webmanifest': 'application/manifest+json',
   '.txt': 'text/plain; charset=utf-8',
 };
-const API = /^\/(v1|auth|machine|in|mcp|health)(\/|$)/;
+const API = /^\/(v1|auth|oauth|\.well-known|machine|in|mcp|health)(\/|$)/;
 // Nothing from elsewhere: no script, no image, no call. What an agent writes cannot open a way out.
 const POLICY = [
   "default-src 'none'",

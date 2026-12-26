@@ -174,7 +174,11 @@ export function TalkRoom({ id }: { id: string }) {
   function itemsOf({ messages, requests, files, runs }: Story): Item[] {
     // What an agent brought by itself: one says once whether it was worth it, at its end.
     const brought = new Set(
-      runs.flatMap((r) => (r.since ? (messages.findLast((m) => m.run === r.id)?.id ?? []) : [])),
+      runs.flatMap((r) =>
+        r.since && r.state !== 'running'
+          ? (messages.findLast((m) => m.run === r.id)?.id ?? [])
+          : [],
+      ),
     );
     const ask = mayWork
       ? {
@@ -194,6 +198,7 @@ export function TalkRoom({ id }: { id: string }) {
         by: {
           id: m.actor.id,
           name: nameOf(m.actor),
+          ...(m.through && { note: t('through', { name: m.through }) }),
           face: <Face who={who(m.actor.id)} size={28} awake />,
         },
         mine: m.actor.id === me.id,

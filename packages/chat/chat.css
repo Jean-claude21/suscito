@@ -134,6 +134,7 @@
   align-items: baseline;
   line-height: 20px;
 }
+.by span,
 .by time,
 .doing time {
   color: var(--t3);
