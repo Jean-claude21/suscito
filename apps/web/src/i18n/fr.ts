@@ -233,6 +233,25 @@ export const fr = {
   run_old: 'Dépassé par du nouveau',
   run_skipped: 'Passé',
   run_held: 'En pause : ce dont il dépend est refait',
+  // the devices one is told on
+  devices: 'Être prévenu',
+  devices_tip:
+    'Une décision, le point, une réponse, un message : l’appareil vous le dit quand Suscito n’est pas ouvert.',
+  devices_install:
+    'Sur iPhone et iPad, installez d’abord Suscito : touchez Partager, puis « Sur l’écran d’accueil ». Ouvrez-le ensuite depuis son icône.',
+  devices_refused:
+    'Ce navigateur bloque les notifications de Suscito. Autorisez-les dans ses réglages pour ce site, puis revenez ici.',
+  devices_unable:
+    'Ce navigateur ne sait pas prévenir quand Suscito est fermé. Vous êtes prévenu par e-mail.',
+  tell_me_here: 'Me prévenir sur cet appareil',
+  install: 'Installer Suscito',
+  a_device: 'Un appareil',
+  this_device: 'Cet appareil',
+  invite_device: 'Être prévenu sur ce téléphone',
+  invite_device_tip:
+    'Une décision vous attend, un agent a répondu : vous le savez sans ouvrir Suscito.',
+  not_now: 'Pas maintenant',
+  error_bad_device: 'Cet appareil n’a pas pu être ajouté. Réessayez.',
   // what an agent brings by itself
   briefing: 'Le point',
   briefing_of: 'Le point de {name}',

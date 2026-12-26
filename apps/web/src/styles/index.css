@@ -8,7 +8,9 @@
 @import '../features/administration/administration.css';
 @import '../features/attributions/attributions.css';
 @import '../features/base/base.css';
+@import '../features/briefings/briefings.css';
 @import '../features/cases/cases.css';
+@import '../features/devices/devices.css';
 @import '../features/files/files.css';
 @import '../features/machines/machines.css';
 @import '../features/requests/requests.css';

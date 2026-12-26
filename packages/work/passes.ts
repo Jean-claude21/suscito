@@ -49,6 +49,7 @@ export function createPasses({
   agents,
   present,
   say,
+  toPeople,
   trouble,
   ask,
   zoneOf,
@@ -345,7 +346,7 @@ export function createPasses({
     end: { how: 'done' | 'limit' | 'error'; said?: string; until?: Date; problem?: string },
   ): Promise<void> {
     const first = await runById(tx, id);
-    await lockCase(tx, first.case);
+    const held = await lockCase(tx, first.case);
     const run = await runById(tx, id);
     const by: Actor = { kind: 'agent', id: run.agent! };
     if (end.said?.trim() && run.state !== 'dropped' && run.state !== 'skipped')
@@ -355,7 +356,8 @@ export function createPasses({
     if (spoke) {
       const what = run.watching ? 'alert' : run.briefing ? 'briefing' : 'reminder';
       await signal(tx, { kind: 'came_back', case: run.case, with: what });
-    }
+    } else if (over && held.kind === 'talk' && end.said?.trim())
+      await toPeople(tx, held, { actor: by, text: end.said });
     if (run.state !== 'running') return;
     if (end.how === 'limit') {
       const until = end.until ?? new Date(Date.now() + 60 * 60_000);

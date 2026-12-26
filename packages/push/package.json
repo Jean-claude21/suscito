@@ -1,0 +1,22 @@
+{
+  "name": "@kete/push",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The devices of a person, and what is sent to them when they are away.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kete/core": "workspace:*",
+    "web-push": "^3.6.7",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@kete/testing": "workspace:*",
+    "@types/web-push": "^3.6.4"
+  }
+}

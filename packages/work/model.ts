@@ -161,6 +161,8 @@ export type Signal =
   | { kind: 'due'; at: Date }
   /** An agent spoke in a talk without being spoken to. */
   | { kind: 'came_back'; case: string; with: 'reminder' | 'briefing' | 'alert' }
+  /** Something was said to these people: alone with them, or naming them. */
+  | { kind: 'said'; case: string; by: Actor; text: string; to: string[] }
   /** Something that the whole space may see happened. */
   | { kind: 'news'; by: Actor }
   | { kind: 'action.ready'; action: string }

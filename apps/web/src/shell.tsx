@@ -3,6 +3,7 @@ import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-route
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { call, type CaseJ, type EntryJ, useCases, useCompany, useRequests } from './shared/api.ts';
 import { currentLocale, type Key, setLocale, t } from './i18n/index.ts';
+import { useLed } from './features/devices/index.ts';
 import { keep } from './shared/keep.ts';
 import { useLive } from './shared/live.ts';
 import { Face, moodText, useTeam, type Who } from './shared/team.tsx';
@@ -79,6 +80,8 @@ export function Shell() {
   const [finding, find] = useState(false);
   const [more, setMore] = useState(false);
   useLive(company);
+  useLed();
+  useEffect(() => keep('company', company), [company]);
   useEffect(() => setMore(false), [path]);
   useEffect(() => {
     const open = (e: KeyboardEvent) => {

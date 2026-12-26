@@ -7,6 +7,7 @@ import { baseRoutes } from './features/base/index.ts';
 import { companyRoutes, joinRoutes } from './features/companies/index.ts';
 import { fileRoutes, fileSending } from './features/files/index.ts';
 import { viewRoutes } from './features/views/index.ts';
+import { deviceRoutes } from './features/devices/index.ts';
 import { machineRoutes, ownMachineRoutes } from './features/machines/index.ts';
 import { doorRoutes, messageRoutes } from './features/messages/index.ts';
 import { briefingRoutes } from './features/briefings/index.ts';
@@ -73,6 +74,7 @@ export function createApp(options: AppOptions) {
   });
   accountRoutes(app, options);
   ownMachineRoutes(app, options);
+  deviceRoutes(app, options);
   joinRoutes(app, options);
 
   // One company: whoever is not in it finds nothing there.

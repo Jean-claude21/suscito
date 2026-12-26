@@ -1,4 +1,5 @@
 import type { Access } from '@kete/base';
+import type { Push } from '@kete/push';
 import type { Connections } from '@kete/tools';
 import { type Database, inSpace, KeteError, type Scoped } from '@kete/core';
 import type { Context, Hono, MiddlewareHandler } from 'hono';
@@ -23,6 +24,7 @@ export interface Services {
   companies: Companies;
   places: Places;
   connections: Connections;
+  push: Push;
   hub: Hub;
   publicUrl: string;
   version: string;

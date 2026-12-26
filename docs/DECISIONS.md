@@ -112,6 +112,9 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-064 | 2026-12-26 | Un geste proposé dans un point est une phrase que la personne envoie d'un appui : aucun droit nouveau, l'agent demande comme toujours ce qu'il doit demander                                                                      |
 | D-065 | 2026-12-26 | Prévenir entre deux points est éteint au départ. Allumé, ce qui bouge demande un seul regard, à l'heure pile suivante ; rien ne bouge, rien n'est regardé ni dépensé                                                              |
 | D-066 | 2026-12-26 | Trois alertes par jour au plus, et deux « pas utile » de suite les éteignent : un agent garde le droit d'interrompre tant que cela sert                                                                                           |
+| D-067 | 2026-12-26 | Un appareil prévenu remplace l'e-mail ; sans appareil, ou si aucun ne répond, l'e-mail part. Une page cachée depuis une minute ne compte plus comme une présence                                                                  |
+| D-068 | 2026-12-26 | Les réponses et les messages ne préviennent que sur un appareil, jamais par e-mail ; dans un groupe, seulement ceux qu'ils nomment                                                                                                |
+| D-069 | 2026-12-26 | Les clés d'envoi des notifications sont tirées de la clé qui protège déjà les services reliés : un secret de moins à garder et à perdre                                                                                           |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 

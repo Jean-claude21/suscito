@@ -15,11 +15,14 @@ const MOVES: Record<string, string[]> = {
   views: ['views', 'boards'],
 };
 
+const HIDDEN = 60_000;
+
 /** Follows one company while it is on the screen. Nothing is ever asked at intervals. */
 export function useLive(company: string) {
   useEffect(() => {
-    const line = new EventSource(`/v1/c/${company}/events`);
-    line.onmessage = ({ data }: MessageEvent<string>) => {
+    let line: EventSource | undefined;
+    let away: ReturnType<typeof setTimeout> | undefined;
+    const heard = ({ data }: MessageEvent<string>) => {
       // Listening from now on: what happened just before, or while the line was cut, was not heard.
       if (data === 'hello') return makeOld(client);
       if (data === 'machine') return makeOld(client, { queryKey: ['me'] });
@@ -31,6 +34,27 @@ export function useLive(company: string) {
       for (const key of MOVES[what] ?? []) makeOld(client, { queryKey: [company, key] });
       if (id) makeOld(client, { queryKey: [company, 'case', id] });
     };
-    return () => line.close();
+    const open = () => {
+      line = new EventSource(`/v1/c/${company}/events`);
+      line.onmessage = heard;
+    };
+    // A page nobody looks at is not someone who is here: they are told elsewhere.
+    const looked = () => {
+      clearTimeout(away);
+      if (document.hidden)
+        away = setTimeout(() => {
+          line?.close();
+          line = undefined;
+        }, HIDDEN);
+      else if (!line) open();
+    };
+    open();
+    looked();
+    document.addEventListener('visibilitychange', looked);
+    return () => {
+      document.removeEventListener('visibilitychange', looked);
+      clearTimeout(away);
+      line?.close();
+    };
   }, [company]);
 }

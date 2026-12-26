@@ -1,9 +1,10 @@
 import { type Base, createBase, Fields, type Named } from '@kete/base';
 import { afterCommit, type Database, inSpace, inSystem, type Scoped } from '@kete/core';
 import { createFiles, type FileStore } from '@kete/files';
+import type { Push } from '@kete/push';
 import type { Connections } from '@kete/tools';
 import { createViews } from '@kete/views';
-import { type Action, createTools, createWork, type Signal, type Work } from '@kete/work';
+import { type Action, type Ask, createTools, createWork, type Signal, type Work } from '@kete/work';
 import { peopleTools } from './features/companies/index.ts';
 import { serviceTools, USE_TOOL, useTool } from './features/tools/index.ts';
 import { fileTools } from './features/files/index.ts';
@@ -42,6 +43,15 @@ const REMINDERS: Record<'reminder' | 'briefing' | 'alert', Words> = {
   },
 };
 
+type Said = Extract<Signal, { kind: 'said' }>;
+/** What a small screen holds, without the marks of a document. */
+const brief = (text: string) =>
+  text
+    .replace(/[*_`#>|]+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 180);
+
 export interface EngineOptions {
   db: Database;
   hub: Hub;
@@ -49,6 +59,7 @@ export interface EngineOptions {
   publicUrl: string;
   store: FileStore;
   connections: Connections;
+  push: Push;
   /** Work is ready for this person: calls the places where their agents think. */
   wanted(owner: string): Promise<void>;
   log(message: string, error?: unknown): void;
@@ -56,7 +67,7 @@ export interface EngineOptions {
 
 /** Joins the modules to the world: wakes machines, performs what was accepted, tells people. */
 export function createEngine(options: EngineOptions) {
-  const { db, hub, mailer, publicUrl, store, connections, wanted, log } = options;
+  const { db, hub, mailer, publicUrl, store, connections, push, wanted, log } = options;
   const heard = (what: string) => async (tx: Scoped) => {
     const space = await spaceOf(tx);
     afterCommit(tx, () => hub.tell(`company:${space}`, what));
@@ -143,8 +154,10 @@ export function createEngine(options: EngineOptions) {
       case 'request.opened':
         return afterCommit(tx, () => {
           hub.tell(`company:${space}`, 'request');
-          aside('notice', () => notify(space, signal.request.person, signal.request.id));
+          aside('notice', () => notify(space, signal.request));
         });
+      case 'said':
+        return afterCommit(tx, () => aside('notice', () => spoken(space, signal)));
     }
   }
 
@@ -195,23 +208,55 @@ export function createEngine(options: EngineOptions) {
     return new Map(rows.map((r) => [r.id, r.name]));
   }
 
-  const notify = (space: string, person: string, request: string) =>
-    write(space, person, `request:${request}`, `requests/${request}`, {
-      fr: ['une décision vous attend', 'Pour la lire et répondre :'],
-      en: ['a decision awaits you', 'To read it and answer:'],
+  const notify = (space: string, { id, person, body }: Ask) =>
+    write(space, person, {
+      key: `request:${id}`,
+      path: `requests/${id}`,
+      detail: String(body.title ?? ''),
+      words: {
+        fr: ['une décision vous attend', 'Pour la lire et répondre :'],
+        en: ['a decision awaits you', 'To read it and answer:'],
+      },
     });
+  /** Said to someone who is away: a device tells it at once, an e-mail never does. */
+  async function spoken(space: string, { case: talk, by, text, to }: Said) {
+    const name = await inSpace(db, space, async (tx) =>
+      by.kind === 'person'
+        ? (await peopleNames(tx, [by.id])).get(by.id)
+        : (await work.agent(tx, by.id)).definition.name,
+    );
+    for (const person of to)
+      if (!hub.present(`person:${person}`))
+        await push.send(person, {
+          title: name ?? 'Suscito',
+          text: brief(text),
+          path: `/c/${space}/talks/${talk}`,
+          subject: `talks/${talk}`,
+        });
+  }
   /** An agent said something at the moment it was asked to: whoever is away learns of it. */
   async function remind(space: string, talk: string, what: keyof typeof REMINDERS) {
-    const [people, last] = await inSpace(db, space, async (tx) => [
+    const [people, said] = await inSpace(db, space, async (tx) => [
       (await work.membersOf(tx, talk)).filter((m) => m.kind === 'person'),
-      (await work.story(tx, talk)).messages.at(-1)?.id,
+      (await work.story(tx, talk)).messages,
     ]);
+    const shown = said.findLast((m) => m.run === said.at(-1)?.run && m.piece)?.piece;
+    const detail = shown?.kind === 'points' ? shown.points[0]!.label : (said.at(-1)?.text ?? '');
     for (const { id } of people)
-      await write(space, id, `reminder:${last}:${id}`, `talks/${talk}`, REMINDERS[what]);
+      await write(space, id, {
+        key: `reminder:${said.at(-1)?.id}:${id}`,
+        path: `talks/${talk}`,
+        detail,
+        words: REMINDERS[what],
+      });
   }
 
-  /** By e-mail, only for someone who does not have the application open. */
-  async function write(space: string, person: string, key: string, path: string, words: Words) {
+  /** For someone who does not have the application open: on their devices, else by e-mail. */
+  async function write(
+    space: string,
+    person: string,
+    { key, path, detail, words }: { key: string; path: string; detail: string; words: Words },
+  ) {
     if (hub.present(`person:${person}`)) return;
     const { rows } = await inSystem(db, (tx) =>
       tx.query<{ email: string; locale: string; company: string }>(
@@ -222,13 +267,16 @@ export function createEngine(options: EngineOptions) {
     );
     if (!rows[0]) return;
     const { email, locale, company } = rows[0];
-    const link = `${publicUrl}/c/${space}/${path}`;
-    const [title, before] = words[locale === 'fr' ? 'fr' : 'en'];
+    const at = `/c/${space}/${path}`;
+    const [what, before] = words[locale === 'fr' ? 'fr' : 'en'];
+    const title = `${company}${locale === 'fr' ? ' ' : ''}: ${what}`;
+    const notice = { title, text: brief(detail), path: at, subject: path };
+    if (await push.send(person, notice)) return;
     await mailer.send({
       to: email,
       key,
-      subject: `${company}${locale === 'fr' ? ' ' : ''}: ${title}`,
-      text: `${before}\n\n${link}`,
+      subject: title,
+      text: `${before}\n\n${publicUrl}${at}`,
     });
   }
 

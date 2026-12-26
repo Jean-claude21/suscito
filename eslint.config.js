@@ -16,7 +16,9 @@ export default tseslint.config(
   {
     files: ['apps/web/public/*.js'],
     languageOptions: {
-      globals: { document: 'readonly', navigator: 'readonly', matchMedia: 'readonly' },
+      globals: Object.fromEntries(
+        ['document', 'navigator', 'matchMedia', 'self', 'fetch'].map((name) => [name, 'readonly']),
+      ),
     },
   },
   { files: ['**/*.mjs'], languageOptions: { globals: node } },
