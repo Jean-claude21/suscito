@@ -6,4 +6,4 @@
 - [x] T004 Écrans : proposer, régler, retirer (1, 2, 7)
 - [x] T005 Essais au navigateur, captures (6, 7)
 - [x] T006 Confidentialité, feuille de route, décisions
-- [ ] T007 En ligne (8)
+- [x] T007 En ligne (8)

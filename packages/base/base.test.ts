@@ -491,6 +491,29 @@ describe.skipIf(!url)('base', () => {
     });
   });
 
+  it('lets an agent move a step on, whoever set it, and nothing else a person wrote', async () => {
+    const id = randomUUID();
+    const made = await say([
+      {
+        kind: 'model.create',
+        id,
+        name: 'Content',
+        fields: [
+          { kind: 'text', key: 'title', label: 'Name' },
+          { kind: 'choice', key: 'at', label: 'At', options: ['todo', 'done'], step: true },
+          { kind: 'choice', key: 'for', label: 'For', options: ['web', 'mail'] },
+        ],
+      },
+      { kind: 'record.create', model: id, values: { title: 'A', at: 'todo', for: 'web' } },
+    ]);
+    const record = made.effects[1]!.id;
+    const by = (values: Record<string, string>) =>
+      say([{ kind: 'record.update', record, values }], { actor: nora });
+    expect((await by({ at: 'done' })).state).toBe('applied');
+    expect((await by({ for: 'mail' })).state).toBe('proposed');
+    expect((await by({ at: 'todo', title: 'B' })).state).toBe('proposed');
+  });
+
   it('asks the application whether a file or someone named exists, once for each', async () => {
     const [ann, gone, photo] = [randomUUID(), randomUUID(), randomUUID()];
     const asked: string[] = [];

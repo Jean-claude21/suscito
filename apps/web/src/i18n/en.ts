@@ -533,6 +533,7 @@ export const en: Record<keyof typeof fr, string> = {
   field_model: 'To',
   field_long: 'Long text',
   field_multiple: 'Several at once',
+  field_step: 'It is a step: your agents move it on without asking',
   add_field: 'Add a field',
   remove_field: 'Remove the field {name}',
   fields_kept: 'A removed field is no longer shown, but its values are kept.',

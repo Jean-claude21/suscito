@@ -93,7 +93,14 @@ export function meetings(locale: 'fr' | 'en'): AppFileInput {
         description: t.tasksAbout,
         fields: [
           { kind: 'text', key: 'title', label: t.task, required: true },
-          { kind: 'choice', key: 'state', label: t.state, options: t.states, required: true },
+          {
+            kind: 'choice',
+            key: 'state',
+            label: t.state,
+            options: t.states,
+            required: true,
+            step: true,
+          },
           { kind: 'who', key: 'who', label: t.who },
           { kind: 'date', key: 'until', label: t.until },
           { kind: 'link', key: 'meeting', label: t.from, model: MEETINGS },

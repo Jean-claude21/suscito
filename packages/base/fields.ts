@@ -40,6 +40,8 @@ export const Field = z.discriminatedUnion('kind', [
     kind: z.literal('choice'),
     options: z.array(z.string().trim().min(1).max(60)).min(1).max(60),
     multiple: z.boolean().default(false),
+    /** Where a record stands: made to move on, so an agent moves it without asking who set it. */
+    step: z.boolean().optional(),
   }),
   z.object({ ...base, kind: z.literal('checkbox') }),
   z.object({

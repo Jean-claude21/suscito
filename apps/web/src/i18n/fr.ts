@@ -537,6 +537,7 @@ export const fr = {
   field_model: 'Vers',
   field_long: 'Texte long',
   field_multiple: 'Plusieurs à la fois',
+  field_step: 'C’est une étape : vos agents la font avancer sans demander',
   add_field: 'Ajouter un champ',
   remove_field: 'Retirer le champ {name}',
   fields_kept: 'Un champ retiré n’est plus montré, mais ses valeurs sont gardées.',

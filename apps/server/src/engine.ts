@@ -52,6 +52,12 @@ const brief = (text: string) =>
     .trim()
     .slice(0, 180);
 
+/** What is asked, in the words of the matter: the name of an action is not in their language. */
+function aboutAsk({ title, values }: Ask['body']): string {
+  const { to, subject } = (values ?? {}) as Record<string, unknown>;
+  return typeof to === 'string' ? [to, subject].filter(Boolean).join(' · ') : String(title ?? '');
+}
+
 export interface EngineOptions {
   db: Database;
   hub: Hub;
@@ -214,7 +220,7 @@ export function createEngine(options: EngineOptions) {
     write(space, person, {
       key: `request:${id}`,
       path: `requests/${id}`,
-      detail: String(body.title ?? ''),
+      detail: aboutAsk(body),
       words: {
         fr: ['une décision vous attend', 'Pour la lire et répondre :'],
         en: ['a decision awaits you', 'To read it and answer:'],

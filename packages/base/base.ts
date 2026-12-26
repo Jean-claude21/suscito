@@ -224,8 +224,9 @@ export function createBase({ onChange, outside }: BaseOptions = {}) {
         };
         await saveEntry(tx, entry.id, after);
         // What a person said or checked is not replaced behind their back.
-        const theirs = moved.some((key) =>
-          ['said', 'confirmed'].includes(entry.sources[key]?.how ?? ''),
+        const steps = new Set(fields.flatMap((f) => (f.kind === 'choice' && f.step ? f.key : [])));
+        const theirs = moved.some(
+          (key) => !steps.has(key) && ['said', 'confirmed'].includes(entry.sources[key]?.how ?? ''),
         );
         return { effect: effect(after), ask: actor.kind === 'agent' && theirs };
       }

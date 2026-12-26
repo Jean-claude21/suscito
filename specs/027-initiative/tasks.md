@@ -4,5 +4,5 @@
 - [x] T002 Consigne du regard, silence, e-mail (2)
 - [x] T003 Deux « pas utile » (6)
 - [x] T004 Écran et essais au navigateur (7)
-- [ ] T005 En ligne avec un vrai agent (8)
-- [ ] T006 Feuille de route, décisions, leçons
+- [x] T005 En ligne avec un vrai agent (8)
+- [x] T006 Feuille de route, décisions, leçons
