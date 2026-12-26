@@ -7,6 +7,7 @@ const answers = new Map();
 let model = 'gone';
 let door;
 let mode = 'anything';
+let thought = 'high';
 let asked = 100;
 
 const permission = (toolCallId, more = {}) =>
@@ -39,11 +40,15 @@ createInterface({ input: process.stdin }).on('line', async (line) => {
     return reply({
       sessionId: 's',
       modes: { currentModeId: mode },
-      configOptions: [{ id: 'model', currentValue: model, options }],
+      configOptions: [
+        { id: 'model', currentValue: model, options },
+        { id: 'thought', currentValue: thought, options: [{ value: 'high' }, { value: 'low' }] },
+      ],
     });
   }
   if (m.method === 'session/set_config_option') {
-    model = m.params.value;
+    if (m.params.configId === 'thought') thought = m.params.value;
+    else model = m.params.value;
     return reply({});
   }
   if (m.method === 'session/set_mode') {
@@ -112,7 +117,14 @@ createInterface({ input: process.stdin }).on('line', async (line) => {
   update({ sessionUpdate: 'tool_call', toolCallId: 'a', title: 'kete_door: read_case' });
   update({ sessionUpdate: 'tool_call', toolCallId: 'b', title: 'shell: list files' });
   const seen = [await permission('a'), await permission('b'), await permission('unknown')];
-  const text = JSON.stringify({ mode, model, seen, door, secret: process.env.KETE_SECRET ?? null });
+  const text = JSON.stringify({
+    mode,
+    model,
+    thought,
+    seen,
+    door,
+    secret: process.env.KETE_SECRET ?? null,
+  });
   update({ sessionUpdate: 'agent_message_chunk', content: { text } });
   reply({ stopReason: 'end_turn' });
 });

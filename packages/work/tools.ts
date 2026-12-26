@@ -176,7 +176,8 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
             type: 'array',
             items: { type: 'string', maxLength: 200 },
             maxItems: 6,
-            description: 'Short ready answers. Never with a piece.',
+            description:
+              'Ready answers of a word or two, such as yes or no. To choose among things you propose, give a `piece` instead. Never both.',
           },
           piece: pieceSchema(ASKS),
         },

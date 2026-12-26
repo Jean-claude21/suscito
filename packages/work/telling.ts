@@ -165,6 +165,7 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
           ? ''
           : '- What the organisation keeps must be true after you: for each person or thing of its models met in the matter, search its record, then create it or complete it, before you finish.',
         ...extras.flatMap((e) => (e.rules ?? []).map((rule) => `- ${rule}`)),
+        '- When someone is to choose, fill in, put in order or correct something, call `ask_person` with a `piece`: never a list in your message that they would have to answer in words.',
         '- Never invent. Leave out what is not known, or ask with `ask_person` when it blocks you.',
         '- When a tool answers that a person will decide, do not ask again and do not wait.',
         attribution
