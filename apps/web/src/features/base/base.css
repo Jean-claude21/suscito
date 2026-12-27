@@ -154,6 +154,9 @@
   color: var(--t3);
   font-size: 12.5px;
 }
+.src > * {
+  margin-left: 6px;
+}
 .src.h-deduced {
   color: var(--wait);
 }

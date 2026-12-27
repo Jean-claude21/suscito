@@ -77,19 +77,35 @@ function useDraw(): Draw {
     picture: (file) => `${path}/files/${file}`,
   };
 }
-/** The chosen fields, in the order they were chosen; or what is short enough. */
+/** What is worked out only to work out another: the parts of a sum, a rate. */
+const inner = (fields: Field[]) =>
+  new Set(
+    fields.flatMap((f) => {
+      const calc = 'calc' in f ? f.calc : undefined;
+      return calc && 'do' in calc && calc.do !== 'subtract' ? calc.of : [];
+    }),
+  );
+/** What one looks for first in a list: how far it is, what it comes to, whose it is, its number. */
+const counts = (f: Field) =>
+  (f.kind === 'choice' && f.step) ||
+  ('calc' in f && f.calc) ||
+  f.kind === 'link' ||
+  f.kind === 'serial';
+
+/** The chosen fields, in the order they were chosen; or, if short enough, what counts most. */
 export function shownFields(view: View, fields: Field[]): Field[] {
   const chosen = view.fields.flatMap((key) => fields.find((f) => f.key === key) ?? []);
-  return chosen.length
-    ? chosen
-    : fields
-        .filter(
-          (f) =>
-            f.key !== 'title' &&
-            !(f.kind === 'text' && f.long) &&
-            !['file', 'lines'].includes(f.kind),
-        )
-        .slice(0, view.shape === 'table' ? 5 : 2);
+  if (chosen.length) return chosen;
+  const short = fields.filter(
+    (f) =>
+      f.key !== 'title' && !(f.kind === 'text' && f.long) && !['file', 'lines'].includes(f.kind),
+  );
+  const most = view.shape === 'table' ? 5 : 2;
+  if (short.length <= most) return short;
+  const parts = inner(fields);
+  const rank = (f: Field) => (parts.has(f.key) ? 2 : counts(f) ? 0 : 1);
+  const kept = [...short].sort((a, b) => rank(a) - rank(b)).slice(0, most);
+  return short.filter((f) => kept.includes(f));
 }
 const asked = (view: View) => ({
   model: view.model,

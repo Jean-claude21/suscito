@@ -236,6 +236,13 @@ test('5. accepted, it is closed, says why, and opens again by its step', async (
   await form.getByRole('button', { name: 'Enregistrer' }).click();
   await form.waitFor({ state: 'detached' });
 
+  // A list shows what counts most, not the first fields.
+  await page.goto(`${s.world.url}${at}/base/${quotes}`);
+  await page.getByRole('cell', { name: 'Bibliothèque en chêne' }).waitFor();
+  const heads = await page.getByRole('columnheader').allInnerTexts();
+  expect(heads).toEqual(expect.arrayContaining(['Client', 'Numéro', 'Étape', 'Total à payer']));
+  await shot('16-list');
+
   // On a phone, dark, in English: nothing is wider than the screen.
   const phone = await s.open(`${at}/base/${quotes}/${quote}`, {
     as: awa,
