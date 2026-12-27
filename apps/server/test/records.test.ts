@@ -295,6 +295,7 @@ describe.skipIf(!url)('rich records', () => {
       expect((await ada.post(`${at}/requests/${asked.id}`, { do: 'accept' })).status).toBe(204);
     const devis = (await ada.get(`${at}/models`)).body.find((m: any) => m.name === 'Devis');
     expect(devis.freeze.at).toEqual(['Accepté']);
+    expect(devis.fields[0].label).toBe('Nom');
     const id = await create(devis.id, {
       title: 'Terrasse',
       lines: [{ item: 'Bois', quantity: 2, price: { amount: '1500', currency: 'XOF' } }],

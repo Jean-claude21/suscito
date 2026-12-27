@@ -41,6 +41,9 @@
 .base tbody tr:hover {
   background: var(--sec);
 }
+thead tr > th:nth-child(n) {
+  vertical-align: middle;
+}
 th button {
   display: inline-flex;
   align-items: center;

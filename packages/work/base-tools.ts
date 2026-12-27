@@ -53,7 +53,12 @@ const Shape = z.object({
     .max(12)
     .default([])
     .describe('Ready sections, by the id `list_blocks` gives.'),
-  language: z.enum(['fr', 'en']).default('fr').describe('Of the labels of the ready sections.'),
+  language: z
+    .enum(['fr', 'en'])
+    .default('fr')
+    .describe(
+      'Of the name of a record and of the labels of the ready sections: the language of the people.',
+    ),
   currency: z
     .string()
     .regex(/^[A-Z]{3}$/)
@@ -232,7 +237,14 @@ export function createBaseTools(base: Base, joined?: Joined) {
           : undefined;
         if (input.model ? !old : !input.name)
           return { text: 'Give the id of a model, or the name of a new one.', refused: true };
-        const start = old?.fields ?? [{ kind: 'text' as const, key: 'title', label: 'Name' }];
+        const start = old?.fields ?? [
+          {
+            kind: 'text' as const,
+            key: 'title',
+            label: input.language === 'fr' ? 'Nom' : 'Name',
+            required: true,
+          },
+        ];
         const known = [...READY_BLOCKS(input.language), ...(await base.blocks(tx))];
         const chosen = input.blocks.map((id) => known.find((b) => b.id === id));
         if (chosen.includes(undefined))

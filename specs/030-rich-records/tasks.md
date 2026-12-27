@@ -7,4 +7,4 @@
 - [x] T005 Écrans : saisie, fiche, discussion (1, 3, 5, 6, 7, 8, 12)
 - [x] T006 Essais au navigateur, captures (12)
 - [x] T007 Feuille de route, décisions, notices
-- [ ] T008 En ligne (13)
+- [x] T008 En ligne (13)

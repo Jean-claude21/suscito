@@ -148,6 +148,7 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-100 | 2026-12-27 | Une pièce jointe se pose sur la fiche, sans champ prévu ; on en ajoute à une fiche figée, on n'en retire pas                                                                                                                                                        |
 | D-101 | 2026-12-27 | Une fiche a une seule discussion, ouverte à l'entreprise. Qui est nommé y entre ; un agent sans accès à la fiche n'est jamais appelé                                                                                                                                |
 | D-102 | 2026-12-27 | Un bloc est une section prête, copiée dans le modèle : le changer ensuite ne change rien ailleurs. Une entreprise garde les siens                                                                                                                                   |
+| D-103 | 2026-12-27 | Sans réglage, une liste montre d'abord ce qui compte : l'étape, le montant final, les liens, le numéro. Un taux ou un sous-total se lit sur la fiche                                                                                                                |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 
