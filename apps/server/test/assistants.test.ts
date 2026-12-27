@@ -219,7 +219,7 @@ describe.skipIf(!url)('assistants', () => {
     const [read, propose, write] = await Promise.all(
       ['read', 'propose', 'write'].map((level) => keyOf(ada, level)),
     );
-    const base = [...READS, 'save_record', 'propose_model'];
+    const base = [...READS, 'save_record', 'list_blocks', 'propose_model'];
     expect(await names(read!)).toEqual([...READS].sort());
     expect(await names(propose!)).toEqual([...base].sort());
     expect(await names(write!)).toEqual([...base, 'talk_to', 'write_in_matter'].sort());

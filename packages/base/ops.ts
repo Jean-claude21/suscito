@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { ModelFields, type StoredField, type Values } from './fields.ts';
+import { ModelFields, type StoredField } from './fields.ts';
+import { Freeze } from './freeze.ts';
+import type { Value, Values } from './values.ts';
 import { type Rule, Rules } from './rules.ts';
 
 /** Where a value comes from. `confirmed`: a person checked what was read or deduced. */
@@ -13,6 +15,8 @@ export type Sources = Record<string, Source>;
 
 const values = z.record(z.string().max(40), z.unknown());
 const sources = z.record(z.string().max(40), Source).default({});
+/** What came by itself, kept so that it is the same when accepted later. Never taken from outside. */
+const starts = z.custom<Record<string, Value | null>>(() => true).optional();
 const name = z.string().trim().min(1).max(60);
 const description = z.string().trim().max(400);
 /** The version read before writing: a newer one means someone wrote in between. */
@@ -26,6 +30,7 @@ export const Op = z.discriminatedUnion('kind', [
     description: description.default(''),
     fields: ModelFields,
     rules: Rules.optional(),
+    freeze: Freeze.nullable().optional(),
   }),
   z.object({
     kind: z.literal('model.update'),
@@ -34,6 +39,7 @@ export const Op = z.discriminatedUnion('kind', [
     description: description.optional(),
     fields: ModelFields.optional(),
     rules: Rules.optional(),
+    freeze: Freeze.nullable().optional(),
     expect,
   }),
   z.object({ kind: z.literal('model.delete'), model: z.uuid() }),
@@ -43,8 +49,16 @@ export const Op = z.discriminatedUnion('kind', [
     model: z.uuid(),
     values,
     sources,
+    starts,
   }),
-  z.object({ kind: z.literal('record.update'), record: z.uuid(), values, sources, expect }),
+  z.object({
+    kind: z.literal('record.update'),
+    record: z.uuid(),
+    values,
+    sources,
+    starts,
+    expect,
+  }),
   z.object({
     kind: z.literal('record.confirm'),
     record: z.uuid(),
@@ -61,6 +75,7 @@ export interface ModelState {
   fields: StoredField[];
   /** Absent when there are none. */
   rules?: Rule[];
+  freeze?: Freeze;
 }
 export interface RecordState {
   values: Values;

@@ -1,2 +1,2 @@
 export { fileRoutes, fileSending } from './routes.ts';
-export { fileTools } from './tools.ts';
+export { fileTools, joinedFiles } from './tools.ts';

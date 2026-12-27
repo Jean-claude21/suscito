@@ -1,15 +1,13 @@
 import { isDeepStrictEqual } from 'node:util';
 import { type Actor, KeteError, type Scoped } from '@kete/core';
-import { type Access, hiddenKeys, requireWrite, seenFields, sees } from './access.ts';
-import { applyValues, fieldsProblem, type StoredField, TITLE, type Values } from './fields.ts';
-import { type Effect, type ModelState, Op, type RecordState, type Sources } from './ops.ts';
+import { type Access, hiddenKeys, requireWrite, sees } from './access.ts';
+import { apply, modelState, recordState } from './apply.ts';
+import { createBlocks } from './own-blocks.ts';
+import { type Column, type Field, linksIn } from './fields.ts';
+import { linked } from './linked.ts';
+import type { Effect, ModelState, Op } from './ops.ts';
 import {
-  type Model,
-  type Entry,
   type Change,
-  lockModel,
-  upToDate,
-  lockEntry,
   type ModelRow,
   MODEL,
   parse,
@@ -32,19 +30,13 @@ import {
   history,
   tryRules,
 } from './reading.ts';
-import { checkRules, claimRules, seenRules } from './rules.ts';
+import { claimRules } from './rules.ts';
+import { unnumbered } from './serials.ts';
+import { mayHold } from './shape.ts';
+import type { Line } from './values.ts';
 import { holdUnique } from './unique.ts';
 import { named, saveEntry, saveModel } from './saving.ts';
 import { createTrying, waitsFor, withIds, WriteInput, type WriteRequest } from './trying.ts';
-
-const modelState = (m: Model): ModelState => ({
-  name: m.name,
-  description: m.description,
-  fields: m.fields,
-  ...(m.rules.length && { rules: m.rules }),
-});
-
-const recordState = (e: Entry): RecordState => ({ values: e.values, sources: e.sources });
 
 export interface BaseOptions {
   /**
@@ -57,174 +49,12 @@ export interface BaseOptions {
    * for who writes. Without it, there are none.
    */
   outside?: (tx: Scoped, named: Named[]) => Promise<Named[]>;
+  /** The day it is for who writes, as `2026-05-04`. Without it, the day in London. */
+  day?: (tx: Scoped, actor: Actor) => Promise<string>;
 }
 
 /** Every method runs inside a space (`inSpace`) and obeys the access it is given. */
-export function createBase({ onChange, outside }: BaseOptions = {}) {
-  /** Applies one operation. Returns its effect, and whether a person must decide of it. */
-  async function apply(
-    tx: Scoped,
-    access: Access,
-    actor: Actor,
-    op: Op,
-  ): Promise<{ effect: Effect | null; ask: boolean }> {
-    if (op.kind.startsWith('model.')) {
-      if (access.level === 'read') throw new KeteError('not_allowed', 403);
-    }
-    // Shaping the models is for whoever manages them; others may only suggest it.
-    const shaping = access.level !== 'manage';
-    switch (op.kind) {
-      case 'model.create': {
-        const { name, description, fields, rules = [] } = op;
-        checkRules(fields, rules);
-        await tx.query(
-          `insert into models (id, space_id, name, description, fields, rules)
-           values ($1, kete_space(), $2, $3, $4, $5)`,
-          [op.id, name, description, JSON.stringify(fields), JSON.stringify(rules)],
-        );
-        const after = { name, description, fields, ...(rules.length && { rules }) };
-        return { effect: { on: 'model', id: op.id!, before: null, after }, ask: shaping };
-      }
-      case 'model.update': {
-        const model = await lockModel(tx, access, op.model);
-        upToDate(model.version, op.expect);
-        let fields: StoredField[] = model.fields;
-        if (op.fields) {
-          const bad = fieldsProblem(model.fields, op.fields);
-          if (bad) throw new KeteError('field_kind_fixed', 409, bad);
-          const hidden = hiddenKeys(access, model.id);
-          const taken = op.fields.find((f) => hidden.includes(f.key));
-          if (taken) throw new KeteError('key_taken', 409, { key: taken.key });
-          const kept = model.fields
-            .filter((f) => !op.fields!.some((n) => n.key === f.key))
-            // What someone cannot see is left as it is, never dropped by their edit.
-            .map((f) => (hidden.includes(f.key) ? f : { ...f, archived: true as const }));
-          fields = [...op.fields, ...kept];
-        }
-        // A rule they cannot read is left as it is too.
-        const read = seenRules(access, model.id, model.rules);
-        const rules = op.rules
-          ? [...model.rules.filter((r) => !read.includes(r)), ...op.rules]
-          : model.rules;
-        checkRules(fields, rules);
-        const after: ModelState = {
-          name: op.name ?? model.name,
-          description: op.description ?? model.description,
-          fields,
-          ...(rules.length && { rules }),
-        };
-        const before = modelState(model);
-        if (isDeepStrictEqual(before, after)) return { effect: null, ask: false };
-        await saveModel(tx, model.id, after);
-        return { effect: { on: 'model', id: model.id, before, after }, ask: shaping };
-      }
-      case 'model.delete': {
-        const model = await lockModel(tx, access, op.model);
-        const used = await tx.query(
-          'select 1 from records where model_id = $1 and deleted_at is null limit 1',
-          [model.id],
-        );
-        if (used.rowCount) throw new KeteError('model_in_use', 409);
-        const others = await tx.query<{ fields: StoredField[] }>(
-          'select fields from models where deleted_at is null and id <> $1',
-          [model.id],
-        );
-        if (
-          others.rows.some((o) =>
-            o.fields.some((f) => !f.archived && f.kind === 'link' && f.model === model.id),
-          )
-        )
-          throw new KeteError('model_linked', 409);
-        await saveModel(tx, model.id, null);
-        return {
-          effect: { on: 'model', id: model.id, before: modelState(model), after: null },
-          ask: shaping,
-        };
-      }
-      case 'record.create': {
-        requireWrite(access, op.model);
-        // Shared: many records may be made at once, but not while the model goes away.
-        await tx.query('select 1 from models where id = $1 for share', [op.model]);
-        const model = await lockModel(tx, access, op.model, false);
-        const fields = seenFields(access, model.id, model.fields);
-        const { values, problems } = applyValues(fields, {}, op.values, true);
-        if (problems.length) throw new KeteError('bad_values', 422, { problems });
-        const after = { values, sources: sourcesOf(actor, {}, op.values, values, op.sources) };
-        await tx.query(
-          `insert into records (id, space_id, model_id, title, values, sources)
-           values ($1, kete_space(), $2, $3, $4, $5)`,
-          [op.id, model.id, values[TITLE], JSON.stringify(values), JSON.stringify(after.sources)],
-        );
-        return {
-          effect: { on: 'record', id: op.id!, model: model.id, before: null, after },
-          ask: false,
-        };
-      }
-      case 'record.update':
-      case 'record.confirm':
-      case 'record.delete': {
-        // Shared: its fields and rules do not change while this is written.
-        await tx.query(
-          'select 1 from models where id = (select model_id from records where id = $1) for share',
-          [op.record],
-        );
-        const entry = await lockEntry(tx, access, op.record);
-        requireWrite(access, entry.model);
-        const before = recordState(entry);
-        const effect = (after: RecordState | null): Effect => ({
-          on: 'record',
-          id: entry.id,
-          model: entry.model,
-          before,
-          after,
-        });
-        if (op.kind === 'record.delete') {
-          await saveEntry(tx, entry.id, null);
-          // An agent never makes something disappear on its own.
-          return { effect: effect(null), ask: actor.kind === 'agent' };
-        }
-        const model = await lockModel(tx, access, entry.model, false);
-        const fields = seenFields(access, model.id, model.fields);
-        if (op.kind === 'record.confirm') {
-          if (actor.kind !== 'person') throw new KeteError('person_needed', 403);
-          const sources = { ...entry.sources };
-          for (const key of op.keys) {
-            if (!fields.some((f) => f.key === key))
-              throw new KeteError('bad_values', 422, {
-                problems: [{ code: 'unknown_field', key }],
-              });
-            const source = sources[key];
-            if (source && source.how !== 'said') sources[key] = { ...source, how: 'confirmed' };
-          }
-          const after = { values: entry.values, sources };
-          if (isDeepStrictEqual(before, after)) return { effect: null, ask: false };
-          await saveEntry(tx, entry.id, after);
-          return { effect: effect(after), ask: false };
-        }
-        upToDate(entry.version, op.expect);
-        const { values, problems } = applyValues(fields, entry.values, op.values);
-        if (problems.length) throw new KeteError('bad_values', 422, { problems });
-        const moved = Object.keys(op.values).filter(
-          (key) => !isDeepStrictEqual(entry.values[key], values[key]),
-        );
-        // Saying again what is already known changes nothing, not even where it came from.
-        if (!moved.length) return { effect: null, ask: false };
-        const patch = Object.fromEntries(moved.map((key) => [key, op.values[key]]));
-        const after = {
-          values,
-          sources: sourcesOf(actor, entry.sources, patch, values, op.sources),
-        };
-        await saveEntry(tx, entry.id, after);
-        // What a person said or checked is not replaced behind their back.
-        const steps = new Set(fields.flatMap((f) => (f.kind === 'choice' && f.step ? f.key : [])));
-        const theirs = moved.some(
-          (key) => !steps.has(key) && ['said', 'confirmed'].includes(entry.sources[key]?.how ?? ''),
-        );
-        return { effect: effect(after), ask: actor.kind === 'agent' && theirs };
-      }
-    }
-  }
-
+export function createBase({ onChange, outside, day }: BaseOptions = {}) {
   /** Links lead to live things of the right model, checked once everything is written. */
   async function checkLinks(
     tx: Scoped,
@@ -237,9 +67,10 @@ export function createBase({ onChange, outside }: BaseOptions = {}) {
     for (const e of effects) {
       if (!e.after) continue;
       if (e.on === 'model') {
-        for (const f of e.after.fields)
-          if (!f.archived && f.kind === 'link' && !(models.has(f.model) && sees(access, f.model)))
-            throw new KeteError('link_unknown', 422, { key: f.key });
+        for (const l of linksIn(e.after.fields))
+          if (!(models.has(l.model) && sees(access, l.model)))
+            throw new KeteError('link_unknown', 422, { key: l.key });
+        checkPulls(models, e);
         continue;
       }
       for (const f of models.get(e.model)?.fields ?? []) {
@@ -248,6 +79,12 @@ export function createBase({ onChange, outside }: BaseOptions = {}) {
         if (f.kind === 'link')
           for (const id of [now].flat() as string[])
             wanted.push({ id, model: f.model, key: f.key });
+        if (f.kind === 'lines')
+          for (const c of f.columns)
+            if (c.kind === 'link')
+              for (const line of now as Line[])
+                if (line[c.key])
+                  wanted.push({ id: line[c.key] as string, model: c.model, key: f.key });
         if (f.kind === 'file' || f.kind === 'who') {
           const before = [e.before?.values[f.key] ?? []].flat() as string[];
           for (const id of [now].flat() as string[])
@@ -281,17 +118,20 @@ export function createBase({ onChange, outside }: BaseOptions = {}) {
 
   async function run(tx: Scoped, access: Access, actor: Actor, ops: Op[]) {
     const effects: Effect[] = [];
+    const filled: Op[] = [];
     let ask = false;
+    const today = (await day?.(tx, actor)) ?? new Date().toISOString().slice(0, 10);
     for (const op of ops) {
-      const done = await apply(tx, access, actor, op).catch(named);
+      const done = await apply(tx, access, actor, op, today).catch(named);
       if (done.effect) effects.push(done.effect);
+      filled.push(done.op ?? op);
       ask ||= done.ask;
     }
     const models = await alive(tx);
     await checkLinks(tx, access, models, effects);
     await holdUnique(tx, models, effects);
     await claimRules(tx, access, models, effects);
-    return { effects, ask };
+    return { effects, ask, ops: filled, models };
   }
 
   /**
@@ -310,10 +150,13 @@ export function createBase({ onChange, outside }: BaseOptions = {}) {
       ]);
       if (before.rows[0]) return view(before.rows[0], access)!;
     }
-    const ops = withIds(input.ops);
     await tx.query('savepoint attempt');
-    const { effects, ask } = await run(tx, access, input.actor, ops);
+    const done = await run(tx, access, input.actor, withIds(input.ops));
+    const { ask, ops } = done;
+    let { effects } = done;
     const waits = waitsFor(access, input, ask) && effects.length > 0;
+    // A number is given when it is accepted: refused, it would leave a hole.
+    if (waits) effects = unnumbered(done.models, effects);
     await tx.query(waits ? 'rollback to savepoint attempt' : 'release savepoint attempt');
     const { rows } = await tx.query<ChangeRow>(
       `insert into changes (space_id, state, actor, via, reason, once, ops, effects)
@@ -346,15 +189,16 @@ export function createBase({ onChange, outside }: BaseOptions = {}) {
     let effects = change.effects;
     if (accept) {
       await tx.query('savepoint attempt');
-      ({ effects } = await run(tx, access, change.actor, change.ops));
+      const done = await run(tx, access, change.actor, change.ops);
+      ({ effects } = done);
       // The person accepted what they were shown. Anything else must be proposed again.
-      if (!isDeepStrictEqual(plain(effects), plain(change.effects)))
+      if (!isDeepStrictEqual(plain(unnumbered(done.models, effects)), plain(change.effects)))
         throw new KeteError('changed_since', 409);
     }
     const { rows } = await tx.query<ChangeRow>(
-      `update changes set state = $2, decided_by = $3, decided_at = now()
+      `update changes set state = $2, decided_by = $3, decided_at = now(), effects = $4
        where id = $1 returning ${CHANGE}`,
-      [id, accept ? 'applied' : 'refused', JSON.stringify(by)],
+      [id, accept ? 'applied' : 'refused', JSON.stringify(by), JSON.stringify(effects)],
     );
     if (accept) await onChange?.(tx, rows[0]!);
     return view(rows[0]!, access)!;
@@ -421,34 +265,49 @@ export function createBase({ onChange, outside }: BaseOptions = {}) {
     search,
     history,
     tryRules,
+    linked,
+    ...createBlocks(),
   };
 }
 
 export type Base = ReturnType<typeof createBase>;
 
-/** Each value written keeps its source. A person says; an agent deduces unless it tells better. */
-function sourcesOf(
-  actor: Actor,
-  current: Sources,
-  patch: Record<string, unknown>,
-  values: Values,
-  given: Sources,
-): Sources {
-  const next = { ...current };
-  for (const key of Object.keys(patch)) {
-    if (values[key] === undefined) {
-      delete next[key];
-      continue;
-    }
-    const source = given[key] ?? { how: actor.kind === 'person' ? 'said' : 'deduced' };
-    // Only a person says or confirms: an agent cannot sign in their place.
-    next[key] =
-      actor.kind === 'agent' && (source.how === 'said' || source.how === 'confirmed')
-        ? { ...source, how: 'read' }
-        : source;
+/** What is taken from another record must be there to take. What was already so stays as it is. */
+function checkPulls(models: Map<string, ModelRow>, e: Effect & { on: 'model' }) {
+  const pulls = (fields: ModelState['fields'] = []) =>
+    fields.flatMap((f) => {
+      if (f.archived) return [];
+      const own =
+        'start' in f && f.start && 'by' in f.start ? [{ to: f as Taker, ...f.start }] : [];
+      const columns = f.kind === 'lines' ? f.columns : [];
+      return [
+        ...own.map((p) => ({ ...p, field: f, by: fields.find((l) => l.key === p.by) })),
+        ...columns.flatMap((c) =>
+          c.start
+            ? [
+                {
+                  to: c as Taker,
+                  read: c.start.read,
+                  field: f,
+                  by: columns.find((l) => l.key === c.start!.by),
+                },
+              ]
+            : [],
+        ),
+      ];
+    });
+  const before = pulls(e.before?.fields).map((p) =>
+    JSON.stringify([p.field.key, p.to.key, p.read]),
+  );
+  for (const { to, read, field, by } of pulls(e.after?.fields)) {
+    if (before.includes(JSON.stringify([field.key, to.key, read]))) continue;
+    const from = by?.kind === 'link' ? models.get(by.model) : undefined;
+    const source = from?.fields.find((f) => f.key === read && !f.archived);
+    if (!source || !mayHold(to, source))
+      throw new KeteError('start_wrong', 422, { key: field.key, field: to.label });
   }
-  return next;
 }
+type Taker = Field | Column;
 
 const alive = async (tx: Scoped) => {
   const { rows } = await tx.query<ModelRow>(`select ${MODEL} from models where deleted_at is null`);

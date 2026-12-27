@@ -1,5 +1,5 @@
 // Puts an application in a company: all of it, or nothing.
-import type { Field, Model } from '@kete/base';
+import { type Field, isDerived, type Model } from '@kete/base';
 import { KeteError, type Scoped } from '@kete/core';
 import { randomUUID } from 'node:crypto';
 import type { Account } from '../accounts/index.ts';
@@ -62,6 +62,9 @@ function fits(
   return wanted.every((f) => {
     const own = here.find((h) => h.key === f.key);
     if (!own || own.kind !== f.kind) return false;
+    if (isDerived(f) !== isDerived(own)) return false;
+    if (f.kind === 'lines' && own.kind === 'lines')
+      return f.columns.every((c) => own.columns.some((o) => o.key === c.key && o.kind === c.kind));
     if (('multiple' in f && f.multiple) !== ('multiple' in own && own.multiple)) return false;
     if (f.kind === 'text' && own.kind === 'text') return f.long === own.long;
     if (f.kind === 'money' && own.kind === 'money') return f.currency === own.currency;

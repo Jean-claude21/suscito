@@ -5,7 +5,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { call, useCompany } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
-import type { Draft } from './fields-editor.tsx';
+import type { Draft } from './drafts.ts';
 import { begin, complete, Filter } from './filter.tsx';
 
 /** While it is written, a rule names a field by its draft: a new one has no key yet. */

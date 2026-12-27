@@ -1,5 +1,5 @@
 // The file of an application: what it holds, and how its parts name one another.
-import { type Condition, type Field, ModelFields, Rules } from '@kete/base';
+import { type Condition, type Field, Freeze, ModelFields, Rules } from '@kete/base';
 import { KeteError } from '@kete/core';
 import { View } from '@kete/views';
 import { AgentDefinition, Attribution, read, TeamDefinition } from '@kete/work';
@@ -24,6 +24,7 @@ export const AppFile = z.object({
         description: z.string().trim().max(500).default(''),
         fields: ModelFields,
         rules: Rules.optional(),
+        freeze: Freeze.optional(),
       }),
     )
     .max(40)
@@ -63,7 +64,14 @@ export type Named = 'model' | 'agent' | 'team' | 'view';
 export function renamed(file: AppFile, to: (kind: Named, id: string) => string): AppFile {
   const model = (id: string) => to('model', id);
   const fields = <F extends Field>(list: F[]) =>
-    list.map((f) => (f.kind === 'link' ? { ...f, model: model(f.model) } : f));
+    list.map((f) => {
+      if (f.kind === 'link') return { ...f, model: model(f.model) };
+      if (f.kind !== 'lines') return f;
+      const columns = f.columns.map((c) =>
+        c.kind === 'link' ? { ...c, model: model(c.model) } : c,
+      );
+      return { ...f, columns };
+    });
   return {
     ...file,
     models: file.models.map((m) => ({ ...m, id: model(m.id), fields: fields(m.fields) })),
@@ -122,6 +130,16 @@ export const isPersonal = (c: Condition, fields: Field[]): boolean => {
   const kind = fields.find((f) => f.key === c.field)?.kind;
   if (kind === 'who') return [c.value].flat().some((v) => v !== 'me');
   return kind === 'link' || kind === 'file';
+};
+
+/** A field without what names something of the company it comes from. */
+export const travelling = (f: Field, fields: Field[]): Field => {
+  const { show, ...rest } = f;
+  const next = { ...rest } as Field;
+  if (show && !show.some((c) => isPersonal(c as Condition, fields))) next.show = show;
+  if ('start' in next && next.start && 'value' in next.start && ['link', 'who'].includes(f.kind))
+    delete next.start;
+  return next;
 };
 
 const broken = (what: string) => new KeteError('app_broken', 422, { what });

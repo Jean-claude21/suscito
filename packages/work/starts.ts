@@ -77,6 +77,14 @@ export function createStarts({
 
   /** Told of every change of the base, inside its transaction. */
   async function recordsMoved(tx: Scoped, change: Change): Promise<void> {
+    // A talk held on a record is called as the record is now.
+    const touched = change.effects.flatMap((e) => (e.on === 'record' ? [e.id] : []));
+    if (touched.length)
+      await tx.query(
+        `update cases c set title = left(r.title, 200) from records r
+         where c.record_id = r.id and r.id = any($1::uuid[]) and c.title <> left(r.title, 200)`,
+        [touched],
+      );
     if (change.state !== 'applied' || change.via === 'import') return;
     const records = change.effects.filter((e): e is OfRecord => e.on === 'record' && !!e.after);
     if (!records.length || records.length > MANY) return;

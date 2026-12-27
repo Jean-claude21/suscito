@@ -1,14 +1,15 @@
 import { type Base, createBase, Fields, type Named } from '@kete/base';
-import { afterCommit, type Database, inSpace, inSystem, type Scoped } from '@kete/core';
+import { type Actor, afterCommit, type Database, inSpace, inSystem, type Scoped } from '@kete/core';
 import { createFiles, type FileStore } from '@kete/files';
 import type { Push } from '@kete/push';
 import type { Connections, Reach, Seal } from '@kete/tools';
 import { createViews } from '@kete/views';
 import { type Action, createTools, createWork, type Signal, type Work } from '@kete/work';
+import { recordContext } from './features/base/index.ts';
 import { peopleTools } from './features/companies/index.ts';
 import { serviceTools, USE_TOOL, useTool } from './features/tools/index.ts';
 import { createNews, createNotices } from './features/notices/index.ts';
-import { fileTools } from './features/files/index.ts';
+import { fileTools, joinedFiles } from './features/files/index.ts';
 import type { Hub } from './platform/hub.ts';
 import { type Mailer, NotSent } from './platform/mail.ts';
 
@@ -26,6 +27,9 @@ const ACTIONS = [
   },
   USE_TOOL,
 ];
+
+const dayIn = (timeZone: string) =>
+  new Date().toLocaleDateString('sv', { timeZone, dateStyle: 'short' });
 
 export interface EngineOptions {
   db: Database;
@@ -58,6 +62,7 @@ export function createEngine(options: EngineOptions) {
       if (change.state === 'applied') await tell(tx, { kind: 'news', by: change.actor });
     },
     outside,
+    day: async (tx, actor) => dayIn(await zoneOf(tx, await personOf(tx, actor))),
   });
   const views = createViews({ base, onChange: heard('views') });
   const work: Work = createWork({
@@ -66,6 +71,7 @@ export function createEngine(options: EngineOptions) {
     tell,
     answersFor,
     peopleNames,
+    people,
     zoneOf: (tx, person) => zoneOf(tx, person),
     briefingTitle: async (tx, person) => {
       const { rows } = await tx.query<{ locale: string }>(
@@ -81,11 +87,18 @@ export function createEngine(options: EngineOptions) {
     visible: `case p.on_kind when 'case' then exists (select 1 from cases c where c.id::text = p.on_id)
       when 'message' then false when 'run' then false else true end`,
   });
-  const tools = createTools(work, base, [
-    fileTools(files, base),
-    peopleTools,
-    serviceTools(connections, (...given) => work.act(...given)),
-  ]);
+  const joined = joinedFiles(files);
+  const tools = createTools(
+    work,
+    base,
+    [
+      fileTools(files, base),
+      recordContext(base, joined),
+      peopleTools,
+      serviceTools(connections, (...given) => work.act(...given)),
+    ],
+    joined,
+  );
   const notices = createNotices({
     ...options,
     plan: (at) => plan(at.getTime() - Date.now()),
@@ -187,6 +200,23 @@ export function createEngine(options: EngineOptions) {
       [person],
     );
     return rows[0]?.zone ?? 'UTC';
+  }
+
+  /** An agent lives by the clock of whoever it belongs to. */
+  async function personOf(tx: Scoped, { kind, id }: Actor): Promise<string> {
+    if (kind !== 'agent') return id;
+    const { rows } = await tx.query<{ owner: string }>(
+      'select owner from agents where id::text = $1',
+      [id],
+    );
+    return rows[0]?.owner ?? id;
+  }
+  async function people(tx: Scoped) {
+    const { rows } = await tx.query<{ id: string; name: string }>(
+      `select a.id::text as id, a.name from members m join accounts a on a.id = m.account_id
+       where m.company_id = kete_space()`,
+    );
+    return rows;
   }
 
   async function peopleNames(tx: Scoped, ids: string[]): Promise<Map<string, string>> {

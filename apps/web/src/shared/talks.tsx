@@ -1,11 +1,11 @@
-import { Icon } from '@kete/ui';
+import { Icon, type IconName } from '@kete/ui';
 import type { ReactNode } from 'react';
 import { t } from '../i18n/index.ts';
 import { type TalkJ, useCompany, useMyTalks } from './api.ts';
 import { Face, useTeam, type Who } from './team.tsx';
 
 export interface TalkAs {
-  kind: 'agent' | 'person' | 'group' | 'team';
+  kind: 'agent' | 'person' | 'group' | 'team' | 'record';
   /** What it is called, for who reads. */
   name: string;
   /** The others in it, those who are still there. */
@@ -37,6 +37,13 @@ export function useTalkAs(): (talk: TalkJ) => TalkAs {
         face: (size) => <Badge size={size} />,
       };
     }
+    if (talk.record)
+      return {
+        kind: 'record',
+        name: talk.title,
+        others,
+        face: (size) => <Badge size={size} icon="table" />,
+      };
     if (!talk.group)
       return {
         kind: 'person',
@@ -53,9 +60,9 @@ export function useTalkAs(): (talk: TalkJ) => TalkAs {
   };
 }
 
-export const Badge = ({ size }: { size: number }) => (
+export const Badge = ({ size, icon = 'users' }: { size: number; icon?: IconName }) => (
   <span className="bdg" style={{ width: size, height: size }}>
-    <Icon name="users" size={size * 0.52} />
+    <Icon name={icon} size={size * 0.52} />
   </span>
 );
 /** Two of them stand for all. */

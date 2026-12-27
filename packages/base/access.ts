@@ -1,5 +1,6 @@
 import { KeteError } from '@kete/core';
 import { type StoredField, TITLE } from './fields.ts';
+import { told } from './shape.ts';
 
 /**
  * What someone may do here, worked out by the application (the module knows neither accounts nor
@@ -23,7 +24,7 @@ export const hiddenKeys = (access: Access, model: string): string[] =>
 /** The live fields someone sees. A hidden field does not exist for them: not even its name leaks. */
 export const seenFields = (access: Access, model: string, fields: StoredField[]) => {
   const hidden = hiddenKeys(access, model);
-  return fields.filter((f) => !f.archived && !hidden.includes(f.key));
+  return fields.filter((f) => !f.archived && !hidden.includes(f.key)).map((f) => told(f, hidden));
 };
 
 export function without<T>(map: Record<string, T>, keys: string[]): Record<string, T> {

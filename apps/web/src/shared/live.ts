@@ -15,13 +15,14 @@ const MOVES: Record<string, string[]> = {
     'files',
     'trials',
     'review',
+    'record-talk',
   ],
   work: ['work'],
   request: ['requests', 'request', 'cases', 'case'],
   // One read a conversation, here or on another screen.
   read: ['cases'],
   files: ['files'],
-  base: ['models', 'records', 'record', 'changes', 'views', 'files'],
+  base: ['models', 'records', 'record', 'changes', 'views', 'files', 'blocks'],
   views: ['views', 'boards'],
   lessons: ['lessons'],
 };

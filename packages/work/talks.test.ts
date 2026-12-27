@@ -274,7 +274,7 @@ describe.skipIf(!url)('talks from before there were members', () => {
     try {
       await cp(WORK_MIGRATIONS.dir, dir, {
         recursive: true,
-        filter: (path) => !path.endsWith('0004_talks.sql'),
+        filter: (path) => !/0004_talks|0015_records/.test(path),
       });
       const before = { ...WORK_MIGRATIONS, dir };
       await runMigrations(db, [CORE_MIGRATIONS, BASE_MIGRATIONS, before]);

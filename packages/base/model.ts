@@ -3,13 +3,16 @@ import { isDeepStrictEqual } from 'node:util';
 import { type Actor, KeteError, type Scoped } from '@kete/core';
 import { z } from 'zod';
 import { type Access, hiddenKeys, sees, without } from './access.ts';
+import { type Freeze, seenFreeze } from './freeze.ts';
 import { type Rule, seenRules } from './rules.ts';
+import { told } from './shape.ts';
 import { type Effect, type ModelState, Op, type RecordState } from './ops.ts';
 
-export interface Model extends ModelState {
+export interface Model extends Omit<ModelState, 'freeze'> {
   id: string;
   version: number;
   rules: Rule[];
+  freeze?: Freeze | undefined;
 }
 
 export interface Entry extends RecordState {
@@ -41,7 +44,7 @@ export type EntryRow = Entry & { deleted: boolean };
 
 export type ChangeRow = Change & { ops: Op[]; position: string };
 
-export const MODEL = `id, name, description, fields, rules, version, deleted_at is not null as deleted`;
+export const MODEL = `id, name, description, fields, rules, settled as freeze, version, deleted_at is not null as deleted`;
 
 export const ENTRY = `id, model_id as model, title, values, sources, version, created_at as created,
   updated_at as updated, deleted_at is not null as deleted`;
@@ -60,12 +63,17 @@ export function view(row: ChangeRow, access: Access): Change | null {
     if (!sees(access, model)) continue;
     const hidden = hiddenKeys(access, model);
     if (e.on === 'model') {
-      const cut = (s: ModelState | null) =>
-        s && {
-          ...s,
-          fields: s.fields.filter((f) => !hidden.includes(f.key)),
+      const cut = (s: ModelState | null): ModelState | null => {
+        if (!s) return null;
+        const { freeze: whole, ...rest } = s;
+        const freeze = seenFreeze(access, model, whole);
+        return {
+          ...rest,
+          fields: s.fields.filter((f) => !hidden.includes(f.key)).map((f) => told(f, hidden)),
           ...(s.rules && { rules: seenRules(access, model, s.rules) }),
+          ...(freeze && { freeze }),
         };
+      };
       effects.push({ ...e, before: cut(e.before), after: cut(e.after) });
     } else {
       const cut = (s: RecordState | null) =>

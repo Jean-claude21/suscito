@@ -9,6 +9,7 @@
 @import '../features/apps/apps.css';
 @import '../features/attributions/attributions.css';
 @import '../features/base/base.css';
+@import '../features/base/rich.css';
 @import '../features/briefings/briefings.css';
 @import '../features/calls/calls.css';
 @import '../features/cases/cases.css';

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { canBeUnique as kept, type Field } from '@kete/base';
 import type { Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { canBeUnique } from '../src/features/base/unique.ts';
+import { canBeUnique } from '../src/features/base/kinds.ts';
 import { createStage, type Person, PHONE, type Stage } from './stage.ts';
 
 const shots = process.env.SHOTS;

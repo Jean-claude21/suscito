@@ -1,0 +1,91 @@
+// What a form shows and works out. Nothing here needs a server: the total one sees while writing is
+// the one that will be kept.
+import { type Line as Row, worked } from '@kete/sums';
+import type { Field, StoredField } from './fields.ts';
+import type { Freeze } from './freeze.ts';
+import type { Line, Value, Values } from './values.ts';
+
+type Asked = NonNullable<Field['show']>[number];
+
+function holds(c: Asked, values: Values): boolean {
+  const v = values[c.field];
+  if (c.is === 'empty') return v === undefined || v === false;
+  if (c.is === 'filled') return v !== undefined && v !== false;
+  const has = (x: unknown) => (Array.isArray(v) ? v.some((one) => one === x) : (v ?? false) === x);
+  if (c.is === 'any') return Array.isArray(c.value) && c.value.some(has);
+  return c.is === 'equal' ? has(c.value) : !has(c.value);
+}
+
+/** Whether what is answered elsewhere makes this field worth asking. */
+export const isShown = (field: Pick<Field, 'show'>, values: Values): boolean =>
+  (field.show ?? []).every((c) => holds(c, values));
+
+/** Whether a record is at a step where it no longer changes. */
+export const isFrozen = (freeze: Freeze | null | undefined, values: Values): boolean =>
+  !!freeze && freeze.at.includes(values[freeze.field] as string);
+
+/** What a calculated field reads. */
+export const readsOf = (f: Field): string[] => {
+  const calc = 'calc' in f ? f.calc : undefined;
+  if (!calc) return [];
+  return 'sum' in calc ? [calc.sum] : calc.of.filter((p) => typeof p === 'string');
+};
+
+function result(field: Field & { kind: 'number' | 'money' }, fields: Field[], values: Values) {
+  const calc = field.calc!;
+  const own = field.kind === 'money' ? field.currency : undefined;
+  if ('sum' in calc) {
+    const from = fields.find((f) => f.key === calc.sum);
+    const column = from?.kind === 'lines' ? from.columns.find((c) => c.key === calc.of) : undefined;
+    const lines = values[calc.sum] as Line[] | undefined;
+    if (!column || !lines) return undefined;
+    const currency = column.kind === 'money' ? column.currency : own;
+    return worked([{ key: 'x', kind: field.kind, currency, total: true }], cut(lines, column.key))
+      .totals['x'];
+  }
+  const parts = calc.of.map((p) => (typeof p === 'number' ? p : values[p]));
+  const currencies = new Set(
+    parts.flatMap((p) => (typeof p === 'object' && 'currency' in p ? [p.currency] : [])),
+  );
+  // Two currencies give nothing: neither a wrong amount nor a guess.
+  if (currencies.size > 1 || !calc.of.length) return undefined;
+  if (calc.do !== 'multiply') {
+    // Nothing was paid yet: what is left to pay is the whole.
+    const first = calc.do === 'add' ? parts.find((p) => p !== undefined) : parts[0];
+    if (first === undefined) return undefined;
+    for (const i of parts.keys()) parts[i] ??= 0;
+  }
+  const line = Object.fromEntries(parts.map((p, i) => [`p${i}`, p]));
+  const of = parts.map((_, i) => `p${i}`);
+  const currency = [...currencies][0] ?? own;
+  return worked([{ key: 'x', kind: field.kind, currency, calc: { do: calc.do, of } }], [line])
+    .lines[0]!['x'];
+}
+const cut = (lines: Line[], key: string): Row[] => lines.map((l) => ({ x: l[key] }));
+
+/**
+ * The values, with what is worked out from them. `only`: these alone moved, and what does not read
+ * them stays as it is, even if its formula is another one since.
+ */
+export function derived(given: StoredField[], values: Values, only?: ReadonlySet<string>): Values {
+  const fields = given.filter((f) => !f.archived);
+  const next: Values = { ...values };
+  const moved = new Set(only);
+  const done = new Set<string>();
+  for (const f of fields)
+    if (f.kind === 'lines' && next[f.key] && (!only || only.has(f.key)))
+      next[f.key] = worked(f.columns, next[f.key] as Line[]).lines as Line[];
+  const settle = (f: Field) => {
+    if (done.has(f.key) || (f.kind !== 'number' && f.kind !== 'money') || !f.calc) return;
+    done.add(f.key);
+    const reads = readsOf(f);
+    for (const other of fields) if (reads.includes(other.key)) settle(other);
+    if (only && !reads.some((key) => moved.has(key))) return;
+    const value = result(f, fields, next);
+    if (value === undefined) delete next[f.key];
+    else next[f.key] = value as Value;
+    moved.add(f.key);
+  };
+  fields.forEach(settle);
+  return next;
+}

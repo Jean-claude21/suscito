@@ -98,6 +98,7 @@ describe('designing the company', () => {
     await form.getByRole('button', { name: 'Enregistrer' }).click();
     await page.getByRole('heading', { name: 'Table ronde', level: 1 }).waitFor();
     // The correction is told above the writing: only it can be taken back.
+    await page.getByRole('button', { name: 'Historique' }).click();
     const told = page.locator('summary', { hasText: 'Changement fait' });
     await expect.poll(() => told.count()).toBe(2);
     await told.first().click();

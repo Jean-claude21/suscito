@@ -1,4 +1,4 @@
-import { type Entry, everyRecord, toCsv } from '@kete/base';
+import { type Entry, everyRecord, type Line, toCsv } from '@kete/base';
 import { KeteError } from '@kete/core';
 import {
   access,
@@ -11,8 +11,8 @@ import {
   type Services,
 } from '../../platform/http.ts';
 
-export function baseRoutes(co: App, { db, engine }: Services) {
-  const { base } = engine;
+export function baseRoutes(co: App, { db, engine, hub }: Services) {
+  const { base, work } = engine;
   const here = inCompany(db);
   /** Who asks is known here; the day it is where they are, they say. */
   const asked = (c: Asked, { asker, ...query }: Record<string, unknown>) => ({
@@ -35,6 +35,30 @@ export function baseRoutes(co: App, { db, engine }: Services) {
   co.get('/records/:id', async (c) =>
     c.json(await here(c, (tx) => base.get(tx, access(c), id(c)))),
   );
+  co.get('/records/:id/linked', async (c) =>
+    c.json(await here(c, (tx) => base.linked(tx, access(c), id(c)))),
+  );
+  /** The talk held on a record, once someone began it. */
+  co.get('/records/:id/talk', async (c) =>
+    c.json(
+      await here(c, async (tx) => {
+        await base.get(tx, access(c), id(c));
+        return { talk: await work.talkOn(tx, id(c)) };
+      }),
+    ),
+  );
+  co.get('/blocks', async (c) => c.json(await here(c, (tx) => base.blocks(tx))));
+  co.post('/blocks', async (c) => {
+    const block = (await json(c)) as unknown as Parameters<typeof base.keepBlock>[2];
+    const kept = await here(c, (tx) => base.keepBlock(tx, access(c), block));
+    hub.tell(`company:${c.get('company')}`, 'base');
+    return c.json(kept, 201);
+  });
+  co.delete('/blocks/:id', async (c) => {
+    await here(c, (tx) => base.dropBlock(tx, access(c), id(c)));
+    hub.tell(`company:${c.get('company')}`, 'base');
+    return c.body(null, 204);
+  });
   co.get('/search', async (c) =>
     c.json(await here(c, (tx) => base.search(tx, access(c), c.req.query('q') ?? ''))),
   );
@@ -75,7 +99,15 @@ export function baseRoutes(co: App, { db, engine }: Services) {
       const links = model.fields.flatMap((f) =>
         f.kind === 'link'
           ? records.flatMap((r) => (r.values[f.key] ?? []) as string | string[])
-          : [],
+          : f.kind === 'lines'
+            ? records.flatMap((r) =>
+                ((r.values[f.key] ?? []) as Line[]).flatMap((line) =>
+                  f.columns.flatMap((k) =>
+                    k.kind === 'link' && line[k.key] ? [line[k.key] as string] : [],
+                  ),
+                ),
+              )
+            : [],
       );
       const { rows } = await tx.query<{ id: string; title: string }>(
         'select id, title from records where id = any($1::uuid[])',

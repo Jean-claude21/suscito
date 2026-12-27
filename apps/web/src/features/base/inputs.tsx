@@ -1,169 +1,187 @@
 // A value being written, by the kind of its field.
 import { Button, Icon, IconButton, tell } from '@kete/ui';
-import type { Field, Value } from '@kete/base';
+import type { Field, Line, Value } from '@kete/base';
 import { useId, useRef, useState } from 'react';
 import { useRecords, useSend } from '../../shared/api.ts';
 import { useTeam } from '../../shared/team.tsx';
 import { t } from '../../i18n/index.ts';
+import { LinesTable } from './lines.tsx';
 import { fieldLabel, OneFile, Someone, RecordLink } from './values.tsx';
 
-/** A value, written. `undefined` clears it. */
-export function Input({
+interface Written {
+  field: Field;
+  value: Value | undefined;
+  /** `undefined` clears it. */
+  onChange(value: Value | undefined): void;
+}
+
+/** What one writes a value with, by itself. `name` says it aloud where no label stands. */
+export function Control({
   field,
   value,
   onChange,
-  own,
-}: {
-  field: Field;
-  value: Value | undefined;
-  onChange(value: Value | undefined): void;
-  own?: boolean;
-}) {
+  id: given,
+  name,
+}: Written & { id?: string; name?: string }) {
+  const own = useId();
+  const id = given ?? own;
+  const text = typeof value === 'string' ? value : '';
+  const common = { id, className: 'inp', required: field.required, 'aria-label': name };
+  switch (field.kind) {
+    case 'text':
+      return field.long ? (
+        <textarea
+          {...common}
+          rows={Math.min(14, Math.max(3, text.split('\n').length + 1))}
+          value={text}
+          onChange={(e) => onChange(e.target.value || undefined)}
+        />
+      ) : (
+        <input
+          {...common}
+          type={{ plain: 'text', email: 'email', phone: 'tel', url: 'url' }[field.format]}
+          maxLength={500}
+          value={text}
+          onChange={(e) => onChange(e.target.value || undefined)}
+        />
+      );
+    case 'number':
+      return (
+        <span className="unit">
+          <input
+            {...common}
+            type="number"
+            step="any"
+            min={field.min}
+            max={field.max}
+            value={typeof value === 'number' ? value : ''}
+            onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.valueAsNumber)}
+          />
+          {field.unit}
+        </span>
+      );
+    case 'money': {
+      const amount = value && typeof value === 'object' && 'amount' in value ? value : null;
+      const currency = amount?.currency ?? field.currency;
+      return (
+        <span className="unit">
+          <input
+            {...common}
+            type="number"
+            step="0.01"
+            value={amount?.amount ?? ''}
+            onChange={(e) =>
+              onChange(e.target.value === '' ? undefined : { amount: e.target.value, currency })
+            }
+          />
+          {currency}
+        </span>
+      );
+    }
+    case 'date':
+      return (
+        <input
+          {...common}
+          type={field.time ? 'datetime-local' : 'date'}
+          value={text}
+          onChange={(e) => onChange(e.target.value || undefined)}
+        />
+      );
+    case 'checkbox':
+      return (
+        <span className="yes">
+          <input
+            id={id}
+            type="checkbox"
+            aria-label={name}
+            checked={value === true}
+            onChange={(e) => onChange(e.target.checked)}
+          />
+        </span>
+      );
+    case 'choice': {
+      if (!field.multiple)
+        return (
+          <select {...common} value={text} onChange={(e) => onChange(e.target.value || undefined)}>
+            <option value="">{t('choose')}</option>
+            {field.options.map((o) => (
+              <option key={o}>{o}</option>
+            ))}
+          </select>
+        );
+      const list = Array.isArray(value) ? (value as string[]) : [];
+      return (
+        <span
+          className="opts"
+          role="group"
+          {...(name ? { 'aria-label': name } : { 'aria-labelledby': `${id}-l` })}
+        >
+          {field.options.map((o) => (
+            <label key={o}>
+              <input
+                type="checkbox"
+                checked={list.includes(o)}
+                onChange={(e) => {
+                  const next = e.target.checked ? [...list, o] : list.filter((x) => x !== o);
+                  onChange(next.length ? next : undefined);
+                }}
+              />
+              {o}
+            </label>
+          ))}
+        </span>
+      );
+    }
+    case 'file':
+      return (
+        <FileInput
+          id={id}
+          multiple={field.multiple}
+          pictures={field.pictures}
+          value={[value ?? []].flat() as string[]}
+          onChange={(next) => onChange(!next.length ? undefined : field.multiple ? next : next[0])}
+        />
+      );
+    case 'who':
+      return (
+        <WhoInput
+          id={id}
+          multiple={field.multiple}
+          required={field.required}
+          value={[value ?? []].flat() as string[]}
+          onChange={(next) => onChange(!next.length ? undefined : field.multiple ? next : next[0])}
+        />
+      );
+    case 'link':
+      return (
+        <LinkInput
+          id={id}
+          name={name}
+          model={field.model}
+          multiple={field.multiple}
+          value={value as string | string[] | undefined}
+          onChange={onChange}
+        />
+      );
+    case 'lines':
+      return (
+        <LinesTable
+          field={field}
+          value={(value as Line[] | undefined) ?? []}
+          onChange={(next) => onChange(next.length ? next : undefined)}
+        />
+      );
+    case 'serial':
+      // Nobody writes it.
+      return <output id={id}>{text || t('serial_later')}</output>;
+  }
+}
+
+/** A value, written, under its name. */
+export function Input({ own, ...written }: Written & { own?: boolean }) {
+  const { field } = written;
   const id = useId();
   const title = fieldLabel(field, own);
-  const text = typeof value === 'string' ? value : '';
-  const common = { id, className: 'inp', required: field.required };
-  const control = () => {
-    switch (field.kind) {
-      case 'text':
-        return field.long ? (
-          <textarea
-            {...common}
-            rows={Math.min(14, Math.max(3, text.split('\n').length + 1))}
-            value={text}
-            onChange={(e) => onChange(e.target.value || undefined)}
-          />
-        ) : (
-          <input
-            {...common}
-            type={{ plain: 'text', email: 'email', phone: 'tel', url: 'url' }[field.format]}
-            maxLength={500}
-            value={text}
-            onChange={(e) => onChange(e.target.value || undefined)}
-          />
-        );
-      case 'number':
-        return (
-          <span className="unit">
-            <input
-              {...common}
-              type="number"
-              step="any"
-              min={field.min}
-              max={field.max}
-              value={typeof value === 'number' ? value : ''}
-              onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.valueAsNumber)}
-            />
-            {field.unit}
-          </span>
-        );
-      case 'money': {
-        const amount = value && typeof value === 'object' && 'amount' in value ? value : null;
-        const currency = amount?.currency ?? field.currency;
-        return (
-          <span className="unit">
-            <input
-              {...common}
-              type="number"
-              step="0.01"
-              value={amount?.amount ?? ''}
-              onChange={(e) =>
-                onChange(e.target.value === '' ? undefined : { amount: e.target.value, currency })
-              }
-            />
-            {currency}
-          </span>
-        );
-      }
-      case 'date':
-        return (
-          <input
-            {...common}
-            type={field.time ? 'datetime-local' : 'date'}
-            value={text}
-            onChange={(e) => onChange(e.target.value || undefined)}
-          />
-        );
-      case 'checkbox':
-        return (
-          <span className="yes">
-            <input
-              id={id}
-              type="checkbox"
-              checked={value === true}
-              onChange={(e) => onChange(e.target.checked)}
-            />
-          </span>
-        );
-      case 'choice': {
-        if (!field.multiple)
-          return (
-            <select
-              {...common}
-              value={text}
-              onChange={(e) => onChange(e.target.value || undefined)}
-            >
-              <option value="">{t('choose')}</option>
-              {field.options.map((o) => (
-                <option key={o}>{o}</option>
-              ))}
-            </select>
-          );
-        const list = Array.isArray(value) ? value : [];
-        return (
-          <span className="opts" role="group" aria-labelledby={`${id}-l`}>
-            {field.options.map((o) => (
-              <label key={o}>
-                <input
-                  type="checkbox"
-                  checked={list.includes(o)}
-                  onChange={(e) => {
-                    const next = e.target.checked ? [...list, o] : list.filter((x) => x !== o);
-                    onChange(next.length ? next : undefined);
-                  }}
-                />
-                {o}
-              </label>
-            ))}
-          </span>
-        );
-      }
-      case 'file':
-        return (
-          <FileInput
-            id={id}
-            multiple={field.multiple}
-            pictures={field.pictures}
-            value={[value ?? []].flat() as string[]}
-            onChange={(next) =>
-              onChange(!next.length ? undefined : field.multiple ? next : next[0])
-            }
-          />
-        );
-      case 'who':
-        return (
-          <WhoInput
-            id={id}
-            multiple={field.multiple}
-            required={field.required}
-            value={[value ?? []].flat() as string[]}
-            onChange={(next) =>
-              onChange(!next.length ? undefined : field.multiple ? next : next[0])
-            }
-          />
-        );
-      case 'link':
-        return (
-          <LinkInput
-            id={id}
-            model={field.model}
-            multiple={field.multiple}
-            value={value as string | string[] | undefined}
-            onChange={onChange}
-          />
-        );
-    }
-  };
   return (
     <div className="fd">
       <span id={`${id}-l`}>
@@ -172,7 +190,7 @@ export function Input({
           {!field.required && field.kind !== 'checkbox' && <i className="opt"> {t('optional')}</i>}
         </label>
       </span>
-      {control()}
+      <Control {...written} id={id} />
       {field.help && <small className="tx">{field.help}</small>}
     </div>
   );
@@ -314,12 +332,14 @@ function WhoInput({
 /** Finds a record of a model by its name. */
 function LinkInput({
   id,
+  name,
   model,
   multiple,
   value,
   onChange,
 }: {
   id: string;
+  name: string | undefined;
   model: string;
   multiple: boolean;
   value: string | string[] | undefined;
@@ -353,6 +373,7 @@ function LinkInput({
           id={id}
           className="inp"
           type="search"
+          aria-label={name}
           autoComplete="off"
           value={text}
           placeholder={t('search_record')}

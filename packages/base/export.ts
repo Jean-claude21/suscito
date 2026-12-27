@@ -2,7 +2,8 @@ import type { Scoped } from '@kete/core';
 import type { Access } from './access.ts';
 import type { Base } from './base.ts';
 import type { Entry, Model } from './model.ts';
-import type { Field, Value } from './fields.ts';
+import type { Field } from './fields.ts';
+import { asField, type Line, type Value } from './values.ts';
 
 /** Every record of a model this access sees, a page at a time. */
 export async function* everyRecord(base: Base, tx: Scoped, access: Access, model: string) {
@@ -21,6 +22,11 @@ function cell(field: Field, value: Value | undefined, titles: Map<string, string
       .flat()
       .map((id) => titles.get(String(id)) ?? id)
       .join(', ');
+  // A line is a line, its cells apart.
+  if (field.kind === 'lines')
+    return (value as Line[])
+      .map((l) => field.columns.map((c) => cell(asField(c), l[c.key], titles)).join(' | '))
+      .join('\n');
   if (Array.isArray(value)) return value.join(', ');
   if (typeof value === 'object') return `${value.amount} ${value.currency}`;
   return String(value);

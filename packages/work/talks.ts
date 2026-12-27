@@ -71,10 +71,10 @@ export async function place(tx: Scoped, talk: string, given: Who[]): Promise<voi
   );
 }
 
-type Held = { id: string; agent: string | null; team: string | null; pair: string | null };
+type Held = Record<'agent' | 'team' | 'record' | 'pair', string | null> & { id: string };
 async function hold(tx: Scoped, id: string): Promise<Held> {
   const { rows } = await tx.query<Held>(
-    `select id, agent_id as agent, team_id as team, pair from cases
+    `select id, agent_id as agent, team_id as team, record_id as record, pair from cases
      where id = $1 and kind = 'talk' for update`,
     [id],
   );
@@ -133,6 +133,34 @@ export async function teamTalk(tx: Scoped, team: string, by: Actor): Promise<str
   return rows[0].id;
 }
 
+/** The talk held on a record: one, that everyone may read. */
+export async function recordTalk(tx: Scoped, record: string, by: Actor): Promise<string> {
+  const { rows } = await tx.query<{ id: string }>(
+    `insert into cases (space_id, kind, title, record_id, created_by)
+     select kete_space(), 'talk', left(title, 200), id, $2 from records where id = $1 and deleted_at is null
+     on conflict (record_id) where record_id is not null do update set record_id = excluded.record_id
+     returning id`,
+    [record, JSON.stringify(by)],
+  );
+  if (!rows[0]) throw new KeteError('record_unknown', 404);
+  return rows[0].id;
+}
+
+export const talkOn = async (tx: Scoped, record: string): Promise<string | null> =>
+  (await tx.query<{ id: string }>('select id from cases where record_id = $1', [record])).rows[0]
+    ?.id ?? null;
+
+/** These come in, beside those who are there. */
+export async function join(tx: Scoped, talk: string, who: Who[]): Promise<void> {
+  await tx.query(
+    `insert into talk_members (case_id, space_id, kind, id)
+     select $1, kete_space(), m ->> 'kind', m ->> 'id'
+     from jsonb_array_elements($2::jsonb) with ordinality e(m, n) order by n
+     on conflict (case_id, id) do nothing`,
+    [talk, JSON.stringify(who)],
+  );
+}
+
 /** Brings the talk of every team to the members the team has now. */
 export async function followTeams(tx: Scoped): Promise<void> {
   const now = `select c.id as case_id, m ->> 'kind' as kind, m ->> 'id' as id, n
@@ -161,7 +189,7 @@ export async function leaveTeam(tx: Scoped, team: string): Promise<void> {
 /** Who is in a group. A talk of two is another one with more people; a team decides of its own. */
 export async function setMembers(tx: Scoped, id: string, given: unknown): Promise<void> {
   const held = await hold(tx, id);
-  if (held.agent || held.team || held.pair) throw new KeteError('not_a_group', 409);
+  if (held.agent || held.team || held.record || held.pair) throw new KeteError('not_a_group', 409);
   await place(tx, id, read(Members, given));
 }
 

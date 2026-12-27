@@ -1,10 +1,11 @@
 import { createContext, useContext } from 'react';
 import { type FileCard, FileRow } from '@kete/ui';
-import type { Field, Value, Values } from '@kete/base';
+import type { Field, Line, Value, Values } from '@kete/base';
 import { Link } from '@tanstack/react-router';
 import { cardOf, useCompany, useFile, useRecord } from '../../shared/api.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
 import { fullDate, has, money, number, t } from '../../i18n/index.ts';
+import { LinesTable } from './lines.tsx';
 
 /** The fields of our own actions are named in the reader's language; the others by whoever made them. */
 export const fieldLabel = (f: Field, own = false) => {
@@ -62,7 +63,16 @@ export function OneFile({ id, act }: { id: string; act?: (file: FileCard) => Rea
 }
 
 /** A value, read. */
-export function Shown({ field, value }: { field: Field; value: Value | undefined }) {
+export function Shown({
+  field,
+  value,
+  brief,
+}: {
+  field: Field;
+  value: Value | undefined;
+  /** Where there is only room for a word. */
+  brief?: boolean;
+}) {
   if (value === undefined) return <span className="tx">{t('not_filled')}</span>;
   switch (field.kind) {
     case 'number':
@@ -110,6 +120,13 @@ export function Shown({ field, value }: { field: Field; value: Value | undefined
           ))}
         </span>
       );
+    case 'lines': {
+      const lines = value as Line[];
+      if (brief) return <>{t('n_lines', { n: lines.length })}</>;
+      return <LinesTable field={field} value={lines} />;
+    }
+    case 'serial':
+      return <span className="num1">{value as string}</span>;
     case 'text':
       // Only an address the field itself checked becomes a link, and it opens apart.
       return field.format === 'url' ? (

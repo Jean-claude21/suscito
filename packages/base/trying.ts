@@ -17,12 +17,15 @@ export const WriteInput = z.object({
   ops: z.array(Op).min(1).max(200),
 });
 
+const FRESH = { starts: undefined };
 /** Ids are chosen before anything is written: what is shown is what will be. */
 export const withIds = (ops: Op[]): Op[] =>
   ops.map((op) =>
     op.kind === 'model.create' || op.kind === 'record.create'
-      ? { ...op, id: op.id ?? randomUUID() }
-      : op,
+      ? { ...op, id: op.id ?? randomUUID(), ...(op.kind === 'record.create' && FRESH) }
+      : op.kind === 'record.update'
+        ? { ...op, ...FRESH }
+        : op,
   );
 export const waitsFor = (access: Access, input: { propose: boolean }, ask: boolean) =>
   ask || input.propose || access.level === 'propose';
@@ -47,14 +50,15 @@ type Run = (
   access: Access,
   actor: Actor,
   ops: Op[],
-) => Promise<{ effects: Effect[]; ask: boolean }>;
+) => Promise<{ effects: Effect[]; ask: boolean; ops: Op[] }>;
 
 export function createTrying(run: Run) {
   /** What a change would do, and whether a person would decide of it. Nothing is written. */
   async function preview(tx: Scoped, access: Access, request: WriteRequest): Promise<Preview> {
     const input = parse(WriteInput, request);
-    const ops = withIds(input.ops);
-    const { effects, ask } = await asIf(tx, [], () => run(tx, access, input.actor, ops));
+    const { effects, ask, ops } = await asIf(tx, [], () =>
+      run(tx, access, input.actor, withIds(input.ops)),
+    );
     return { ops, effects, asks: waitsFor(access, input, ask) };
   }
   /**

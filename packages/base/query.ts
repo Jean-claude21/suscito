@@ -106,7 +106,7 @@ export function conditionSql(
   const present = () => `values ? ${params.add(field.key)}::text`;
   if (c.is === 'empty') return `not (${present()})`;
   if (c.is === 'filled') return present();
-  if (field.kind === 'file') throw wrong();
+  if (field.kind === 'file' || field.kind === 'lines') throw wrong();
   if (c.than) {
     const other = fields.find((f) => f.key === c.than);
     if (!other) throw new KeteError('unknown_field', 400, { key: c.than });
@@ -169,7 +169,7 @@ export function conditionSql(
     return `${sql} = any(${params.add(v)}::text[])`;
   }
   if (c.is === 'contains') {
-    if (field.kind !== 'text' || typeof v !== 'string') throw wrong();
+    if ((field.kind !== 'text' && field.kind !== 'serial') || typeof v !== 'string') throw wrong();
     return `position(kete_fold(${params.add(v)}) in kete_fold(${sql})) > 0`;
   }
   let right: string;
@@ -186,7 +186,7 @@ export function conditionSql(
   }
   switch (c.is) {
     case 'equal':
-      return field.kind === 'text'
+      return field.kind === 'text' || field.kind === 'serial'
         ? `kete_fold(${sql}) = kete_fold(${right})`
         : `${sql} = ${right}`;
     case 'not':
@@ -274,7 +274,8 @@ export function pageSql(
     if (
       ('multiple' in field && field.multiple) ||
       (field.kind === 'text' && field.long) ||
-      field.kind === 'file'
+      field.kind === 'file' ||
+      field.kind === 'lines'
     )
       throw new KeteError('bad_order', 400, { key: by });
     sort = expression(field, params);

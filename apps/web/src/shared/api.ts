@@ -1,5 +1,15 @@
 import { type FileCard, tell } from '@kete/ui';
-import type { Change, Entry, Model, OpInput, Query, Summary, SummaryResult } from '@kete/base';
+import type {
+  Block,
+  Change,
+  Entry,
+  Linked,
+  Model,
+  OpInput,
+  Query,
+  Summary,
+  SummaryResult,
+} from '@kete/base';
 import type { FileGroup, StoredFile } from '@kete/files';
 import type { KeptBoard, KeptView } from '@kete/views';
 import type {
@@ -248,17 +258,28 @@ export const useModels = () => useRead<ModelJ[]>(['models'], '/models');
 export const useRecord = (id: string | undefined) =>
   useRead<EntryJ>(['record', id], `/records/${id}`, !!id);
 
-/** The names of several records, those gone aside. */
-export function useTitles(ids: string[]): Map<string, string> {
+/** Several records at once, those gone aside. */
+export function useRecordsOf(ids: string[]): Map<string, EntryJ> {
   const { id, path } = useCompany();
   return useQueries({
     queries: ids.map((one) => ({
       queryKey: [id, 'record', one],
       queryFn: () => call<EntryJ>('GET', `${path}/records/${one}`),
     })),
-    combine: (all) => new Map(all.flatMap(({ data }) => (data ? [[data.id, data.title]] : []))),
+    combine: (all) => new Map(all.flatMap(({ data }) => (data ? [[data.id, data]] : []))),
   });
 }
+/** Their names. */
+export const useTitles = (ids: string[]): Map<string, string> =>
+  new Map([...useRecordsOf(ids)].map(([id, r]) => [id, r.title]));
+/** The records that lead to this one, by model and field. */
+export const useLinked = (id: string) =>
+  useRead<Linked[]>(['record', id, 'linked'], `/records/${id}/linked`);
+/** The talk held on a record, once someone began it. */
+export const useRecordTalk = (id: string) =>
+  useRead<{ talk: string | null }>(['record-talk', id], `/records/${id}/talk`);
+/** The sections a company keeps ready. */
+export const useBlocks = () => useRead<Block[]>(['blocks'], '/blocks');
 /** What a file is, without its bytes. */
 export const useFile = (id: string) => useRead<FileJ>(['file', id], `/files/${id}/about`);
 /** The files on these places. */
@@ -294,6 +315,7 @@ function useLibrary<T extends { at: string }>(what: 'files' | 'links', asked: Lo
 }
 export type FoundFile = FileJ & {
   case: TalkJ | null;
+  record: { id: string; title: string; model: string } | null;
 };
 export type FoundLink = Story['messages'][number] & {
   caseTitle: string;

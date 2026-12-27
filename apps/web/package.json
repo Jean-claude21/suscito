@@ -24,6 +24,7 @@
     "@kete/core": "workspace:*",
     "@kete/files": "workspace:*",
     "@kete/pieces": "workspace:*",
+    "@kete/sums": "workspace:*",
     "@kete/views": "workspace:*",
     "@kete/work": "workspace:*",
     "@types/react": "^19.3.4",

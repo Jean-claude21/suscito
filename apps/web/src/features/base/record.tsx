@@ -1,6 +1,6 @@
 // One record: its values, where they come from, and what happened to it.
 import { Button, Icon, IconButton, Loading, PageHead, Panel, Part, Problem, tell } from '@kete/ui';
-import { Link, useNavigate, useParams } from '@tanstack/react-router';
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 import {
   type EntryJ,
@@ -15,53 +15,86 @@ import {
 } from '../../shared/api.ts';
 import { fullDate, t, when } from '../../i18n/index.ts';
 import { Effects } from '../requests/index.ts';
+import { RecordTalk } from '../talks/index.ts';
+import { isFrozen, isShown } from '@kete/base/form';
 import { Face, useTeam } from '../../shared/team.tsx';
 import { Shown } from './values.tsx';
 import { live } from './base.tsx';
-import { RecordForm } from './forms.tsx';
+import { Joined, LinkedRecords } from './around-record.tsx';
+import { sectioned } from './drafts.ts';
+import { RecordForm } from './record-form.tsx';
 
 /** Each value of a record, and where it comes from. */
 export function RecordValues({
   record,
   model,
   brief,
+  numbered,
 }: {
   record: EntryJ;
   model: ModelJ;
+  /** Its number is said above already. */
+  numbered?: boolean;
   /** Only the sources that ask for something, or that quote. */
   brief?: boolean;
 }) {
   const { mayWork } = useCompany();
   const confirm = useConfirm(record.id);
+  const line = (f: ReturnType<typeof live>[number]) => {
+    const source = record.sources[f.key];
+    const value = record.values[f.key];
+    return (
+      <div key={f.key} className={f.kind === 'lines' ? 'whole' : ''}>
+        <dt>{f.label}</dt>
+        <dd>
+          <Shown field={f} value={value} />
+          {source && value !== undefined && (!brief || source.how !== 'said' || source.excerpt) && (
+            <span className={`src h-${source.how}`} title={source.excerpt}>
+              {t(`source_${source.how}`)}
+              {source.excerpt && <q>{source.excerpt}</q>}
+              {mayWork && UNSURE.includes(source.how) && (
+                <button type="button" className="lnk" onClick={() => confirm.go([f.key])}>
+                  {t('confirm')}
+                  <span className="sr"> {f.label}</span>
+                </button>
+              )}
+            </span>
+          )}
+        </dd>
+      </div>
+    );
+  };
+  // What the answers make useless is not asked, so it is not missing either.
+  const shown = live(model).filter(
+    (f) => isShown(f, record.values) && !(numbered && f.kind === 'serial'),
+  );
   return (
-    <dl className="rec">
-      {live(model).map((f) => {
-        const source = record.sources[f.key];
-        const value = record.values[f.key];
-        return (
-          <div key={f.key}>
-            <dt>{f.label}</dt>
-            <dd>
-              <Shown field={f} value={value} />
-              {source &&
-                value !== undefined &&
-                (!brief || source.how !== 'said' || source.excerpt) && (
-                  <span className={`src h-${source.how}`} title={source.excerpt}>
-                    {t(`source_${source.how}`)}
-                    {source.excerpt && <q>{source.excerpt}</q>}
-                    {mayWork && UNSURE.includes(source.how) && (
-                      <button type="button" className="lnk" onClick={() => confirm.go([f.key])}>
-                        {t('confirm')}
-                        <span className="sr"> {f.label}</span>
-                      </button>
-                    )}
-                  </span>
-                )}
-            </dd>
-          </div>
-        );
-      })}
-    </dl>
+    <div className="recs">
+      {sectioned(shown).map(({ name, fields }) => (
+        <section key={name} aria-label={name || undefined}>
+          {name && <h2>{name}</h2>}
+          <dl className="rec">{fields.map(line)}</dl>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** Said before its values: why nothing changes any more, and what still does. */
+function Frozen({ record, model }: { record: EntryJ; model: ModelJ }) {
+  const { freeze } = model;
+  if (!freeze || !isFrozen(freeze, record.values)) return null;
+  const label = (key: string) => live(model).find((f) => f.key === key)?.label;
+  const open = freeze.open.flatMap((key) => label(key) ?? []);
+  return (
+    <p className="note frz" role="status">
+      <Icon name="lock" size={15} />
+      <span>
+        {t('frozen', { step: String(record.values[freeze.field]) })}{' '}
+        {open.length > 0 && `${t('frozen_open', { list: open.join(', ') })} `}
+        {t('frozen_reopen', { field: label(freeze.field) ?? '' })}
+      </span>
+    </p>
   );
 }
 
@@ -96,21 +129,23 @@ function RecordActs({ record, model, onGone }: { record: EntryJ; model: ModelJ; 
       <Button kind="pri" icon="pen" onClick={() => edit(true)}>
         {t('correct')}
       </Button>
-      <IconButton
-        icon="trash"
-        name={t('delete')}
-        onClick={() =>
-          write.mutate(
-            { ops: [{ kind: 'record.delete', record: record.id }] },
-            {
-              onSuccess: (change) => {
-                tell(t('record_deleted'), () => undo.mutate(change.id));
-                onGone();
+      {!isFrozen(model.freeze, record.values) && (
+        <IconButton
+          icon="trash"
+          name={t('delete')}
+          onClick={() =>
+            write.mutate(
+              { ops: [{ kind: 'record.delete', record: record.id }] },
+              {
+                onSuccess: (change) => {
+                  tell(t('record_deleted'), () => undo.mutate(change.id));
+                  onGone();
+                },
               },
-            },
-          )
-        }
-      />
+            )
+          }
+        />
+      )}
       {editing && <RecordForm model={model} record={record} onClose={() => edit(false)} />}
     </>
   );
@@ -146,6 +181,7 @@ export function RecordPanel({
               {t('whole_record')}
             </Link>
           </div>
+          <Frozen record={record} model={model} />
           <RecordValues record={record} model={model} brief />
           <Part title={t('history')}>
             <History record={id} />
@@ -155,6 +191,27 @@ export function RecordPanel({
     </Panel>
   );
 }
+
+/** Its number and its step: what one says it by, before all the rest. */
+function Marks({ record, model }: { record: EntryJ; model: ModelJ }) {
+  const fields = live(model).filter(
+    (f) =>
+      record.values[f.key] !== undefined &&
+      (f.kind === 'serial' || (f.kind === 'choice' && f.step)),
+  );
+  if (!fields.length) return null;
+  return (
+    <p className="marks">
+      {fields.map((f) => (
+        <span key={f.key} title={f.label} className={f.kind === 'serial' ? 'num1' : 'mark'}>
+          {String(record.values[f.key])}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+type Beside = 'talk' | 'history' | 'no';
 
 /** One record: each value, where it comes from, and what it was before. */
 export function Record() {
@@ -166,6 +223,16 @@ export function Record() {
   const { data: record, error, refetch } = useRecord(id);
   const model = useModels().data?.find((m) => m.id === modelId);
   const go = useNavigate();
+  const { beside: asked } = useSearch({ strict: false }) as { beside?: Beside };
+  const wide = matchMedia('(min-width: 1180px)').matches;
+  const beside = asked ?? (wide ? 'talk' : 'no');
+  const show = (next: Beside) =>
+    void go({
+      to: '.',
+      search: (now: object) => ({ ...now, beside: next }),
+      // On a small screen it covers the page: going back closes it.
+      replace: wide || beside !== 'no',
+    });
   const back = (
     <Link
       className="ib"
@@ -194,15 +261,42 @@ export function Record() {
             void go({ to: '/c/$company/base/$model', params: { company, model: modelId } })
           }
         />
+        <IconButton
+          icon={wide ? 'panel' : 'chat'}
+          name={t(beside === 'no' ? 'show_talk' : 'hide_beside')}
+          className={beside === 'no' ? '' : 'on'}
+          aria-expanded={beside !== 'no'}
+          onClick={() => show(beside === 'no' ? 'talk' : 'no')}
+        />
       </PageHead>
-      <div className="sc">
-        <div className="cv2">
-          <RecordValues record={record} model={model} />
-          <aside>
-            <h2>{t('history')}</h2>
-            <History record={id} />
-          </aside>
+      <div className="onrec">
+        <div className="sc">
+          <div className="col w">
+            <Marks record={record} model={model} />
+            <Frozen record={record} model={model} />
+            <RecordValues record={record} model={model} numbered />
+            <Joined record={record} model={model} />
+            <LinkedRecords record={record} />
+          </div>
         </div>
+        {beside !== 'no' && (
+          <Panel
+            title={t('around_record')}
+            tabs={[
+              ['talk', t('conversation')],
+              ['history', t('history')],
+            ]}
+            tab={beside}
+            onTab={show}
+            onClose={() => show('no')}
+          >
+            {beside === 'talk' ? (
+              <RecordTalk key={id} record={id} title={record.title} />
+            ) : (
+              <History record={id} />
+            )}
+          </Panel>
+        )}
       </div>
     </>
   );

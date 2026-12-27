@@ -11,7 +11,7 @@ import { createReading } from './reading.ts';
 import { createRequests } from './requests.ts';
 import { review } from './review.ts';
 import { createStarts } from './starts.ts';
-import { leaveTalk, membersOf, setFollows, setMembers, type TalkMember } from './talks.ts';
+import { leaveTalk, talkOn, membersOf, setFollows, setMembers, type TalkMember } from './talks.ts';
 import { leaveTeams, removeTeam, saveTeam, teams } from './teams.ts';
 import { createTrials } from './trials.ts';
 import { createWatches } from './watches.ts';
@@ -24,6 +24,7 @@ export function createWork({
   tell,
   answersFor,
   peopleNames,
+  people,
   zoneOf = async () => 'UTC',
   briefingTitle = async () => '…',
 }: WorkOptions) {
@@ -33,6 +34,7 @@ export function createWork({
     signal: async (tx: Scoped, s: Signal) => tell?.(tx, s),
     answersFor,
     peopleNames,
+    people,
     zoneOf,
     briefingTitle,
   };
@@ -127,6 +129,7 @@ export function createWork({
     judge: briefings.judge,
     lastBriefings: briefings.lastBriefings,
     recordsMoved: starts.recordsMoved,
+    talkOn,
     ring: starts.ring,
     startNow: starts.startNow,
     goOn: starts.goOn,

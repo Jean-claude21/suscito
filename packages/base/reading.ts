@@ -3,6 +3,7 @@ import { KeteError, type Scoped } from '@kete/core';
 import { z } from 'zod';
 import { type Access, seenFields, sees, without } from './access.ts';
 import { isUnique, ModelFields, type StoredField } from './fields.ts';
+import { seenFreeze } from './freeze.ts';
 import { type Breaches, breaches, checkRules, Rules, seenRules } from './rules.ts';
 import { doubles } from './unique.ts';
 import {
@@ -67,8 +68,9 @@ export async function models(tx: Scoped, access: Access): Promise<Model[]> {
   );
   return rows
     .filter((m) => sees(access, m.id))
-    .map(({ deleted: _, ...m }) => ({
+    .map(({ deleted: _, freeze, ...m }) => ({
       ...m,
+      freeze: seenFreeze(access, m.id, freeze ?? undefined),
       fields: seenFields(access, m.id, m.fields),
       rules: seenRules(access, m.id, m.rules),
     }));
@@ -79,6 +81,25 @@ const show = (access: Access, fields: StoredField[], { deleted: _, ...e }: Entry
   const gone = [...Object.keys(e.values), ...Object.keys(e.sources)].filter((k) => !keys.has(k));
   return { ...e, values: without(e.values, gone), sources: without(e.sources, gone) };
 };
+
+/** Several at once, by id: what this access sees of those still there. */
+export async function readMany(
+  tx: Scoped,
+  access: Access,
+  ids: string[],
+): Promise<Map<string, Entry['values']>> {
+  const { rows } = await tx.query<EntryRow & { fields: StoredField[] }>(
+    `select r.*, m.fields from (
+       select ${ENTRY} from records where id = any($1::uuid[]) and deleted_at is null) r
+     join models m on m.id = r.model`,
+    [[...new Set(ids)]],
+  );
+  return new Map(
+    rows
+      .filter((r) => sees(access, r.model))
+      .map(({ fields, ...entry }) => [entry.id, show(access, fields, entry).values]),
+  );
+}
 
 export async function get(tx: Scoped, access: Access, id: string): Promise<Entry> {
   const { rows } = await tx.query<EntryRow & { fields: StoredField[] }>(
@@ -204,9 +225,13 @@ export async function search(tx: Scoped, access: Access, text: string, limit = 2
   const { rows } = await tx.query<{ id: string; model: string; title: string }>(
     `select id, model_id as model, title from records r
      where deleted_at is null and model_id = any($1::uuid[]) and exists (
-       select 1 from jsonb_each_text(r.values) v
+       select 1 from jsonb_each(r.values) v
        where $2::jsonb -> r.model_id::text ? v.key
-         and position(kete_fold($3) in kete_fold(v.value)) > 0)
+         and position(kete_fold($3) in kete_fold(case jsonb_typeof(v.value)
+           when 'string' then v.value #>> '{}'
+           -- Its words, not the names of its columns.
+           when 'array' then jsonb_path_query_array(v.value, '$.**?(@.type() == "string")')::text
+           else v.value::text end)) > 0)
      order by position(kete_fold($3) in kete_fold(title)) <> 1, updated_at desc, id limit $4`,
     [Object.keys(keys), JSON.stringify(keys), asked, Math.min(Math.max(limit, 1), 100)],
   );

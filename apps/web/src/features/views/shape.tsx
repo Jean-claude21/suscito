@@ -73,7 +73,7 @@ export function Shape(props: ShapeProps) {
 function useDraw(): Draw {
   const { path } = useCompany();
   return {
-    value: (field, value) => <Shown field={field} value={value} />,
+    value: (field, value) => <Shown field={field} value={value} brief />,
     picture: (file) => `${path}/files/${file}`,
   };
 }
@@ -83,7 +83,12 @@ export function shownFields(view: View, fields: Field[]): Field[] {
   return chosen.length
     ? chosen
     : fields
-        .filter((f) => f.key !== 'title' && !(f.kind === 'text' && f.long) && f.kind !== 'file')
+        .filter(
+          (f) =>
+            f.key !== 'title' &&
+            !(f.kind === 'text' && f.long) &&
+            !['file', 'lines'].includes(f.kind),
+        )
         .slice(0, view.shape === 'table' ? 5 : 2);
 }
 const asked = (view: View) => ({

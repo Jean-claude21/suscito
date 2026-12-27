@@ -4,7 +4,7 @@ import { Link, Navigate, Outlet, useParams } from '@tanstack/react-router';
 import { useState } from 'react';
 import { type ModelJ, useCompany, useModels } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
-import { ModelForm } from './forms.tsx';
+import { ModelForm } from './model-form.tsx';
 
 export const live = (m: ModelJ) => m.fields.filter((f) => !f.archived) as FieldT[];
 

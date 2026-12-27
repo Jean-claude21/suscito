@@ -137,8 +137,10 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
       const trial = await work.tryOut(tx, id(c), me(c), given);
       // What came with the message is read there too.
       const { facts } = await work.story(tx, trial);
-      const came = facts.flatMap((f) => (Array.isArray(f.values.files) ? f.values.files : []));
-      for (const file of came as string[])
+      const came = facts.flatMap((f) =>
+        Array.isArray(f.values.files) ? (f.values.files as string[]) : [],
+      );
+      for (const file of came)
         await files.attach(tx, [file], [{ kind: 'case', id: trial }]).catch((error: unknown) => {
           // Deleted since: the message is still worth a trial.
           if (!(error instanceof KeteError)) throw error;
@@ -191,11 +193,12 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
   };
   /**
    * Opens a talk: with one agent, a new one each time, that begins with words; with one person, the
-   * one that lasts; with several, a group; with a team, the one of the team.
+   * one that lasts; with several, a group; with a team or on a record, the one it has.
    */
   const Opened = z.object({
     with: z.array(Someone).max(60).default([]),
     team: z.uuid().optional(),
+    record: z.uuid().optional(),
     title: z.string().max(200).optional(),
     /** To speak with it: the first words come after. */
     call: z.boolean().default(false),
@@ -205,11 +208,12 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
   co.post('/talks', may('work'), async (c) => {
     const body = await json(c);
     const input = read(Opened, body);
-    const { team, title, group } = input;
+    const { team, record, title, group } = input;
     const joined = joinedTo(body);
     const said = input.text.trim();
     await areThere(c, input.with);
-    const alone = !team && !group && input.with.length === 1 && input.with[0]!.kind === 'agent';
+    const alone =
+      !team && !record && !group && input.with.length === 1 && input.with[0]!.kind === 'agent';
     if (alone && !input.call && !(said || joined.length)) throw new KeteError('empty_message');
     return c.json(
       await here(c, async (tx) => {
@@ -220,7 +224,11 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
             : '');
         const talk = await work.open(
           tx,
-          team ? { by: me(c), team } : { by: me(c), with: input.with, title: named, group },
+          record
+            ? { by: me(c), record }
+            : team
+              ? { by: me(c), team }
+              : { by: me(c), with: input.with, title: named, group },
         );
         if (said || joined.length) await say(c, tx, talk.id, said, joined);
         if (team) changed(c);

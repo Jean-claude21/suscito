@@ -7,23 +7,37 @@ export type { Preview, WriteRequest } from './trying.ts';
 export type { Change, ChangeState, Entry, Model } from './model.ts';
 export type { Group, Named, SummaryResult } from './reading.ts';
 export { everyRecord, toCsv } from './export.ts';
+export { asJsonSchema } from './describe.ts';
+export { type Block, type BlockField, placeBlock, READY_BLOCKS, restarted } from './blocks.ts';
+export type { BlockInput } from './own-blocks.ts';
+export { derived, isFrozen, isShown } from './form.ts';
+export { Freeze } from './freeze.ts';
+export type { Linked } from './linked.ts';
 export {
   applyValues,
-  asJsonSchema,
-  canBeUnique,
   exactAmount,
   expected,
+  type Line,
+  readLines,
   readValue,
+  type Value,
+  type ValueProblem,
+  type Values,
+} from './values.ts';
+export {
+  type Calc,
+  canBeUnique,
+  Column,
   Field,
   type FieldInput,
   type FieldKind,
   Fields,
+  isDerived,
+  linksIn,
   ModelFields,
+  type Start,
   type StoredField,
   TITLE,
-  type Value,
-  type ValueProblem,
-  type Values,
 } from './fields.ts';
 export {
   type Effect,

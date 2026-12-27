@@ -13,7 +13,14 @@ export {
   Someone,
   TeamDefinition,
 } from './domain.ts';
-export { type BaseTools, createBaseTools, type Hand, say, schema } from './base-tools.ts';
+export {
+  type BaseTools,
+  createBaseTools,
+  type Hand,
+  type Joined,
+  say,
+  schema,
+} from './base-tools.ts';
 export { type Briefing, BriefingDefinition, type Brought } from './briefings.ts';
 export { Hours, isWithin, nextTime, Time } from './clock.ts';
 export { read } from './read.ts';

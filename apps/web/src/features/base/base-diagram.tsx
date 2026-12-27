@@ -6,11 +6,18 @@ import { layoutModels, MODEL } from './models.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
 import { BaseViews, live } from './base.tsx';
-import { ModelForm } from './forms.tsx';
+import { ModelForm } from './model-form.tsx';
 
-const cites = (m: ModelJ, id?: string) =>
-  live(m).filter((f) => f.kind === 'link' && (id === undefined || f.model === id));
-const many = (f: object) => 'multiple' in f && !!f.multiple;
+type FieldJ = ReturnType<typeof live>[number];
+/** Where a field leads: by itself, or by the columns of its lines. */
+const leads = (f: FieldJ): string[] =>
+  f.kind === 'link'
+    ? [f.model]
+    : f.kind === 'lines'
+      ? f.columns.flatMap((c) => (c.kind === 'link' ? [c.model] : []))
+      : [];
+const cites = (m: ModelJ) => live(m).flatMap((f) => leads(f).map((to) => ({ f, to })));
+const many = (f: FieldJ) => f.kind === 'lines' || ('multiple' in f && !!f.multiple);
 
 /** The models of the base, their fields and what links them. Computed, so always up to date. */
 export function BaseDiagram() {
@@ -106,7 +113,7 @@ function Drawing({
   const g = layoutModels(
     list.map((m) => ({
       id: m.id,
-      fields: live(m).map((f) => ({ key: f.key, ...(f.kind === 'link' && { to: f.model }) })),
+      fields: live(m).map((f) => ({ key: f.key, ...(leads(f)[0] && { to: leads(f)[0]! }) })),
     })),
     size.width,
   );
@@ -172,8 +179,8 @@ function Drawing({
               <ul>
                 {b.fields.map((key) => {
                   const f = live(m).find((x) => x.key === key)!;
-                  const to =
-                    f.kind === 'link' ? (name(f.model) ?? t('model_model_gone')) : undefined;
+                  const [first] = leads(f);
+                  const to = first && (name(first) ?? t('model_model_gone'));
                   return (
                     <li key={key} style={{ height: MODEL.row }} className={to ? 'cites' : ''}>
                       <span title={f.label}>{f.label}</span>
@@ -212,7 +219,9 @@ function About({
   const team = useTeam();
   const go = useNavigate();
   const out = cites(model);
-  const into = list.flatMap((m) => cites(m, model.id).map((f) => ({ m, f })));
+  const into = list.flatMap((m) =>
+    cites(m).flatMap(({ f, to }) => (to === model.id ? [{ m, f }] : [])),
+  );
   const used = (team.work?.attributions ?? []).filter((a) =>
     a.definition.result.fields.some((f) => f.kind === 'link' && f.model === model.id),
   );
@@ -250,9 +259,9 @@ function About({
         <h3>{t('cites')}</h3>
         {out.length ? (
           <ul className="ml">
-            {out.map((f) => (
-              <li key={f.key}>
-                {pick(list.find((m) => f.kind === 'link' && m.id === f.model))}
+            {out.map(({ f, to }, i) => (
+              <li key={i}>
+                {pick(list.find((m) => m.id === to))}
                 <i>{t(many(f) ? 'by_field_many' : 'by_field_one', { field: f.label })}</i>
               </li>
             ))}
@@ -265,8 +274,8 @@ function About({
         <h3>{t('cited_by')}</h3>
         {into.length ? (
           <ul className="ml">
-            {into.map(({ m, f }) => (
-              <li key={`${m.id}.${f.key}`}>
+            {into.map(({ m, f }, i) => (
+              <li key={i}>
                 {pick(m)}
                 <i>{t(many(f) ? 'by_field_many' : 'by_field_one', { field: f.label })}</i>
               </li>

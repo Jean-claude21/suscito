@@ -10,7 +10,7 @@ import {
   SHOWS,
 } from '@kete/pieces';
 import { z } from 'zod';
-import { createBaseTools, say, schema } from './base-tools.ts';
+import { createBaseTools, type Joined, say, schema } from './base-tools.ts';
 import { BriefingDefinition } from './briefings.ts';
 import { Proposed } from './lessons.ts';
 import { momentOf, Time } from './clock.ts';
@@ -84,9 +84,9 @@ const OVER = 'Your work on this is over. Stop now.';
  * The tools of one run: what its agent may do here, and nothing else. The door that serves them checks
  * the run's token before every call; an agent cannot reach another case or space.
  */
-export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
+export function createTools(work: Work, base: Base, extras: ToolExtras[] = [], joined?: Joined) {
   const { readCase, brief, instructions } = createTelling(work, base, extras);
-  const inBase = createBaseTools(base);
+  const inBase = createBaseTools(base, joined);
   function list(now: Current): Tool[] {
     const { agent, attribution } = now;
     const { access } = agent.definition;
@@ -220,7 +220,7 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
     if (extra) return extra.call(tx, now, name, raw);
     const trial = now.case.kind === 'trial';
     const seen = trial ? triedBase(base, now.case, now.run.id) : base;
-    const done = await (trial ? createBaseTools(seen) : inBase).call(
+    const done = await (trial ? createBaseTools(seen, joined) : inBase).call(
       tx,
       {
         access,
@@ -315,8 +315,9 @@ export function createTools(work: Work, base: Base, extras: ToolExtras[] = []) {
     const wrong = (at: string, what: string) =>
       new KeteError('bad_piece', 422, { problems: [{ at, what }] });
     for (const file of filesOf(piece)) {
-      const held = await Promise.all(extras.map((e) => e.holds?.(tx, now, file)));
-      if (!held.some(Boolean))
+      let held = false;
+      for (const e of extras) held ||= !!(await e.holds?.(tx, now, file));
+      if (!held)
         throw wrong(
           file.id,
           `not the id of a ${file.pictures ? 'picture' : 'file'} of this matter`,

@@ -1,10 +1,13 @@
 // What is said, and which agents hear it.
 import { type Actor, KeteError, type Scoped } from '@kete/core';
 import {
+  join,
   markSeen,
+  membersOf,
   type Named,
   namedIn,
   openTalk,
+  recordTalk,
   type TalkMember,
   teamTalk,
   type Who,
@@ -14,25 +17,42 @@ import { looked } from './briefings.ts';
 import type { Current } from './passes.ts';
 import type { Holders } from './holders.ts';
 import type { Matters } from './matters.ts';
-import { type Case, type Message, CALLS, CASE, MESSAGE, json, type Kit } from './model.ts';
+import {
+  type Agent,
+  type Case,
+  type Message,
+  CALLS,
+  CASE,
+  MESSAGE,
+  json,
+  type Kit,
+} from './model.ts';
 
 export function createWords({
+  base,
   signal,
+  people,
   peopleNames,
   agents,
   agent,
   lockCase,
   moved,
 }: Kit & Holders & Matters) {
-  /** A talk between people and agents, or the one of a team. Only those who are in it see it. */
+  /** A talk between people and agents, or the one of a team or of a record. Only those who are in it see it. */
   async function open(
     tx: Scoped,
     input: { by: Actor } & (
-      { team: string } | { with: Who[]; title?: string | undefined; group?: boolean | undefined }
+      | { team: string }
+      | { record: string }
+      | { with: Who[]; title?: string | undefined; group?: boolean | undefined }
     ),
   ): Promise<Case> {
     const id =
-      'team' in input ? await teamTalk(tx, input.team, input.by) : await openTalk(tx, input);
+      'team' in input
+        ? await teamTalk(tx, input.team, input.by)
+        : 'record' in input
+          ? await recordTalk(tx, input.record, input.by)
+          : await openTalk(tx, input);
     await signal(tx, { kind: 'case.moved', case: id });
     const { rows } = await tx.query<Case>(`select ${CASE} from cases where id = $1`, [id]);
     return rows[0]!;
@@ -55,6 +75,30 @@ export function createWords({
     return members.flatMap(({ kind, id }) =>
       names.has(id) ? [{ kind, id, name: names.get(id)! }] : [],
     );
+  }
+  /** Whether an agent may read the record a talk is about. A talk about none is no question. */
+  async function mayKnow(tx: Scoped, talk: Pick<Case, 'record'>, { definition }: Agent) {
+    if (!talk.record) return true;
+    return base.get(tx, definition.access, talk.record).then(
+      () => true,
+      () => false,
+    );
+  }
+  /** On a record, whoever writes is in the talk, and whoever is named: nobody is invited first. */
+  async function gather(tx: Scoped, talk: Case, said: { actor: Actor; text: string }) {
+    const all = await agents(tx);
+    const here: Named[] = [
+      ...((await people?.(tx)) ?? []).map((p) => ({ kind: 'person' as const, ...p })),
+      ...all.map((a) => ({ kind: 'agent' as const, id: a.id, name: a.definition.name })),
+    ];
+    const come: Who[] = [];
+    for (const { kind, id } of namedIn(said.text, here)) {
+      const agent = all.find((a) => a.id === id);
+      if (!agent || (await mayKnow(tx, talk, agent))) come.push({ kind, id });
+    }
+    const { kind, id } = said.actor;
+    await join(tx, talk.id, [...(kind === 'system' ? [] : [{ kind, id }]), ...come]);
+    return membersOf(tx, talk.id);
   }
   /** Says something in a case. In a talk, every agent present is told, as it chose to be. */
   async function say(
@@ -87,6 +131,7 @@ export function createWords({
       ],
     );
     if (held.kind === 'talk') {
+      if (held.record) held.members = await gather(tx, held, input);
       await markSeen(tx, held.id, input.actor.id);
       await call(tx, held, rows[0]!);
       // What an agent says is told once it is done: it may say several things.
@@ -128,6 +173,7 @@ export function createWords({
       const to = there.get(id);
       const must = talk.agent === id || named.has(id);
       if (!to || id === said.actor.id || !(must || (byPerson && follows === 'all'))) continue;
+      if (!(await mayKnow(tx, talk, to))) continue;
       // Several messages in a row make one reading.
       const waiting = await tx.query(
         `update runs set must = must or $3
