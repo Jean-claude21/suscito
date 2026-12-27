@@ -37,6 +37,8 @@ export interface Case {
   tries: string | null;
   /** The talk of a team. */
   team: string | null;
+  /** The talk held on a record. */
+  record: string | null;
   /** Several people and agents, chosen freely: one may come in, go, and rename it. */
   group: boolean;
   members: TalkMember[];
@@ -192,6 +194,8 @@ export interface WorkOptions {
   briefingTitle?: (tx: Scoped, person: string) => Promise<string>;
   /** The names of people, who are known to the application only. */
   peopleNames?: (tx: Scoped, ids: string[]) => Promise<Map<string, string>>;
+  /** Every person here, by name: on a record, one calls whoever is needed. */
+  people?: (tx: Scoped) => Promise<{ id: string; name: string }[]>;
 }
 /** Without news from a machine for this long, its run is taken back. */
 export const LEASE_MINUTES = 5;
@@ -204,8 +208,9 @@ export const CALLS = 6;
 export const BACKS = 12;
 export const AGENT = 'id, owner, definition';
 export const CASE = `id, kind, title, state, agent_id as agent, created_by as by,
-  created_at as created, moved_at as moved, private, team_id as team, tries,
-  (kind = 'talk' and agent_id is null and team_id is null and pair is null) as "group",
+  created_at as created, moved_at as moved, private, team_id as team,
+  record_id as record, tries,
+  (kind = 'talk' and agent_id is null and team_id is null and record_id is null and pair is null) as "group",
   (select coalesce(jsonb_agg(jsonb_build_object('kind', t.kind, 'id', t.id, 'follows', t.follows,
      'seen', t.seen) order by t.position), '[]') from talk_members t where t.case_id = cases.id) as members`;
 export const FACT =
@@ -248,5 +253,6 @@ export interface Kit {
   answersFor: WorkOptions['answersFor'];
   zoneOf: NonNullable<WorkOptions['zoneOf']>;
   peopleNames: WorkOptions['peopleNames'];
+  people: WorkOptions['people'];
   briefingTitle: NonNullable<WorkOptions['briefingTitle']>;
 }

@@ -1,4 +1,4 @@
-import { Conversation } from '@kete/chat';
+import { Conversation, type Present } from '@kete/chat';
 import { Empty, Icon } from '@kete/ui';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
@@ -11,7 +11,9 @@ import { kept } from './talk.tsx';
 
 /** Whom it is opened with: people, agents, or a team. */
 export type To =
-  { with: { kind: 'agent' | 'person'; id: string }[]; title?: string } | { team: string };
+  | { with: { kind: 'agent' | 'person'; id: string }[]; title?: string }
+  | { team: string }
+  | { record: string };
 
 /** A conversation that begins with its first message. */
 export function NewRoom({
@@ -19,11 +21,14 @@ export function NewRoom({
   name,
   empty,
   onOpen,
+  present,
 }: {
   /** Not said yet: one chooses first. */
   to: To | undefined;
   name: string;
   empty: ReactNode;
+  /** Those one may name. */
+  present?: Present[];
   onOpen(id: string): void;
 }) {
   const { mayWork } = useCompany();
@@ -33,7 +38,15 @@ export function NewRoom({
     (path, said) => call('POST', `${path}/talks`, { ...to, ...said }),
     { then: ['cases', 'work'] },
   );
-  const key = !to ? '' : 'team' in to ? to.team : to.with.length === 1 ? to.with[0]!.id : '';
+  const key = !to
+    ? ''
+    : 'team' in to
+      ? to.team
+      : 'record' in to
+        ? to.record
+        : to.with.length === 1
+          ? to.with[0]!.id
+          : '';
   return (
     <Conversation
       items={[]}
@@ -42,9 +55,14 @@ export function NewRoom({
         mayWork
           ? {
               ...kept(`talk:new:${key}`),
-              placeholder: to ? t('write_to', { name }) : t('choose_first'),
+              placeholder: !to
+                ? t('choose_first')
+                : 'record' in to
+                  ? t('write_on_record')
+                  : t('write_to', { name }),
               busy: open.isPending || !to,
               onSend: (said) => open.mutateAsync(said).then((c) => onOpen(c.id)),
+              ...(present && { present }),
               upload: send,
               dictate,
             }

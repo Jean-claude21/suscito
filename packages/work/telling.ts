@@ -15,6 +15,15 @@ export const describeModel = (m: Model) => ({
   ...(m.description ? { description: m.description } : {}),
   fields: asJsonSchema(m.fields as z.output<typeof Fields>),
   // Refused when broken: they are known before writing.
+  // From these steps, only this may still be written.
+  ...(m.freeze
+    ? {
+        settled: {
+          when: { [m.freeze.field]: m.freeze.at },
+          still_open: [m.freeze.field, ...m.freeze.open],
+        },
+      }
+    : {}),
   ...(m.rules.length
     ? { rules: m.rules.map(({ name, when, hold }) => ({ rule: name, when, hold })) }
     : {}),
@@ -37,13 +46,18 @@ function groupWords(now: Current): string {
     });
   return [
     '# A conversation of several',
-    `With you: ${others.join(', ')}.`,
+    others.length ? `With you: ${others.join(', ')}.` : '',
+    now.case.record
+      ? 'It is held on one record of the organisation, told in the case as `record`: "this" or "it" is that record. Write in it with `save_record`.'
+      : '',
     now.run.must
       ? 'You are named: answer. Do what is asked with your tools, then say it simply.'
       : 'Something was said. Decide: answer when it is for you, when it is what you do here, or when you know something useful that nobody said; otherwise call `stay_silent`, which is most often right.',
     'Never repeat what someone already said, and do not answer only to agree.',
     'To have another agent do something, write `@` and its name: it is called only then.',
-  ].join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 /** Nobody wrote: the agent says what deserves the time of this person, or nothing. */
@@ -116,6 +130,9 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
       a.id === agent.id
         ? 'you'
         : (names.get(a.id) ?? agents.get(a.id) ?? (a.kind === 'agent' ? 'an agent' : a.kind));
+    // One after the other: a transaction answers one question at a time.
+    const more: Record<string, unknown> = {};
+    for (const e of extras) Object.assign(more, await e.about?.(tx, now));
     return {
       title: story.case.title || 'no title',
       why_you_are_called: run.back
@@ -169,7 +186,7 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
             : [],
         ),
       ],
-      ...Object.assign({}, ...(await Promise.all(extras.map((e) => e.about?.(tx, now))))),
+      ...more,
     };
   }
 

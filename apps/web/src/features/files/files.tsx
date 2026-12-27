@@ -207,6 +207,16 @@ function Origin({ of: f, small }: { of: FoundFile; small?: boolean }) {
   const { agents, teams } = useTeam();
   const at = (kind: string) => f.on.find((p) => p.kind === kind)?.id;
   if (f.case) return <Back small={!!small} case={f.case} message={at('message') ?? at('run')} />;
+  if (f.record)
+    return (
+      <Link
+        {...looks(small, t('see_in', { name: f.record.title }))}
+        to="/c/$company/base/$model/$record"
+        params={{ company, model: f.record.model, record: f.record.id }}
+      >
+        <Inside small={small} icon="table" text={t('see_in', { name: f.record.title })} />
+      </Link>
+    );
   const team = teams.find((g) => g.id === at('team'));
   const agent = agents.find((a) => a.id === at('agent'));
   if (team)
@@ -240,7 +250,7 @@ const Inside = ({
   text,
 }: {
   small: boolean | undefined;
-  icon: 'chat' | 'folder' | 'users' | 'brain';
+  icon: 'chat' | 'folder' | 'users' | 'brain' | 'table';
   text: string;
 }): ReactNode => (
   <>

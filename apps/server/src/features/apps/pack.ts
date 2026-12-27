@@ -1,11 +1,19 @@
 // Makes the file of an application from what a company has: only how it works, nothing of what it holds.
-import type { Field, Model } from '@kete/base';
+import { type Field, linksIn, type Model } from '@kete/base';
 import { KeteError, type Scoped } from '@kete/core';
 import type { HeldAttribution } from '@kete/work';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { Engine } from '../../engine.ts';
-import { type AppFile, EVERYWHERE, INSTALLER, isPersonal, readApp, renamed } from './shape.ts';
+import {
+  type AppFile,
+  EVERYWHERE,
+  INSTALLER,
+  isPersonal,
+  readApp,
+  renamed,
+  travelling,
+} from './shape.ts';
 
 const Ids = z.array(z.uuid()).max(100).default([]);
 export const Picked = z.object({
@@ -73,8 +81,8 @@ export async function pack(
   }
   for (const a of held) modelsOf(a).forEach((id) => known.models.has(id) && models.add(id));
   for (const id of models)
-    for (const f of live(known.models.get(id)!))
-      if (f.kind === 'link' && known.models.has(f.model)) models.add(f.model);
+    for (const { model } of linksIn(live(known.models.get(id)!)))
+      if (known.models.has(model)) models.add(model);
   if (!agents.size && !models.size) throw new KeteError('app_empty', 400);
 
   const fieldsOf = (model: string) =>
@@ -92,8 +100,15 @@ export async function pack(
       const rules = m.rules.filter(
         (r) => ![...r.when, ...r.hold].some((c) => isPersonal(c, fields)),
       );
-      const { name, description } = m;
-      return { id, name, description, fields, ...(rules.length && { rules }) };
+      const { name, description, freeze } = m;
+      return {
+        id,
+        name,
+        description,
+        fields: fields.map((f) => travelling(f, fields)),
+        ...(rules.length && { rules }),
+        ...(freeze && { freeze }),
+      };
     }),
     agents: [...agents].map((id) => {
       // Where it thinks is a machine of this company; what it may do is decided where it arrives.

@@ -12,6 +12,11 @@ and a **history** that says who wrote what, from where, and can be undone.
 - A field may be **unique**: the database itself settles two writings made at once.
 - A model has **rules**: a sentence, what must be true and when, written with the conditions of a list.
   They hold for whoever writes, through whichever door; a record made before a rule stays as it is.
+- A field may hold **lines** (a small table, with totals), a **serial** number, a **calculation**, a
+  value to start from, its own or one read through a link, and a condition for being asked.
+- A model may **freeze** its records from a step: only the step and the fields left open change then.
+- **Blocks** are sections made ready, placed in a model by copy; a company keeps its own.
+- `@kete/base/form` and `@kete/base/blocks` also run in a browser: what one sees is what will be kept.
 - A field's kind never changes, so an old record always reads.
 
 It knows no account, no agent and no trade. The application gives an `Access` and hears `onChange`.

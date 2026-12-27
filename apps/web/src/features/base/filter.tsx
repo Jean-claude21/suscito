@@ -15,6 +15,8 @@ const MEANS: Record<Field['kind'], Is[]> = {
   checkbox: ['equal'],
   link: ['filled', 'empty'],
   file: ['filled', 'empty'],
+  lines: ['filled', 'empty'],
+  serial: ['contains', 'equal', 'filled', 'empty'],
 };
 /** Kinds that two fields can be compared in. */
 const PAIRS: Partial<Record<Field['kind'], Is[]>> = {
@@ -47,6 +49,7 @@ export const begin = (field: Field, impersonal = false): Condition => {
     who: impersonal ? [] : ['me'],
     checkbox: true,
     text: '',
+    serial: '',
   }[field.kind as string];
   return { field: field.key, is, ...(value === undefined ? {} : { value }) };
 };

@@ -143,6 +143,9 @@ importers:
       '@kete/pieces':
         specifier: workspace:*
         version: link:../../packages/pieces
+      '@kete/sums':
+        specifier: workspace:*
+        version: link:../../packages/sums
       '@kete/views':
         specifier: workspace:*
         version: link:../../packages/views
@@ -172,6 +175,9 @@ importers:
       '@kete/core':
         specifier: workspace:*
         version: link:../core
+      '@kete/sums':
+        specifier: workspace:*
+        version: link:../sums
       zod:
         specifier: ^4.6.6
         version: 4.6.7

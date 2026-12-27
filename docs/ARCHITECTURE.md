@@ -6,6 +6,7 @@
 flowchart BT
   core[core]
   base[base] --> core
+  base --> sums
   work[work] --> base
   work --> core
   views[views] --> base
@@ -36,7 +37,7 @@ flowchart BT
 
 La flèche se lit « connaît ». Elle ne remonte jamais. `scripts/check-rules.mjs` le vérifie dans la CI,
 ainsi que d'autres règles : un module ne nomme aucun métier, chaque table est protégée par ligne,
-chaque module n'expose que `index.ts`, aucun fichier ne dépasse 500 lignes.
+chaque module n'expose que `index.ts` et ce qu'il ouvre au navigateur (`IN_BROWSER`, sans moteur derrière), aucun fichier ne dépasse 500 lignes.
 
 ## 2. Les modules
 

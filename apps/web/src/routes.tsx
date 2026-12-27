@@ -228,7 +228,17 @@ const tree = root.addChildren([
       ]),
       createRoute({ getParentRoute: under, path: 'boards', component: Boards }),
       createRoute({ getParentRoute: under, path: 'boards/$board', component: Boards }),
-      createRoute({ getParentRoute: under, path: 'base/$model/$record', component: Record }),
+      createRoute({
+        getParentRoute: under,
+        path: 'base/$model/$record',
+        component: Record,
+        validateSearch: (search): { beside?: 'talk' | 'history' | 'no'; message?: string } => ({
+          ...(['talk', 'history', 'no'].includes(String(search.beside))
+            ? { beside: search.beside as 'talk' }
+            : {}),
+          ...(typeof search.message === 'string' ? { message: search.message } : {}),
+        }),
+      }),
       createRoute({
         getParentRoute: under,
         path: 'connections',

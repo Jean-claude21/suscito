@@ -3,11 +3,17 @@ import {
   type Access,
   type Asker,
   type Base,
+  type Block,
+  type BlockField,
   type Change,
   Condition,
+  Freeze,
   Measure,
   ModelFields,
   Part,
+  placeBlock,
+  restarted,
+  READY_BLOCKS,
   Rule,
   Source,
 } from '@kete/base';
@@ -42,7 +48,21 @@ const Shape = z.object({
   model: z.uuid().optional(),
   name: z.string().min(1).max(60).optional(),
   description: z.string().max(400).optional(),
+  blocks: z
+    .array(z.string().max(60))
+    .max(12)
+    .default([])
+    .describe('Ready sections, by the id `list_blocks` gives.'),
+  language: z.enum(['fr', 'en']).default('fr').describe('Of the labels of the ready sections.'),
+  currency: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .optional()
+    .describe('Of the amounts of the ready sections, such as EUR or XOF.'),
   add: z.array(z.record(z.string(), z.unknown())).max(40).default([]),
+  settled: Freeze.optional().describe(
+    'From which steps a record no longer changes: `field`, a choice; `at`, the steps; `open`, the keys still written then.',
+  ),
   rules: z
     .array(Rule.omit({ key: true }))
     .max(20)
@@ -99,20 +119,32 @@ const READS: Tool[] = [
 ];
 const WRITES: Tool[] = [
   {
+    name: 'list_blocks',
+    description:
+      'Lists the ready sections one places in a model: contact details, address, follow-up, period, decision, number, lines with a total, payment, and those of the organisation. Look before `propose_model`.',
+    inputSchema: schema(z.object({})),
+  },
+  {
     name: 'save_record',
     description:
-      'Creates a record (give `model`) or completes one (give `record`). Search first, to never make a duplicate. For each value give its source: `read` with `from` and a short `excerpt`, or `deduced`. Leave out what is not known.',
+      'Creates a record (give `model`) or completes one (give `record`). Search first, to never make a duplicate. For each value give its source: `read` with `from` and a short `excerpt`, or `deduced`. Leave out what is not known, and what the model works out or fills by itself: the answer tells it. Lines are written whole: give them all, not only the new one.',
     inputSchema: schema(Save),
   },
   {
     name: 'propose_model',
     description:
-      'Proposes a new model (give `name`), or new fields and rules on one (give `model`), when something worth keeping has no place or something must stay true. A person decides. Each field: key (a-z, 0-9, _), label, kind (text, number, money, date, choice with options and step true when it says how far the record is, checkbox, link with model, file with pictures true or false, who for a person or an agent), unique true when two records never have the same. Each rule: `name`, a sentence for people; `hold`, the conditions that must be true, written as in `list_records`, `than` naming another field to compare with; `when`, the conditions for it to apply.',
+      'Proposes a new model (give `name`), or new fields and rules on one (give `model`), when something worth keeping has no place or something must stay true. A person decides. Each field: key (a-z, 0-9, _), label, kind (text, number, money with currency, date, choice with options and step true when it says how far the record is, checkbox, link with model, file with pictures true or false, who for a person or an agent, lines with columns, serial with prefix, yearly and digits), section, the title it is shown under, unique true when two records never have the same. A number or an amount may have `calc`: {sum: a key of kind lines, of: a column} or {do: multiply, add or subtract, of: keys and numbers}; columns of lines have it too, with `total` true to add them up. `start` is what it holds at first: {value}, {now: true} for today or whoever writes, or {by: a key of kind link, read: a key of the record it leads to}. `show`, up to three conditions with is equal, not, any, empty or filled, says when it is asked. A field in `add` with the key of one in a ready section changes that one: give only what differs. Each rule: `name`, a sentence for people; `hold`, the conditions that must be true, written as in `list_records`, `than` naming another field to compare with; `when`, the conditions for it to apply.',
     inputSchema: schema(Shape),
   },
 ];
 
-export function createBaseTools(base: Base) {
+/** The files joined to a record: kept by the application. */
+export type Joined = (
+  tx: Scoped,
+  record: string,
+) => Promise<{ id: string; name: string; type: string }[]>;
+
+export function createBaseTools(base: Base, joined?: Joined) {
   const list = (access: Access) => (access.level === 'read' ? READS : [...READS, ...WRITES]);
 
   /** Undefined when it is no tool of the base, or not for them. */
@@ -142,8 +174,22 @@ export function createBaseTools(base: Base) {
       }
       case 'summarize_records':
         return say(await base.summary(tx, access, { ...read(Count, raw), asker }));
-      case 'read_record':
-        return say(short(await base.get(tx, access, read(Read, raw).record)));
+      case 'read_record': {
+        const entry = await base.get(tx, access, read(Read, raw).record);
+        const files = (await joined?.(tx, entry.id)) ?? [];
+        return say({ ...short(entry), ...(files.length ? { files } : {}) });
+      }
+      case 'list_blocks':
+        return say(
+          [...READY_BLOCKS('en'), ...(await base.blocks(tx))].map(
+            ({ id, name, about, fields }) => ({
+              id,
+              name,
+              about,
+              fields,
+            }),
+          ),
+        );
       case 'save_record': {
         const { model, record, values, sources, reason } = read(Save, raw);
         if (!record === !model)
@@ -169,7 +215,15 @@ export function createBaseTools(base: Base) {
             record: record ?? null,
           });
         }
-        return say({ state: 'saved', record: record ?? change.effects[0]?.id });
+        const [done] = change.effects;
+        const now = done?.on === 'record' ? (done.after?.values ?? {}) : {};
+        // What came or was worked out by itself: it may be said without reading again.
+        const own = Object.entries(now).filter(([key]) => !(key in values));
+        return say({
+          state: 'saved',
+          record: record ?? done?.id,
+          ...(own.length ? { also_holds: Object.fromEntries(own) } : {}),
+        });
       }
       default: {
         const input = read(Shape, raw);
@@ -178,15 +232,43 @@ export function createBaseTools(base: Base) {
           : undefined;
         if (input.model ? !old : !input.name)
           return { text: 'Give the id of a model, or the name of a new one.', refused: true };
-        const start = old?.fields ?? [{ kind: 'text', key: 'title', label: 'Name' }];
-        const added = input.add.filter((f) => !start.some((s) => s.key === f.key));
-        const fields = read(ModelFields, [...start, ...added]);
-        if (!added.length && !input.rules.length)
-          return { text: 'Give the fields or the rules to add.', refused: true };
+        const start = old?.fields ?? [{ kind: 'text' as const, key: 'title', label: 'Name' }];
+        const known = [...READY_BLOCKS(input.language), ...(await base.blocks(tx))];
+        const chosen = input.blocks.map((id) => known.find((b) => b.id === id));
+        if (chosen.includes(undefined))
+          return { text: 'There is no such ready section: see `list_blocks`.', refused: true };
+        const placed: BlockField[] = [];
         const rules = [
           ...(old?.rules ?? []),
           ...input.rules.map((r) => ({ ...r, key: randomUUID() })),
         ];
+        // Taken into account when a key is chosen, so that it still says the same field.
+        const own = input.add.filter(
+          (f) => !start.some((s) => s.key === f.key) && !isIn(chosen, f.key),
+        ) as unknown as BlockField[];
+        for (const block of chosen) {
+          const put = placeBlock([...start, ...own, ...placed], block!, {
+            ...(input.currency && { currency: input.currency }),
+            newKey: randomUUID,
+          });
+          placed.push(...put.fields);
+          rules.push(...put.rules);
+        }
+        const changed = (f: { key: string; kind: string }) => {
+          const other = input.add.find((a) => a.key === f.key);
+          const next = { ...f, ...other };
+          // What they say of its beginning is theirs: only what they left out follows.
+          return other && !('start' in other) ? restarted(next) : next;
+        };
+        const fields = read(ModelFields, [
+          // Its name may be called otherwise; what is there already does not change.
+          ...(old ? start : start.map(changed)),
+          ...own,
+          ...placed.map(changed),
+        ]);
+        if (fields.length === old?.fields.length && !input.rules.length && !input.settled)
+          return { text: 'Give the fields or the rules to add.', refused: true };
+        const freeze = input.settled;
         const change = await base.write(tx, access, {
           actor,
           via,
@@ -194,13 +276,14 @@ export function createBaseTools(base: Base) {
           propose: true,
           ops: [
             old
-              ? { kind: 'model.update', model: old.id, fields, rules }
+              ? { kind: 'model.update', model: old.id, fields, rules, ...(freeze && { freeze }) }
               : {
                   kind: 'model.create',
                   name: input.name!,
                   description: input.description ?? '',
                   fields,
                   rules,
+                  ...(freeze && { freeze }),
                 },
           ],
         });
@@ -211,4 +294,6 @@ export function createBaseTools(base: Base) {
   }
   return { list, call };
 }
+const isIn = (blocks: (Block | undefined)[], key: unknown) =>
+  blocks.some((b) => b?.fields.some((f) => f.key === key));
 export type BaseTools = ReturnType<typeof createBaseTools>;

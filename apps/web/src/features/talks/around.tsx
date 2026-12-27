@@ -6,6 +6,7 @@ import { t } from '../../i18n/index.ts';
 import { Face, moodText, useTeam, type Who } from '../../shared/team.tsx';
 import { useTalkAs } from '../../shared/talks.tsx';
 import { AgentAbout } from '../agents/index.ts';
+import { RecordLink } from '../base/index.ts';
 import { InTalk } from './members.tsx';
 
 /** Who a conversation is with: at its head, and beside it. */
@@ -51,12 +52,21 @@ export function useAround(talk: TalkJ | undefined): Around | undefined {
     face: face(34),
     name,
     note:
-      kind === 'team' ? (
+      kind === 'team' || kind === 'record' ? (
         <Reach open text={t('all_may_read')} />
       ) : (
         <Reach text={t('n_in_talk', { n: others.length + 1 })} />
       ),
-    about: <InTalk talk={talk} />,
+    about: (
+      <>
+        {talk.record && (
+          <p>
+            <RecordLink id={talk.record} />
+          </p>
+        )}
+        <InTalk talk={talk} />
+      </>
+    ),
   };
 }
 

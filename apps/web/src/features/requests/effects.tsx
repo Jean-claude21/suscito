@@ -15,10 +15,13 @@ function Terms({
   const rules = (s: typeof after) => new Map(s?.rules?.map((r) => [JSON.stringify(r), r.name]));
   const less = (all: string[], those: string[]) => all.filter((x) => !those.includes(x));
   const [was, is] = [rules(before), rules(after)];
+  const is_ = (s: typeof after) => s?.freeze?.at.join(', ') ?? '';
   const said = [
     ['fields_unique', less(unique(after), unique(before))],
     ['fields_not_unique', after ? less(unique(before), unique(after)) : []],
     ['rules_added', [...is].filter(([key]) => !was.has(key)).map(([, name]) => name)],
+    ['freeze_on', is_(after) && is_(after) !== is_(before) ? [is_(after)] : []],
+    ['freeze_off', after && before?.freeze && !after.freeze ? [before.name] : []],
     ['rules_gone', after ? [...was].filter(([key]) => !is.has(key)).map(([, name]) => name) : []],
   ] as const;
   return said.map(
@@ -87,7 +90,7 @@ export function Effects({ effects, reason }: { effects: Json<Effect>[]; reason?:
                         {before !== undefined && (
                           <>
                             <del>
-                              <Shown field={field} value={before} />
+                              <Shown field={field} value={before} brief />
                             </del>
                             <Icon name="arrow" size={13} />
                           </>

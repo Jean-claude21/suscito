@@ -6,7 +6,8 @@ import type { ModelState, RecordState } from './ops.ts';
 export async function saveModel(tx: Scoped, id: string, state: ModelState | null) {
   await (state
     ? tx.query(
-        `update models set name = $2, description = $3, fields = $4, rules = $5, version = version + 1,
+        `update models set name = $2, description = $3, fields = $4, rules = $5, settled = $6,
+           version = version + 1,
            updated_at = now(), deleted_at = null where id = $1`,
         [
           id,
@@ -14,6 +15,7 @@ export async function saveModel(tx: Scoped, id: string, state: ModelState | null
           state.description,
           JSON.stringify(state.fields),
           JSON.stringify(state.rules ?? []),
+          state.freeze ? JSON.stringify(state.freeze) : null,
         ],
       )
     : tx.query(

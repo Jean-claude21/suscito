@@ -20,7 +20,7 @@ import { BriefingAwaited, Judge } from '../briefings/index.ts';
 import { Called, sayInCall, useCall, useDictation } from '../calls/index.ts';
 import { PieceShown, RequestCard } from '../requests/index.ts';
 import { forget, useAtPen, useSteps, useWriting } from './steps.ts';
-import { Face, moodText, useTeam } from '../../shared/team.tsx';
+import { Face, moodText, useTeam, type Who } from '../../shared/team.tsx';
 import { useTalkAs } from '../../shared/talks.tsx';
 
 /** The words of a composer, kept on this device until they leave. */
@@ -51,10 +51,19 @@ function Recalled({ ask }: { ask: AskJ }) {
   return <RequestCard ask={ask} open={open} onToggle={() => setOpen(!open)} inCase />;
 }
 
+/** Those one may name where one writes. */
+export const named = (who: Who[]) =>
+  who.map((w) => ({
+    id: w.id,
+    name: w.name,
+    note: (w.kind === 'agent' && w.agent.definition.role) || moodText(w),
+    face: <Face who={w} size={26} />,
+  }));
+
 /** One conversation, whole: used wherever one is opened. */
 export function TalkRoom({ id }: { id: string }) {
   const { path, mayWork, me } = useCompany();
-  const { who, nameOf } = useTeam();
+  const { who, nameOf, all } = useTeam();
   const as = useTalkAs();
   const { data: story, error, refetch } = useStory(id);
   const steps = useSteps(id);
@@ -103,14 +112,10 @@ export function TalkRoom({ id }: { id: string }) {
   const title = story.case.agent ? (who(story.case.agent)?.name ?? '') : talk.name;
   // Whoever it was with alone may have left.
   const reached = !alone || talk.others.length > 0;
+  // On a record, whoever is named comes in: anyone may be.
   const present = alone
     ? []
-    : talk.others.map((w) => ({
-        id: w.id,
-        name: w.name,
-        note: (w.kind === 'agent' && w.agent.definition.role) || moodText(w),
-        face: <Face who={w} size={26} />,
-      }));
+    : named(story.case.record ? all.filter((w) => w.id !== me.id) : talk.others);
   const last = story.messages.at(-1);
   const readBy = last
     ? story.case.members.flatMap((m) => {
@@ -159,7 +164,9 @@ export function TalkRoom({ id }: { id: string }) {
         mayWork && reached
           ? {
               ...kept(`talk:${id}`),
-              placeholder: t('write_to', { name: title }),
+              placeholder: story.case.record
+                ? t('write_on_record')
+                : t('write_to', { name: title }),
               present,
               busy: say.isPending,
               onSend: inCall ? async ({ text }) => sayInCall(text) : say.mutateAsync,

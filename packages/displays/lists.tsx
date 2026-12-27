@@ -9,7 +9,7 @@ export interface Order {
   down: boolean;
 }
 const sorts = (f: Field) =>
-  !['link', 'file', 'who'].includes(f.kind) &&
+  !['link', 'file', 'who', 'lines'].includes(f.kind) &&
   !('multiple' in f && f.multiple) &&
   !(f.kind === 'text' && f.long);
 

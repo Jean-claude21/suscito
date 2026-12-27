@@ -195,7 +195,7 @@ export function Dialog({
     const opened = box.current!;
     opened.showModal();
     // The browser would choose the closing button: what is to be filled comes first.
-    opened.querySelector<HTMLElement>('input, textarea, select')?.focus();
+    opened.querySelector<HTMLElement>('input, textarea, select, [data-first]')?.focus();
     return () => opened.close();
   }, []);
   const id = useId();

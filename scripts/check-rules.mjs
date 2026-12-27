@@ -3,9 +3,10 @@
 //  2. a Kete module names a trade: a use case is data, never code;
 //     nor a provider of AI: the program that thinks is given by the application;
 //  3. a migration creates a table without enabling and forcing row level security;
-//  4. the screens import more than types from a module, `ui`, `chat`, `displays` and `intelligent-ui` excepted;
+//  4. the screens import more than types from a module, `ui`, `chat`, `displays`, `intelligent-ui`, `sums`
+//     and what a module opens to a browser excepted; or what it opens so reaches an engine;
 //  5. a feature of an application is reached by another only through its index.ts;
-//  6. a module lacks its README.md or exposes more than index.ts;
+//  6. a module lacks its README.md or exposes more than index.ts and what it opens to a browser;
 //  7. an application gives its own meaning to a class name a module already uses;
 //  8. a file grew too long to be read at once: it holds several things, each worth its own file.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -15,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 /** What each module may import from Kete. */
 export const MAY_USE = {
   core: [],
-  base: ['core'],
+  base: ['core', 'sums'],
   sums: [],
   pieces: ['core', 'base', 'sums'],
   work: ['core', 'base', 'pieces'],
@@ -36,6 +37,13 @@ export const MAY_READ = {
   displays: ['base', 'views'],
   'intelligent-ui': ['base', 'pieces'],
 };
+
+/** What a module opens to a browser too: worked out the same on both sides, with no engine behind. */
+export const IN_BROWSER = { base: ['form', 'blocks'] };
+const REACHED = [
+  'sums',
+  ...Object.entries(IN_BROWSER).flatMap(([m, all]) => all.map((f) => `${m}/${f}`)),
+];
 
 /** Words of a trade, folded. Tests and comments may use them as examples. */
 export const TRADE = [
@@ -97,8 +105,19 @@ export function checkRules(root) {
     if (!existsSync(join(dir, 'package.json'))) continue;
     if (!existsSync(join(dir, 'README.md'))) problems.push(`packages/${name}: missing README.md`);
     const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
-    if (JSON.stringify(manifest.exports) !== JSON.stringify({ '.': './index.ts' }))
+    const opened = IN_BROWSER[name] ?? [];
+    const exported = Object.fromEntries([
+      ['.', './index.ts'],
+      ...opened.map((f) => [`./${f}`, `./${f}.ts`]),
+    ]);
+    if (JSON.stringify(manifest.exports) !== JSON.stringify(exported))
       problems.push(`packages/${name}: must export only index.ts`);
+    for (const f of opened)
+      for (const [, from] of readFileSync(join(dir, `${f}.ts`), 'utf8').matchAll(
+        /import\s+(?!type\b)[^;]*?['"]([^'"]+)['"]/g,
+      ))
+        if (from !== '@kete/sums' && !opened.some((o) => from === `./${o}.ts`))
+          problems.push(`packages/${name}/${f}.ts: goes to a browser, and brings ${from}`);
     for (const file of walk(dir)) {
       const path = relative(root, file).split(sep).join('/');
       const source = readFileSync(file, 'utf8');
@@ -115,7 +134,8 @@ export function checkRules(root) {
       if (!CODE.test(file)) continue;
       const test = file.endsWith('.test.ts');
       for (const [, used, deep] of source.matchAll(/from\s+['"]@kete\/([a-z-]+)(\/[^'"]*)?['"]/g)) {
-        if (deep) problems.push(`${path}: imports the inside of @kete/${used}`);
+        if (deep && !REACHED.includes(used + deep))
+          problems.push(`${path}: imports the inside of @kete/${used}`);
         const typed = !new RegExp(`import\\s+(?!type\\b)[^;]*?['"]@kete/${used}['"]`).test(source);
         if (
           !allowed.includes(used) &&
@@ -137,9 +157,9 @@ export function checkRules(root) {
   // The screens know the modules by their types only: no engine ever reaches a browser.
   for (const file of walk(join(root, 'apps/web/src')).filter((f) => CODE.test(f)))
     if (
-      /import\s+(?!type\b)[^;]*?['"]@(kete\/(?!(ui|chat|displays|intelligent-ui)['"])|suscito\/)/.test(
-        readFileSync(file, 'utf8'),
-      )
+      new RegExp(
+        `import\\s+(?!type\\b)[^;]*?['"]@(kete/(?!(ui|chat|displays|intelligent-ui|${REACHED.join('|')})['"])|suscito/)`,
+      ).test(readFileSync(file, 'utf8'))
     )
       problems.push(`${relative(root, file).split(sep).join('/')}: imports more than types`);
   for (const app of ['web', 'server'])

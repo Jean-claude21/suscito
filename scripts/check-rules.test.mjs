@@ -25,3 +25,25 @@ it('refuses a file too long to be read at once, tests and texts aside', () => {
   ]);
   rmSync(root, { recursive: true });
 });
+
+it('lets a browser reach only what a module opens to it, as long as no engine follows', () => {
+  const root = mkdtempSync(join(tmpdir(), 'rules-'));
+  const write = (path, text) => {
+    mkdirSync(join(root, path, '..'), { recursive: true });
+    writeFileSync(join(root, path), text);
+  };
+  const exports = { '.': './index.ts', './form': './form.ts', './blocks': './blocks.ts' };
+  write('packages/base/package.json', JSON.stringify({ exports }));
+  write('packages/base/README.md', '');
+  write('packages/base/blocks.ts', "import type { Rule } from './rules.ts';");
+  write('packages/base/form.ts', "import { worked } from '@kete/sums';");
+  write('apps/web/src/form.tsx', "import { derived } from '@kete/base/form';");
+  expect(checkRules(root)).toEqual([]);
+  write('packages/base/form.ts', "import { createBase } from './base.ts';");
+  write('apps/web/src/form.tsx', "import { createBase } from '@kete/base';");
+  expect(checkRules(root)).toEqual([
+    'packages/base/form.ts: goes to a browser, and brings ./base.ts',
+    'apps/web/src/form.tsx: imports more than types',
+  ]);
+  rmSync(root, { recursive: true });
+});

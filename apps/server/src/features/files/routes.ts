@@ -2,9 +2,11 @@ import { KeteError } from '@kete/core';
 import { FILE_GROUPS, FILE_SIZE, type FilePlace, isShown } from '@kete/files';
 import { read } from '@kete/work';
 import type { Context } from 'hono';
+import { isFrozen } from '@kete/base';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import {
+  access,
   allowed,
   type App,
   type Asked,
@@ -15,9 +17,10 @@ import {
   me,
   type Services,
 } from '../../platform/http.ts';
+import { JOINED } from './tools.ts';
 
 /** What a file may be attached to by itself; to a message, it goes with the message. */
-const Place = z.templateLiteral([z.enum(['agent', 'team', 'case']), ':', z.uuid()]);
+const Place = z.templateLiteral([z.enum(['agent', 'team', 'case', JOINED]), ':', z.uuid()]);
 const SEND = /^\/v1\/c\/[^/]+\/files$/;
 
 /** The one address that takes bytes, and how many. */
@@ -40,7 +43,7 @@ export const fileSending = {
 };
 
 export function fileRoutes(co: App, { db, engine, hub }: Services) {
-  const { files, work } = engine;
+  const { base, files, work } = engine;
   const here = inCompany(db);
   const place = (raw: string | undefined): FilePlace => {
     const read = Place.safeParse(raw);
@@ -50,7 +53,8 @@ export function fileRoutes(co: App, { db, engine, hub }: Services) {
   };
   /** What an agent keeps for good is part of who it is: it is for who manages. */
   const mayPlace = (c: Asked, { kind }: FilePlace) => {
-    if (!allowed(c, kind === 'case' ? 'work' : 'manage')) throw new KeteError('not_allowed', 403);
+    if (!allowed(c, kind === 'case' || kind === JOINED ? 'work' : 'manage'))
+      throw new KeteError('not_allowed', 403);
   };
   co.post('/files', may('work'), async (c) => {
     const on = c.req.query('on') ? place(c.req.query('on')) : null;
@@ -60,6 +64,7 @@ export function fileRoutes(co: App, { db, engine, hub }: Services) {
       // A talk one is not in is not there.
       if (on?.kind === 'case' && !(await work.titles(tx, [on.id])).length)
         throw new KeteError('case_unknown', 404);
+      if (on?.kind === JOINED) await base.get(tx, access(c), on.id);
       const made = await files.add(tx, { name: c.req.query('name') ?? '', bytes, actor: me(c) });
       if (on) await files.attach(tx, [made.id], [on]);
       return made;
@@ -96,9 +101,17 @@ export function fileRoutes(co: App, { db, engine, hub }: Services) {
         const found = await files.list(tx, searched(c));
         const cases = found.flatMap((f) => f.on.flatMap((p) => (p.kind === 'case' ? [p.id] : [])));
         const titles = await work.titles(tx, [...new Set(cases)]);
+        const kept = found.flatMap((f) => f.on.flatMap((p) => (p.kind === JOINED ? [p.id] : [])));
+        const records = await tx.query<{ id: string; title: string; model: string }>(
+          `select id, title, model_id as model from records
+           where id = any($1::uuid[]) and deleted_at is null`,
+          [kept],
+        );
         // Where each was first given, so that one can go back there.
         return found.map((f) => ({
           ...f,
+          record:
+            records.rows.find((r) => f.on.some((p) => p.kind === JOINED && p.id === r.id)) ?? null,
           case: titles.find((t) => f.on.some((p) => p.kind === 'case' && p.id === t.id)) ?? null,
         }));
       }),
@@ -124,7 +137,15 @@ export function fileRoutes(co: App, { db, engine, hub }: Services) {
   co.delete('/files/:id', async (c) => {
     const on = place(c.req.query('on'));
     mayPlace(c, on);
-    await here(c, (tx) => files.detach(tx, id(c), on));
+    await here(c, async (tx) => {
+      if (on.kind === JOINED) {
+        const { model, values } = await base.get(tx, access(c), on.id);
+        const { freeze } = (await base.models(tx, access(c))).find((m) => m.id === model)!;
+        // What was settled with it stays with it.
+        if (isFrozen(freeze, values)) throw new KeteError('record_frozen', 409);
+      }
+      await files.detach(tx, id(c), on);
+    });
     hub.tell(`company:${c.get('company')}`, 'files');
     return c.body(null, 204);
   });

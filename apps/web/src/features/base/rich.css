@@ -1,0 +1,326 @@
+/* A model being written: its sections, and what is rarely set. */
+.fsec {
+  width: 100%;
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.fsec + .fsec {
+  padding-top: 18px;
+}
+.fsec > header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fsec > header .inp {
+  flex: 1;
+  min-width: 0;
+  font-weight: 650;
+}
+.fe > .more,
+.fe > .cols,
+.fe > .serial,
+.col1 > .fd,
+.col1 > .more {
+  grid-column: 1/-1;
+}
+.more > summary {
+  font-size: 12.5px;
+}
+.more > summary i {
+  font-weight: 400;
+  margin-left: 10px;
+  color: var(--t3);
+}
+.more > div {
+  display: grid;
+  gap: 14px;
+  padding: 12px 0 4px;
+}
+.serial,
+.cols,
+.calc {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.cols {
+  justify-items: start;
+}
+.cols h4,
+.more h4 {
+  color: var(--t2);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.col1 {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px 32px;
+  gap: 8px;
+  align-items: center;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--b1);
+}
+.opnds {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.opnds > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.opnds > span > i {
+  width: 14px;
+  color: var(--t3);
+  text-align: center;
+}
+.opnds .inp {
+  width: auto;
+  max-width: 220px;
+}
+.opnds input.inp {
+  width: 96px;
+}
+.blks {
+  display: grid;
+  border-top: 1px solid var(--b1);
+}
+.blks li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid var(--b1);
+}
+.blks li > button:first-child {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 8px;
+  text-align: left;
+}
+.blks li > button:first-child:hover {
+  background: var(--sec);
+}
+.blks b {
+  font-weight: 600;
+}
+.blks span {
+  color: var(--t3);
+  font-size: 12.5px;
+}
+
+/* A record: written by sections, then read. */
+.rsec {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.rsec + .rsec {
+  padding-top: 10px;
+}
+.worked {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  padding: 4px 0;
+}
+.worked output {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.num1 {
+  font-variant-numeric: tabular-nums;
+}
+.lns {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  min-width: 0;
+}
+.lns-w {
+  width: 100%;
+  overflow-x: auto;
+}
+.lns table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.lns :is(th, td) {
+  padding: 7px 10px 7px 0;
+  border-bottom: 1px solid var(--b1);
+  text-align: left;
+  vertical-align: top;
+}
+.lns th {
+  color: var(--t2);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.lns .n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lns tfoot td {
+  border-bottom: 0;
+}
+.lns td .inp {
+  min-width: 84px;
+}
+.lns .n .inp {
+  text-align: right;
+}
+.lns .n .unit {
+  justify-content: flex-end;
+}
+.lns td.k-text .inp {
+  min-width: 160px;
+}
+form .lns th.n {
+  width: 150px;
+}
+.rsec h3 {
+  color: var(--text);
+  font-size: 14.5px;
+  font-weight: 650;
+}
+form .lns td {
+  vertical-align: middle;
+}
+.lns-l {
+  display: none;
+}
+.lns-x {
+  width: 32px;
+}
+.recs {
+  display: grid;
+  gap: 26px;
+}
+.recs section > h2:first-child {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.rec > .whole {
+  grid-template-columns: minmax(0, 1fr);
+}
+.onrec {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+.onrec > .sc {
+  flex: 1;
+  min-width: 0;
+}
+.onrec > .pan {
+  width: 380px;
+}
+.onrec .pan-in:has(> .cv) {
+  display: flex;
+  padding: 0;
+  overflow: hidden;
+}
+.onrec .col {
+  display: grid;
+  gap: 22px;
+}
+.onrec .col section {
+  margin: 0;
+  padding: 0;
+}
+.marks {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+.mark {
+  padding: 2px 9px;
+  border-radius: var(--r2);
+  background: var(--soft);
+  color: var(--acc-ink);
+  font-size: 12.5px;
+}
+.frz {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.frz .ic {
+  flex: none;
+  margin-top: 2px;
+}
+.lkd a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 8px 9px 0;
+  border-bottom: 1px solid var(--b1);
+}
+.lkd a:hover {
+  color: var(--acc-ink);
+}
+@media (max-width: 860px) {
+  .onrec > .pan {
+    width: auto;
+  }
+  .col1 {
+    grid-template-columns: minmax(0, 1fr) 118px 32px;
+  }
+  /* Each line stands by itself, its names beside its values. */
+  .lns thead {
+    display: none;
+  }
+  .lns :is(table, tbody, tfoot) {
+    display: block;
+  }
+  .lns tr {
+    position: relative;
+    display: grid;
+    gap: 8px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--b1);
+  }
+  .lns td,
+  .lns .n {
+    display: grid;
+    grid-template-columns: 116px minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+  .lns .n .unit {
+    justify-content: flex-start;
+  }
+  .lns .n .inp {
+    text-align: left;
+  }
+  .lns td .inp {
+    min-width: 0;
+  }
+  .lns-l {
+    display: block;
+    color: var(--t2);
+    font-size: 12.5px;
+  }
+  .lns .lns-e,
+  .lns tfoot td:has(.lns-t) {
+    display: none;
+  }
+  .lns .lns-x {
+    width: auto;
+    order: -1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    font-weight: 600;
+  }
+}

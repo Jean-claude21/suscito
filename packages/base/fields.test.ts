@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyValues, asJsonSchema, exactAmount, Field, ModelFields, toCsv } from './index.ts';
-import { readValue } from './fields.ts';
+import { readValue } from './values.ts';
 import type { Entry } from './index.ts';
 
 const f = (raw: Record<string, unknown>) => Field.parse({ key: 'x', label: 'X', ...raw });
