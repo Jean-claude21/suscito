@@ -4,7 +4,7 @@ import type { z } from 'zod';
 import { type Attribution, type Someone, TeamDefinition } from './domain.ts';
 import type { HeldAttribution } from './model.ts';
 import { known, read } from './read.ts';
-import { followTeams, leaveTeam } from './talks.ts';
+import { follow, leavePlace } from './channels.ts';
 
 export interface Team {
   id: string;
@@ -93,7 +93,7 @@ export async function saveTeam(tx: Scoped, input: TeamInput, held: Attributions)
       throw error;
     });
   for (const a of moving) await held.saveAttribution(tx, a);
-  await followTeams(tx);
+  await follow(tx);
   return rows[0]!;
 }
 
@@ -137,7 +137,7 @@ async function handOver(
 
 /** Those below it depend from then on on the one above. */
 export async function removeTeam(tx: Scoped, id: string): Promise<void> {
-  await leaveTeam(tx, id);
+  await leavePlace(tx, { team: id });
   await tx.query(
     `update teams set parent_id = (select parent_id from teams where id = $1) where parent_id = $1`,
     [id],
@@ -161,5 +161,5 @@ export async function leaveTeams(tx: Scoped, id: string): Promise<void> {
       }),
     ]);
   }
-  await followTeams(tx);
+  await follow(tx);
 }

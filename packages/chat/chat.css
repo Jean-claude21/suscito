@@ -51,7 +51,7 @@
 .cv-i:first-child .cv-day {
   margin-top: 0;
 }
-.cv-i > :not(.mg, .cv-day) {
+.cv-i > :not(.mg, .cv-day, .cv-new) {
   margin: 18px 0;
 }
 .cv-down {
@@ -177,6 +177,64 @@
   padding: 6px 0 0 14px;
   display: grid;
   gap: 3px;
+}
+
+/* What was not read yet */
+.cv-i > .cv-new {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 14px;
+  color: var(--acc-ink);
+  font-size: 12px;
+  font-weight: 600;
+  scroll-margin-top: 24px;
+}
+.cv-new::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--acc-ink);
+}
+.cv-new + .mg {
+  margin-top: 0;
+}
+.cv-old {
+  display: block;
+  min-height: 32px;
+  margin: 0 auto 12px;
+  color: var(--acc-ink);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.cv-old:hover {
+  text-decoration: underline;
+}
+
+/* What one may do with a message, at its top corner */
+.mg {
+  position: relative;
+}
+.mg > .mg-a {
+  flex: none;
+  position: absolute;
+  top: -18px;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  gap: 1px;
+  padding: 2px;
+  border: 1px solid var(--b2);
+  border-radius: var(--r3);
+  background: var(--card);
+  box-shadow: 0 2px 8px #0001;
+  opacity: 0;
+  pointer-events: none;
+}
+.cv-i:is(:hover, .on) .mg-a,
+.mg-a:focus-within {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 /* Who read it */

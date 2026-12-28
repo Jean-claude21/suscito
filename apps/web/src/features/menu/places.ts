@@ -39,6 +39,8 @@ export function useHere() {
     const team = teams.find((g) => g.id === which);
     if (team && isIn(team, me.id)) place = 'talks';
   }
+  // So does a project.
+  if (page === 'projects' && search.show === 'talk') place = 'talks';
   // Someone new to the company is not a talk yet.
   if (page === 'agents' && which === 'new') place = 'company';
   if (page === 'connections' && mayManage) place = 'administration';

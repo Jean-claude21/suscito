@@ -9,7 +9,7 @@ import { BoardForm } from '../views/index.ts';
 import { Line, Set, useOn } from './line.tsx';
 import { type MenuApp, type Row, useMenu, useRows } from './pins.ts';
 import { narrow, useHere } from './places.ts';
-import { Add } from './second-bar.tsx';
+import { Add } from './line.tsx';
 
 /** What one works with: each application with its pages, then what belongs to none. */
 export function InApps() {

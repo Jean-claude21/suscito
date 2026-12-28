@@ -39,6 +39,10 @@ export interface Said {
   why?: ReactNode;
   /** What one may do with it. */
   foot?: ReactNode;
+  /** What others put on it, and what answers it. */
+  under?: ReactNode;
+  /** Gestures shown when one points at it, or touches it. */
+  acts?: ReactNode;
 }
 /** Someone, as a conversation knows them. */
 export interface Present {
@@ -71,6 +75,9 @@ export interface Working {
 /** Said within this time by the same person, messages stand together. */
 const TOGETHER = 5 * 60_000;
 
+/** Beyond, their names say less than how many they are. */
+const MANY = 6;
+
 /** A conversation: what was said, what is being done, and where one writes. */
 export function Conversation({
   items,
@@ -81,6 +88,8 @@ export function Conversation({
   show,
   names = [],
   readBy = [],
+  fresh,
+  onEarlier,
 }: {
   items: Item[];
   label?: string;
@@ -95,6 +104,10 @@ export function Conversation({
   names?: string[];
   /** Who read it to the end. */
   readBy?: Present[];
+  /** The first message not read yet: it is where one begins. */
+  fresh?: string | undefined;
+  /** Something was said before: brings more of it. */
+  onEarlier?: (() => void) | undefined;
 }) {
   const room = useRef<HTMLDivElement>(null);
   const hand = useRef<{ take(files: Iterable<File>): void }>(null);
@@ -103,6 +116,9 @@ export function Conversation({
   const [below, setBelow] = useState<'no' | 'more' | 'new'>('no');
   const [over, setOver] = useState(false);
   const last = items.at(-1);
+  /** The message one touched, where nothing can be pointed at. */
+  const [touched, touch] = useState<string>();
+  const ends = useRef<{ first?: string | undefined; last?: string | undefined }>({});
 
   const down = (smooth = false) =>
     room.current?.scrollTo({
@@ -110,6 +126,19 @@ export function Conversation({
       ...(smooth ? { behavior: 'smooth' } : {}),
     });
   useLayoutEffect(() => {
+    const was = ends.current;
+    ends.current = { first: items[0]?.id, last: last?.id };
+    // More of what was said before: what one was reading stays under their eyes.
+    if (was.first && was.first !== items[0]?.id && was.last === last?.id)
+      // Nothing is returned: some browsers answer with a promise, that would be taken for an undoing.
+      return void room.current
+        ?.querySelector(`[data-item="${CSS.escape(was.first)}"]`)
+        ?.scrollIntoView({ block: 'start' });
+    const from = !was.first && fresh && room.current?.querySelector('.cv-new');
+    if (from) {
+      from.scrollIntoView({ block: 'start' });
+      return scrolled();
+    }
     // One's own words are always followed.
     if (following.current || (last?.kind === 'said' && last.mine)) down();
     else setBelow('new');
@@ -167,12 +196,27 @@ export function Conversation({
       >
         {items.length || working ? (
           <div className="cv-in">
+            {onEarlier && (
+              <button type="button" className="cv-old" onClick={onEarlier}>
+                {t('earlier')}
+              </button>
+            )}
             {items.map((item, i) => {
               const before = items[i - 1];
               const day = !before || dayName(before.at) !== dayName(item.at);
               return (
-                <div key={item.id} className="cv-i">
+                <div
+                  key={item.id}
+                  data-item={item.id}
+                  className={`cv-i ${item.id === touched ? 'on' : ''}`}
+                  onClick={(e) => {
+                    if (!matchMedia('(hover: none)').matches) return;
+                    if (!(e.target as Element).closest('a, button, input, summary'))
+                      touch(item.id === touched ? undefined : item.id);
+                  }}
+                >
                   {day && <p className="cv-day">{dayName(item.at)}</p>}
+                  {item.id === fresh && <p className="cv-new">{t('new_since')}</p>}
                   {item.kind === 'placed' ? (
                     item.node
                   ) : (
@@ -181,6 +225,7 @@ export function Conversation({
                       names={names}
                       more={
                         !day &&
+                        item.id !== fresh &&
                         before?.kind === 'said' &&
                         before.by.id === item.by.id &&
                         before.by.note === item.by.note &&
@@ -198,7 +243,9 @@ export function Conversation({
                     <span key={p.id}>{p.face}</span>
                   ))}
                 </span>
-                {t('read_by', { names: readBy.map((p) => p.name).join(', ') })}
+                {readBy.length > MANY
+                  ? t('read_by_n', { n: readBy.length })
+                  : t('read_by', { names: readBy.map((p) => p.name).join(', ') })}
               </p>
             )}
             {working && <Doing {...working} />}
@@ -261,7 +308,13 @@ function Message({ said, more, names }: { said: Said; more: boolean; names: stri
             {!plain && text && <CopyButton text={text} />}
           </div>
         )}
+        {said.under}
       </div>
+      {said.acts && (
+        <div className="mg-a" role="group" aria-label={t('gestures')}>
+          {said.acts}
+        </div>
+      )}
     </div>
   );
 }

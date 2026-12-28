@@ -12,6 +12,7 @@ export function Panel<K extends string>({
   tab,
   onTab,
   onClose,
+  whole,
   children,
 }: {
   title: string;
@@ -20,6 +21,8 @@ export function Panel<K extends string>({
   tab?: K;
   onTab?(tab: K): void;
   onClose(): void;
+  /** What is in it fills it, and scrolls by itself. */
+  whole?: boolean;
   children: ReactNode;
 }) {
   const box = useRef<HTMLElement>(null);
@@ -35,7 +38,8 @@ export function Panel<K extends string>({
       aria-labelledby={id}
       onKeyDown={(e) => {
         // Neither a window opened from here, nor words being written, are left by accident.
-        if (e.key !== 'Escape' || (e.target as HTMLElement).closest('dialog, textarea')) return;
+        if (e.key !== 'Escape' || (e.target as HTMLElement).closest('dialog')) return;
+        if (e.target instanceof HTMLTextAreaElement && e.target.value) return;
         onClose();
       }}
     >
@@ -60,7 +64,7 @@ export function Panel<K extends string>({
         )}
         <IconButton icon="x" name={t('close')} onClick={onClose} />
       </header>
-      <div className="pan-in">{children}</div>
+      <div className={whole ? 'pan-all' : 'pan-in'}>{children}</div>
     </aside>
   );
 }

@@ -9,7 +9,7 @@ import { TeamForm } from '../teams/index.ts';
 import { Line, Set } from './line.tsx';
 import { useRows } from './pins.ts';
 import { narrow, useHere } from './places.ts';
-import { Add } from './second-bar.tsx';
+import { Add } from './line.tsx';
 
 /** Who is here, how the work goes, and what the company knows. */
 export function InCompany() {

@@ -5,7 +5,7 @@ import { ApiError, call, type TeamJ, useCompany, useDo } from '../../shared/api.
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
 import { Documents, Held, Lately, Made, Now, Skills } from '../agents/index.ts';
-import { TeamTalk } from '../talks/index.ts';
+import { PlaceTalk } from '../talks/index.ts';
 import { TeamBoards } from '../views/index.ts';
 import { TeamForm, useTeamSave } from './form.tsx';
 import { MemberCard, WhoLink } from './member.tsx';
@@ -43,7 +43,16 @@ function Shown({ team }: { team: TeamJ }) {
   return show || !inIt ? (
     <One team={team} which={inIt && which} />
   ) : (
-    <TeamTalk team={{ ...team.definition, id: team.id, talk: team.talk }} head={which} />
+    <PlaceTalk
+      of={{
+        kind: 'team',
+        id: team.id,
+        name: team.definition.name,
+        purpose: team.definition.purpose,
+        talk: team.talk,
+      }}
+      head={which}
+    />
   );
 }
 

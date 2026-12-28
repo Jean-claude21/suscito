@@ -45,7 +45,9 @@ export function createReach({
     if (held.kind !== 'talk') return null;
     const persons = held.members.filter((m) => m.kind === 'person');
     return (
-      run.asker ?? (await lastPerson(tx, held.id)) ?? (persons.length === 1 ? persons[0]!.id : null)
+      run.asker ??
+      (await lastPerson(tx, held.id, run.thread)) ??
+      (persons.length === 1 ? persons[0]!.id : null)
     );
   }
   /** What this agent sees by itself, or for this person: what both may. */
@@ -122,8 +124,8 @@ export function createReach({
     const them = { kind: 'person', id: asker } as const;
     const { rows } = await tx.query<{ text: string }>(
       `select text from messages where case_id = $1 and actor ->> 'id' = $2 and text <> ''
-       order by position desc limit 1`,
-      [group.id, asker],
+         and (thread is not distinct from $3 or id = $3) order by position desc limit 1`,
+      [group.id, asker, run.thread],
     );
     const text = rows[0]?.text ?? '';
     const talk = await openTalk(tx, { by: them, with: [me], title: text.slice(0, 80) });
@@ -135,15 +137,15 @@ export function createReach({
       );
     await markSeen(tx, talk, asker);
     await tx.query(
-      `insert into messages (space_id, case_id, actor, text, run_id, aside)
-       values (kete_space(), $1, $2, '', $3, $4)`,
-      [group.id, json(me), run.id, json({ talk, to: asker, models })],
+      `insert into messages (space_id, case_id, actor, text, run_id, aside, thread)
+       values (kete_space(), $1, $2, '', $3, $4, $5)`,
+      [group.id, json(me), run.id, json({ talk, to: asker, models }), run.thread],
     );
     await tx.query(
-      `update runs set case_id = $2, aside_of = $3, must = true, asker = $4 where id = $1`,
+      `update runs set case_id = $2, aside_of = $3, must = true, asker = $4, thread = null where id = $1`,
       [run.id, talk, group.id, asker],
     );
-    Object.assign(run, { case: talk, asideOf: group.id, must: true, asker });
+    Object.assign(run, { case: talk, asideOf: group.id, thread: null, must: true, asker });
     now.case = await lockCase(tx, talk);
     now.present = await present(tx, now.case.members);
     await tx.query('update cases set moved_at = now() where id = any($1::uuid[])', [

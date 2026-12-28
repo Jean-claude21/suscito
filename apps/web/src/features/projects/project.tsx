@@ -1,9 +1,10 @@
-import { Button, IconButton, Loading, PageHead, Part, Problem, Sure } from '@kete/ui';
-import { Link, useNavigate, useParams } from '@tanstack/react-router';
-import { useState } from 'react';
+import { Button, IconButton, Loading, PageHead, Part, Problem, Seg, Sure } from '@kete/ui';
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import { type ReactNode, useState } from 'react';
 import { ApiError, call, type ProjectJ, useCompany, useDo } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
+import { PlaceTalk } from '../talks/index.ts';
 import { Aim, WhoLink } from '../teams/index.ts';
 import { ProjectForm, useProjectSave } from './form.tsx';
 import { type SaveProject, Steps } from './steps.tsx';
@@ -14,11 +15,37 @@ export function Project() {
   if (!loaded) return <Loading />;
   const found = work!.projects.find((p) => p.id === id);
   if (!found) return <Problem error={new ApiError('project_unknown', 404)} />;
-  return <One key={id} project={found} />;
+  return <Shown key={id} project={found} />;
+}
+
+/** A project is, and those who are in it talk: two faces of the same page. */
+function Shown({ project }: { project: ProjectJ }) {
+  const { me } = useCompany();
+  const { definition: d, id, talk } = project;
+  const inIt = d.members.some((m) => m.id === me.id);
+  const { show } = useSearch({ strict: false }) as { show?: 'talk' };
+  const go = useNavigate();
+  const which = inIt && (
+    <Seg
+      small
+      name={d.name}
+      value={show ?? 'about'}
+      onChange={(next) => void go({ to: '.', search: next === 'talk' ? { show: next } : {} })}
+      options={[
+        ['talk', t('conversation')],
+        ['about', t('the_project')],
+      ]}
+    />
+  );
+  return show && inIt ? (
+    <PlaceTalk of={{ kind: 'project', id, name: d.name, purpose: d.why, talk }} head={which} />
+  ) : (
+    <One project={project} which={which} />
+  );
 }
 
 /** What is aimed at, what comes next, and who does it, from whichever team. */
-function One({ project }: { project: ProjectJ }) {
+function One({ project, which }: { project: ProjectJ; which: ReactNode }) {
   const { id: company, mayManage, mayWork, me } = useCompany();
   const { who, teams, isIn, placeText } = useTeam();
   const go = useNavigate();
@@ -38,6 +65,7 @@ function One({ project }: { project: ProjectJ }) {
   return (
     <>
       <PageHead title={d.name}>
+        {which}
         {d.ended && <span className="ft">{t('project_over')}</span>}
         {may && (
           <>

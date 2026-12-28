@@ -129,7 +129,7 @@ async function work(prompt) {
     await tool('write_file', { name: 'Summary.md', text: `# Summary\n\n${said.join('\n')}` });
     return `Here is what I read:\n\n${said.join('\n')}`;
   }
-  return `I can use ${names.length} tools. You said: ${read.conversation.at(-1).text}`;
+  return `I can use ${names.length} tools. You said: ${(read.thread ?? read.conversation).at(-1).text}`;
 }
 
 createInterface({ input: process.stdin }).on('line', async (line) => {

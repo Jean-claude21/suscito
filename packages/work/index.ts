@@ -25,6 +25,9 @@ export {
 } from './base-tools.ts';
 export { type Briefing, BriefingDefinition, type Brought } from './briefings.ts';
 export { Hours, isWithin, nextTime, Time } from './clock.ts';
+export { type Channel, ChannelInput } from './channels.ts';
+export type { Found } from './finding.ts';
+export { type Mark, SIGNS, type Vote, VoteInput } from './marks.ts';
 export { read } from './read.ts';
 export { isAloud } from './telling.ts';
 export {

@@ -12,7 +12,7 @@ export function RecordTalk({ record, title }: { record: string; title: string })
   const { data, error, refetch } = useRecordTalk(record);
   if (error) return <Problem error={error} retry={() => void refetch()} />;
   if (!data) return <Loading />;
-  if (data.talk) return <TalkRoom key={data.talk} id={data.talk} />;
+  if (data.talk) return <TalkRoom key={data.talk} id={data.talk} here />;
   return (
     <NewRoom
       to={{ record }}

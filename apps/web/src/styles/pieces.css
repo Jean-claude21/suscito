@@ -152,8 +152,12 @@ button.tl:hover {
 .pr .on {
   background: var(--sec-h);
 }
-.pr span {
+.pr button > span:nth-last-child(2) {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .pr i {
   color: var(--t3);

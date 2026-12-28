@@ -1,5 +1,9 @@
 // What is said, and to whom among the people.
 import { type Actor, KeteError, type Scoped } from '@kete/core';
+import type { Place } from './channels.ts';
+import { placeTalk } from './channels.ts';
+import { newVote, type VoteInput } from './marks.ts';
+import { followersOf, followThread, rootOf, threadSeen } from './threads.ts';
 import {
   join,
   markSeen,
@@ -8,7 +12,6 @@ import {
   namedIn,
   openTalk,
   recordTalk,
-  teamTalk,
   type Who,
 } from './talks.ts';
 import type { Piece } from '@kete/pieces';
@@ -33,14 +36,14 @@ export function createWords({
   async function open(
     tx: Scoped,
     input: { by: Actor } & (
-      | { team: string }
+      | Place
       | { record: string }
       | { with: Who[]; title?: string | undefined; group?: boolean | undefined }
     ),
   ): Promise<Case> {
     const id =
-      'team' in input
-        ? await teamTalk(tx, input.team, input.by)
+      'team' in input || 'project' in input
+        ? await placeTalk(tx, input, input.by)
         : 'record' in input
           ? await recordTalk(tx, input.record, input.by)
           : await openTalk(tx, input);
@@ -55,6 +58,9 @@ export function createWords({
   }
   async function seen(tx: Scoped, id: string, who: string): Promise<void> {
     if (await markSeen(tx, id, who)) await signal(tx, { kind: 'talk.seen', case: id, who });
+  }
+  async function seenIn(tx: Scoped, id: string, thread: string, who: string): Promise<void> {
+    if (await threadSeen(tx, thread, who)) await signal(tx, { kind: 'talk.seen', case: id, who });
   }
   /** On a record, whoever writes is in the talk, and whoever is named: nobody is invited first. */
   async function gather(tx: Scoped, talk: Case, said: { actor: Actor; text: string }) {
@@ -86,13 +92,24 @@ export function createWords({
       piece?: Piece;
       /** The program that wrote it in the name of this person. */
       through?: string;
+      /** The message it answers, beside the talk. What a run says goes where it was called. */
+      thread?: string | undefined;
+      /** Everyone gives an opinion; the text is the question. */
+      vote?: VoteInput | undefined;
     },
   ): Promise<Message> {
     if (!input.text.trim() && !input.bare && !input.piece) throw new KeteError('empty_message');
     const held = await lockCase(tx, input.case);
+    const { actor } = input;
+    const thread = input.thread ?? (input.run ? await threadOfRun(tx, input.run) : null);
+    const root = thread ? await rootOf(tx, held.id, thread) : null;
+    if (held.channel && held.state === 'closed') throw new KeteError('talk_closed', 409);
+    // Announcements are written by a few; what answers one is open to everyone.
+    if (held.channel === 'news' && !root && !held.members.some((m) => m.id === actor.id && m.posts))
+      throw new KeteError('cannot_publish', 403);
     const { rows } = await tx.query<Message>(
-      `insert into messages (space_id, case_id, actor, text, run_id, piece, through)
-       values (kete_space(), $1, $2, $3, $4, $5, $6) returning ${MESSAGE}`,
+      `insert into messages (space_id, case_id, actor, text, run_id, piece, through, thread, vote)
+       values (kete_space(), $1, $2, $3, $4, $5, $6, $7, $8) returning ${MESSAGE}`,
       [
         held.id,
         json(input.actor),
@@ -100,11 +117,14 @@ export function createWords({
         input.run ?? null,
         input.piece ? json(input.piece) : null,
         input.through ?? null,
+        thread,
+        input.vote ? json(newVote(input.vote)) : null,
       ],
     );
     if (held.kind === 'talk') {
       if (held.record) held.members = await gather(tx, held, input);
-      await markSeen(tx, held.id, input.actor.id);
+      if (root) await follows(tx, held, root, input);
+      else await markSeen(tx, held.id, actor.id);
       await call(tx, held, rows[0]!);
       // What an agent says is told once it is done: it may say several things.
       if (input.actor.kind === 'person') await toPeople(tx, held, rows[0]!);
@@ -112,15 +132,45 @@ export function createWords({
     await moved(tx, held.id);
     return rows[0]!;
   }
+  const threadOfRun = async (tx: Scoped, run: string) =>
+    (await tx.query<{ thread: string | null }>('select thread from runs where id = $1', [run]))
+      .rows[0]?.thread ?? null;
+  /** Whoever wrote in a thread, began it or is named there, is told of what comes next. */
+  async function follows(
+    tx: Scoped,
+    talk: Case,
+    root: Pick<Message, 'id' | 'actor'>,
+    { actor, text }: Pick<Message, 'actor' | 'text'>,
+  ): Promise<void> {
+    const named = namedIn(text, await present(tx, talk.members));
+    const people = [root.actor, actor, ...named].filter((w) => w.kind === 'person');
+    await followThread(tx, root.id, [...new Set(people.map((p) => p.id))]);
+    await threadSeen(tx, root.id, actor.id);
+  }
   /** Tells the application to whom it is said, among the people. */
-  async function toPeople(tx: Scoped, talk: Case, said: Pick<Message, 'actor' | 'text'>) {
+  async function toPeople(
+    tx: Scoped,
+    talk: Case,
+    said: Pick<Message, 'actor' | 'text' | 'thread'>,
+  ) {
     const people = talk.members.filter((m) => m.kind === 'person' && m.id !== said.actor.id);
     if (!people.length) return;
-    const alone = talk.members.length === 2;
+    // Alone with someone, or announced: it is for each of them. In a thread, for those who follow it.
+    const alone = talk.members.length === 2 || (talk.channel === 'news' && !said.thread);
+    const following = said.thread ? await followersOf(tx, said.thread, talk) : [];
     const named = alone ? [] : namedIn(said.text, await present(tx, talk.members));
-    const to = people.map((p) => p.id).filter((id) => alone || named.some((n) => n.id === id));
+    const to = people
+      .map((p) => p.id)
+      .filter((id) => alone || following.includes(id) || named.some((n) => n.id === id));
     if (to.length)
-      await signal(tx, { kind: 'said', case: talk.id, by: said.actor, text: said.text, to });
+      await signal(tx, {
+        kind: 'said',
+        case: talk.id,
+        thread: said.thread,
+        by: said.actor,
+        text: said.text,
+        to,
+      });
   }
   /** It read, and has nothing to add. */
   async function silent(tx: Scoped, now: Current): Promise<void> {
@@ -132,6 +182,6 @@ export function createWords({
     await moved(tx, now.run.case);
   }
 
-  return { open, inTalk, seen, say, toPeople, silent };
+  return { open, inTalk, seen, seenIn, say, toPeople, silent };
 }
 export type Words = ReturnType<typeof createWords>;

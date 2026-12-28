@@ -1,5 +1,9 @@
 import { type Scoped } from '@kete/core';
 import { createAnswers } from './answers.ts';
+import { arrive, createChannels, depart } from './channels.ts';
+import { find } from './finding.ts';
+import { createMarks } from './marks.ts';
+import { threadOf } from './threads.ts';
 import { createCalls } from './calls.ts';
 import { createBriefings } from './briefings.ts';
 import { createHolders } from './holders.ts';
@@ -54,6 +58,8 @@ export function createWork({
   const starts = createStarts({ ...kit, ...holders, ...matters });
   const waking = createWaking({ ...kit, ...holders, ...matters });
   const words = createWords({ ...kit, ...holders, ...matters, ...waking });
+  const channels = createChannels(kit);
+  const marks = createMarks({ ...kit, ...matters, ...waking });
   const calls = createCalls({ ...kit, ...holders, ...matters });
   const reach = createReach({ ...kit, ...holders, ...matters, ...waking });
   const passes = createPasses({
@@ -104,7 +110,15 @@ export function createWork({
     leave: async (tx: Scoped, who: string) => {
       await leaveTeams(tx, who);
       await leaveProjects(tx, who);
+      await depart(tx, who);
     },
+    /** Someone new in the company. */
+    arrive,
+    ...channels,
+    ...marks,
+    find,
+    threadOf,
+    seenIn: words.seenIn,
     attributions: holders.attributions,
     saveAttribution: holders.saveAttribution,
     removeAttribution: holders.removeAttribution,

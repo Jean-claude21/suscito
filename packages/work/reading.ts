@@ -35,6 +35,7 @@ export function createReading({
       tries,
       agents: of,
       member,
+      kept,
       pair,
       ids,
       before,
@@ -48,6 +49,8 @@ export function createReading({
       agents?: string[];
       /** Only talks this one is in. */
       member?: string;
+      /** Only those a team, a project or the company keeps, whatever their age. */
+      kept?: boolean;
       /** The talk of these two people. */
       pair?: [string, string];
       ids?: string[];
@@ -63,11 +66,14 @@ export function createReading({
          (select min(r.not_before) from runs r where r.case_id = cases.id and r.state = 'ready'
            and r.back is not null and r.not_before > now()) as back,
          (select count(*)::int from messages m join talk_members t on t.case_id = m.case_id
-          where m.case_id = cases.id and t.id = kete_viewer() and m.position > t.seen) as unread,
+          where m.case_id = cases.id and t.id = kete_viewer() and m.thread is null
+            and m.position > t.seen)
+         + (select count(*)::int from messages r join followed f on f.thread = r.thread
+          where r.case_id = cases.id and f.who = kete_viewer() and r.position > f.seen) as unread,
          (select jsonb_build_object('actor', m.actor, 'text',
              left(coalesce(nullif(m.text, ''), m.piece ->> 'title', ''), 200),
              'aside', m.aside is not null) from messages m
-          where m.case_id = cases.id order by m.position desc limit 1) as last
+          where m.case_id = cases.id and m.thread is null order by m.position desc limit 1) as last
        from cases where ($1::text is null or state = $1) and kind = coalesce($2, nullif(kind, 'trial'))
          and ($3::timestamptz is null or moved_at < $3)
          and ($5::uuid[] is null or agent_id = any($5)
@@ -76,6 +82,7 @@ export function createReading({
            or exists (select 1 from talk_members t where t.case_id = cases.id and t.id = $6))
          and ($7::text is null or pair = $7) and ($8::uuid is null or tries = $8)
          and ($9::uuid[] is null or id = any($9))
+         and (not $10 or num_nonnulls(team_id, project_id, channel) > 0)
        order by moved_at desc, id limit $4`,
       [
         state ?? null,
@@ -87,6 +94,7 @@ export function createReading({
         pair ? pairOf(...pair) : null,
         tries ?? null,
         ids ?? null,
+        kept ?? false,
       ],
     );
     return rows;
@@ -145,8 +153,11 @@ export function createReading({
     );
     return !!rowCount;
   }
-  /** Everything about one case, in the order it happened. */
-  async function story(tx: Scoped, id: string) {
+  /**
+   * Everything about one case, in the order it happened. What was said comes from the end, 500 messages of
+   * it; or `from` one of them, a little before it. What is in a thread is read with it.
+   */
+  async function story(tx: Scoped, id: string, { from }: { from?: string | undefined } = {}) {
     const found = await tx.query<Case & { plan: Record<string, number> }>(
       `select ${CASE}, plan from cases where id = $1`,
       [id],
@@ -154,7 +165,26 @@ export function createReading({
     if (!found.rows[0]) throw new KeteError('case_unknown', 404);
     const { plan, ...held } = found.rows[0];
     const said = await tx.query<Message>(
-      `select ${MESSAGE} from messages where case_id = $1 order by position desc limit 500`,
+      `select ${MESSAGE} from messages where case_id = $1 and thread is null
+         and ($2::uuid is null or position >= (select min(b.position) from (
+           select position from messages where case_id = $1 and thread is null
+             and position <= (select coalesce(r.position, o.position) from messages o
+               left join messages r on r.id = o.thread where o.id = $2)
+           order by position desc limit 100) b))
+       order by position desc limit $3`,
+      [id, from ?? null, from ? 5000 : 500],
+    );
+    const messages = said.rows.reverse();
+    const first = messages[0];
+    const more = first
+      ? await tx.query(
+          'select 1 from messages where case_id = $1 and thread is null and position < $2 limit 1',
+          [id, first.position],
+        )
+      : null;
+    const pins = await tx.query<Message>(
+      `select ${MESSAGE} from messages where case_id = $1 and pinned is not null
+       order by pinned ->> 'at' desc limit 20`,
       [id],
     );
     const acted = await tx.query<Action>(
@@ -173,7 +203,10 @@ export function createReading({
         name: r.attribution ? (names.get(r.attribution) ?? '') : '',
         standing: r.attribution ? state.get(r.id)! : 'fresh',
       })),
-      messages: said.rows.reverse(),
+      messages,
+      /** Something was said before what is given. */
+      earlier: !!more?.rowCount,
+      pins: pins.rows,
       actions: acted.rows,
       tried: held.kind === 'trial' ? await triedIn(tx, id) : [],
       requests: (await requests(tx, { case: id })).reverse(),

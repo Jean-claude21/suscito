@@ -19,6 +19,7 @@ import type {
   Brought,
   Case,
   Fact,
+  Found,
   HeldAttribution,
   Lesson,
   Listed,
@@ -267,7 +268,42 @@ export const useTrials = (attribution: string) =>
     ['trials', attribution],
     `/attributions/${attribution}/trials`,
   );
-export const useStory = (id: string | null) => useRead<Story>(['case', id], `/cases/${id}`, !!id);
+export type SaidJ = Story['messages'][number];
+/** `from`: with all that was said since a little before this message. */
+export function useStory(id: string | null, from?: string) {
+  const { id: company, path } = useCompany();
+  return useQuery({
+    queryKey: [company, 'case', id, ...(from ? [from] : [])],
+    queryFn: () => call<Story>('GET', `${path}/cases/${id}${from ? `?from=${from}` : ''}`),
+    enabled: !!id,
+    // More of the same conversation: what is on the screen stays until it is there.
+    placeholderData: (before) => (from && before?.case.id === id ? before : undefined),
+  });
+}
+/** One message of a talk, and what answers it. */
+export const useThread = (talk: string, message: string) =>
+  useRead<Pick<Story, 'messages' | 'files'>>(
+    ['case', talk, 'thread', message],
+    `/cases/${talk}/messages/${message}/thread`,
+  );
+/** What was said that holds these words, in one talk or in all those one reads. */
+export function useSaid(text: string, talk?: string) {
+  const asked = text.trim();
+  return useQuery({
+    queryKey: [useCompany().id, 'cases', 'said', talk ?? '', asked],
+    queryFn: useSaidIn(asked, talk),
+    enabled: asked.length > 1,
+    placeholderData: keepPreviousData,
+  });
+}
+function useSaidIn(text: string, talk?: string) {
+  const { path } = useCompany();
+  return () =>
+    call<{ found: Json<Found>[]; talks: TalkJ[] }>(
+      'GET',
+      `${path}/said?${new URLSearchParams({ text, ...(talk ? { talk } : {}) })}`,
+    );
+}
 export const useModels = () => useRead<ModelJ[]>(['models'], '/models');
 export const useRecord = (id: string | undefined) =>
   useRead<EntryJ>(['record', id], `/records/${id}`, !!id);
@@ -366,6 +402,10 @@ export function useCases(
 /** The conversations one is in. */
 export const useMyTalks = () => useCases('talk', [], { mine: '1' });
 
+/** Those a team, a project or the company keeps: always there, however quiet. */
+export const useKeptTalks = () =>
+  useRead<CaseJ[]>(['cases', 'kept'], '/cases?kind=talk&mine=1&kept=1&state=open');
+
 /** The day it is here: what `today` means for who asks. */
 const dayHere = () => new Date().toLocaleDateString('sv');
 export type KeptViewJ = Json<KeptView>;
@@ -421,13 +461,26 @@ export function useChanges(record?: string) {
  */
 export function useDo<I, O = unknown>(
   job: (path: string, input: I) => Promise<O>,
-  { then = [], quiet = false }: { then?: string[]; quiet?: boolean } = {},
+  {
+    then = [],
+    quiet = false,
+    soon = false,
+  }: {
+    then?: string[];
+    quiet?: boolean;
+    /** It is done as soon as the server says so: what follows is read again meanwhile. */
+    soon?: boolean;
+  } = {},
 ) {
   const { id, path } = useCompany();
   return useMutation<O, Error, I>({
     mutationFn: (input) => job(path, input),
-    onSuccess: () =>
-      Promise.all(then.map((key) => client.invalidateQueries({ queryKey: [id, key] }))),
+    onSuccess: async () => {
+      const read = Promise.all(
+        then.map((key) => client.invalidateQueries({ queryKey: [id, key] })),
+      );
+      if (!soon) await read;
+    },
     onError: (error) => {
       // Someone or something moved first: show it as it is now.
       if (error instanceof ApiError && error.status === 409)

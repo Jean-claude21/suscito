@@ -323,9 +323,9 @@ export function createPasses({
       if (!rowCount) throw new KeteError('too_many_returns', 409);
     } else
       await tx.query(
-        `insert into runs (space_id, case_id, agent_id, owner, state, not_before, back, asker, key)
-         values (kete_space(), $1, $2, $3, 'ready', $4, $5, $6, 'back|' || gen_random_uuid())`,
-        [run.case, run.agent, run.owner, at, why, now.asker],
+        `insert into runs (space_id, case_id, agent_id, owner, state, not_before, back, asker, thread, key)
+         values (kete_space(), $1, $2, $3, 'ready', $4, $5, $6, $7, 'back|' || gen_random_uuid())`,
+        [run.case, run.agent, run.owner, at, why, now.asker, run.thread],
       );
     await signal(tx, { kind: 'due', at });
     await moved(tx, run.case);
@@ -377,7 +377,7 @@ export function createPasses({
       const what = run.watching ? 'alert' : run.briefing ? 'briefing' : 'reminder';
       await signal(tx, { kind: 'came_back', case: run.case, with: what });
     } else if (over && held.kind === 'talk' && end.said?.trim())
-      await toPeople(tx, held, { actor: by, text: end.said });
+      await toPeople(tx, held, { actor: by, text: end.said, thread: run.thread });
     if (run.state !== 'running') return;
     if (end.how === 'limit') {
       const until = end.until ?? new Date(Date.now() + 60 * 60_000);

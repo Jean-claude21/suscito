@@ -17,6 +17,7 @@ import { momentOf, Time } from './clock.ts';
 import { rightOf } from './domain.ts';
 import { read } from './read.ts';
 import { structureTools } from './structure.ts';
+import { talkTools } from './talk-tools.ts';
 import { triedBase } from './tried.ts';
 import { createTelling, mayBeSilent } from './telling.ts';
 import type { Current } from './passes.ts';
@@ -89,7 +90,7 @@ export const ASIDE =
  * the run's token before every call; an agent cannot reach another case or space.
  */
 export function createTools(work: Work, base: Base, added: ToolExtras[] = [], joined?: Joined) {
-  const extras = [structureTools(work), ...added];
+  const extras = [structureTools(work), talkTools(work), ...added];
   const { readCase, brief, instructions } = createTelling(work, base, extras);
   const inBase = createBaseTools(base, joined);
   function list(now: Current): Tool[] {

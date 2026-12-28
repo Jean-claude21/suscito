@@ -73,18 +73,20 @@ export function createNews({ db, work, notices, names }: NewsOptions) {
         text: brief(String(body.title)),
       });
     },
-    async said(space: string, { case: talk, by, text, to }: Said) {
-      const name = await inSpace(db, space, async (tx) =>
+    async said(space: string, { case: talk, thread, by, text, to }: Said) {
+      const [name, held] = await inSpace(db, space, async (tx) => [
         by.kind === 'person'
           ? (await names(tx, [by.id])).get(by.id)
           : (await work.agent(tx, by.id)).definition.name,
-      );
+        (await work.titles(tx, [talk]))[0],
+      ]);
       for (const person of to)
         await notices.tell(space, person, {
           about: 'message',
-          key: `said:${talk}`,
-          path: `talks/${talk}`,
-          title: name ?? 'Suscito',
+          key: `said:${thread ?? talk}`,
+          path: `talks/${talk}${thread ? `?thread=${thread}` : ''}`,
+          // A channel is of one subject: which one is part of the news.
+          title: [name ?? 'Suscito', held?.channel && held.title].filter(Boolean).join(' · '),
           text: brief(text),
         });
     },
