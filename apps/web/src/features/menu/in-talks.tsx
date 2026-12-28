@@ -46,7 +46,9 @@ export function InTalks() {
   ];
   /** Nothing is open: the list where something waits, or is. */
   const usual =
-    !tabs[0]![2] && (tabs[1]![2] || !(mine.length + groups.length)) ? 'direct' : 'groups';
+    !tabs[0]![2] && (tabs[1]![2] || !(mine.length + groups.length + records.length))
+      ? 'direct'
+      : 'groups';
   const tab = chosen ?? here ?? usual;
   const add = mayWork && (
     <Link

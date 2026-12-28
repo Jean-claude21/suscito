@@ -56,7 +56,7 @@ describe('the loop', () => {
       .toEqual(['Bonjour Claire, oui. Quelles dimensions ?']);
 
     // 4. the case tells it all
-    await page.goto(page.url().replace(/today.*/, 'cases'));
+    await page.goto(page.url().replace(/(\/c\/[^/]+)\/.*/, '$1/cases'));
     await page.getByRole('link', { name: /Bibliothèque/ }).click();
     const steps = page.getByRole('main');
     for (const said of [

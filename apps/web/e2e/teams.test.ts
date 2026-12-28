@@ -166,6 +166,7 @@ test('4 and 5. a team is made; what it shares reaches its agents', async () => {
 
   await main.getByRole('link', { name: /^Nora/ }).click();
   const about = page.getByRole('complementary', { name: 'À côté' });
+  await about.getByRole('button', { name: 'Nora' }).click();
   await about.getByRole('button', { name: 'Ouvrir tarifs.csv' }).waitFor();
   await about.getByText('De l’équipe Contenu').waitFor();
   await page.waitForTimeout(300);
