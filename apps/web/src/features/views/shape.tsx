@@ -101,13 +101,27 @@ export function shownFields(view: View, fields: Field[]): Field[] {
     (f) =>
       f.key !== 'title' && !(f.kind === 'text' && f.long) && !['file', 'lines'].includes(f.kind),
   );
-  const most = view.shape === 'table' ? 5 : 2;
-  if (short.length <= most) return short;
+  return most(short, fields, view.shape === 'table' ? 5 : 2);
+}
+function most(short: Field[], fields: Field[], n: number): Field[] {
+  if (short.length <= n) return short;
   const parts = inner(fields);
   const rank = (f: Field) => (parts.has(f.key) ? 2 : counts(f) ? 0 : 1);
-  const kept = [...short].sort((a, b) => rank(a) - rank(b)).slice(0, most);
+  const kept = [...short].sort((a, b) => rank(a) - rank(b)).slice(0, n);
   return short.filter((f) => kept.includes(f));
 }
+/** What says the most of a record in a line, where nothing in it can be followed. */
+export const fieldsThatCount = (fields: Field[]) =>
+  most(
+    fields.filter(
+      (f) =>
+        f.key !== 'title' &&
+        !(f.kind === 'text' && f.long) &&
+        !['file', 'lines', 'link', 'person'].includes(f.kind),
+    ),
+    fields,
+    2,
+  );
 const asked = (view: View) => ({
   model: view.model,
   where: view.where,

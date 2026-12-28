@@ -156,6 +156,9 @@ export function createEngine(options: EngineOptions) {
           hub.tell(`company:${space}`, `seen:${signal.case}`);
           hub.tell(`person:${signal.who}`, 'read');
         });
+      case 'run.stopped':
+        // The one that works on it knows it; the others have nothing to stop.
+        return afterCommit(tx, () => hub.tell(`machines:${signal.owner}`, `stop:${signal.run}`));
       case 'action.ready':
         return afterCommit(tx, () => aside('action', () => perform(space, signal.action)));
       case 'to_route':

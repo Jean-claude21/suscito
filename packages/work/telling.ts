@@ -142,8 +142,12 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
       a.id === agent.id
         ? 'you'
         : (names.get(a.id) ?? agents.get(a.id) ?? (a.kind === 'agent' ? 'an agent' : a.kind));
+    const stopped = new Set<string | null>(
+      story.runs.filter((r) => r.stopped && r.agent === agent.id).map((r) => r.id),
+    );
     const told = (m: Message) => ({
       ...tellMessage(m, who),
+      ...(stopped.has(m.run) ? { you_were_stopped_there: true } : {}),
       ...(m.aside ? { answered_in_private: names.get(m.aside.to) ?? 'one person' } : {}),
     });
     // One after the other: a transaction answers one question at a time.

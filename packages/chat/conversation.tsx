@@ -6,19 +6,9 @@ import {
   useRef,
   useState,
 } from 'react';
-import {
-  clock,
-  CopyButton,
-  dayName,
-  type FileCard,
-  FileRow,
-  fullDate,
-  Icon,
-  lasted,
-  Linked,
-  Markdown,
-} from '@kete/ui';
+import { dayName, type FileCard, Icon } from '@kete/ui';
 import { Composer, type ComposerProps } from './composer.tsx';
+import { Doing, Message } from './message.tsx';
 import { t } from './texts.ts';
 
 export interface Said {
@@ -32,8 +22,12 @@ export interface Said {
   text: string;
   /** Something to look at, drawn by the application. */
   shown?: ReactNode;
-  /** Written by hand: shown as it is, not as Markdown. */
-  plain?: boolean;
+  /** Written by hand: a new line is a new line. */
+  hand?: boolean;
+  /** Said better since. */
+  edited?: boolean;
+  /** Being said better: where one writes takes the place of the words. */
+  editing?: ComposerProps | undefined;
   files: FileCard[];
   /** Below it, in small: how it came. */
   why?: ReactNode;
@@ -70,6 +64,8 @@ export interface Working {
   since?: string | undefined;
   /** What it is writing, as far as it went. */
   said?: string | undefined;
+  /** Makes it stop. Without it, one waits for the end. */
+  onStop?: (() => void) | undefined;
 }
 
 /** Said within this time by the same person, messages stand together. */
@@ -211,7 +207,9 @@ export function Conversation({
                   className={`cv-i ${item.id === touched ? 'on' : ''}`}
                   onClick={(e) => {
                     if (!matchMedia('(hover: none)').matches) return;
-                    if (!(e.target as Element).closest('a, button, input, summary'))
+                    if (
+                      !(e.target as Element).closest('a, button, input, textarea, summary, dialog')
+                    )
                       touch(item.id === touched ? undefined : item.id);
                   }}
                 >
@@ -227,6 +225,7 @@ export function Conversation({
                         !day &&
                         item.id !== fresh &&
                         before?.kind === 'said' &&
+                        !item.edited &&
                         before.by.id === item.by.id &&
                         before.by.note === item.by.note &&
                         Date.parse(item.at) - Date.parse(before.at) < TOGETHER
@@ -271,87 +270,6 @@ export function Conversation({
           {t('drop_here')}
         </div>
       )}
-    </div>
-  );
-}
-
-function Message({ said, more, names }: { said: Said; more: boolean; names: string[] }) {
-  const { by, mine, text, at, files } = said;
-  const plain = mine || said.plain;
-  return (
-    <div data-said={said.id} className={`mg ${mine ? 'me' : ''} ${more ? 'more' : ''}`}>
-      {!mine && <span className="mg-f">{!more && by.face}</span>}
-      <div>
-        <span className={more ? 'sr' : 'by'}>
-          <b className={mine ? 'sr' : ''}>{by.name}</b>
-          {by.note && <span>{by.note}</span>}
-          <time dateTime={at} title={fullDate(at)}>
-            {clock(at)}
-          </time>
-        </span>
-        {/* One shows, then asks; an answer is read, then its files are opened. */}
-        {mine && files.length > 0 && <FileRow files={files} />}
-        {text &&
-          (plain ? (
-            <p className="said">
-              <Linked text={text} names={names} />
-            </p>
-          ) : (
-            <Markdown text={text} />
-          ))}
-        {said.shown}
-        {!mine && files.length > 0 && <FileRow files={files} />}
-        {(said.why || said.foot || (!plain && text)) && (
-          <div className="mg-e">
-            {said.why}
-            {said.foot}
-            {!plain && text && <CopyButton text={text} />}
-          </div>
-        )}
-        {said.under}
-      </div>
-      {said.acts && (
-        <div className="mg-a" role="group" aria-label={t('gestures')}>
-          {said.acts}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function Doing({ face, text, before = [], since, said }: Working) {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    if (!since) return;
-    const tick = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(tick);
-  }, [since]);
-  return (
-    <div className="mg doing">
-      <span className="mg-f">{face}</span>
-      <div>
-        {/* Read aloud once it is said, not at each word. */}
-        {said && (
-          <div className="cv-writing" aria-hidden="true">
-            <Markdown text={said} />
-          </div>
-        )}
-        <p>
-          {/* Said once each time it changes; the time that passes is for the eyes. */}
-          <span role="status">{text}</span>
-          {since && <time aria-hidden="true">{lasted((now - Date.parse(since)) / 1000)}</time>}
-        </p>
-        {before.length > 0 && (
-          <details>
-            <summary>{t('steps_before', { n: before.length })}</summary>
-            <ol>
-              {before.map((b, i) => (
-                <li key={i}>{b}</li>
-              ))}
-            </ol>
-          </details>
-        )}
-      </div>
     </div>
   );
 }

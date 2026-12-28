@@ -8,6 +8,7 @@ import { useTeam } from '../../shared/team.tsx';
 import { ChannelForm } from './channel-form.tsx';
 import { Choose } from './choose.tsx';
 import { useDictation } from '../calls/index.ts';
+import { useJoined } from './joined.tsx';
 import { kept } from './talk.tsx';
 
 /** Whom it is opened with: people, agents, or a team. */
@@ -36,7 +37,8 @@ export function NewRoom({
   const { mayWork } = useCompany();
   const send = useSend();
   const dictate = useDictation();
-  const open = useDo<{ text: string; files: string[] }, CaseJ>(
+  const joined = useJoined();
+  const open = useDo<{ text: string; files: string[]; records: string[] }, CaseJ>(
     (path, said) => call('POST', `${path}/talks`, { ...to, ...said }),
     { then: ['cases', 'work'] },
   );
@@ -52,27 +54,35 @@ export function NewRoom({
             ? to.with[0]!.id
             : '';
   return (
-    <Conversation
-      items={[]}
-      empty={empty}
-      composer={
-        mayWork
-          ? {
-              ...kept(`talk:new:${key}`),
-              placeholder: !to
-                ? t('choose_first')
-                : 'record' in to
-                  ? t('write_on_record')
-                  : t('write_to', { name }),
-              busy: open.isPending || !to,
-              onSend: (said) => open.mutateAsync(said).then((c) => onOpen(c.id)),
-              ...(present && { present }),
-              upload: send,
-              dictate,
-            }
-          : undefined
-      }
-    />
+    <>
+      <Conversation
+        items={[]}
+        empty={empty}
+        composer={
+          mayWork
+            ? {
+                ...kept(`talk:new:${key}`),
+                placeholder: !to
+                  ? t('choose_first')
+                  : 'record' in to
+                    ? t('write_on_record')
+                    : t('write_to', { name }),
+                busy: open.isPending || !to,
+                onSend: joined.sending(
+                  (said: { text: string; files: string[]; records: string[] }) =>
+                    open.mutateAsync(said).then((c) => onOpen(c.id)),
+                ),
+                adds: joined.adds,
+                things: joined.things,
+                ...(present && { present }),
+                upload: send,
+                dictate,
+              }
+            : undefined
+        }
+      />
+      {joined.picker}
+    </>
   );
 }
 

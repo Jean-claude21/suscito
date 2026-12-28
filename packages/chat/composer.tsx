@@ -5,14 +5,26 @@ import {
   type ReactNode,
   type RefObject,
   useId,
+  useEffect,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
 } from 'react';
-import { type FileCard, FileIcon, Icon, IconButton, isPicture, size } from '@kete/ui';
+import {
+  Button,
+  type Choice,
+  type FileCard,
+  FileIcon,
+  Icon,
+  IconButton,
+  isPicture,
+  Menu,
+  size,
+} from '@kete/ui';
 import type { Present } from './conversation.tsx';
 import { Dictate } from './dictate.tsx';
+import { emphasis } from './emphasis.ts';
 import { t } from './texts.ts';
 
 /** Someone speaks instead of writing. */
@@ -22,6 +34,14 @@ export interface Dictation {
   /** They are done: what they said, in writing. */
   stop(): Promise<string>;
   cancel(): void;
+}
+/** Something of the application that goes with the message. */
+export interface Thing {
+  id: string;
+  face: ReactNode;
+  name: string;
+  note?: string;
+  onRemove(): void;
 }
 export interface ComposerProps {
   placeholder: string;
@@ -41,12 +61,19 @@ export interface ComposerProps {
   hint?: ((text: string) => ReactNode) | undefined;
   /** Between the box and the button. */
   children?: ReactNode;
+  /** What else one may add, behind the same « + » as files. */
+  adds?: Choice[] | undefined;
+  /** What was added, until it leaves. */
+  things?: Thing[];
+  /** Something already said is being said better: one keeps it, or lets it go. */
+  rewriting?: { onCancel(): void; /** It holds something else than words. */ bare: boolean };
   /** Takes files from elsewhere, as when they are dropped on the conversation. */
   hand?: RefObject<{ take(files: Iterable<File>): void } | null> | undefined;
   autoFocus?: boolean;
   /** Those one may name: `@` proposes them. */
   present?: Present[];
 }
+const NOTHING: Thing[] = [];
 type Joined = { key: number; file: File; done?: FileCard; problem?: string };
 
 export function Composer({
@@ -60,6 +87,9 @@ export function Composer({
   limits = { files: 10, bytes: 20 * 2 ** 20 },
   hint,
   children,
+  adds,
+  things = NOTHING,
+  rewriting,
   hand,
   autoFocus,
   present = [],
@@ -87,6 +117,13 @@ export function Composer({
     box.current!.setSelectionRange(cursor.current, cursor.current);
     cursor.current = null;
   });
+
+  // Chosen in a window: one goes on writing.
+  const added = useRef(things.length);
+  useEffect(() => {
+    if (things.length > added.current) box.current!.focus();
+    added.current = things.length;
+  }, [things.length]);
 
   const change = (next: string) => {
     setText(next);
@@ -142,12 +179,18 @@ export function Composer({
   useImperativeHandle(hand, () => ({ take }));
 
   const ready = joined.every((j) => j.done);
-  const may = !busy && ready && (!!text.trim() || joined.length > 0);
+  const may =
+    !busy &&
+    ready &&
+    (!!text.trim() || joined.length > 0 || things.length > 0 || !!rewriting?.bare);
   const send = (e?: FormEvent) => {
     e?.preventDefault();
     if (!may) return;
+    // As it was: nothing is to be kept.
+    if (rewriting && text.trim() === draft.trim()) return rewriting.onCancel();
     onSend({ text: text.trim(), files: joined.map((j) => j.done!.id) }).then(
       () => {
+        if (rewriting) return;
         // What was typed while it left is the next message.
         const now = box.current?.value ?? '';
         change(now.startsWith(text) ? now.slice(text.length).trimStart() : '');
@@ -157,7 +200,7 @@ export function Composer({
       () => {},
     );
   };
-  const key = (e: KeyboardEvent) => {
+  const key = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (found.length && !e.nativeEvent.isComposing) {
       const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
       if (step) setAt((at + step + found.length) % found.length);
@@ -167,6 +210,11 @@ export function Composer({
         e.stopPropagation();
         return e.preventDefault();
       }
+    }
+    if (emphasis(e)) return;
+    if (rewriting && e.key === 'Escape') {
+      e.stopPropagation();
+      return rewriting.onCancel();
     }
     if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
     // On a phone, Enter is a new line: the button sends.
@@ -180,8 +228,23 @@ export function Composer({
   };
   return (
     <form className="box" onSubmit={send}>
-      {joined.length > 0 && (
+      {joined.length + things.length > 0 && (
         <ul className="tray">
+          {things.map((thing) => (
+            <li key={thing.id}>
+              <span className="fi">{thing.face}</span>
+              <span>
+                <b>{thing.name}</b>
+                {thing.note && <i>{thing.note}</i>}
+              </span>
+              <IconButton
+                small
+                icon="x"
+                name={t('remove_file', { name: thing.name })}
+                onClick={thing.onRemove}
+              />
+            </li>
+          ))}
           {joined.map((j) => {
             const { name } = j.file;
             return (
@@ -271,9 +334,33 @@ export function Composer({
         onPaste={paste}
       />
       <div className="bt">
+        {!!adds?.length && (
+          <Menu
+            icon="plus"
+            name={t('add')}
+            choices={[
+              ...(upload
+                ? [
+                    {
+                      icon: 'clip' as const,
+                      text: t('join_file'),
+                      onClick: () => picker.current!.click(),
+                    },
+                  ]
+                : []),
+              ...adds,
+            ]}
+          />
+        )}
         {upload && (
           <>
-            <IconButton icon="clip" name={t('join_file')} onClick={() => picker.current!.click()} />
+            {!adds?.length && (
+              <IconButton
+                icon="clip"
+                name={t('join_file')}
+                onClick={() => picker.current!.click()}
+              />
+            )}
             <input
               ref={picker}
               type="file"
@@ -298,15 +385,24 @@ export function Composer({
           />
         )}
         <span className="gr">{hint?.(text)}</span>
-        <button
-          type="submit"
-          className="btn pri ico"
-          disabled={!may}
-          aria-label={t('send')}
-          title={t('send')}
-        >
-          <Icon name="send" />
-        </button>
+        {rewriting ? (
+          <>
+            <Button onClick={rewriting.onCancel}>{t('cancel')}</Button>
+            <Button type="submit" kind="pri" disabled={!may}>
+              {t('save')}
+            </Button>
+          </>
+        ) : (
+          <button
+            type="submit"
+            className="btn pri ico"
+            disabled={!may}
+            aria-label={t('send')}
+            title={t('send')}
+          >
+            <Icon name="send" />
+          </button>
+        )}
       </div>
     </form>
   );

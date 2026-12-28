@@ -111,6 +111,8 @@ export interface Run {
   thread: string | null;
   /** In a group, what made it the one to answer. */
   because: Called | null;
+  /** Who made it stop, before its end. */
+  stopped: { by: Actor; at: string } | null;
   /** Between two briefings: something moved, and it speaks only if it matters. */
   watching: boolean;
   problem: string | null;
@@ -176,6 +178,12 @@ export interface Message {
   thread: string | null;
   pinned: { by: Actor; at: string } | null;
   vote: Vote | null;
+  /** Records joined to it, by their ids. */
+  records: string[];
+  /** Corrected since, and when. */
+  edited: Date | null;
+  /** Taken back: only its place is left, for what answers it. */
+  gone: boolean;
   marks: Mark[];
   /** Its thread, once there is one. `seen`: how far whoever looks read it, when they follow it. */
   replies: { n: number; last: number; at: string; who: Actor[]; seen: number | null } | null;
@@ -218,6 +226,8 @@ export type Signal =
   | { kind: 'news'; by: Actor }
   /** A message names no one: a reader says to whom it goes. */
   | { kind: 'to_route'; message: string }
+  /** A person made this agent stop: its program has nothing more to do. */
+  | { kind: 'run.stopped'; run: string; owner: string }
   | { kind: 'action.ready'; action: string }
   | { kind: 'case.moved'; case: string }
   /** A project moved: every open screen shows it. */
@@ -271,7 +281,7 @@ export const FACT =
 export const RUN = `id, case_id as "case", attribution_id as attribution,
   attribution_version as "attributionVersion", agent_id as agent, owner, state, woken, note, refusals,
   attempts, must, not_before as "notBefore", back, briefing_id as briefing, since, watching, call,
-  asker, aside_of as "asideOf", because, thread,
+  asker, aside_of as "asideOf", because, thread, stopped,
   problem, created_at as created, started_at as started,
   ended_at as ended`;
 export const ACTION =
@@ -288,13 +298,16 @@ export const ASK = `id, case_id as "case", run_id as run, action_id as action, c
      on v.attribution_id = r.attribution_id and v.version = r.attribution_version
    where r.id = ${ASK_RUN}) as attribution`;
 export const MESSAGE = `id, case_id as "case", actor, text, piece, run_id as run, useful, through, aside, route, thread,
-  pinned, vote, position::float8 as position, at,
+  pinned, vote, records, edited_at as edited, gone_at is not null as gone, position::float8 as position, at,
   (select coalesce(jsonb_agg(jsonb_build_object('kind', k.kind, 'id', k.id, 'voted', k.voted,
      'value', k.value) order by k.position), '[]') from marks k where k.message_id = messages.id) as marks,
   (select jsonb_build_object('n', count(*), 'last', max(r.position), 'at', max(r.at),
      'who', jsonb_agg(distinct r.actor),
      'seen', (select f.seen from followed f where f.thread = messages.id and f.who = kete_viewer()))
-   from messages r where r.thread = messages.id having count(*) > 0) as replies`;
+   from messages r where r.thread = messages.id and r.gone_at is null having count(*) > 0) as replies`;
+/** What is still to be read: said, or taken back with answers below. */
+export const STANDS = `(gone_at is null or exists
+  (select 1 from messages r where r.thread = messages.id and r.gone_at is null))`;
 export const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 export const json = (value: unknown) => JSON.stringify(value);
 export const sorted = (values: Values) =>

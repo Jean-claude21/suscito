@@ -20,7 +20,7 @@ export async function rootOf(
 export async function threadOf(tx: Scoped, talk: string, id: string): Promise<Message[]> {
   await rootOf(tx, talk, id);
   const { rows } = await tx.query<Message>(
-    `select ${MESSAGE} from messages where id = $1 or thread = $1 order by position desc limit 500`,
+    `select ${MESSAGE} from messages where id = $1 or (thread = $1 and gone_at is null) order by position desc limit 500`,
     [id],
   );
   return rows.reverse();

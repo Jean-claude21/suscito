@@ -17,6 +17,8 @@ import {
 } from '../../platform/http.ts';
 
 const Attached = z.array(z.uuid()).max(10).default([]);
+/** Records joined to a message. */
+const Records = z.array(z.uuid()).max(5).default([]);
 
 /** Conversations: whom they gather, what is said there, and what is put on it. */
 export function talkRoutes(co: App, { db, engine, companies, hub }: Services) {
@@ -29,9 +31,11 @@ export function talkRoutes(co: App, { db, engine, companies, hub }: Services) {
     to: string,
     text: string,
     joined: string[],
-    more: { thread?: string | undefined; vote?: VoteInput | undefined } = {},
+    more: { thread?: string | undefined; vote?: VoteInput | undefined; records?: string[] } = {},
   ) {
     await mayAct(c, tx, to);
+    // One joins only what one sees.
+    for (const record of more.records ?? []) await base.get(tx, access(c), record);
     const bare = joined.length > 0;
     const said = await work.say(tx, { case: to, actor: me(c), text, bare, ...more });
     await files.attach(tx, joined, [
@@ -60,24 +64,28 @@ export function talkRoutes(co: App, { db, engine, companies, hub }: Services) {
     call: z.boolean().default(false),
     group: z.boolean().optional(),
     text: z.string().max(40_000).default(''),
+    records: Records,
   });
   co.post('/talks', may('work'), async (c) => {
     const body = await json(c);
     const input = read(Opened, body);
-    const { team, project, record, title, group } = input;
+    const { team, project, record, records, title, group } = input;
     const placed = !!(team || project || record);
     const joined = joinedTo(body);
     const said = input.text.trim();
     await companies.present(c.get('company'), input.with);
     const alone = !placed && !group && input.with.length === 1 && input.with[0]!.kind === 'agent';
-    if (alone && !input.call && !(said || joined.length)) throw new KeteError('empty_message');
+    if (alone && !input.call && !(said || joined.length || records.length))
+      throw new KeteError('empty_message');
     return c.json(
       await here(c, async (tx) => {
         if (record) await base.get(tx, access(c), record);
         const named =
           title ??
           (alone
-            ? said.slice(0, 80) || (joined[0] ? (await files.get(tx, joined[0])).name : '')
+            ? said.slice(0, 80) ||
+              (joined[0] ? (await files.get(tx, joined[0])).name : '') ||
+              (records[0] ? (await base.get(tx, access(c), records[0])).title : '')
             : '');
         const talk = await work.open(
           tx,
@@ -89,7 +97,8 @@ export function talkRoutes(co: App, { db, engine, companies, hub }: Services) {
                 ? { by: me(c), project }
                 : { by: me(c), with: input.with, title: named, group },
         );
-        if (said || joined.length) await say(c, tx, talk.id, said, joined);
+        if (said || joined.length || records.length)
+          await say(c, tx, talk.id, said, joined, { records });
         if (team || project) hub.tell(`company:${c.get('company')}`, 'work');
         return talk;
       }),
@@ -132,6 +141,7 @@ export function talkRoutes(co: App, { db, engine, companies, hub }: Services) {
     text: z.string().max(40_000).default(''),
     thread: z.uuid().optional(),
     vote: VoteInput.optional(),
+    records: Records,
   });
   co.post('/cases/:id/say', may('work'), async (c) => {
     const body = await json(c);
@@ -159,6 +169,38 @@ export function talkRoutes(co: App, { db, engine, companies, hub }: Services) {
   );
   co.post('/cases/:id/messages/:message/seen', async (c) => {
     await here(c, (tx) => work.seenIn(tx, id(c), at(c), c.get('account').id));
+    return c.body(null, 204);
+  });
+
+  /** One corrects what one said, or takes it back with all it held. */
+  co.put('/cases/:id/messages/:message/text', may('work'), async (c) => {
+    const { text } = read(z.object({ text: z.string().max(40_000) }), await json(c));
+    await here(c, async (tx) => {
+      const bare = (await files.on(tx, [{ kind: 'message', id: at(c) }])).length > 0;
+      await work.edit(tx, { case: id(c), message: at(c), by: me(c) }, text, bare);
+    });
+    return c.body(null, 204);
+  });
+  co.delete('/cases/:id/messages/:message', may('work'), async (c) => {
+    await here(c, async (tx) => {
+      const message = at(c);
+      await work.takeBack(tx, { case: id(c), message, by: me(c) });
+      for (const { id: file, on } of await files.on(tx, [{ kind: 'message', id: message }])) {
+        // Given in another message of the talk, it is still there.
+        const given = (await files.places(tx, file)).filter((p) => p.kind === 'message');
+        for (const place of on) await files.detach(tx, file, place);
+        if (given.length < 2) await files.detach(tx, file, { kind: 'case', id: id(c) });
+      }
+    });
+    return c.body(null, 204);
+  });
+  /** Makes an agent stop, at work or about to be. */
+  co.post('/cases/:id/runs/:run/stop', may('work'), async (c) => {
+    const run = read(z.uuid(), c.req.param('run'));
+    await here(c, async (tx) => {
+      await mayAct(c, tx, id(c));
+      await work.stop(tx, { case: id(c), run, by: me(c) });
+    });
     return c.body(null, 204);
   });
 

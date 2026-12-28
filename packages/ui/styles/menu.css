@@ -1,0 +1,44 @@
+.mnu-b {
+  display: inline-flex;
+}
+.mnu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  min-width: 190px;
+  max-width: calc(100vw - 24px);
+  padding: 5px;
+  border: 1px solid var(--b2);
+  border-radius: var(--r3);
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 8px 28px #0003;
+  pointer-events: auto;
+}
+.mnu > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 12px 0 10px;
+  border-radius: var(--r2);
+  font-size: 13.5px;
+  text-align: left;
+}
+.mnu > button:is(:hover, :focus-visible) {
+  background: var(--sec-h);
+}
+.mnu svg {
+  flex: none;
+  color: var(--t2);
+}
+.mnu .grave,
+.mnu .grave svg {
+  color: var(--bad);
+}
+@media (hover: none) {
+  .mnu > button {
+    min-height: 44px;
+  }
+}

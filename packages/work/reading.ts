@@ -17,6 +17,7 @@ import {
   FACT,
   ACTION,
   MESSAGE,
+  STANDS,
   type Kit,
 } from './model.ts';
 
@@ -66,14 +67,16 @@ export function createReading({
          (select min(r.not_before) from runs r where r.case_id = cases.id and r.state = 'ready'
            and r.back is not null and r.not_before > now()) as back,
          (select count(*)::int from messages m join talk_members t on t.case_id = m.case_id
-          where m.case_id = cases.id and t.id = kete_viewer() and m.thread is null
+          where m.case_id = cases.id and t.id = kete_viewer() and m.thread is null and m.gone_at is null
             and m.position > t.seen)
          + (select count(*)::int from messages r join followed f on f.thread = r.thread
-          where r.case_id = cases.id and f.who = kete_viewer() and r.position > f.seen) as unread,
+          where r.case_id = cases.id and f.who = kete_viewer() and r.position > f.seen
+            and r.gone_at is null) as unread,
          (select jsonb_build_object('actor', m.actor, 'text',
              left(coalesce(nullif(m.text, ''), m.piece ->> 'title', ''), 200),
              'aside', m.aside is not null) from messages m
-          where m.case_id = cases.id and m.thread is null order by m.position desc limit 1) as last
+          where m.case_id = cases.id and m.thread is null and m.gone_at is null
+          order by m.position desc limit 1) as last
        from cases where ($1::text is null or state = $1) and kind = coalesce($2, nullif(kind, 'trial'))
          and ($3::timestamptz is null or moved_at < $3)
          and ($5::uuid[] is null or agent_id = any($5)
@@ -165,7 +168,7 @@ export function createReading({
     if (!found.rows[0]) throw new KeteError('case_unknown', 404);
     const { plan, ...held } = found.rows[0];
     const said = await tx.query<Message>(
-      `select ${MESSAGE} from messages where case_id = $1 and thread is null
+      `select ${MESSAGE} from messages where case_id = $1 and thread is null and ${STANDS}
          and ($2::uuid is null or position >= (select min(b.position) from (
            select position from messages where case_id = $1 and thread is null
              and position <= (select coalesce(r.position, o.position) from messages o
@@ -178,7 +181,8 @@ export function createReading({
     const first = messages[0];
     const more = first
       ? await tx.query(
-          'select 1 from messages where case_id = $1 and thread is null and position < $2 limit 1',
+          `select 1 from messages where case_id = $1 and thread is null and position < $2 and ${STANDS}
+           limit 1`,
           [id, first.position],
         )
       : null;

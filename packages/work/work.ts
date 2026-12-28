@@ -3,6 +3,7 @@ import { createAnswers } from './answers.ts';
 import { arrive, createChannels, depart } from './channels.ts';
 import { find } from './finding.ts';
 import { createMarks } from './marks.ts';
+import { createMending } from './mending.ts';
 import { threadOf } from './threads.ts';
 import { createCalls } from './calls.ts';
 import { createBriefings } from './briefings.ts';
@@ -60,6 +61,7 @@ export function createWork({
   const words = createWords({ ...kit, ...holders, ...matters, ...waking });
   const channels = createChannels(kit);
   const marks = createMarks({ ...kit, ...matters, ...waking });
+  const mending = createMending({ ...kit, ...matters, ...waking, ...words });
   const calls = createCalls({ ...kit, ...holders, ...matters });
   const reach = createReach({ ...kit, ...holders, ...matters, ...waking });
   const passes = createPasses({
@@ -116,6 +118,9 @@ export function createWork({
     arrive,
     ...channels,
     ...marks,
+    edit: mending.edit,
+    takeBack: mending.remove,
+    stop: mending.stop,
     find,
     threadOf,
     seenIn: words.seenIn,

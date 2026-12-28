@@ -2,6 +2,11 @@ import { texts } from '@kete/ui';
 
 const fr = {
   send: 'Envoyer',
+  add: 'Ajouter',
+  save: 'Enregistrer',
+  cancel: 'Annuler',
+  edited: 'modifié',
+  stop: 'Arrêter',
   join_file: 'Joindre un fichier',
   drop_here: 'Déposez vos fichiers ici',
   remove_file: 'Retirer {name}',
@@ -29,6 +34,11 @@ const fr = {
 };
 const en: Record<keyof typeof fr, string> = {
   send: 'Send',
+  add: 'Add',
+  save: 'Save',
+  cancel: 'Cancel',
+  edited: 'edited',
+  stop: 'Stop',
   join_file: 'Attach a file',
   drop_here: 'Drop your files here',
   remove_file: 'Remove {name}',

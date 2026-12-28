@@ -1,5 +1,5 @@
 import { comesBack, Return } from '../cases/index.ts';
-import type { Item } from '@kete/chat';
+import type { Item, Present } from '@kete/chat';
 import { useState } from 'react';
 import {
   type AskJ,
@@ -15,7 +15,9 @@ import { Judge } from '../briefings/index.ts';
 import { Called, useCall } from '../calls/index.ts';
 import { PieceShown, RequestCard } from '../requests/index.ts';
 import { Aside } from '../rights/index.ts';
+import { JoinedRecords } from './joined.tsx';
 import { Acts, Under } from './marks.tsx';
+import { Stopped, useRewrite } from './mending.tsx';
 import { isSorted, Sorted, Why } from './route.tsx';
 import { Vote } from './vote.tsx';
 
@@ -31,6 +33,8 @@ interface Of {
   /** The message whose thread it is, with what is in it. */
   thread?: { id: string; messages: SaidJ[]; files: FileJ[] };
   mayPin?: boolean;
+  /** Those one may name, when one says something better. */
+  present?: Present[];
 }
 
 /** What was said and what was asked, in the order it happened. `answer`: writes in one's name. */
@@ -38,6 +42,9 @@ export function useItems(answer: (text: string) => Promise<unknown>) {
   const { path, mayWork, me } = useCompany();
   const { who, nameOf, placesOf } = useTeam();
   const on = useCall();
+  /** The message being said better. */
+  const [rewritten, rewriteOne] = useState<string>();
+  const rewrite = useRewrite();
   /** With several, what each does is said beside their name. */
   const roleOf = (id: string) =>
     placesOf(id)
@@ -45,7 +52,7 @@ export function useItems(answer: (text: string) => Promise<unknown>) {
       .join(', ');
   return itemsOf;
 
-  function itemsOf(story: Story, { thread, mayPin = false }: Of = {}): Item[] {
+  function itemsOf(story: Story, { thread, mayPin = false, present = [] }: Of = {}): Item[] {
     const { messages, files } = thread ?? story;
     const { id } = story.case;
     // What is done in a thread is told there.
@@ -65,6 +72,14 @@ export function useItems(answer: (text: string) => Promise<unknown>) {
       runs.flatMap((r) => {
         const said = r.because && messages.findLast((m) => m.run === r.id && !m.aside);
         return said ? [[said.id, r.because!] as const] : [];
+      }),
+    );
+    /** Made to stop: said below what it had written, or alone when it had written nothing. */
+    const stopped = runs.filter((r) => r.stopped);
+    const cut = new Map(
+      stopped.flatMap((r) => {
+        const said = messages.findLast((m) => m.run === r.id && !m.aside);
+        return said ? [[said.id, r] as const] : [];
       }),
     );
     const ask = mayWork
@@ -94,19 +109,53 @@ export function useItems(answer: (text: string) => Promise<unknown>) {
         },
         mine: m.actor.id === me.id,
         // The card asks it.
-        text: m.vote ? '' : m.text,
-        shown: m.aside ? (
+        text: m.vote || m.gone ? '' : m.text,
+        edited: !!m.edited,
+        editing:
+          rewritten === m.id && !m.gone
+            ? {
+                placeholder: t('say_it_better'),
+                draft: m.text,
+                onDraft: () => {},
+                present,
+                autoFocus: true,
+                busy: rewrite.isPending,
+                rewriting: {
+                  onCancel: () => rewriteOne(undefined),
+                  bare: m.records.length > 0 || filesOn('message', m.id).length > 0,
+                },
+                onSend: ({ text }) =>
+                  rewrite.mutateAsync({ said: m, text }).then(() => rewriteOne(undefined)),
+              }
+            : undefined,
+        shown: m.gone ? (
+          <p className="tx">{t('message_deleted')}</p>
+        ) : m.aside ? (
           <Aside of={m.aside} />
         ) : m.vote ? (
           <Vote said={m} />
+        ) : m.records.length ? (
+          <JoinedRecords ids={m.records} />
         ) : (
           m.piece && <PieceShown piece={m.piece} ask={ask} />
         ),
-        why: why.has(m.id) && <Why because={why.get(m.id)!} />,
+        why: (why.has(m.id) || cut.has(m.id)) && (
+          <>
+            {cut.has(m.id) && <Stopped run={cut.get(m.id)!} />}
+            {why.has(m.id) && <Why because={why.get(m.id)!} />}
+          </>
+        ),
         foot: brought.has(m.id) && <Judge talk={id} message={m.id} useful={m.useful} />,
         under: <Under said={m} thread={!!thread} />,
-        acts: mayWork && !m.aside && <Acts said={m} thread={!!thread} mayPin={mayPin} />,
-        plain: m.actor.kind === 'person',
+        acts: !m.aside && !m.gone && (
+          <Acts
+            said={m}
+            thread={!!thread}
+            mayPin={mayPin}
+            onRewrite={story.case.state === 'open' ? () => rewriteOne(m.id) : undefined}
+          />
+        ),
+        hand: m.actor.kind === 'person',
         files: [...filesOn('message', m.id), ...(m.run ? filesOn('run', m.run) : [])],
       })),
       ...messages.filter(isSorted).map((m): Item => ({
@@ -128,6 +177,14 @@ export function useItems(answer: (text: string) => Promise<unknown>) {
           id: run.id,
           at: run.ended ?? run.created,
           node: <Called run={run} />,
+        })),
+      ...stopped
+        .filter((r) => ![...cut.values()].includes(r))
+        .map((run): Item => ({
+          kind: 'placed',
+          id: run.id,
+          at: run.stopped!.at,
+          node: <Stopped run={run} />,
         })),
       // Not come yet: below what was said.
       ...runs.filter(comesBack).map((run): Item => ({

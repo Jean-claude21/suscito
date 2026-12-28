@@ -39,6 +39,9 @@ import {
   type Kit,
 } from './model.ts';
 
+/** How a program says that it was made to stop. */
+const STOPPED = 'stopped';
+
 export function createPasses({
   base,
   kinds,
@@ -369,8 +372,10 @@ export function createPasses({
       program: end.program,
       used: end.used,
     });
-    if (end.said?.trim() && run.state !== 'dropped' && run.state !== 'skipped')
-      await say(tx, { case: run.case, actor: by, text: end.said, run: id });
+    // Stopped by a person: what it had written stays. A program that did not hear it went on for nothing.
+    const cut = !!run.stopped && end.problem === STOPPED;
+    if (end.said?.trim() && (cut || (run.state !== 'dropped' && run.state !== 'skipped')))
+      await say(tx, { case: run.case, actor: by, text: end.said, run: id, cut });
     const over = run.state === 'running' && !run.attribution && end.how === 'done';
     const spoke = over && (run.briefing ? await looked(tx, run) : !!run.back && !!end.said);
     if (spoke) {

@@ -63,7 +63,11 @@ export function createWords({
     if (await threadSeen(tx, thread, who)) await signal(tx, { kind: 'talk.seen', case: id, who });
   }
   /** On a record, whoever writes is in the talk, and whoever is named: nobody is invited first. */
-  async function gather(tx: Scoped, talk: Case, said: { actor: Actor; text: string }) {
+  async function gather(
+    tx: Scoped,
+    talk: Case,
+    said: { actor: Actor; text: string },
+  ): Promise<Case['members']> {
     const all = await agents(tx);
     const here: Named[] = [
       ...((await people?.(tx)) ?? []).map((p) => ({ kind: 'person' as const, ...p })),
@@ -96,20 +100,27 @@ export function createWords({
       thread?: string | undefined;
       /** Everyone gives an opinion; the text is the question. */
       vote?: VoteInput | undefined;
+      /** Records joined to it: whoever says it may read them. */
+      records?: string[] | undefined;
+      /** What an agent had written when it was stopped: it calls no one. */
+      cut?: boolean;
     },
   ): Promise<Message> {
-    if (!input.text.trim() && !input.bare && !input.piece) throw new KeteError('empty_message');
+    if (!input.text.trim() && !input.bare && !input.piece && !input.records?.length)
+      throw new KeteError('empty_message');
     const held = await lockCase(tx, input.case);
     const { actor } = input;
     const thread = input.thread ?? (input.run ? await threadOfRun(tx, input.run) : null);
     const root = thread ? await rootOf(tx, held.id, thread) : null;
-    if (held.channel && held.state === 'closed') throw new KeteError('talk_closed', 409);
+    // An agent that was at work may still end.
+    if (held.channel && held.state === 'closed' && actor.kind !== 'agent')
+      throw new KeteError('talk_closed', 409);
     // Announcements are written by a few; what answers one is open to everyone.
     if (held.channel === 'news' && !root && !held.members.some((m) => m.id === actor.id && m.posts))
       throw new KeteError('cannot_publish', 403);
     const { rows } = await tx.query<Message>(
-      `insert into messages (space_id, case_id, actor, text, run_id, piece, through, thread, vote)
-       values (kete_space(), $1, $2, $3, $4, $5, $6, $7, $8) returning ${MESSAGE}`,
+      `insert into messages (space_id, case_id, actor, text, run_id, piece, through, thread, vote, records)
+       values (kete_space(), $1, $2, $3, $4, $5, $6, $7, $8, $9) returning ${MESSAGE}`,
       [
         held.id,
         json(input.actor),
@@ -119,13 +130,14 @@ export function createWords({
         input.through ?? null,
         thread,
         input.vote ? json(newVote(input.vote)) : null,
+        input.records ?? [],
       ],
     );
     if (held.kind === 'talk') {
       if (held.record) held.members = await gather(tx, held, input);
       if (root) await follows(tx, held, root, input);
       else await markSeen(tx, held.id, actor.id);
-      await call(tx, held, rows[0]!);
+      if (!input.cut) await call(tx, held, rows[0]!);
       // What an agent says is told once it is done: it may say several things.
       if (input.actor.kind === 'person') await toPeople(tx, held, rows[0]!);
     }
@@ -182,6 +194,6 @@ export function createWords({
     await moved(tx, now.run.case);
   }
 
-  return { open, inTalk, seen, seenIn, say, toPeople, silent };
+  return { open, inTalk, gather, seen, seenIn, say, toPeople, silent };
 }
 export type Words = ReturnType<typeof createWords>;

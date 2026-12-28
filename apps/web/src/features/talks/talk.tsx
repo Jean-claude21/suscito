@@ -1,5 +1,5 @@
 import { Conversation } from '@kete/chat';
-import { IconButton, Loading, Problem } from '@kete/ui';
+import { Loading, Problem } from '@kete/ui';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -18,6 +18,7 @@ import { Face, moodText, useTeam, type Who } from '../../shared/team.tsx';
 import { BriefingAwaited } from '../briefings/index.ts';
 import { sayInCall, useCall, useDictation } from '../calls/index.ts';
 import { useItems } from './items.tsx';
+import { useJoined } from './joined.tsx';
 import { Pinned } from './marks.tsx';
 import { Hint } from './route.tsx';
 import { Thread } from './thread.tsx';
@@ -56,7 +57,12 @@ export const named = (who: Who[], placeText: (id: string) => string) =>
 
 /** Says something in a talk, or in one of its threads. */
 export const useSay = (talk: string, thread?: string) =>
-  useDo<{ text: string; files: string[]; vote?: { question: string; options: string[] } }>(
+  useDo<{
+    text: string;
+    files: string[];
+    records?: string[];
+    vote?: { question: string; options: string[] };
+  }>(
     (at, said) => call('POST', `${at}/cases/${talk}/say`, { ...said, ...(thread && { thread }) }),
     { then: ['case', 'cases'], soon: true },
   );
@@ -98,6 +104,7 @@ export function TalkRoom({
   const on = useCall();
   const [asking, ask] = useState(false);
   const itemsOf = useItems((text) => say.mutateAsync({ text, files: [] }));
+  const joined = useJoined();
   const inCall = on?.talk === id && !!on.since;
   const dictate = useDictation();
   const working = useWorking(story);
@@ -150,7 +157,7 @@ export function TalkRoom({
     <>
       <Pinned story={story} here={here} />
       <Conversation
-        items={itemsOf(story, { mayPin: mayWork && (publishes || mayManage) })}
+        items={itemsOf(story, { present, mayPin: mayWork && (publishes || mayManage) })}
         fresh={fresh.current ?? undefined}
         onEarlier={story.earlier ? () => setFrom(story.messages[0]!.id) : undefined}
         empty={
@@ -180,12 +187,19 @@ export function TalkRoom({
                   !inCall && {
                     hint: (text) => <Hint talk={story.case} text={text} others={talk.others} />,
                   }),
-                onSend: inCall ? async ({ text }) => sayInCall(text) : say.mutateAsync,
-                ...(!inCall && { upload: send, dictate }),
-                ...(several && {
-                  children: (
-                    <IconButton icon="vote" name={t('ask_all')} onClick={() => ask(true)} />
-                  ),
+                onSend: inCall
+                  ? async ({ text }) => sayInCall(text)
+                  : joined.sending(say.mutateAsync),
+                ...(!inCall && {
+                  upload: send,
+                  dictate,
+                  things: joined.things,
+                  adds: [
+                    ...joined.adds,
+                    ...(several
+                      ? [{ icon: 'vote' as const, text: t('ask_all'), onClick: () => ask(true) }]
+                      : []),
+                  ],
                 }),
               }
             : undefined
@@ -196,6 +210,7 @@ export function TalkRoom({
       ) : (
         writes && !publishes && <p className="shut">{t('few_publish')}</p>
       )}
+      {joined.picker}
       {asking && (
         <VoteForm
           onClose={() => ask(false)}
