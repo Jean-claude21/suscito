@@ -8,11 +8,8 @@ const Right = z.enum(['alone', 'ask', 'never']);
 export type Right = z.infer<typeof Right>;
 const Rights = z.record(Slug, Right);
 
-/** What one knows how to do, written once and followed each time. */
-const Skills = z
-  .array(z.object({ name: z.string().trim().min(1).max(60), text: z.string().trim().max(20_000) }))
-  .max(40)
-  .default([]);
+/** What one knows how to do, by its id: a skill is written once and given to several. */
+const Skills = z.array(z.uuid()).max(40).default([]);
 export const Someone = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('agent'), id: z.uuid() }),
   z.object({ kind: z.literal('person'), id: z.string().min(1).max(80) }),

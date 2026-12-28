@@ -8,6 +8,7 @@ import { projects } from './projects.ts';
 import { ownAccess } from './reach.ts';
 import type { Because, Given, Picked, Reading, Verdict } from './sorting.ts';
 import { lastPerson, type Named, namedIn, type TalkMember } from './talks.ts';
+import { skills } from './skills.ts';
 import { teams } from './teams.ts';
 import { lastAgentIn } from './threads.ts';
 
@@ -192,6 +193,7 @@ export function createWaking({
   async function givenTo(tx: Scoped): Promise<Map<string, Given[]>> {
     const held = (await attributions(tx)).filter((a) => a.enabled);
     const groups = await teams(tx);
+    const known = new Map((await skills(tx)).map((s) => [s.id, s]));
     const going = (await projects(tx)).filter((p) => !p.definition.ended);
     const { rows: lessons } = await tx.query<{ agent: string; text: string }>(
       `select agent_id as agent, text from lessons where state = 'kept' and agent_id is not null
@@ -214,7 +216,12 @@ export function createWaking({
               name: a.name,
               about: a.purpose,
             })),
-          ...d.skills.map((s) => ({ kind: 'skill' as const, name: s.name, about: s.text })),
+          ...d.skills.flatMap((s) => {
+            const own = known.get(s);
+            return own
+              ? [{ kind: 'skill' as const, name: own.name, about: own.about || own.start }]
+              : [];
+          }),
           ...going.flatMap(({ definition: p }) =>
             p.members
               .filter((m) => m.id === id && m.part)

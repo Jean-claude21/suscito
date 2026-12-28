@@ -4,6 +4,7 @@ import { KeteError, type Scoped } from '@kete/core';
 import type { z } from 'zod';
 import { AgentDefinition, Attribution, HOUR_CAME, RECORD_MOVED } from './domain.ts';
 import { read as check, known as asKnown } from './read.ts';
+import { stillThere } from './skills.ts';
 import { setAlarm } from './starts.ts';
 import { leaveTeams, saveTeam, type TeamInput, teamsOf } from './teams.ts';
 import {
@@ -37,7 +38,8 @@ export function createHolders({ base, kinds, signal }: Kit) {
     tx: Scoped,
     input: { id?: string; owner: string; definition: z.input<typeof AgentDefinition> },
   ): Promise<Agent> {
-    const definition = check(AgentDefinition, input.definition);
+    const given = check(AgentDefinition, input.definition);
+    const definition = { ...given, skills: await stillThere(tx, given.skills) };
     known(definition.rights);
     const values = [input.id ?? randomUUID(), definition.name, json(definition), input.owner];
     const { rows } = await tx

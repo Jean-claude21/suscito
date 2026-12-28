@@ -20,6 +20,7 @@ import type { MailIn } from './platform/mail-in.ts';
 import type { Reader } from './platform/reader.ts';
 import type { Voice } from './platform/voice.ts';
 import type { Pages } from './platform/pages.ts';
+import { createLinks } from './features/skills/index.ts';
 import { createPlaces, type PlacesOptions } from './features/machines/index.ts';
 
 export interface ServerOptions extends Pick<
@@ -89,6 +90,7 @@ export function createServer(options: ServerOptions) {
       voiceSeconds: 3600,
       ...options,
       calling,
+      fetchSkill: createLinks(reach),
       hub,
       engine,
       accounts,

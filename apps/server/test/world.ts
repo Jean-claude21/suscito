@@ -96,8 +96,14 @@ export async function createWorld(
       post: (path: string, b?: unknown) => call(jar, 'POST', path, b),
       put: (path: string, b?: unknown) => call(jar, 'PUT', path, b),
       delete: (path: string) => call(jar, 'DELETE', path),
-      send: async (path: string, name: string, bytes: Uint8Array<ArrayBuffer> | string) => {
-        const answer = await fetch(`${url}${path}/files?name=${encodeURIComponent(name)}`, {
+      send: async (
+        path: string,
+        name: string,
+        bytes: Uint8Array<ArrayBuffer> | string,
+        on?: string,
+      ) => {
+        const query = new URLSearchParams({ name, ...(on && { on }) });
+        const answer = await fetch(`${url}${path}/files?${query}`, {
           method: 'POST',
           headers: { cookie: jar, 'content-type': 'application/octet-stream' },
           body: bytes,

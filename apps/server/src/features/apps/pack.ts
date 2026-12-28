@@ -1,7 +1,7 @@
 // Makes the file of an application from what a company has: only how it works, nothing of what it holds.
 import { type Field, linksIn, type Model } from '@kete/base';
 import { KeteError, type Scoped } from '@kete/core';
-import type { HeldAttribution } from '@kete/work';
+import type { HeldAttribution, Skill } from '@kete/work';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { Engine } from '../../engine.ts';
@@ -46,6 +46,7 @@ export async function pack(
     views: (await views.list(tx, all)).filter((v) => !v.private && !v.lost),
     boards: (await views.boards(tx)).filter((b) => !b.private),
     attributions: await work.attributions(tx),
+    skills: [] as Skill[],
   };
   for (const kind of ['models', 'agents', 'teams'] as const)
     if (picked[kind].some((id) => !known[kind].has(id))) throw new KeteError('not_found', 404);
@@ -85,6 +86,14 @@ export async function pack(
       if (known.models.has(model)) models.add(model);
   if (!agents.size && !models.size) throw new KeteError('app_empty', 400);
 
+  const taken = new Set(
+    [
+      ...[...agents].map((id) => known.agents.get(id)!),
+      ...[...teams].map((id) => known.teams.get(id)!),
+    ].flatMap((h) => h.definition.skills),
+  );
+  for (const { id } of await work.skills(tx))
+    if (taken.has(id)) known.skills.push(await work.skill(tx, id));
   const fieldsOf = (model: string) =>
     known.models.has(model) ? live(known.models.get(model)!) : [];
   const facts = new Set([...EVERYWHERE, ...[...held].map((a) => a.definition.result.fact)]);
@@ -113,6 +122,9 @@ export async function pack(
         ...(freeze && { freeze }),
       };
     }),
+    skills: known.skills
+      .filter((s) => taken.has(s.id))
+      .map(({ id, name, about, text, origin }) => ({ id, name, about, text, origin })),
     agents: [...agents].map((id) => {
       // Where it thinks is a machine of this company; what it may do is decided where it arrives.
       const { access, ...d } = known.agents.get(id)!.definition;

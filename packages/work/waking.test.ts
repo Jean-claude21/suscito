@@ -128,7 +128,8 @@ describe.skipIf(!url)('who answers', () => {
     test = await createTestDatabase(url!);
     db = createDatabase(test.url);
     await runMigrations(db, [CORE_MIGRATIONS, BASE_MIGRATIONS, WORK_MIGRATIONS]);
-    nora = await hire('Nora', { role: 'Quotes', skills: [{ name: 'Prices', text: 'By wood.' }] });
+    const prices = await here((tx) => work.saveSkill(tx, { name: 'Prices', text: 'By wood.' }));
+    nora = await hire('Nora', { role: 'Quotes', skills: [prices.id] });
     max = await hire('Max', { role: 'Drawings' });
     otto = await hire('Otto', { role: 'Bills' });
   });

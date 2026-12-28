@@ -5,6 +5,7 @@ import type { z } from 'zod';
 import { latest } from './domain.ts';
 import type { ActionState, Message } from './model.ts';
 import type { Current } from './passes.ts';
+import { tellSkills } from './skills.ts';
 import { tellProjects, tellTeams } from './structure.ts';
 import { speakersOf, tellDecided, tellMessage, tellThread } from './talk-tools.ts';
 import type { ToolExtras } from './tools.ts';
@@ -246,11 +247,11 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
     briefing?: Briefing,
   ): Promise<string> {
     const { agent, attribution, run, teams } = now;
-    const { name, role, instructions: how, skills } = agent.definition;
+    const { name, role, instructions: how } = agent.definition;
     return [
       `You are ${name}${role ? `, ${role}` : ''}. You are a full member of a team of people and agents.`,
       how,
-      ...skills.map((s) => `## ${s.name}\n${s.text}`),
+      tellSkills(now.skills),
       ...(await tellTeams(tx, work, teams, agent.id)),
       ...(await tellProjects(tx, work, agent.id)),
       run.call

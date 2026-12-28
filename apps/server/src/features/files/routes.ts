@@ -18,14 +18,19 @@ import {
   me,
   type Services,
 } from '../../platform/http.ts';
+import { mayShapeSkill } from '../skills/index.ts';
 import { partOf } from './part.ts';
 import { JOINED } from './tools.ts';
 
 /** What a file may be attached to by itself; to a message, it goes with the message. */
-const Place = z.templateLiteral([z.enum(['agent', 'team', 'case', JOINED]), ':', z.uuid()]);
-const SEND = /^\/v1\/c\/[^/]+\/files$/;
+const Place = z.templateLiteral([
+  z.enum(['agent', 'team', 'skill', 'case', JOINED]),
+  ':',
+  z.uuid(),
+]);
+const SEND = /^\/v1\/c\/[^/]+\/(files|skills\/read)$/;
 
-/** The one address that takes bytes, and how many. */
+/** The addresses that take bytes, and how many. */
 export const fileSending = {
   is: (c: Context) => c.req.method === 'POST' && SEND.test(c.req.path),
   limit: bodyLimit({
@@ -54,7 +59,8 @@ export function fileRoutes(co: App, { db, engine, hub }: Services) {
     return { kind, id: at };
   };
   /** What an agent keeps for good is part of who it is: it is for who manages. */
-  const mayPlace = (c: Asked, { kind }: FilePlace) => {
+  const mayPlace = async (c: Asked, { kind, id }: FilePlace) => {
+    if (kind === 'skill') return here(c, (tx) => mayShapeSkill(c, tx, work, id));
     if (!allowed(c, kind === 'case' || kind === JOINED ? 'work' : 'manage'))
       throw new KeteError('not_allowed', 403);
   };
@@ -65,7 +71,7 @@ export function fileRoutes(co: App, { db, engine, hub }: Services) {
   }
   co.post('/files', may('work'), async (c) => {
     const on = c.req.query('on') ? place(c.req.query('on')) : null;
-    if (on) mayPlace(c, on);
+    if (on) await mayPlace(c, on);
     const bytes = new Uint8Array(await c.req.arrayBuffer());
     const file = await here(c, async (tx) => {
       // A talk one is not in is not there.
@@ -149,7 +155,7 @@ export function fileRoutes(co: App, { db, engine, hub }: Services) {
   });
   co.delete('/files/:id', async (c) => {
     const on = place(c.req.query('on'));
-    mayPlace(c, on);
+    await mayPlace(c, on);
     await here(c, async (tx) => {
       if (on.kind === JOINED) {
         const { model, values } = await writable(c, tx, on.id);

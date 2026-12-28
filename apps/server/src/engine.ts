@@ -11,6 +11,7 @@ import { limitContext, limitsOf, reachFor } from './features/rights/index.ts';
 import { serviceTools, USE_TOOL, useTool } from './features/tools/index.ts';
 import { createNews, createNotices } from './features/notices/index.ts';
 import { fileTools, joinedFiles } from './features/files/index.ts';
+import { skillDocuments } from './features/skills/index.ts';
 import { createSorting } from './features/work/index.ts';
 import type { Reader } from './platform/reader.ts';
 import type { Hub } from './platform/hub.ts';
@@ -112,6 +113,7 @@ export function createEngine(options: EngineOptions) {
       serviceTools(connections, (...given) => work.act(...given)),
     ],
     joined,
+    skillDocuments(files),
   );
   const notices = createNotices({
     ...options,
