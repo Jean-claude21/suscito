@@ -177,7 +177,7 @@ describe('15. by the keyboard', () => {
     await page.keyboard.press('Escape');
     await page.getByRole('dialog').waitFor({ state: 'detached' });
     await page.keyboard.press('Control+k');
-    await page.keyboard.type('schéma');
+    await page.keyboard.type('organigramme');
     await page.keyboard.press('Enter');
     await page.waitForURL('**/diagram');
   });

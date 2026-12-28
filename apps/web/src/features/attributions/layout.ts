@@ -1,6 +1,7 @@
 /** The diagram is never drawn by hand: it follows from what wakes each attribution and what it gives. */
 export interface Node {
   id: string;
+  /** The lane it stands in. */
   holder: string;
   wakes: string[];
   gives: string;
@@ -16,7 +17,7 @@ export interface Wire {
   to: string;
   d: string;
 }
-export const BOX = { height: 64, fact: 24, pitch: 130, top: 14 };
+export const BOX = { height: 78, fact: 24, pitch: 144, top: 14 };
 
 export const takers = (nodes: Node[], fact: string) => nodes.filter((n) => n.wakes.includes(fact));
 const before = (nodes: Node[], n: Node) =>

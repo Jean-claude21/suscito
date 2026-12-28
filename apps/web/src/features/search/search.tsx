@@ -20,7 +20,7 @@ const PAGES = [
   ['apps', 'box', 'nav_apps'],
   ['cases', 'folder', 'nav_cases'],
   ['teams', 'users', 'people_and_agents'],
-  ['diagram', 'map', 'nav_diagram'],
+  ['diagram', 'map', 'nav_organisation'],
   ['files', 'file', 'nav_files'],
   ['memory', 'brain', 'memory'],
   ['connections', 'plug', 'nav_connections'],
@@ -96,6 +96,15 @@ export function Search({ onClose }: { onClose(): void }) {
         text: g.definition.name,
         what: t('team'),
         open: () => go({ to: '/c/$company/teams/$team', params: { company, team: g.id } }),
+      })),
+    ...(team.work?.projects ?? [])
+      .filter((p) => holds(p.definition.name))
+      .map((p) => ({
+        key: p.id,
+        face: <Icon name="flag" />,
+        text: p.definition.name,
+        what: t('project'),
+        open: () => go({ to: '/c/$company/projects/$project', params: { company, project: p.id } }),
       })),
     ...team.agents
       .filter((a) => holds(a.name))

@@ -11,7 +11,7 @@ import {
 import { useTalkAs, useUnread } from '../../shared/talks.tsx';
 import { useTeam, type Who } from '../../shared/team.tsx';
 
-export type PinKind = 'talk' | 'agent' | 'person' | 'team' | 'board' | 'model';
+export type PinKind = 'talk' | 'agent' | 'person' | 'team' | 'project' | 'board' | 'model';
 export interface Pin {
   kind: PinKind;
   id: string;
@@ -52,7 +52,7 @@ export interface Row {
 /** How each thing one may pin is shown, wherever it is. */
 export function useRows() {
   const { id: company } = useCompany();
-  const { who, teams } = useTeam();
+  const { who, teams, work } = useTeam();
   const unread = useUnread();
   const { data: models = [] } = useModels();
   const { data: boards = [] } = useBoards();
@@ -85,6 +85,17 @@ export function useRows() {
       }
     );
   };
+  const project = (id: string): Row | undefined => {
+    const found = work?.projects.find((p) => p.id === id);
+    return (
+      found && {
+        pin: { kind: 'project', id },
+        name: found.definition.name,
+        face: { icon: 'flag' },
+        to: `${at}/projects/${id}`,
+      }
+    );
+  };
   const board = (id: string): Row | undefined => {
     const found = boards.find((b) => b.id === id);
     return (
@@ -114,10 +125,11 @@ export function useRows() {
         return found ? talk(found) : [];
       }
       if (kind === 'team') return team(id) ?? [];
+      if (kind === 'project') return project(id) ?? [];
       if (kind === 'board') return board(id) ?? [];
       if (kind === 'model') return model(id) ?? [];
       const found = who(id);
       return found ? one(found) : [];
     });
-  return { talk, one, team, board, model, pinned };
+  return { talk, one, team, project, board, model, pinned };
 }

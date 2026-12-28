@@ -3,7 +3,7 @@ import { KeteError, type Scoped } from '@kete/core';
 import type { Engine } from '../../engine.ts';
 import { openBoards } from '../views/index.ts';
 
-export const KINDS = ['talk', 'agent', 'person', 'team', 'board', 'model'] as const;
+export const KINDS = ['talk', 'agent', 'person', 'team', 'project', 'board', 'model'] as const;
 export interface Pin {
   kind: (typeof KINDS)[number];
   id: string;
@@ -34,6 +34,7 @@ async function openTo(tx: Scoped, { base, work, views }: Engine, access: Access,
   const lists: [Pin['kind'], { id: string }[]][] = [
     ['agent', has('agent') ? await work.agents(tx) : []],
     ['team', has('team') ? await work.teams(tx) : []],
+    ['project', has('project') ? await work.projects(tx) : []],
     ['board', has('board') ? await openBoards(tx, views, access) : []],
     ['model', has('model') ? await base.models(tx, access) : []],
     ['person', has('person') ? await membersIn(tx) : []],

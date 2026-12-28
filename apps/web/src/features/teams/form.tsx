@@ -7,7 +7,7 @@ import { Face, useTeam, type Who } from '../../shared/team.tsx';
 import { Editing } from '../agents/index.ts';
 
 /** Whether a team is this one, or depends on it from near or far. */
-const isUnder = (teams: TeamJ[], id: string | null, top: string): boolean =>
+export const isUnder = (teams: TeamJ[], id: string | null, top: string): boolean =>
   !!id && (id === top || isUnder(teams, teams.find((g) => g.id === id)?.parent ?? null, top));
 
 export const useTeamSave = () =>

@@ -95,7 +95,7 @@ test('4, 5 and 7. a role, what it answers for, and who takes it over', async () 
   await page.getByLabel('Que doit-il fournir ?').fill('Relance prête');
   await shot(page, 'attribution');
   await page.getByRole('button', { name: 'Ajouter au schéma' }).click();
-  await page.waitForURL(/diagram$/);
+  await page.waitForURL(/diagram\?view=how$/);
   await page.goto(`${s.world.url}${c.at}/teams/${id}?show=about`);
   await row.getByRole('link', { name: /Relancer un client/ }).waitFor();
 

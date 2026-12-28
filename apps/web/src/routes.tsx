@@ -26,7 +26,9 @@ import {
 } from './features/accounts/index.ts';
 import { PublicFrame, Landing, Legal } from './features/site/index.ts';
 import { Administration } from './features/administration/index.ts';
-import { Attribution, Diagram } from './features/attributions/index.ts';
+import { Attribution } from './features/attributions/index.ts';
+import { Organisation, type View } from './features/organisation/index.ts';
+import { Project } from './features/projects/index.ts';
 import { Base, Record, BaseDiagram } from './features/base/index.ts';
 import { Case, Cases } from './features/cases/index.ts';
 import { Files } from './features/files/index.ts';
@@ -182,15 +184,27 @@ const tree = root.addChildren([
           return group ? { group } : {};
         },
       }),
-      createRoute({ getParentRoute: under, path: 'diagram', component: Diagram }),
+      createRoute({
+        getParentRoute: under,
+        path: 'diagram',
+        component: Organisation,
+        validateSearch: (search): { view?: View } =>
+          search.view === 'who' || search.view === 'how' || search.view === 'live'
+            ? { view: search.view }
+            : {},
+      }),
+      createRoute({ getParentRoute: under, path: 'projects/$project', component: Project }),
       createRoute({
         getParentRoute: under,
         path: 'diagram/$attribution',
         component: Attribution,
-        validateSearch: (search): { team?: string; role?: string; who?: string } => ({
+        validateSearch: (
+          search,
+        ): { team?: string; role?: string; who?: string; wakes?: string } => ({
           ...(text(search.team) && { team: text(search.team)! }),
           ...(text(search.role) && { role: text(search.role)! }),
           ...(text(search.who) && { who: text(search.who)! }),
+          ...(text(search.wakes) && { wakes: text(search.wakes)! }),
         }),
       }),
       createRoute({

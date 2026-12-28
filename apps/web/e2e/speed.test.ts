@@ -41,7 +41,7 @@ test('every page is two gestures away at most, on a computer and on a phone', as
     ['Applications', 'Dossiers', 'cases'],
     ['Entreprise'],
     ['Entreprise', 'Personnes et agents', 'teams'],
-    ['Entreprise', 'Schéma', 'diagram'],
+    ['Entreprise', 'Organigramme', 'diagram'],
     ['Entreprise', 'Fichiers', 'files'],
     ['Administration'],
     ['Administration', 'Connexions', 'connections'],

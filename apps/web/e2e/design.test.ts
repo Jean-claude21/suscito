@@ -16,7 +16,7 @@ afterAll(async () => {
 describe('designing the company', () => {
   it('7. draws the real links; a new attribution appears in the drawing', async () => {
     const { at } = await s.company(anne);
-    const page = await s.open(`${at}/diagram`, { as: anne });
+    const page = await s.open(`${at}/diagram?view=how`, { as: anne });
     const drawing = page.getByRole('region', { name: 'Schéma de l’entreprise' });
     await drawing.getByRole('link', { name: /Préparer la réponse/ }).waitFor();
     expect(await drawing.locator('path.w').count()).toBe(1);
@@ -39,14 +39,14 @@ describe('designing the company', () => {
     expect(await drawing.locator('path.w').count()).toBe(2);
 
     // The way of an event, step by step
-    await page.getByRole('button', { name: 'Trajet' }).click();
+    await page.getByRole('button', { name: 'Suivre un événement' }).click();
     const steps = page.getByRole('complementary').getByRole('listitem');
     await expect.poll(() => steps.count()).toBe(3);
     // Someone who only waits for what nobody gives is told so
     await drawing.getByRole('link', { name: /Comprendre les messages/ }).click();
     await page.getByRole('button', { name: 'Supprimer' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).click();
-    await page.waitForURL('**/diagram');
+    await page.waitForURL('**/diagram?view=how');
     await page.getByRole('link', { name: 'Aujourd’hui' }).first().click();
     await page
       .getByText(/que personne ne fournit/)

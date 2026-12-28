@@ -5,7 +5,7 @@ import type { z } from 'zod';
 import { latest } from './domain.ts';
 import type { ActionState } from './model.ts';
 import type { Current } from './passes.ts';
-import { tellTeams } from './structure.ts';
+import { tellProjects, tellTeams } from './structure.ts';
 import type { ToolExtras } from './tools.ts';
 import type { Work } from './work.ts';
 import type { Briefing } from './briefings.ts';
@@ -238,6 +238,7 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
       how,
       ...skills.map((s) => `## ${s.name}\n${s.text}`),
       ...(await tellTeams(tx, work, teams, agent.id)),
+      ...(await tellProjects(tx, work, agent.id)),
       run.call
         ? callWords
         : attribution

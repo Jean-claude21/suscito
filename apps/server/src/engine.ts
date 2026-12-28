@@ -143,6 +143,8 @@ export function createEngine(options: EngineOptions) {
           // A lease or a wait may now be the next thing due.
           plan(1000);
         });
+      case 'project.moved':
+        return afterCommit(tx, () => hub.tell(`company:${space}`, 'work'));
       case 'talk.seen':
         return afterCommit(tx, () => {
           hub.tell(`company:${space}`, `seen:${signal.case}`);

@@ -28,6 +28,7 @@ export { Hours, isWithin, nextTime, Time } from './clock.ts';
 export { read } from './read.ts';
 export { isAloud } from './telling.ts';
 export type { Follows, Named, TalkMember } from './talks.ts';
+export { type Project, ProjectDefinition } from './projects.ts';
 export type { Team } from './teams.ts';
 export {
   ASIDE,

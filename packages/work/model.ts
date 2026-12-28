@@ -191,6 +191,8 @@ export type Signal =
   | { kind: 'news'; by: Actor }
   | { kind: 'action.ready'; action: string }
   | { kind: 'case.moved'; case: string }
+  /** A project moved: every open screen shows it. */
+  | { kind: 'project.moved' }
   /** Someone read a talk to the end. */
   | { kind: 'talk.seen'; case: string; who: string };
 /** How far someone goes, as the application worked it out. */

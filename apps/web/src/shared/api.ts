@@ -25,6 +25,7 @@ import type {
   RankedAgent,
   Review,
   Right,
+  Project,
   Team,
   Work,
 } from '@kete/work';
@@ -81,6 +82,7 @@ export interface Member {
 }
 export type AgentJ = Json<RankedAgent>;
 export type TeamJ = Json<Team>;
+export type ProjectJ = Json<Project>;
 export type AttributionJ = Json<HeldAttribution>;
 export type AskJ = Json<Ask>;
 /** A service someone connected, and what may be done with it. */
@@ -118,6 +120,7 @@ export type ChangeJ = Json<Change>;
 export interface WorkNow {
   agents: AgentJ[];
   teams: TeamJ[];
+  projects: ProjectJ[];
   attributions: AttributionJ[];
   actions: Json<ActionKind>[];
   busy: { agent: string; running: number; ready: number }[];

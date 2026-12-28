@@ -17,6 +17,7 @@ const INSIDE = {
 const PINNED: Partial<Record<WithBar, PinKind[]>> = {
   talks: ['talk', 'agent', 'person', 'team'],
   apps: ['board', 'model'],
+  company: ['project'],
 };
 
 /** What there is in the place one is in. */

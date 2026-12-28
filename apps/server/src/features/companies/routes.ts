@@ -41,7 +41,7 @@ export function companyRoutes(co: App, { db, engine, companies }: Services) {
     await companies.remove(c.get('company'), id(c));
     // As the company, not as whoever removes them: a briefing is seen by its person only.
     await inSpace(db, c.get('company'), async (tx) => {
-      await work.leaveTeams(tx, id(c));
+      await work.leave(tx, id(c));
       await forgetRights(tx, id(c));
       await work.removeBriefings(tx, { person: id(c) });
     });
