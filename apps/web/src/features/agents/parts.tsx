@@ -3,6 +3,7 @@ import type { AgentDefinition } from '@kete/work';
 import { Link } from '@tanstack/react-router';
 import { type ReactNode, useRef, useState } from 'react';
 import {
+  type AttributionJ,
   call,
   cardOf,
   type CaseJ,
@@ -305,29 +306,41 @@ export function Skills({
   );
 }
 
-/** What they answer for, and what each gives to the others. */
-export function Held({ holders, ...as }: Shown & { holders: string[] }) {
+/** One thing to answer for, and what it gives to the others. */
+export function AttributionLine({ of: a }: { of: AttributionJ }) {
   const { id: company } = useCompany();
-  const team = useTeam();
-  const held = team.work!.attributions.filter((a) => holders.includes(a.definition.holder.id));
-  if (!held.length && as.page) return null;
+  const { factName } = useTeam();
   return (
-    <Part title={t('attributions')} count={held.length} level={level(as)}>
+    <Link
+      className="line"
+      to="/c/$company/diagram/$attribution"
+      params={{ company, attribution: a.id }}
+    >
+      <Icon name="map" />
+      <span>
+        <b>{a.definition.name}</b>
+        <i>
+          {t('gives', { what: factName(a.definition.result.fact) })}
+          {!a.enabled && `, ${t('paused').toLowerCase()}`}
+        </i>
+      </span>
+    </Link>
+  );
+}
+
+/** What they answer for. */
+export function Held({
+  of: held,
+  action,
+  ...as
+}: Shown & { of: AttributionJ[]; action?: ReactNode }) {
+  if (!held.length && as.page && !action) return null;
+  return (
+    <Part title={t('attributions')} count={held.length} level={level(as)} action={action}>
       {held.length ? (
         <div className="lines">
           {held.map((a) => (
-            <Link
-              key={a.id}
-              className="line"
-              to="/c/$company/diagram/$attribution"
-              params={{ company, attribution: a.id }}
-            >
-              <Icon name="map" />
-              <span>
-                <b>{a.definition.name}</b>
-                <i>{t('gives', { what: team.factName(a.definition.result.fact) })}</i>
-              </span>
-            </Link>
+            <AttributionLine key={a.id} of={a} />
           ))}
         </div>
       ) : (

@@ -34,11 +34,18 @@ export const AppFile = z.object({
     .max(40)
     .default([]),
   teams: z
-    .array(z.object({ id: Id, definition: TeamDefinition }))
+    .array(z.object({ id: Id, definition: TeamDefinition, parent: Id.optional() }))
     .max(20)
     .default([]),
   attributions: z
-    .array(z.object({ definition: Attribution, enabled: z.boolean().default(true) }))
+    .array(
+      z.object({
+        definition: Attribution,
+        enabled: z.boolean().default(true),
+        team: Id.optional(),
+        role: Id.optional(),
+      }),
+    )
     .max(100)
     .default([]),
   views: z
@@ -63,6 +70,7 @@ export type Named = 'model' | 'agent' | 'team' | 'view';
 /** The same application, each thing named otherwise, everywhere it is named. */
 export function renamed(file: AppFile, to: (kind: Named, id: string) => string): AppFile {
   const model = (id: string) => to('model', id);
+  const someone = (id: string | null) => (id && id !== INSTALLER ? to('agent', id) : id);
   const fields = <F extends Field>(list: F[]) =>
     list.map((f) => {
       if (f.kind === 'link') return { ...f, model: model(f.model) };
@@ -89,17 +97,22 @@ export function renamed(file: AppFile, to: (kind: Named, id: string) => string):
         },
       },
     })),
-    teams: file.teams.map(({ id, definition: d }) => ({
+    teams: file.teams.map(({ id, parent, definition: d }) => ({
       id: to('team', id),
+      ...(parent && { parent: to('team', parent) }),
       definition: {
         ...d,
+        lead: someone(d.lead),
+        roles: d.roles.map((r) => ({ ...r, who: someone(r.who) })),
         members: d.members.map((m) => (m.kind === 'agent' ? { ...m, id: to('agent', m.id) } : m)),
       },
     })),
-    attributions: file.attributions.map(({ definition: d, enabled }) => {
+    attributions: file.attributions.map(({ definition: d, enabled, team, role }) => {
       const { start } = d.wake;
       return {
         enabled,
+        ...(team && { team: to('team', team) }),
+        ...(team && role && { role }),
         definition: {
           ...d,
           holder:
@@ -166,6 +179,11 @@ export function readApp(raw: unknown): AppFile {
     ...file.teams.flatMap((t) => t.definition.members),
   ];
   if (people.some((p) => p.kind === 'person' && p.id !== INSTALLER)) throw broken('person');
+  const roles = new Set(
+    file.teams.flatMap((t) => t.definition.roles.map((r) => `${t.id} ${r.id}`)),
+  );
+  if (file.attributions.some((a) => a.role && !roles.has(`${a.team} ${a.role}`)))
+    throw broken('role');
   const facts = file.attributions.map((a) => a.definition.result.fact);
   if (new Set(facts).size !== facts.length) throw broken('fact');
   const known = new Set([...EVERYWHERE, ...facts]);

@@ -4,7 +4,7 @@ import { KeteError, type Scoped } from '@kete/core';
 import { randomUUID } from 'node:crypto';
 import type { Account } from '../accounts/index.ts';
 import type { Engine } from '../../engine.ts';
-import { type AppFile, EVERYWHERE, renamed } from './shape.ts';
+import { type AppFile, EVERYWHERE, INSTALLER, renamed } from './shape.ts';
 
 /** Each model of the file that one already here replaces. */
 export type Reused = Record<string, string>;
@@ -143,7 +143,9 @@ async function plan(tx: Scoped, { base, work }: Engine, file: AppFile, reused: R
       ...t,
       definition: { ...t.definition, name: names.teams[i]! },
     })),
-    attributions: file.attributions.map(({ definition: d, enabled }) => ({
+    attributions: file.attributions.map(({ definition: d, enabled, team, role }) => ({
+      ...(team && { team }),
+      ...(role && { role }),
       enabled: enabled && !d.wake.facts.some((f) => EVERYWHERE.includes(f) && answered.has(f)),
       definition: {
         ...d,
@@ -264,14 +266,27 @@ export async function install(
   for (const t of app.teams) {
     // Whoever installs it is of the team: they see what it does.
     const members = [...t.definition.members.map(someone), { kind: 'person' as const, id: by.id }];
-    const { id } = await work.saveTeam(tx, { definition: { ...t.definition, members } });
+    const place = (who: string | null) => who && (who === INSTALLER ? by.id : ids.get(who)!);
+    const roles = t.definition.roles.map((r) => ({ ...r, who: place(r.who) }));
+    const { id } = await work.saveTeam(tx, {
+      definition: { ...t.definition, members, roles, lead: place(t.definition.lead) },
+    });
     ids.set(t.id, id);
     made.push({ kind: 'team', id });
   }
-  for (const { definition: d, enabled } of app.attributions) {
+  // Once they are all there: one may be above another that came before it.
+  const placed = new Map((await work.teams(tx)).map((g) => [g.id, g]));
+  for (const t of app.teams)
+    if (t.parent) {
+      const { id, definition } = placed.get(ids.get(t.id)!)!;
+      await work.saveTeam(tx, { id, definition, parent: ids.get(t.parent)! });
+    }
+  for (const { definition: d, enabled, team, role } of app.attributions) {
     const { start } = d.wake;
     const { id } = await work.saveAttribution(tx, {
       enabled,
+      team: team && ids.get(team),
+      role,
       definition: {
         ...d,
         holder: someone(d.holder),

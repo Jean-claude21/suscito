@@ -19,6 +19,9 @@ export interface HeldAttribution {
   version: number;
   enabled: boolean;
   definition: Attribution;
+  /** Where it belongs, and the role it goes with: whoever holds this role holds it. */
+  team: string | null;
+  role: string | null;
 }
 export interface Case {
   id: string;

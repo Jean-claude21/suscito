@@ -149,6 +149,10 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-101 | 2026-12-27 | Une fiche a une seule discussion, ouverte à l'entreprise. Qui est nommé y entre ; un agent sans accès à la fiche n'est jamais appelé                                                                                                                                |
 | D-102 | 2026-12-27 | Un bloc est une section prête, copiée dans le modèle : le changer ensuite ne change rien ailleurs. Une entreprise garde les siens                                                                                                                                   |
 | D-103 | 2026-12-27 | Sans réglage, une liste montre d'abord ce qui compte : l'étape, le montant final, les liens, le numéro. Un taux ou un sous-total se lit sur la fiche                                                                                                                |
+| D-104 | 2026-12-28 | Un rôle tient ses attributions : le confier à quelqu'un d'autre les déplace d'un coup. Un dossier commencé finit avec celui qui l'a commencé                                                                                                                        |
+| D-105 | 2026-12-28 | L'autonomie accordée à un agent ne suit pas le rôle : elle se gagne, elle ne s'hérite pas                                                                                                                                                                           |
+| D-106 | 2026-12-28 | Une seule équipe au-dessus, jamais de boucle. Supprimer une équipe rattache celles du dessous à celle du dessus                                                                                                                                                     |
+| D-107 | 2026-12-28 | Une application emporte la structure (rôles, responsable, équipe au-dessus, attributions), jamais le nom d'une personne                                                                                                                                             |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 

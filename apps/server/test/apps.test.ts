@@ -146,6 +146,48 @@ describe.skipIf(!url)('apps', () => {
     expect((await ada.get(`${at}/changes`)).body.changes?.length ?? 1).toBe(1);
   });
 
+  test('the structure of teams travels: roles, who leads, what is above, and no one by name', async () => {
+    const at = await empty(ada, 'Structure');
+    await ada.post(`${at}/apps`, { file: await ready('content-team') });
+    const { teams, attributions } = await all(at);
+    const [team] = teams;
+    expect(attributions.map((a: any) => a.team)).toEqual([team.id, team.id, team.id]);
+    expect(attributions.every((a: any) => a.role)).toBe(true);
+    const above = (
+      await ada.post(`${at}/teams`, {
+        definition: { name: 'Above', members: [{ kind: 'person', id: ada.id }], lead: ada.id },
+      })
+    ).body;
+    const roles = [
+      ...team.definition.roles,
+      { id: '33333333-3333-4333-8333-333333333333', name: 'Decides', who: ada.id },
+    ];
+    const saved = await ada.post(`${at}/teams`, {
+      id: team.id,
+      parent: above.id,
+      definition: { ...team.definition, lead: ada.id, roles },
+    });
+    expect(saved.status).toBe(200);
+    const { file } = (
+      await ada.post(`${at}/apps/pack`, { name: 'Two teams', teams: [team.id, above.id] })
+    ).body;
+    for (const id of [ada.id, team.id, above.id, ...roles.map((r: any) => r.id)])
+      expect(JSON.stringify(file)).not.toContain(id);
+    const next = await empty(bob, 'Next');
+    expect((await bob.post(`${next}/apps`, { file })).status).toBe(201);
+    const there = await all(next, bob);
+    const named = (name: string) => there.teams.find((g: any) => g.definition.name === name);
+    const mine = named(team.definition.name);
+    expect(mine.parent).toBe(named('Above').id);
+    expect(mine.definition.lead).toBe(bob.id);
+    expect(mine.definition.roles.at(-1)).toMatchObject({ name: 'Decides', who: bob.id });
+    for (const a of there.attributions) {
+      expect(a.team).toBe(mine.id);
+      const role = mine.definition.roles.find((r: any) => r.id === a.role);
+      expect(role.who).toBe(a.definition.holder.id);
+    }
+  });
+
   test('4. a model already here serves when it fits, and is refused when it does not', async () => {
     const at = await empty(ada, 'Reuse');
     const file = await ready('first-loop');

@@ -80,7 +80,7 @@ describe.skipIf(!url)('talks', () => {
         conversation: { by: string; text: string }[];
       };
       return {
-        told: tools.instructions(now, '2026-01-01', 'English'),
+        told: await tools.instructions(tx, now, '2026-01-01', 'English'),
         may: tools.list(now).map((t) => t.name),
         read,
       };

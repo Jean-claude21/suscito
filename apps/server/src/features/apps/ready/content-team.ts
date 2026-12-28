@@ -25,6 +25,8 @@ const TEXT = {
     writer: { name: 'Iris', role: 'Propose et écrit' },
     reader: { name: 'Milo', role: 'Relit d’après vos repères' },
     team: 'Équipe contenus',
+    writes: 'Idées et écriture',
+    checks: 'Relecture',
     teamFor: 'Préparer des contenus justes, dans votre ton, prêts à publier au jour prévu.',
     write: {
       name: 'Écrire un contenu',
@@ -75,6 +77,8 @@ const TEXT = {
     writer: { name: 'Iris', role: 'Proposes and writes' },
     reader: { name: 'Milo', role: 'Proofreads against your guidelines' },
     team: 'Content team',
+    writes: 'Ideas and writing',
+    checks: 'Proofreading',
     teamFor: 'Prepare accurate contents, in your tone, ready to publish on the planned day.',
     write: {
       name: 'Write a content',
@@ -105,6 +109,7 @@ const TEXT = {
 };
 
 const [CONTENTS, MARKS, WRITER, READER, TEAM] = [part(1), part(2), part(3), part(4), part(5)];
+const [WRITES, CHECKS] = [part(21), part(22)];
 const [BY_STATE, CALENDAR, READY, TO_FIX] = [part(11), part(12), part(13), part(14)];
 
 export function contentTeam(locale: 'fr' | 'en'): AppFileInput {
@@ -164,11 +169,17 @@ export function contentTeam(locale: 'fr' | 'en'): AppFileInput {
             { kind: 'agent', id: WRITER },
             { kind: 'agent', id: READER },
           ],
+          roles: [
+            { id: WRITES, name: t.writes, who: WRITER },
+            { id: CHECKS, name: t.checks, who: READER },
+          ],
         },
       },
     ],
     attributions: [
       {
+        team: TEAM,
+        role: WRITES,
         definition: {
           name: t.write.name,
           purpose: t.write.purpose,
@@ -189,6 +200,8 @@ export function contentTeam(locale: 'fr' | 'en'): AppFileInput {
         },
       },
       {
+        team: TEAM,
+        role: CHECKS,
         definition: {
           name: t.check.name,
           purpose: t.check.purpose,
@@ -202,6 +215,8 @@ export function contentTeam(locale: 'fr' | 'en'): AppFileInput {
         },
       },
       {
+        team: TEAM,
+        role: WRITES,
         definition: {
           name: t.ideas.name,
           purpose: t.ideas.purpose,

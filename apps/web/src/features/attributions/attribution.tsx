@@ -12,7 +12,7 @@ import {
   tell,
 } from '@kete/ui';
 import type { Attribution as Definition, Right } from '@kete/work';
-import { Link, useNavigate, useParams } from '@tanstack/react-router';
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
 import {
   ApiError,
@@ -40,6 +40,10 @@ export function Attribution() {
   return <Form key={id} team={team} found={found} />;
 }
 
+/** A team, and a role in it when there is one. */
+const placeKey = (team: string | null, role?: string | null) =>
+  !team ? '' : role ? `${team} ${role}` : team;
+
 function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) {
   const { id: company, mayManage, mayWork } = useCompany();
   const go = useNavigate();
@@ -49,7 +53,12 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
   const [wakes, setWakes] = useState(d?.wake.facts ?? []);
   const [start, setStart] = useState(d?.wake.start);
   const [mode, setMode] = useState<'any' | 'all'>(d?.wake.mode ?? 'any');
-  const [holder, setHolder] = useState(d?.holder.id ?? '');
+  // Given from the page of a team: its place is chosen already.
+  const asked = useSearch({ strict: false }) as { team?: string; role?: string; who?: string };
+  const [holder, setHolder] = useState(d?.holder.id ?? asked.who ?? '');
+  const [place, setPlace] = useState(() =>
+    found ? placeKey(found.team, found.role) : asked.team ? placeKey(asked.team, asked.role) : null,
+  );
   const [title, setTitle] = useState(d ? team.factName(d.result.fact) : '');
   const [review, setReview] = useState(d?.result.review ?? false);
   const [rights, setRights] = useState<Record<string, Right>>(d?.rights ?? {});
@@ -69,6 +78,17 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
   const others = list.filter((a) => a.id !== found?.id);
   const facts = [...team.outsideFacts, ...others.map((a) => a.definition.result.fact)];
   const w = team.who(holder);
+  /** Where this can belong: the teams of whoever takes it, and the roles they hold there. */
+  const places = team
+    .placesOf(holder)
+    .flatMap(({ team: g }) => [
+      ...g.definition.roles
+        .filter((r) => r.who === holder)
+        .map((r) => ({ key: placeKey(g.id, r.id), name: `${r.name}, ${g.definition.name}` })),
+      { key: placeKey(g.id, null), name: g.definition.name },
+    ]);
+  const kept = places.some((p) => p.key === place) || place === '' ? place : null;
+  const at = kept ?? places[0]?.key ?? '';
   const next = found ? takers(nodesOf(others), found.definition.result.fact) : [];
 
   const save = useDo<object, AttributionJ>(
@@ -101,7 +121,13 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
       rights: w.kind === 'agent' ? rights : {},
     };
     save.mutate(
-      { ...(found ? { id: found.id } : {}), enabled, definition },
+      {
+        ...(found ? { id: found.id } : {}),
+        enabled,
+        definition,
+        team: at.split(' ')[0] || null,
+        role: at.split(' ')[1] ?? null,
+      },
       {
         onSuccess: (made) => {
           tell(t('saved'));
@@ -294,6 +320,18 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
                   >
                     {t('new_agent')}
                   </Link>
+                )}
+                {places.length > 0 && (
+                  <Field label={t('for_which_role')} help={t('for_which_role_tip')}>
+                    <select className="inp" value={at} onChange={(e) => setPlace(e.target.value)}>
+                      {places.map((p) => (
+                        <option key={p.key} value={p.key}>
+                          {p.name}
+                        </option>
+                      ))}
+                      <option value="">{t('for_no_team')}</option>
+                    </select>
+                  </Field>
                 )}
               </div>
               <div className="q">

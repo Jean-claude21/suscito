@@ -5,6 +5,7 @@ import type { z } from 'zod';
 import { latest } from './domain.ts';
 import type { ActionState } from './model.ts';
 import type { Current } from './passes.ts';
+import { tellTeams } from './structure.ts';
 import type { ToolExtras } from './tools.ts';
 import type { Work } from './work.ts';
 import type { Briefing } from './briefings.ts';
@@ -201,18 +202,18 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
       .join('\n\n');
   }
   async function told(tx: Scoped, now: Current, today: string, language: string) {
-    if (now.case.kind !== 'talk') return instructions(now, today, language);
+    if (now.case.kind !== 'talk') return instructions(tx, now, today, language);
     const briefing =
       now.run.briefing === null
         ? undefined
         : (await work.briefings(tx)).find((b) => b.id === now.run.briefing);
     const story = await readCase(tx, now);
     if ((story.facts as object[]).some((f) => 'from_outside' in f))
-      return instructions(now, today, language, false, briefing);
+      return instructions(tx, now, today, language, false, briefing);
     const models = (await base.models(tx, now.agent.definition.access)).map(describeModel);
     const fields = JSON.stringify(models);
     return [
-      instructions(now, today, language, true, briefing),
+      await instructions(tx, now, today, language, true, briefing),
       `# The case, as \`read_case\` gives it now\n${JSON.stringify(story)}`,
       fields.length <= LONG
         ? `# What the organisation keeps, as \`describe_models\` gives it now\n${fields}`
@@ -221,34 +222,21 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
   }
 
   /** `known`: the case is told below. */
-  function instructions(
+  async function instructions(
+    tx: Scoped,
     now: Current,
     today: string,
     language: string,
     known = false,
     briefing?: Briefing,
-  ): string {
-    const { agent, attribution, run, teams, colleagues } = now;
+  ): Promise<string> {
+    const { agent, attribution, run, teams } = now;
     const { name, role, instructions: how, skills } = agent.definition;
     return [
       `You are ${name}${role ? `, ${role}` : ''}. You are a full member of a team of people and agents.`,
       how,
       ...skills.map((s) => `## ${s.name}\n${s.text}`),
-      ...teams.map(({ definition: team }) => {
-        const others = colleagues.filter(
-          (c) => c.id !== agent.id && team.members.some((m) => m.id === c.id),
-        );
-        return [
-          `# Your team: ${team.name}`,
-          team.purpose,
-          others.length
-            ? `With you: ${others.map(({ definition: o }) => `${o.name}${o.role ? ` (${o.role})` : ''}`).join(', ')}.`
-            : '',
-          ...team.skills.map((s) => `## ${s.name}\n${s.text}`),
-        ]
-          .filter(Boolean)
-          .join('\n');
-      }),
+      ...(await tellTeams(tx, work, teams, agent.id)),
       run.call
         ? callWords
         : attribution

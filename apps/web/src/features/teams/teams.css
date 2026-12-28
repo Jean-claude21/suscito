@@ -90,3 +90,105 @@ a.mem:hover,
     padding: 18px 16px 56px;
   }
 }
+.tmc > i {
+  font-size: 12.5px;
+  color: var(--t3);
+}
+.tm-top {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 24px 44px;
+  align-items: start;
+}
+.tm-top .lead {
+  white-space: pre-wrap;
+}
+.tm-by {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-top: 14px;
+  color: var(--t2);
+}
+.tm-by > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.tm-by > span > .ic {
+  color: var(--t3);
+  flex: none;
+}
+.aim {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.aim > p:first-child:not(.tx) {
+  font-weight: 550;
+}
+.aim-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--sec);
+  overflow: hidden;
+}
+.aim-bar i {
+  display: block;
+  height: 100%;
+  background: var(--acc);
+}
+.roles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.roles > li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 5fr) minmax(0, 6fr) auto;
+  gap: 4px 14px;
+  align-items: start;
+  padding: 14px 0;
+  border-top: 1px solid var(--b1);
+}
+.roles > li:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+.role-who > b {
+  display: block;
+}
+.role-who > span {
+  color: var(--t2);
+}
+.role-who > .tx {
+  margin-top: 4px;
+}
+.role-do > .tx {
+  padding-top: 9px;
+}
+.role-acts {
+  display: flex;
+  gap: 2px;
+}
+.thirds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 1100px) {
+  .tm-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 860px) {
+  .roles > li {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+  }
+  .role-do {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+}

@@ -50,7 +50,7 @@ describe.skipIf(!url)('teams', () => {
     );
     const got = await inSystem(db, (tx) => work.claim(tx, 'jean'));
     const text = await here(async (tx) =>
-      tools.instructions(await work.current(tx, got!.run.id), '2026-01-01', 'English'),
+      tools.instructions(tx, await work.current(tx, got!.run.id), '2026-01-01', 'English'),
     );
     await here((tx) => work.finish(tx, got!.run.id, { how: 'done' }));
     return text;
@@ -80,7 +80,7 @@ describe.skipIf(!url)('teams', () => {
     );
     expect(team.definition.members).toHaveLength(3);
     const text = await told(lia.id);
-    for (const part of ['Words', 'Say it plainly.', 'Never shout.', 'Max (draws)'])
+    for (const part of ['Words', 'Say it plainly.', 'Never shout.', 'Max (agent, draws)'])
       expect(text).toContain(part);
     expect(await told(out.id)).not.toContain('Never shout.');
 

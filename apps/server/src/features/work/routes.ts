@@ -87,14 +87,30 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
       throw new KeteError('bad_holder', 400);
   }
   co.post('/teams', may('manage'), async (c) => {
-    const { id: known, definition } = read(
-      z.object({ id: z.uuid().optional(), definition: TeamDefinition }),
+    const {
+      id: known,
+      definition,
+      parent,
+    } = read(
+      z.object({
+        id: z.uuid().optional(),
+        definition: TeamDefinition,
+        parent: z.uuid().nullable().optional(),
+      }),
       await json(c),
     );
     await areThere(c, definition.members);
-    const saved = await here(c, (tx) =>
-      work.saveTeam(tx, { definition, ...(known ? { id: known } : {}) }),
+    const readers = new Set(
+      (await companies.members(c.get('company'))).flatMap((m) => (m.role === 'reader' ? m.id : [])),
     );
+    const saved = await here(c, async (tx) => {
+      const team = await work.saveTeam(tx, { definition, parent, ...(known ? { id: known } : {}) });
+      // A role brings what it answers for: who only reads cannot do it.
+      const held = (await work.attributions(tx)).filter((a) => a.team === team.id);
+      if (held.some((a) => readers.has(a.definition.holder.id)))
+        throw new KeteError('bad_holder', 400);
+      return team;
+    });
     changed(c);
     return c.json(saved);
   });
@@ -113,10 +129,17 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
       const role = await companies.role(c.get('company'), holder.id).catch(() => null);
       if (!role || role === 'reader') throw new KeteError('bad_holder', 400);
     }
-    return c.json(await here(c, (tx) => work.saveAttribution(tx, input)));
+    const { team, role } = read(
+      z.object({ team: z.uuid().nullable().optional(), role: z.uuid().nullable().optional() }),
+      input,
+    );
+    const saved = await here(c, (tx) => work.saveAttribution(tx, { ...input, team, role }));
+    changed(c);
+    return c.json(saved);
   });
   co.delete('/attributions/:id', may('manage'), async (c) => {
     await here(c, (tx) => work.removeAttribution(tx, id(c)));
+    changed(c);
     return c.body(null, 204);
   });
   co.post('/attributions/:id/start', may('work'), async (c) =>

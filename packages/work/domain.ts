@@ -1,4 +1,5 @@
 import { Condition, Fields } from '@kete/base';
+import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { Time } from './clock.ts';
 
@@ -94,11 +95,35 @@ export const Attribution = z.object({
 });
 export type Attribution = z.infer<typeof Attribution>;
 
+/** What one wants to reach. With numbers, how far it is can be shown. */
+export const Objective = z.object({
+  text: z.string().trim().min(1).max(300),
+  now: z.number().finite().default(0),
+  target: z.number().finite().positive().optional(),
+  unit: z.string().trim().max(40).default(''),
+  by: z.iso.date().optional(),
+});
+export type Objective = z.infer<typeof Objective>;
+
+/** A place in a team. It stays when whoever holds it changes. */
+export const TeamRole = z.object({
+  id: z.uuid().default(() => randomUUID()),
+  name: z.string().trim().min(1).max(60),
+  does: z.string().trim().max(1000).default(''),
+  /** One of the members, or no one for now. */
+  who: z.string().max(80).nullable().default(null),
+});
+export type TeamRole = z.infer<typeof TeamRole>;
+
 /** Agents and people gathered for one purpose. What it knows, each of its agents knows. */
 export const TeamDefinition = z.object({
   name: z.string().trim().min(1).max(60),
   purpose: z.string().trim().max(4000).default(''),
   members: z.array(Someone).max(60).default([]),
+  /** The one of them who leads it. */
+  lead: z.string().max(80).nullable().default(null),
+  roles: z.array(TeamRole).max(40).default([]),
+  objective: Objective.nullable().default(null),
   skills: Skills,
 });
 export type TeamDefinition = z.infer<typeof TeamDefinition>;

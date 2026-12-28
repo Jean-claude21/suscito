@@ -301,7 +301,7 @@ describe.skipIf(!url)('work', () => {
     expect(again.note).toEqual({ question: 'Refused: send', answer: 'More polite' });
     expect((await call(again, 'act_send', { to: 'a@b.c', body: 'Dear' })).text).toMatch(/person/);
     const told = await here(async (tx) =>
-      tools.instructions(await work.current(tx, again.id), '2027-01-01', 'French'),
+      tools.instructions(tx, await work.current(tx, again.id), '2027-01-01', 'French'),
     );
     expect(told).toContain('More polite');
   });

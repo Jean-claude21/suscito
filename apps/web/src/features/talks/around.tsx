@@ -1,11 +1,10 @@
 import { Icon } from '@kete/ui';
-import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import { type TalkJ, useCompany } from '../../shared/api.ts';
+import type { TalkJ } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, moodText, useTeam, type Who } from '../../shared/team.tsx';
 import { useTalkAs } from '../../shared/talks.tsx';
-import { AgentAbout } from '../agents/index.ts';
+import { AgentAbout, Held, Places } from '../agents/index.ts';
 import { RecordLink } from '../base/index.ts';
 import { InTalk } from './members.tsx';
 
@@ -71,25 +70,15 @@ export function useAround(talk: TalkJ | undefined): Around | undefined {
 }
 
 function About({ person }: { person: Who }) {
-  const { id: company } = useCompany();
-  const { teams, isIn } = useTeam();
-  const mine = teams.filter((g) => isIn(g, person.id));
+  const { work } = useTeam();
+  const held = work!.attributions.filter((a) => a.definition.holder.id === person.id);
   return (
-    <div className="who">
-      <p>{moodText(person)}</p>
-      {mine.length > 0 && (
-        <p className="tx">
-          {t('in_teams', { n: mine.length })}{' '}
-          {mine.map((g, i) => (
-            <span key={g.id}>
-              {i > 0 && ', '}
-              <Link className="lnk" to="/c/$company/teams/$team" params={{ company, team: g.id }}>
-                {g.definition.name}
-              </Link>
-            </span>
-          ))}
-        </p>
-      )}
-    </div>
+    <>
+      <div className="who">
+        <p>{moodText(person)}</p>
+      </div>
+      <Places id={person.id} />
+      {held.length > 0 && <Held of={held} />}
+    </>
   );
 }

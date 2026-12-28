@@ -10,7 +10,8 @@ import './styles/index.css';
 
 describeErrors((error) => {
   const key = `error_${error instanceof ApiError ? error.code : 'internal'}`;
-  const { rule, field, records } = (error instanceof ApiError ? error.details : {}) as {
+  const details = error instanceof ApiError ? error.details : {};
+  const { rule, field, records } = details as {
     rule?: string;
     field?: string;
     records?: { title: string }[];
@@ -18,7 +19,13 @@ describeErrors((error) => {
   // A rule is said in the words of who wrote it.
   if (key === 'error_rule_broken' && rule) return rule;
   const list = records?.map((r) => r.title).join(', ') ?? '';
-  return t(has(key) ? key : 'error_internal', { field: field ?? '', list });
+  // What was refused may name what stands in the way.
+  const told = Object.fromEntries(
+    Object.entries(details).filter(
+      (e): e is [string, string | number] => typeof e[1] === 'string' || typeof e[1] === 'number',
+    ),
+  );
+  return t(has(key) ? key : 'error_internal', { ...told, field: field ?? '', list });
 });
 
 /** Another language draws everything again: no text is left behind. */

@@ -31,6 +31,8 @@ export function dayName(at: string): string {
 }
 export const fullDate = (at: string) =>
   day(at).toLocaleString(locale(), { dateStyle: 'long', timeStyle: 'short' });
+/** A day without its hour. */
+export const longDay = (at: string) => day(at).toLocaleString(locale(), { dateStyle: 'long' });
 export const money = (amount: string, currency: string) =>
   new Intl.NumberFormat(locale(), { style: 'currency', currency }).format(Number(amount));
 export const number = (n: number) =>

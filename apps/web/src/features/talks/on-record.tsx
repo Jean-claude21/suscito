@@ -8,7 +8,7 @@ import { named, TalkRoom } from './talk.tsx';
 /** What is said of a record, beside it: with colleagues and agents, whoever one names. */
 export function RecordTalk({ record, title }: { record: string; title: string }) {
   const { id: company, me } = useCompany();
-  const { all } = useTeam();
+  const { all, placeText } = useTeam();
   const { data, error, refetch } = useRecordTalk(record);
   if (error) return <Problem error={error} retry={() => void refetch()} />;
   if (!data) return <Loading />;
@@ -17,7 +17,10 @@ export function RecordTalk({ record, title }: { record: string; title: string })
     <NewRoom
       to={{ record }}
       name={title}
-      present={named(all.filter((w) => w.id !== me.id))}
+      present={named(
+        all.filter((w) => w.id !== me.id),
+        placeText,
+      )}
       onOpen={(talk) => client.setQueryData([company, 'record-talk', record], { talk })}
       empty={
         <div className="hello">

@@ -10,7 +10,7 @@ import { Choose } from './choose.tsx';
 /** Who is in a group or in the talk of a team, and what its agents are told of. */
 export function InTalk({ talk }: { talk: TalkJ }) {
   const { id: company, me, mayWork } = useCompany();
-  const { who, all } = useTeam();
+  const { who, all, placeText } = useTeam();
   const go = useNavigate();
   const [changing, change] = useState(false);
   const [leaving, leave] = useState(false);
@@ -60,7 +60,7 @@ export function InTalk({ talk }: { talk: TalkJ }) {
                     </Link>
                   )}
                 </b>
-                <i>{moodText(m.who)}</i>
+                <i>{placeText(m.id) || moodText(m.who)}</i>
               </span>
               {m.kind === 'agent' && mayWork && (
                 <Seg

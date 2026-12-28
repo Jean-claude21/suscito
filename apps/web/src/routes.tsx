@@ -182,7 +182,16 @@ const tree = root.addChildren([
         },
       }),
       createRoute({ getParentRoute: under, path: 'diagram', component: Diagram }),
-      createRoute({ getParentRoute: under, path: 'diagram/$attribution', component: Attribution }),
+      createRoute({
+        getParentRoute: under,
+        path: 'diagram/$attribution',
+        component: Attribution,
+        validateSearch: (search): { team?: string; role?: string; who?: string } => ({
+          ...(text(search.team) && { team: text(search.team)! }),
+          ...(text(search.role) && { role: text(search.role)! }),
+          ...(text(search.who) && { who: text(search.who)! }),
+        }),
+      }),
       createRoute({
         getParentRoute: under,
         path: 'agents/$agent',

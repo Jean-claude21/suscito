@@ -5,7 +5,7 @@ import type { z } from 'zod';
 import { AgentDefinition, Attribution, HOUR_CAME, RECORD_MOVED } from './domain.ts';
 import { read as check, known as asKnown } from './read.ts';
 import { setAlarm } from './starts.ts';
-import { leaveTeams } from './teams.ts';
+import { leaveTeams, saveTeam, type TeamInput, teamsOf } from './teams.ts';
 import {
   type Agent,
   type RankedAgent,
@@ -72,7 +72,8 @@ export function createHolders({ base, kinds, signal }: Kit) {
   };
   async function attributions(tx: Scoped): Promise<HeldAttribution[]> {
     const { rows } = await tx.query<HeldAttribution>(
-      `select a.id, a.version, a.enabled, v.definition from attributions a
+      `select a.id, a.version, a.enabled, a.team_id as team, a.role_id as role, v.definition
+       from attributions a
        join attribution_versions v on v.attribution_id = a.id and v.version = a.version
        where a.deleted_at is null order by a.created_at, a.id`,
     );
@@ -80,14 +81,22 @@ export function createHolders({ base, kinds, signal }: Kit) {
   }
   async function saveAttribution(
     tx: Scoped,
-    input: { id?: string; definition: z.input<typeof Attribution>; enabled?: boolean },
+    input: {
+      id?: string;
+      definition: z.input<typeof Attribution>;
+      enabled?: boolean;
+      /** Left out: where it was, or the only team of whoever holds it. */
+      team?: string | null | undefined;
+      role?: string | null | undefined;
+    },
   ): Promise<HeldAttribution> {
     const definition = check(Attribution, input.definition);
     known(definition.rights);
     if (definition.holder.kind === 'agent' && (await agent(tx, definition.holder.id)).gone)
       throw new KeteError('agent_unknown', 404);
     // One attribution answers for a result: two would overwrite each other.
-    const others = (await attributions(tx)).filter((a) => a.id !== input.id);
+    const all = await attributions(tx);
+    const others = all.filter((a) => a.id !== input.id);
     const same = others.find((a) => a.definition.result.fact === definition.result.fact);
     if (same) throw new KeteError('fact_taken', 409, { attribution: same.definition.name });
     if ([RECORD_MOVED, HOUR_CAME].includes(definition.result.fact))
@@ -105,22 +114,25 @@ export function createHolders({ base, kinds, signal }: Kit) {
           { model: start.model, where: [{ field: start.field, is: 'filled' }] },
         );
     }
+    const was = all.find((a) => a.id === input.id);
+    const { team, role } = await placeIn(tx, definition, input, was);
     const enabled = input.enabled ?? true;
     let id = input.id;
     let version = 1;
     if (id) {
       const { rows } = await tx.query<{ version: number }>(
-        `update attributions set version = version + 1, enabled = $2
+        `update attributions set version = version + 1, enabled = $2, team_id = $3, role_id = $4
          where id = $1 and deleted_at is null returning version`,
-        [id, enabled],
+        [id, enabled, team, role],
       );
       if (!rows[0]) throw new KeteError('attribution_unknown', 404);
       version = rows[0].version;
     } else {
       id = randomUUID();
       await tx.query(
-        'insert into attributions (id, space_id, enabled) values ($1, kete_space(), $2)',
-        [id, enabled],
+        `insert into attributions (id, space_id, enabled, team_id, role_id)
+         values ($1, kete_space(), $2, $3, $4)`,
+        [id, enabled, team, role],
       );
     }
     await tx.query(
@@ -130,7 +142,30 @@ export function createHolders({ base, kinds, signal }: Kit) {
     );
     const at = await setAlarm(tx, id, enabled && start?.on === 'time' ? start : null);
     if (at) await signal(tx, { kind: 'due', at });
-    return { id, version, enabled, definition };
+    return { id, version, enabled, definition, team, role };
+  }
+  /** Its team and its role. Whoever answers for it is of this team, and holds this role. */
+  async function placeIn(
+    tx: Scoped,
+    { holder }: Attribution,
+    asked: { team?: string | null | undefined; role?: string | null | undefined },
+    was: HeldAttribution | undefined,
+  ): Promise<{ team: string | null; role: string | null }> {
+    const theirs = await teamsOf(tx, holder);
+    if (asked.team === undefined) {
+      const same = was?.definition.holder.id === holder.id;
+      if (same) return { team: was!.team, role: was!.role };
+      // Given to someone else: it stays in its team when they are of it, and leaves the role.
+      const kept = theirs.find((g) => g.id === was?.team);
+      return { team: kept?.id ?? (theirs.length === 1 ? theirs[0]!.id : null), role: null };
+    }
+    if (asked.team === null) return { team: null, role: null };
+    const team = theirs.find((g) => g.id === asked.team);
+    if (!team) throw new KeteError('holder_outside_team', 409);
+    const role = asked.role ?? null;
+    if (role && team.definition.roles.find((r) => r.id === role)?.who !== holder.id)
+      throw new KeteError('role_held_by_other', 409);
+    return { team: team.id, role };
   }
   async function removeAttribution(tx: Scoped, id: string): Promise<void> {
     const gone = await tx.query(
@@ -162,6 +197,8 @@ export function createHolders({ base, kinds, signal }: Kit) {
     removeAttribution,
     definitionOf,
     presentPlan,
+    saveTeam: (tx: Scoped, input: TeamInput) =>
+      saveTeam(tx, input, { attributions, saveAttribution }),
   };
 }
 export type Holders = ReturnType<typeof createHolders>;
