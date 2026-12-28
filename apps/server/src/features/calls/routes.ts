@@ -57,6 +57,7 @@ export function callRoutes(
       talk: id(c),
       person: c.get('account').id,
       access: access(c),
+      reach: c.get('reach'),
       language: language(c),
     };
     let call: Awaited<ReturnType<typeof holdCall>> | undefined;

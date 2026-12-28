@@ -6,7 +6,7 @@ import type { ToolExtras, Work } from '@kete/work';
  * In a talk, what stands between the question and the answer: what the person does not see, and what
  * the agent does not, with who does. Names only: nothing of what is kept there.
  */
-export const limitContext = (base: Base, work: () => Work, publicUrl: string): ToolExtras => ({
+export const limitContext = (base: Base, work: Work, publicUrl: string): ToolExtras => ({
   list: () => [],
   call: async () => ({ text: 'There is no such tool here.', refused: true }),
   rules: [
@@ -17,7 +17,7 @@ export const limitContext = (base: Base, work: () => Work, publicUrl: string): T
     const { asker, agent, colleagues } = now;
     const all = await base.models(tx, { level: 'manage' });
     if (all.every((m) => sees(now.access, m.id))) return {};
-    const own = await work().accessTogether(tx, agent, null);
+    const own = await work.accessTogether(tx, agent, null);
     const { rows } = await tx.query<{ space: string }>('select kete_space() as space');
     const person = [];
     const mine = [];
@@ -29,8 +29,7 @@ export const limitContext = (base: Base, work: () => Work, publicUrl: string): T
       }
       const who = [];
       for (const other of colleagues)
-        if (sees(await work().accessTogether(tx, other, asker), id))
-          who.push(other.definition.name);
+        if (sees(await work.accessTogether(tx, other, asker), id)) who.push(other.definition.name);
       // Closed to both: the agent does not know that it is there.
       if (who.length) mine.push({ page: name, ask: who });
     }

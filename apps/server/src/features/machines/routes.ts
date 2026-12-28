@@ -1,7 +1,7 @@
-import { type Actor, inSpace, inSystem, KeteError } from '@kete/core';
+import { inSpace, inSystem, KeteError, type Scoped } from '@kete/core';
 import type { Context } from 'hono';
 import { streamSSE } from 'hono/streaming';
-import { isAloud, Used } from '@kete/work';
+import { type Case, isAloud, Used } from '@kete/work';
 import { z } from 'zod';
 import { type App, id, json, type Services } from '../../platform/http.ts';
 import { pump } from '../../platform/line.ts';
@@ -54,13 +54,18 @@ export function machineRoutes(app: App, services: Services & { machine?: Uint8Ar
     // One that never ended does not stay for ever.
     if (writing.size > 500) writing.delete(writing.keys().next().value!);
   };
-  /** A private talk is heard by its people, the others by the company. */
-  const listeners = (space: string, talk: { private: boolean; members: Actor[] }) =>
-    talk.private
-      ? talk.members.filter((m) => m.kind === 'person').map((m) => `person:${m.id}`)
-      : [`company:${space}`];
-  const door = createDoor(db, engine, (space, at, tool) =>
-    hub.tell(`company:${space}`, `step:${at}:${tool}`),
+  /** Those in the talk; on a record, those who see it. */
+  const listeners = async (tx: Scoped, talk: Case) =>
+    (await work.hearers(tx, talk)).map((id) => `person:${id}`);
+  const door = createDoor(
+    db,
+    engine,
+    (space, at, tool) => hub.tell(`company:${space}`, `step:${at}:${tool}`),
+    (space, { run, case: talk, asker }) => {
+      const heard = writing.get(run.id);
+      if (heard) heeds(run.id, heard.owner, talk.id, asker ? [`person:${asker}`] : []);
+      hub.tell(`company:${space}`, `case:${talk.id}`);
+    },
   );
   const assistantDoor = createAssistantDoor(services);
   app.post('/mcp', (c) => (isAssistant(c) ? assistantDoor : door)(c));
@@ -134,7 +139,7 @@ export function machineRoutes(app: App, services: Services & { machine?: Uint8Ar
       const now = await work.current(tx, got.run.id);
       const zone = await work.clockOf(tx, now);
       const today = `${new Date().toLocaleString('sv', { timeZone: zone, dateStyle: 'short', timeStyle: 'short' })} in ${zone}`;
-      if (isAloud(now)) heeds(got.run.id, owner, got.run.case, listeners(got.space, now.case));
+      if (isAloud(now)) heeds(got.run.id, owner, got.run.case, await listeners(tx, now.case));
       return { prompt: await tools.brief(tx, now, today, language), aloud: isAloud(now) };
     });
     const program = await inSpace(

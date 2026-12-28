@@ -7,6 +7,7 @@ import { createViews } from '@kete/views';
 import { type Action, createTools, createWork, type Signal, type Work } from '@kete/work';
 import { recordContext } from './features/base/index.ts';
 import { peopleTools } from './features/companies/index.ts';
+import { limitContext, limitsOf, reachFor } from './features/rights/index.ts';
 import { serviceTools, USE_TOOL, useTool } from './features/tools/index.ts';
 import { createNews, createNotices } from './features/notices/index.ts';
 import { fileTools, joinedFiles } from './features/files/index.ts';
@@ -30,6 +31,10 @@ const ACTIONS = [
 
 const dayIn = (timeZone: string) =>
   new Date().toLocaleDateString('sv', { timeZone, dateStyle: 'short' });
+
+/** Whether who looks may see the record a file is on. */
+const IN_REACH = `(kete_reach() is null or exists (select 1 from records r where r.id::text = p.on_id
+  and kete_reaches(kete_reach(), r.model_id, r.values, r.made_by)))`;
 
 export interface EngineOptions {
   db: Database;
@@ -67,6 +72,7 @@ export function createEngine(options: EngineOptions) {
   const views = createViews({ base, onChange: heard('views') });
   const work: Work = createWork({
     base,
+    limits: limitsOf,
     actions: ACTIONS,
     tell,
     answersFor,
@@ -81,19 +87,22 @@ export function createEngine(options: EngineOptions) {
       return rows[0]?.locale === 'en' ? 'Briefing' : 'Le point';
     },
   });
-  // A file of a talk is seen by those who see the talk; what comes from elsewhere, by all.
+  // A file of a talk is seen by those who see the talk, that of a record by those who see it; what
+  // comes from elsewhere, by all.
   const files = createFiles({
     store,
     visible: `case p.on_kind when 'case' then exists (select 1 from cases c where c.id::text = p.on_id)
-      when 'message' then false when 'run' then false else true end`,
+      when 'message' then false when 'run' then false
+      when 'record' then ${IN_REACH} when 'joined' then ${IN_REACH} else true end`,
   });
   const joined = joinedFiles(files);
   const tools = createTools(
     work,
     base,
     [
-      fileTools(files, base),
+      fileTools(files, base, work),
       recordContext(base, joined),
+      limitContext(base, work, options.publicUrl),
       peopleTools,
       serviceTools(connections, (...given) => work.act(...given)),
     ],
@@ -160,8 +169,24 @@ export function createEngine(options: EngineOptions) {
           aside('notice', () => news.asked(space, signal.request));
         });
       case 'said':
-        return afterCommit(tx, () => aside('notice', () => news.said(space, signal)));
+        return afterCommit(tx, () =>
+          aside('notice', async () => {
+            const to = await seeing(space, signal.case, signal.to);
+            await news.said(space, { ...signal, to });
+          }),
+        );
     }
+  }
+
+  /** Those of them who may open this talk: one can be named where one does not go. */
+  async function seeing(space: string, talk: string, people: string[]): Promise<string[]> {
+    const limits = await inSpace(db, space, (tx) => limitsOf(tx, people));
+    const kept = [];
+    for (const viewer of people) {
+      const as = { viewer, reach: reachFor(limits.get(viewer)!) };
+      if ((await inSpace(db, space, (tx) => work.titles(tx, [talk]), as)).length) kept.push(viewer);
+    }
+    return kept;
   }
 
   /** The files, people and agents a record names. A file named by a record is from then on kept there. */
@@ -349,6 +374,9 @@ export function createEngine(options: EngineOptions) {
     work,
     tools,
     notices,
+    news,
+    /** Told beside the answer: it never fails the request that caused it. */
+    told: (job: () => Promise<void>) => aside('notice', job),
     start: () => tidy(true),
     /** Waits for what goes on beside the answers. */
     settle: async () => {

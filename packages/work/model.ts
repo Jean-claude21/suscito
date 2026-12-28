@@ -115,7 +115,8 @@ export interface Action {
   problem: string | null;
   at: Date;
 }
-export type RequestKind = 'action' | 'question' | 'result' | 'change' | 'trouble' | 'lesson';
+export type RequestKind =
+  'action' | 'question' | 'result' | 'change' | 'trouble' | 'lesson' | 'access';
 export interface Ask {
   id: string;
   case: string | null;

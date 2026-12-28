@@ -30,3 +30,8 @@ create policy requests_space on requests using (kete_system() or (space_id = ket
           where e ->> 'on' = 'record' and not kete_reaches(kete_reach(), (e ->> 'model')::uuid,
             coalesce(nullif(e -> 'after', 'null') -> 'values', e -> 'before' -> 'values'), null))))))))
   with check (kete_system() or space_id = kete_space());
+
+-- Someone asks to see what is closed to them.
+alter table requests drop constraint requests_kind_check;
+alter table requests add constraint requests_kind_check
+  check (kind in ('action', 'question', 'result', 'change', 'trouble', 'lesson', 'access'));

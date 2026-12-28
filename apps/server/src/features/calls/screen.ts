@@ -22,7 +22,7 @@ export const SCREEN = {
 /** Opens only what both may see: the agent by its access, the person by theirs. */
 export async function openOnScreen(
   { db, engine }: { db: Database; engine: Engine },
-  who: { space: string; run: string; person: string; access: Access },
+  who: { space: string; run: string; person: string; access: Access; reach: string | null },
   raw: unknown,
 ): Promise<{ answer: ToolAnswer; open?: Opened }> {
   const { base, work } = engine;
@@ -31,8 +31,7 @@ export async function openOnScreen(
     db,
     who.space,
     async (tx): Promise<Opened | null> => {
-      const { agent, run } = await work.current(tx, who.run);
-      const { access } = agent.definition;
+      const { access, run } = await work.current(tx, who.run);
       if (kind === 'case')
         return (await work.isOpen(tx, 'cases', id, run.case)) ? { kind, id } : null;
       if (kind === 'model') {
@@ -42,7 +41,7 @@ export async function openOnScreen(
       await base.get(tx, access, id);
       return { kind, id, model: (await base.get(tx, who.access, id)).model };
     },
-    { viewer: who.person },
+    { viewer: who.person, reach: who.reach },
   ).catch((error: unknown) => {
     if (error instanceof KeteError && error.code !== 'run_over') return null;
     throw error;

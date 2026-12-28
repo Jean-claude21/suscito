@@ -1,4 +1,5 @@
-import { type Database, inSpace, inSystem, KeteError } from '@kete/core';
+import { afterCommit, type Database, inSpace, inSystem, KeteError } from '@kete/core';
+import type { Current } from '@kete/work';
 import type { Context } from 'hono';
 import type { Engine } from '../../engine.ts';
 import { bearer, serveMcp } from '../../platform/mcp.ts';
@@ -11,7 +12,9 @@ export function createDoor(
   db: Database,
   { work, tools }: Engine,
   /** A tool is called: who watches this case sees it at once. */
-  onStep: (space: string, id: string, tool: string) => void = () => {},
+  onStep: (space: string, id: string, tool: string) => void,
+  /** What it read sent its work to one person alone. */
+  onAside: (space: string, now: Current) => void,
 ) {
   return (c: Context): Promise<Response> => {
     const token = bearer(c);
@@ -28,8 +31,11 @@ export function createDoor(
           run
             ? inSpace(db, space, async (tx) => {
                 const now = await work.current(tx, run);
-                onStep(space, now.run.case, name);
-                return tools.call(tx, now, name, given);
+                const { case: before } = now.run;
+                onStep(space, before, name);
+                const done = await tools.call(tx, now, name, given);
+                if (now.run.case !== before) afterCommit(tx, () => onAside(space, now));
+                return done;
               })
             : Promise.reject(new KeteError('run_over', 410)),
       };

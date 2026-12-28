@@ -110,7 +110,8 @@ export function baseRoutes(co: App, { db, engine, hub }: Services) {
             : [],
       );
       const { rows } = await tx.query<{ id: string; title: string }>(
-        'select id, title from records where id = any($1::uuid[])',
+        `select id, title from records where id = any($1::uuid[])
+           and kete_reaches(kete_reach(), model_id, values, made_by)`,
         [links],
       );
       return { model, csv: toCsv(model, records, new Map(rows.map((r) => [r.id, r.title]))) };

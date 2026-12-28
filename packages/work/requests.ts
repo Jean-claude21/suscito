@@ -16,6 +16,8 @@ export function createRequests({ signal, answersFor, definitionOf }: Kit & Holde
       person: string;
       /** It is done in their name: nobody answers for them. */
       only?: boolean;
+      /** To this very person: whoever stands in for them may not decide of it. */
+      direct?: boolean;
       body: Record<string, unknown>;
     },
   ): Promise<Ask> {
@@ -26,7 +28,7 @@ export function createRequests({ signal, answersFor, definitionOf }: Kit & Holde
     );
     const person =
       trial.rows[0]?.id ??
-      (input.only ? undefined : await answersFor?.(tx, input.person)) ??
+      (input.only || input.direct ? undefined : await answersFor?.(tx, input.person)) ??
       input.person;
     const { rows } = await tx.query<Ask>(
       `insert into requests (space_id, case_id, run_id, action_id, change_id, kind, person, body)
@@ -53,6 +55,9 @@ export function createRequests({ signal, answersFor, definitionOf }: Kit & Holde
       person,
       body: { title: change.reason, effects: change.effects },
     });
+  /** Someone would see what is closed to them: `body` says who, and what. */
+  const askAccess = (tx: Scoped, person: string, body: Record<string, unknown>) =>
+    ask(tx, { case: null, kind: 'access', person, direct: true, body });
   async function trouble(tx: Scoped, run: Run, problem: string, detail?: string): Promise<void> {
     await tx.query(
       `update runs set state = 'failed', problem = $2, ended_at = now(), token_hash = null where id = $1`,
@@ -96,7 +101,7 @@ export function createRequests({ signal, answersFor, definitionOf }: Kit & Holde
   async function withdraw(tx: Scoped, where: string, params: unknown[]) {
     // What was written in the base, or learned, is judged on its own: it stays.
     await tx.query(
-      `update requests set state = 'withdrawn' where state = 'open' and kind not in ('change', 'lesson') and ${where}`,
+      `update requests set state = 'withdrawn' where state = 'open' and kind not in ('change', 'lesson', 'access') and ${where}`,
       params,
     );
     await tx.query(
@@ -106,6 +111,6 @@ export function createRequests({ signal, answersFor, definitionOf }: Kit & Holde
     );
   }
 
-  return { ask, askChange, trouble, requests, request, withdraw };
+  return { ask, askChange, askAccess, trouble, requests, request, withdraw };
 }
 export type Requests = ReturnType<typeof createRequests>;

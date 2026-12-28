@@ -199,7 +199,14 @@ export function createTools(work: Work, base: Base, added: ToolExtras[] = [], jo
     return tools;
   }
 
-  async function call(
+  /** What it reads may send the rest of its work to one person alone: it is told so. */
+  async function call(...given: Parameters<typeof use>): Promise<ToolAnswer> {
+    const { run } = given[1];
+    const before = run.case;
+    const done = await use(...given);
+    return run.case === before ? done : { ...done, text: `${done.text}\n\n${ASIDE}` };
+  }
+  async function use(
     tx: Scoped,
     now: Current,
     name: string,
@@ -221,7 +228,6 @@ export function createTools(work: Work, base: Base, added: ToolExtras[] = [], jo
     }
     const extra = extras.find((e) => e.list(now).some((t) => t.name === name));
     if (extra) return extra.call(tx, now, name, raw);
-    let aside = false;
     const trial = now.case.kind === 'trial';
     const seen = trial ? triedBase(base, now.case, now.run.id) : base;
     const done = await (trial ? createBaseTools(seen, joined) : inBase).call(
@@ -233,7 +239,7 @@ export function createTools(work: Work, base: Base, added: ToolExtras[] = [], jo
         asker: { me: agent.id },
         owner: now.asker ?? undefined,
         read: async (tx, touched) => {
-          aside = await work.reveal(tx, now, touched);
+          await work.reveal(tx, now, touched);
         },
         proposed: async (tx, change) => {
           if (!trial) await work.showChange(tx, now, change);
@@ -242,7 +248,7 @@ export function createTools(work: Work, base: Base, added: ToolExtras[] = [], jo
       name,
       raw,
     );
-    if (done) return aside ? { ...done, text: `${done.text}\n\n${ASIDE}` } : done;
+    if (done) return done;
     switch (name) {
       case 'read_case':
         return say(await readCase(tx, now));

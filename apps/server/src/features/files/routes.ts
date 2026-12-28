@@ -1,8 +1,8 @@
-import { KeteError } from '@kete/core';
+import { KeteError, type Scoped } from '@kete/core';
 import { FILE_GROUPS, FILE_SIZE, type FilePlace, isShown } from '@kete/files';
 import { read } from '@kete/work';
 import type { Context } from 'hono';
-import { isFrozen } from '@kete/base';
+import { isFrozen, mayWrite } from '@kete/base';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import {
@@ -14,6 +14,7 @@ import {
   idsIn,
   inCompany,
   may,
+  mayAct,
   me,
   type Services,
 } from '../../platform/http.ts';
@@ -56,15 +57,22 @@ export function fileRoutes(co: App, { db, engine, hub }: Services) {
     if (!allowed(c, kind === 'case' || kind === JOINED ? 'work' : 'manage'))
       throw new KeteError('not_allowed', 403);
   };
+  async function writable(c: Asked, tx: Scoped, record: string) {
+    const entry = await base.get(tx, access(c), record);
+    if (!mayWrite(access(c), entry.model)) throw new KeteError('not_allowed', 403);
+    return entry;
+  }
   co.post('/files', may('work'), async (c) => {
     const on = c.req.query('on') ? place(c.req.query('on')) : null;
     if (on) mayPlace(c, on);
     const bytes = new Uint8Array(await c.req.arrayBuffer());
     const file = await here(c, async (tx) => {
       // A talk one is not in is not there.
-      if (on?.kind === 'case' && !(await work.titles(tx, [on.id])).length)
-        throw new KeteError('case_unknown', 404);
-      if (on?.kind === JOINED) await base.get(tx, access(c), on.id);
+      if (on?.kind === 'case') {
+        if (!(await work.titles(tx, [on.id])).length) throw new KeteError('case_unknown', 404);
+        await mayAct(c, tx, on.id);
+      }
+      if (on?.kind === JOINED) await writable(c, tx, on.id);
       const made = await files.add(tx, { name: c.req.query('name') ?? '', bytes, actor: me(c) });
       if (on) await files.attach(tx, [made.id], [on]);
       return made;
@@ -104,7 +112,8 @@ export function fileRoutes(co: App, { db, engine, hub }: Services) {
         const kept = found.flatMap((f) => f.on.flatMap((p) => (p.kind === JOINED ? [p.id] : [])));
         const records = await tx.query<{ id: string; title: string; model: string }>(
           `select id, title, model_id as model from records
-           where id = any($1::uuid[]) and deleted_at is null`,
+           where id = any($1::uuid[]) and deleted_at is null
+             and kete_reaches(kete_reach(), model_id, values, made_by)`,
           [kept],
         );
         // Where each was first given, so that one can go back there.
@@ -139,11 +148,12 @@ export function fileRoutes(co: App, { db, engine, hub }: Services) {
     mayPlace(c, on);
     await here(c, async (tx) => {
       if (on.kind === JOINED) {
-        const { model, values } = await base.get(tx, access(c), on.id);
+        const { model, values } = await writable(c, tx, on.id);
         const { freeze } = (await base.models(tx, access(c))).find((m) => m.id === model)!;
         // What was settled with it stays with it.
         if (isFrozen(freeze, values)) throw new KeteError('record_frozen', 409);
       }
+      if (on.kind === 'case') await mayAct(c, tx, on.id);
       await files.detach(tx, id(c), on);
     });
     hub.tell(`company:${c.get('company')}`, 'files');

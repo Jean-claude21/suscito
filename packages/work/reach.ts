@@ -48,12 +48,21 @@ export function createReach({
       run.asker ?? (await lastPerson(tx, held.id)) ?? (persons.length === 1 ? persons[0]!.id : null)
     );
   }
+  /** What this agent sees by itself, or for this person: what both may. */
+  async function together(tx: Scoped, agent: Agent, asker: string | null) {
+    const far = await limits(tx, [agent.id, ...(asker ? [asker] : [])]);
+    const mine = narrow(agent.definition.access, (far.get(agent.id) ?? OPEN).access);
+    const limit = asker ? (far.get(asker) ?? OPEN) : null;
+    return {
+      access: limit ? narrow(mine, limit.access) : mine,
+      cases: limit?.cases ?? ('write' as const),
+    };
+  }
+  const accessTogether = async (tx: Scoped, agent: Agent, asker: string | null) =>
+    (await together(tx, agent, asker)).access;
   async function reachOfRun(tx: Scoped, run: Run, held: Case, agent: Agent) {
     const asker = await askerOf(tx, run, held);
-    const mine = await ownAccess({ limits }, tx, agent);
-    if (!asker) return { asker, access: mine, cases: 'write' as const };
-    const limit = (await limits(tx, [asker])).get(asker) ?? OPEN;
-    return { asker, access: narrow(mine, limit.access), cases: limit.cases };
+    return { asker, ...(await together(tx, agent, asker)) };
   }
 
   /** The people who read this talk: those who are in it, or on a record, all who see the record. */
@@ -63,12 +72,15 @@ export function createReach({
       : members.flatMap((m) => (m.kind === 'person' ? [m.id] : []));
     const others = ids.filter((id) => id !== but);
     const far = await limits(tx, others);
-    const accesses = others.map((id) => far.get(id)?.access ?? OPEN.access);
-    if (!record) return accesses;
-    const kept: Access[] = [];
-    for (const access of accesses) if (await reads(tx, access, record)) kept.push(access);
+    const all = others.map((id) => ({ id, access: far.get(id)?.access ?? OPEN.access }));
+    if (!record) return all;
+    const kept: typeof all = [];
+    for (const one of all) if (await reads(tx, one.access, record)) kept.push(one);
     return kept;
   }
+  /** Who may hear an agent while it writes there. */
+  const hearers = async (tx: Scoped, talk: Case) =>
+    (await readers(tx, talk, null)).map(({ id }) => id);
   const reads = (tx: Scoped, access: Access, record: string) =>
     base.get(tx, access, record).then(
       () => true,
@@ -97,7 +109,7 @@ export function createReach({
     const there = await readers(tx, now.case, now.asker);
     const closed = new Set<string>();
     for (const t of other)
-      for (const access of there)
+      for (const { access } of there)
         if (!(await mayRead(tx, access, now.access, t))) closed.add(t.model);
     if (!closed.size) return false;
     if (!now.asker) throw new KeteError('not_for_all_here', 403);
@@ -139,6 +151,6 @@ export function createReach({
     ]);
     for (const id of [group.id, talk]) await signal(tx, { kind: 'case.moved', case: id });
   }
-  return { reachOfRun, reveal };
+  return { reachOfRun, reveal, accessTogether, hearers };
 }
 export type Reach = ReturnType<typeof createReach>;

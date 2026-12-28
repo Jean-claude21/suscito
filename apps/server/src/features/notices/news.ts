@@ -5,6 +5,8 @@ import type { Notices } from './notices.ts';
 type Said = Extract<Signal, { kind: 'said' }>;
 type Words = Record<'fr' | 'en', string>;
 const DECISION: Words = { fr: 'une décision vous attend', en: 'a decision awaits you' };
+const OPENED: Words = { fr: 'un accès vous est ouvert', en: 'an access is open to you' };
+const CLOSED: Words = { fr: 'un accès reste fermé', en: 'an access stays closed' };
 /** What an agent brings by itself. */
 const BROUGHT = {
   reminder: { fr: 'un rappel pour vous', en: 'a reminder for you' },
@@ -21,7 +23,8 @@ const brief = (text: string) =>
     .slice(0, 180);
 
 /** What is asked, in the words of the matter: the name of an action is not in their language. */
-function aboutAsk({ title, values }: Ask['body']): string {
+function aboutAsk({ title, values, name }: Ask['body']): string {
+  if (typeof name === 'string') return `${name} · ${String(title)}`;
   const { to, subject } = (values ?? {}) as Record<string, unknown>;
   return typeof to === 'string' ? [to, subject].filter(Boolean).join(' · ') : String(title ?? '');
 }
@@ -57,6 +60,17 @@ export function createNews({ db, work, notices, names }: NewsOptions) {
         path: `requests/${id}`,
         title: await headed(space, person, DECISION),
         text: brief(aboutAsk(body)),
+      });
+    },
+    /** What someone asked to see was opened to them, or not. */
+    async opened(space: string, { id, body }: Ask, yes: boolean) {
+      const page = String(body.page);
+      await notices.tell(space, String(body.who), {
+        about: 'decision',
+        key: `opened:${id}`,
+        path: yes ? (page === 'cases' ? page : `base/${page}`) : 'home',
+        title: await headed(space, String(body.who), yes ? OPENED : CLOSED),
+        text: brief(String(body.title)),
       });
     },
     async said(space: string, { case: talk, by, text, to }: Said) {
