@@ -1,0 +1,123 @@
+import type { IconName } from '@kete/ui';
+import {
+  call,
+  type CaseJ,
+  useBoards,
+  useCompany,
+  useDo,
+  useModels,
+  useRead,
+} from '../../shared/api.ts';
+import { useTalkAs, useUnread } from '../../shared/talks.tsx';
+import { useTeam, type Who } from '../../shared/team.tsx';
+
+export type PinKind = 'talk' | 'agent' | 'person' | 'team' | 'board' | 'model';
+export interface Pin {
+  kind: PinKind;
+  id: string;
+}
+export interface MenuApp {
+  id: string;
+  name: string;
+  models: string[];
+  boards: string[];
+}
+interface Menu {
+  apps: MenuApp[];
+  pins: Pin[];
+  /** Those pinned, whatever their age. */
+  talks: CaseJ[];
+}
+export const useMenu = () => useRead<Menu>(['menu'], '/menu').data;
+
+export const usePin = () =>
+  useDo<Pin & { on: boolean }>(
+    (path, { kind, id, on }) => call(on ? 'PUT' : 'DELETE', `${path}/menu/pins/${kind}/${id}`),
+    { then: ['menu'] },
+  );
+
+/** One line of a bar: what it is called, what stands before its name, and where it leads. */
+export interface Row {
+  pin?: Pin;
+  name: string;
+  face: { icon: IconName } | { who: Who } | { talk: CaseJ };
+  to: string;
+  search?: object;
+  /** Not read yet. */
+  n?: number;
+  /** An agent waits for someone's word in it. */
+  waits?: boolean;
+}
+
+/** How each thing one may pin is shown, wherever it is. */
+export function useRows() {
+  const { id: company } = useCompany();
+  const { who, teams } = useTeam();
+  const unread = useUnread();
+  const { data: models = [] } = useModels();
+  const { data: boards = [] } = useBoards();
+  const as = useTalkAs();
+  const at = `/c/${company}`;
+  const talk = (c: CaseJ): Row => ({
+    pin: { kind: 'talk', id: c.id },
+    name: as(c).name,
+    face: { talk: c },
+    to: `${at}/talks/${c.id}`,
+    n: c.unread,
+    waits: c.waiting > 0,
+  });
+  const one = (w: Who): Row => ({
+    pin: { kind: w.kind, id: w.id },
+    name: w.name,
+    face: { who: w },
+    to: `${at}/${w.kind === 'agent' ? 'agents' : 'people'}/${w.id}`,
+    n: unread.with(w.id),
+  });
+  const team = (id: string): Row | undefined => {
+    const found = teams.find((g) => g.id === id);
+    return (
+      found && {
+        pin: { kind: 'team', id },
+        name: found.definition.name,
+        face: { icon: 'users' },
+        to: `${at}/teams/${id}`,
+        n: unread.with(id),
+      }
+    );
+  };
+  const board = (id: string): Row | undefined => {
+    const found = boards.find((b) => b.id === id);
+    return (
+      found && {
+        pin: { kind: 'board', id },
+        name: found.name,
+        face: { icon: found.private ? 'lock' : 'boards' },
+        to: `${at}/boards/${id}`,
+      }
+    );
+  };
+  const model = (id: string): Row | undefined => {
+    const found = models.find((m) => m.id === id);
+    return (
+      found && {
+        pin: { kind: 'model', id },
+        name: found.name,
+        face: { icon: 'table' },
+        to: `${at}/base/${id}`,
+      }
+    );
+  };
+  const pinned = ({ pins, talks }: Menu): Row[] =>
+    pins.flatMap(({ kind, id }): Row | [] => {
+      if (kind === 'talk') {
+        const found = talks.find((c) => c.id === id);
+        return found ? talk(found) : [];
+      }
+      if (kind === 'team') return team(id) ?? [];
+      if (kind === 'board') return board(id) ?? [];
+      if (kind === 'model') return model(id) ?? [];
+      const found = who(id);
+      return found ? one(found) : [];
+    });
+  return { talk, one, team, board, model, pinned };
+}

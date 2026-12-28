@@ -36,6 +36,7 @@ export function createReading({
       agents: of,
       member,
       pair,
+      ids,
       before,
       limit = 50,
     }: {
@@ -49,6 +50,7 @@ export function createReading({
       member?: string;
       /** The talk of these two people. */
       pair?: [string, string];
+      ids?: string[];
       before?: string;
       limit?: number;
     } = {},
@@ -73,6 +75,7 @@ export function createReading({
          and ($6::text is null
            or exists (select 1 from talk_members t where t.case_id = cases.id and t.id = $6))
          and ($7::text is null or pair = $7) and ($8::uuid is null or tries = $8)
+         and ($9::uuid[] is null or id = any($9))
        order by moved_at desc, id limit $4`,
       [
         state ?? null,
@@ -83,6 +86,7 @@ export function createReading({
         member ?? null,
         pair ? pairOf(...pair) : null,
         tries ?? null,
+        ids ?? null,
       ],
     );
     return rows;

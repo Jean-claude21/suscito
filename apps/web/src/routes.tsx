@@ -31,8 +31,9 @@ import { Base, Record, BaseDiagram } from './features/base/index.ts';
 import { Case, Cases } from './features/cases/index.ts';
 import { Files } from './features/files/index.ts';
 import { Connections } from './features/machines/index.ts';
+import { Apps, Company } from './features/menu/index.ts';
 import { OneRequest } from './features/requests/index.ts';
-import { AgentTalk, type Beside, NoTalk, PersonTalk, Talk, Talks } from './features/talks/index.ts';
+import { AgentTalk, type Beside, NoTalk, PersonTalk, Talk } from './features/talks/index.ts';
 import { Team, Teams } from './features/teams/index.ts';
 import { Boards, ModelPage } from './features/views/index.ts';
 import { Today } from './features/today/index.ts';
@@ -122,7 +123,7 @@ const inside = createRoute({
   path: 'c/$company',
   component: InCompany,
 });
-const talks = createRoute({ getParentRoute: () => inside, path: 'talks', component: Talks });
+const talks = createRoute({ getParentRoute: () => inside, path: 'talks', component: Outlet });
 const base = createRoute({ getParentRoute: () => inside, path: 'base', component: Base });
 const under = () => inside;
 
@@ -259,7 +260,17 @@ const tree = root.addChildren([
         }),
       }),
       createRoute({ getParentRoute: under, path: 'memory', component: Memory }),
-      createRoute({ getParentRoute: under, path: 'administration', component: Administration }),
+      createRoute({ getParentRoute: under, path: 'apps', component: Apps }),
+      createRoute({ getParentRoute: under, path: 'company', component: Company }),
+      createRoute({
+        getParentRoute: under,
+        path: 'administration',
+        component: Administration,
+        validateSearch: (search): { show?: string } => {
+          const show = text(search.show);
+          return show ? { show } : {};
+        },
+      }),
       createRoute({ getParentRoute: under, path: 'account', component: Account }),
     ]),
   ]),

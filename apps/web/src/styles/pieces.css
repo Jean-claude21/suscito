@@ -21,12 +21,6 @@
   display: block;
   color: var(--t2);
 }
-.cl {
-  border-right: 1px solid var(--b1);
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
 .cm {
   display: flex;
   flex-direction: column;
@@ -191,18 +185,18 @@ button.tl:hover {
   .tr {
     margin-left: 0;
   }
-  #main {
+  .frame {
     margin: 0;
     border-width: 1px 0;
     border-radius: 0;
   }
   #dock {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
     background: var(--panel);
   }
-  #dock > a,
-  #dock > button {
+  #dock > a {
     display: grid;
     justify-items: center;
     align-content: center;
@@ -233,9 +227,6 @@ button.tl:hover {
   }
   .db {
     padding-left: 16px;
-  }
-  .cl {
-    border: 0;
   }
   .tl {
     gap: 11px;

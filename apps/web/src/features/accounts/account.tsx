@@ -1,5 +1,5 @@
 import { Button, Field, PageHead, tell } from '@kete/ui';
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { call, client, useCompany, useDo, useMembers } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { drafts } from '../../shared/keep.ts';
@@ -24,7 +24,7 @@ export function useSignOut() {
 }
 
 export function Account() {
-  const { me, mayWork } = useCompany();
+  const { id: company, name, me, role, mayWork, mayManage } = useCompany();
   const { data: members } = useMembers();
   const signOut = useSignOut();
   const self = members?.find((m) => m.id === me.id);
@@ -51,6 +51,10 @@ export function Account() {
               <dt>{t('email')}</dt>
               <dd>{me.email}</dd>
             </div>
+            <div>
+              <dt>{name}</dt>
+              <dd>{t(`role_${role}`)}</dd>
+            </div>
           </dl>
           {mayWork && (
             <>
@@ -72,6 +76,15 @@ export function Account() {
                   ))}
                 </select>
               </Field>
+            </>
+          )}
+          {!mayManage && (
+            <>
+              <h2>{t('your_connections')}</h2>
+              <p>{t('your_connections_tip')}</p>
+              <Link className="btn" to="/c/$company/connections" params={{ company }}>
+                {t('nav_connections')}
+              </Link>
             </>
           )}
           <Notices />

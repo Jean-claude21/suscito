@@ -1,4 +1,4 @@
-type Kept = 'lang' | 'theme' | 'notices' | 'company';
+type Kept = 'lang' | 'theme' | 'notices' | 'company' | 'bar';
 
 /** A preference of this device, one year. Named on the cookies page. */
 export function keep(name: Kept, value: string) {

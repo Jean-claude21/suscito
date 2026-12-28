@@ -1,0 +1,173 @@
+.brand > a:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.brand b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#side > .brand {
+  gap: 2px;
+  margin-bottom: 10px;
+}
+#side nav {
+  display: grid;
+  gap: 3px;
+}
+#side .pins {
+  margin-top: 14px;
+}
+#second {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: 236px;
+  min-height: 0;
+  border-right: 1px solid var(--b1);
+}
+#second > h2 {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: 54px;
+  padding: 0 18px;
+  font-size: 14px;
+}
+#second > .seg {
+  align-self: start;
+  margin: 0 12px 10px;
+}
+#second .seg button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#second .seg em {
+  color: var(--acc-ink);
+  font-weight: 650;
+}
+.in2 {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+  padding: 0 8px 20px;
+}
+.in2 .tx {
+  padding: 4px 10px;
+  font-size: 13px;
+}
+.set {
+  display: grid;
+  gap: 2px;
+}
+.set + .set {
+  margin-top: 14px;
+}
+.set > .sh {
+  min-height: 32px;
+  padding: 0 4px 0 10px;
+}
+.sub {
+  display: grid;
+  gap: 2px;
+  padding-left: 20px;
+}
+.nv > i {
+  color: var(--t3);
+  font-size: 12px;
+  font-weight: 450;
+}
+.nv > .dotw {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e8743b;
+}
+/* The star waits at the end of its line, and stays once it is set. */
+.rw {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+.rw .nv {
+  padding-right: 34px;
+}
+.star {
+  position: absolute;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r2);
+  color: var(--t3);
+  opacity: 0;
+}
+.rw:hover .star,
+.star:focus-visible,
+.star.is {
+  opacity: 1;
+}
+.star:hover {
+  color: var(--text);
+}
+.star.is {
+  color: var(--acc-ink);
+}
+.star.is svg {
+  fill: currentColor;
+}
+@media (pointer: coarse) {
+  .star {
+    opacity: 1;
+    width: 40px;
+    height: 40px;
+  }
+}
+.only-phone {
+  display: none;
+}
+.fold svg {
+  transform: scaleX(-1);
+}
+.folded #second {
+  display: none;
+}
+/* What opens beside a page takes the room of the list. */
+@media (max-width: 1280px) {
+  #second {
+    width: 212px;
+  }
+  .inside:has(.pan) > #second {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  #top .fold {
+    display: none;
+  }
+  .frame:not(.onlist) #second,
+  .onlist #main {
+    display: none;
+  }
+  .onlist #second,
+  .folded.onlist #second {
+    display: flex;
+    width: 100%;
+    border: 0;
+  }
+  .only-phone {
+    display: block;
+    flex: none;
+    padding: 0 8px 14px;
+  }
+  #second .nv {
+    height: 46px;
+    font-size: 15px;
+  }
+}

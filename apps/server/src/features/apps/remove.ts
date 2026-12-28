@@ -1,6 +1,8 @@
 // Takes an application away, and says what stays because the company uses it.
+import type { Access } from '@kete/base';
 import { KeteError, type Scoped } from '@kete/core';
 import type { Engine } from '../../engine.ts';
+import { openBoards } from '../views/index.ts';
 import { alone, type Made, type MadeKind } from './install.ts';
 
 export interface InstalledApp {
@@ -27,6 +29,26 @@ export async function installed(tx: Scoped): Promise<InstalledApp[]> {
     for (const { kind } of made) counts[kind] = (counts[kind] ?? 0) + 1;
     return { ...app, counts };
   });
+}
+
+/** Applications by what each brought and that is open to who asks. One of which nothing is, is not there. */
+export async function appsOpenTo(tx: Scoped, { base, views }: Engine, access: Access) {
+  const { rows } = await tx.query<{ id: string; name: string; made: Made[] }>(
+    'select id, name, made from apps order by created_at, id',
+  );
+  if (!rows.length) return [];
+  const models = await base.models(tx, access);
+  const boards = await openBoards(tx, views, access);
+  const left = (made: Made[], kind: MadeKind, here: { id: string }[]) =>
+    made.flatMap((m) => (m.kind === kind && here.some((h) => h.id === m.id) ? m.id : []));
+  return rows
+    .map(({ id, name, made }) => ({
+      id,
+      name,
+      models: left(made, 'model', models),
+      boards: left(made, 'board', boards),
+    }))
+    .filter((app) => app.models.length || app.boards.length);
 }
 
 /** Tries one step on its own: refused, nothing of it stays and the rest goes on. */

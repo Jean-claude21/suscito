@@ -7,7 +7,7 @@ import { memberIn } from './rights.ts';
 
 /** Who manages looks at a company as someone else sees it: these addresses only read. */
 const READS =
-  /^(members|work|lessons|review|recent|cases|requests|models|records|search|changes|blocks|views|boards|files|links|rights|tools|mail|export)(\/|$)/;
+  /^(members|work|lessons|review|recent|cases|requests|models|records|search|changes|blocks|views|boards|files|links|rights|menu|tools|mail|export)(\/|$)/;
 const ASKS = /^records\/(list|summary)$/;
 const within = (c: Asked) => c.req.path.split('/').slice(4).join('/');
 const looks = (c: Asked) =>

@@ -4,6 +4,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { streamSSE } from 'hono/streaming';
 import { accountRoutes, whoIs } from './features/accounts/index.ts';
 import { baseRoutes } from './features/base/index.ts';
+import { menuRoutes } from './features/menu/index.ts';
 import { enter, rightRoutes } from './features/rights/index.ts';
 import { companyRoutes, joinRoutes } from './features/companies/index.ts';
 import { fileRoutes, fileSending } from './features/files/index.ts';
@@ -122,6 +123,7 @@ export function createApp(options: AppOptions) {
 
   companyRoutes(co, options);
   rightRoutes(co, options);
+  menuRoutes(co, options);
   baseRoutes(co, options);
   viewRoutes(co, options);
   fileRoutes(co, options);
