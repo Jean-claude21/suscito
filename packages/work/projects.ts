@@ -2,6 +2,7 @@
 import { KeteError, type Scoped } from '@kete/core';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { follow, leavePlace } from './channels.ts';
 import { Objective, Someone } from './domain.ts';
 import { known, read } from './read.ts';
 
@@ -41,11 +42,15 @@ export type ProjectDefinition = z.infer<typeof ProjectDefinition>;
 export interface Project {
   id: string;
   definition: ProjectDefinition;
+  /** Its conversation, once someone began it. */
+  talk: string | null;
 }
+const PROJECT = `id, definition,
+  (select c.id from cases c where c.project_id = projects.id) as talk`;
 
 export async function projects(tx: Scoped): Promise<Project[]> {
   const { rows } = await tx.query<Project>(
-    'select id, definition from projects order by created_at, id',
+    `select ${PROJECT} from projects order by created_at, id`,
   );
   return known(ProjectDefinition, rows);
 }
@@ -53,14 +58,14 @@ export async function projects(tx: Scoped): Promise<Project[]> {
 /** One project, held until the end of what changes it: two changes at once never undo one another. */
 async function held(tx: Scoped, id: string): Promise<Project> {
   const { rows } = await tx.query<Project>(
-    'select id, definition from projects where id = $1 for update',
+    `select ${PROJECT} from projects where id = $1 for update`,
     [id],
   );
   const [found] = known(ProjectDefinition, rows);
   if (!found) throw new KeteError('project_unknown', 404);
   return found;
 }
-const write = (tx: Scoped, { id, definition }: Project) =>
+const write = (tx: Scoped, { id, definition }: Omit<Project, 'talk'>) =>
   tx.query('update projects set name = $2, definition = $3 where id = $1', [
     id,
     definition.name,
@@ -102,8 +107,9 @@ export async function saveProject(
         ...s,
         done: was.definition.steps.find((o) => o.id === s.id)?.done ?? s.done,
       }));
-      const next = { id: input.id, definition: { ...definition, steps } };
+      const next = { ...was, definition: { ...definition, steps } };
       await write(tx, next);
+      await follow(tx);
       return next;
     }
     const id = randomUUID();
@@ -111,7 +117,7 @@ export async function saveProject(
       `insert into projects (id, space_id, name, definition) values ($1, kete_space(), $2, $3)`,
       [id, definition.name, JSON.stringify(definition)],
     );
-    return { id, definition };
+    return { id, definition, talk: null };
   } catch (error) {
     if ((error as { constraint?: string }).constraint === 'projects_name')
       throw new KeteError('name_taken', 409);
@@ -127,17 +133,19 @@ export async function tickStep(
   done: boolean,
   by?: string,
 ): Promise<Project> {
-  const { definition } = await held(tx, id);
+  const was = await held(tx, id);
+  const { definition } = was;
   const found = definition.steps.find((s) => s.id === step);
   if (!found) throw new KeteError('step_unknown', 404);
   if (by && found.who !== by && definition.lead !== by) throw new KeteError('not_allowed', 403);
   const steps = definition.steps.map((s) => (s === found ? { ...s, done } : s));
-  const next = { id, definition: { ...definition, steps } };
+  const next = { ...was, definition: { ...definition, steps } };
   await write(tx, next);
   return next;
 }
 
 export async function removeProject(tx: Scoped, id: string): Promise<void> {
+  await leavePlace(tx, { project: id });
   if (!(await tx.query('delete from projects where id = $1', [id])).rowCount)
     throw new KeteError('project_unknown', 404);
 }
@@ -160,4 +168,5 @@ export async function leaveProjects(tx: Scoped, who: string): Promise<void> {
       },
     });
   }
+  await follow(tx);
 }

@@ -80,6 +80,24 @@ export const inSpace = <T>(
     work,
   );
 
+/** Within a transaction: what the application does by itself reaches further than whoever began it. */
+export async function beyond<T>(tx: Scoped, work: () => Promise<T>): Promise<T> {
+  const { rows } = await tx.query<{ viewer: string; reach: string }>(
+    `select coalesce(current_setting('kete.viewer', true), '') as viewer,
+       coalesce(current_setting('kete.reach', true), '') as reach`,
+  );
+  const see = ({ viewer, reach }: { viewer: string; reach: string }) =>
+    tx.query(`select set_config('kete.viewer', $1, true), set_config('kete.reach', $2, true)`, [
+      viewer,
+      reach,
+    ]);
+  await see({ viewer: '', reach: '' });
+  // After a failure the transaction is lost, and these go with it.
+  const done = await work();
+  await see(rows[0]!);
+  return done;
+}
+
 /** Runs `work` as the application itself (start-up, clock): every space is in reach. */
 export const inSystem = <T>(db: Database, work: (client: Scoped) => Promise<T>) =>
   transaction(
