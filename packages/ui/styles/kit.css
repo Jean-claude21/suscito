@@ -430,6 +430,7 @@ label:has(> input) > input {
   overflow-wrap: anywhere;
 }
 dialog {
+  pointer-events: auto;
   margin: 10vh auto auto;
   width: min(560px, calc(100vw - 24px));
   max-height: 80vh;

@@ -1,6 +1,7 @@
 import './styles/tokens.css';
 import './styles/kit.css';
 import './styles/files.css';
+import './styles/menu.css';
 import './styles/panel.css';
 
 export {
@@ -31,8 +32,9 @@ export {
   Seg,
   Sure,
 } from './kit.tsx';
-export { Linked, linksIn } from './links.tsx';
+export { linksIn } from './links.tsx';
 export { Markdown } from './markdown.tsx';
+export { type Choice, Menu } from './menu.tsx';
 export { Panel, Part } from './panel.tsx';
 export { type Locale, locale, texts } from './texts.ts';
 export { describeErrors, tell, Toaster } from './toast.tsx';

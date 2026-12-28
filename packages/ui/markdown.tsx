@@ -1,12 +1,15 @@
 import { Marked, type Token, type Tokens } from 'marked';
-import { Fragment, type ReactNode, useMemo } from 'react';
+import { createContext, Fragment, type ReactNode, useContext, useMemo } from 'react';
 import { CopyButton } from './kit.tsx';
+import { named } from './links.tsx';
 
 const reader = new Marked({
   tokenizer: {
     // A line set back is a line set back, and one above dashes is no title: people write that way.
     code: () => undefined,
     lheading: () => undefined,
+    // « ~20 min, ~30 € »: one wave means about, two strike out.
+    del: (from) => (from.startsWith('~~') ? false : undefined),
   },
 });
 const SAFE = /^(https?:\/\/|mailto:)/i;
@@ -17,6 +20,10 @@ const plain = (text: string) =>
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
     .replace(/&amp;/g, '&');
+
+/** Those called with `@`, in what is being drawn. */
+const Names = createContext<string[]>([]);
+const Words = ({ text }: { text: string }) => <>{named(text, useContext(Names))}</>;
 
 /** The words of a line. A tag is words too, and a picture is only its name: nothing is fetched. */
 function inline(tokens: Token[] | undefined): ReactNode[] {
@@ -47,11 +54,12 @@ function inline(tokens: Token[] | undefined): ReactNode[] {
       default:
         if ('tokens' in t && t.tokens) return <Fragment key={i}>{inline(t.tokens)}</Fragment>;
         if (/^<br\s*\/?>$/i.test(t.raw.trim())) return <br key={i} />;
-        return <Fragment key={i}>{plain('text' in t ? String(t.text) : t.raw)}</Fragment>;
+        return <Words key={i} text={plain('text' in t ? String(t.text) : t.raw)} />;
     }
   });
 }
 
+const NOBODY: string[] = [];
 const NUMBER = /^[-+−]?[\d\s.,]+\s?(%|\p{Sc}|\p{L}{1,3})?$/u;
 
 function block(t: Token, i: number): ReactNode {
@@ -146,7 +154,21 @@ function block(t: Token, i: number): ReactNode {
 }
 
 /** Markdown, drawn as elements and never as HTML: nothing written in it can run or call. */
-export function Markdown({ text }: { text: string }) {
-  const tokens = useMemo(() => reader.lexer(text), [text]);
-  return <div className="md">{tokens.map(block)}</div>;
+export function Markdown({
+  text,
+  names = NOBODY,
+  hand,
+}: {
+  text: string;
+  /** Those one may call: where they are, their names stand out. */
+  names?: string[];
+  /** Written by hand: a new line is a new line. */
+  hand?: boolean;
+}) {
+  const drawn = useMemo(() => reader.lexer(text).map(block), [text]);
+  return (
+    <Names value={names}>
+      <div className={hand ? 'md hand' : 'md'}>{drawn}</div>
+    </Names>
+  );
 }

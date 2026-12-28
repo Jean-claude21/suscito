@@ -1,10 +1,11 @@
-import { clock, Icon, IconButton } from '@kete/ui';
+import { clock, Icon, IconButton, Menu } from '@kete/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { call, type SaidJ, type Story, useCompany, useDo } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
 import { excerpt } from './find.tsx';
+import { useMending } from './mending.tsx';
 
 /** As the server keeps them. */
 const SIGNS = ['👍', '✅', '👀', '❤️', '🎉', '🙏'];
@@ -34,8 +35,20 @@ export function useThreads() {
 }
 
 /** What one may do with a message. `thread`: it is read in one already. */
-export function Acts({ said, thread, mayPin }: { said: SaidJ; thread: boolean; mayPin: boolean }) {
-  const { me } = useCompany();
+export function Acts({
+  said,
+  thread,
+  mayPin,
+  onRewrite,
+}: {
+  said: SaidJ;
+  thread: boolean;
+  mayPin: boolean;
+  /** Where one still writes. */
+  onRewrite?: (() => void) | undefined;
+}) {
+  const { me, mayWork } = useCompany();
+  const { copy, mend, ask } = useMending(said, onRewrite);
   const [choosing, choose] = useState(false);
   const gesture = useGesture(said);
   const open = useThreads();
@@ -63,22 +76,20 @@ export function Acts({ said, thread, mayPin }: { said: SaidJ; thread: boolean; m
         </button>
       );
     });
+  const pin = {
+    icon: 'pin',
+    text: t(said.pinned ? 'unpin_message' : 'pin_message'),
+    onClick: () => gesture.mutate({ pinned: !said.pinned }),
+  } as const;
+  const more = [...copy, ...(!thread && mayPin ? [pin] : []), ...mend];
   return (
     <>
-      <IconButton small icon="smile" name={t('react')} onClick={() => choose(true)} />
-      {!thread && (
+      {mayWork && <IconButton small icon="smile" name={t('react')} onClick={() => choose(true)} />}
+      {mayWork && !thread && (
         <IconButton small icon="reply" name={t('answer_in_thread')} onClick={() => open(said.id)} />
       )}
-      {!thread && mayPin && (
-        <IconButton
-          small
-          icon="pin"
-          className={said.pinned ? 'on' : ''}
-          aria-pressed={!!said.pinned}
-          name={t(said.pinned ? 'unpin_message' : 'pin_message')}
-          onClick={() => gesture.mutate({ pinned: !said.pinned })}
-        />
-      )}
+      {more.length > 0 && <Menu small name={t('more_gestures')} choices={more} />}
+      {ask}
     </>
   );
 }

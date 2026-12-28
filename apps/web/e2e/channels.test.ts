@@ -32,7 +32,9 @@ const write = async (p: Page, to: string, text: string) => {
 async function gesture(p: Page, text: string, name: string) {
   const said = log(p).locator('.cv-i', { hasText: text }).first();
   await said.hover();
-  await said.getByRole('button', { name, exact: true }).click();
+  if (!name.includes('pingler')) return said.getByRole('button', { name, exact: true }).click();
+  await said.getByRole('button', { name: 'Autres gestes' }).click();
+  await p.getByRole('menuitem', { name, exact: true }).click();
 }
 const thread = (p: Page) => p.getByRole('complementary', { name: 'Fil' });
 
@@ -200,7 +202,8 @@ test('6 and 7. signs and pins show on both screens', async () => {
 });
 
 test('8. a vote: each an opinion, then a decision that stays', async () => {
-  await hers.getByRole('button', { name: 'Proposer un vote' }).click();
+  await hers.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await hers.getByRole('menuitem', { name: 'Proposer un vote' }).click();
   const form = hers.getByRole('dialog');
   await form.getByLabel('La question').fill('Quel jour pour la pose ?');
   await form.getByLabel('Choix 1').fill('Jeudi');

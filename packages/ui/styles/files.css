@@ -122,6 +122,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.md.hand :is(p, li) {
+  white-space: pre-wrap;
+}
+
 /* Files */
 .fi {
   flex: none;

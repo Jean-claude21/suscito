@@ -375,3 +375,67 @@
   flex: none;
   padding: 6px 8px 0;
 }
+
+/* Records that come with a message, and choosing one */
+.rjn {
+  display: grid;
+  gap: 6px;
+  width: 360px;
+  max-width: 100%;
+}
+.rjc {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 5px 12px 5px 5px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--card);
+  text-align: left;
+}
+a.rjc:hover {
+  border-color: var(--b2);
+}
+.rjc.shut1 {
+  padding-left: 14px;
+  color: var(--t3);
+}
+.rjc > span:last-child {
+  min-width: 0;
+}
+.rjc b,
+.rjc i {
+  display: block;
+  overflow: hidden;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rjc i {
+  color: var(--t3);
+  font-size: 12.5px;
+}
+.rpk {
+  max-height: 46vh;
+  overflow: auto;
+}
+.rpk button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 42px;
+  padding: 4px 10px;
+  border-radius: var(--r2);
+  text-align: left;
+}
+.rpk button:is(:hover, :focus-visible) {
+  background: var(--sec-h);
+}
+.rpk i {
+  flex: none;
+  color: var(--t3);
+  font-size: 12.5px;
+}

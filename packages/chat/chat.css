@@ -122,6 +122,7 @@
   justify-items: end;
 }
 .mg.me .said {
+  text-align: left;
   background: var(--soft);
   padding: 9px 14px;
   border-radius: 12px 12px 4px 12px;
@@ -154,15 +155,26 @@
   opacity: 1;
 }
 .said {
-  white-space: pre-wrap;
+  max-width: 100%;
   overflow-wrap: anywhere;
+}
+.mg.me > .rw {
+  flex: 1;
+  max-width: 620px;
+}
+.rw .bt .btn:not(.ico) {
+  min-height: 32px;
+}
+.doing .btn {
+  min-height: 28px;
+  margin-left: 4px;
+  padding: 0 11px;
 }
 .doing > div > p {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
   min-height: 28px;
-  padding-top: 4px;
   color: var(--t2);
 }
 .doing details {

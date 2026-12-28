@@ -8,6 +8,7 @@ import { useTalkAs } from '../../shared/talks.tsx';
 import { useTeam } from '../../shared/team.tsx';
 import { useDictation } from '../calls/index.ts';
 import { useItems } from './items.tsx';
+import { useJoined } from './joined.tsx';
 import { useThreads } from './marks.tsx';
 import { firstNew, kept, named, useSay } from './talk.tsx';
 import { useWorking } from './working.tsx';
@@ -37,6 +38,7 @@ export function ThreadRoom({ story, id }: { story: Story; id: string }) {
   const say = useSay(talk.id, id);
   const send = useSend();
   const dictate = useDictation();
+  const joined = useJoined();
   const itemsOf = useItems((text) => say.mutateAsync({ text, files: [] }));
   const working = useWorking(story, id);
   const root = data?.messages[0];
@@ -76,28 +78,33 @@ export function ThreadRoom({ story, id }: { story: Story; id: string }) {
     ? []
     : named(talk.record ? all.filter((w) => w.id !== me.id) : others, placeText);
   return (
-    <Conversation
-      items={itemsOf(story, { thread: { id, ...data } })}
-      label={t('thread')}
-      working={working}
-      show={show}
-      fresh={fresh.current ?? undefined}
-      names={[...present.map((p) => p.name), me.name]}
-      composer={
-        mayWork && talk.state === 'open' && others.length > 0
-          ? {
-              ...kept(`thread:${id}`),
-              placeholder: t('answer_in_thread'),
-              present,
-              // Where a keyboard would cover the page, one reads first.
-              autoFocus: matchMedia('(hover: hover)').matches,
-              busy: say.isPending,
-              onSend: say.mutateAsync,
-              upload: send,
-              dictate,
-            }
-          : undefined
-      }
-    />
+    <>
+      <Conversation
+        items={itemsOf(story, { present, thread: { id, ...data } })}
+        label={t('thread')}
+        working={working}
+        show={show}
+        fresh={fresh.current ?? undefined}
+        names={[...present.map((p) => p.name), me.name]}
+        composer={
+          mayWork && talk.state === 'open' && others.length > 0
+            ? {
+                ...kept(`thread:${id}`),
+                placeholder: t('answer_in_thread'),
+                present,
+                // Where a keyboard would cover the page, one reads first.
+                autoFocus: matchMedia('(hover: hover)').matches,
+                busy: say.isPending,
+                onSend: joined.sending(say.mutateAsync),
+                adds: joined.adds,
+                things: joined.things,
+                upload: send,
+                dictate,
+              }
+            : undefined
+        }
+      />
+      {joined.picker}
+    </>
   );
 }
