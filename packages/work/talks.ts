@@ -159,7 +159,8 @@ export async function join(tx: Scoped, talk: string, who: Who[]): Promise<void> 
 export async function setMembers(tx: Scoped, id: string, given: unknown): Promise<void> {
   const held = await hold(tx, id);
   const { agent, team, project, record, pair, channel } = held;
-  if (agent || team || project || record || pair || channel === 'news') throw new KeteError('not_a_group', 409);
+  if (agent || team || project || record || pair || channel === 'news')
+    throw new KeteError('not_a_group', 409);
   await place(tx, id, read(Members, given));
 }
 

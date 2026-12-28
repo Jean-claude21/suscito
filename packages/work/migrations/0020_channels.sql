@@ -3,7 +3,7 @@
 alter table cases
   add column project_id uuid references projects (id),
   add column channel text check (channel in ('talk', 'news', 'private')),
-  add column about text not null default '' check (length(about) <= 200),
+  add column purpose text not null default '' check (length(purpose) <= 200),
   add column of_team uuid references teams (id),
   add column of_project uuid references projects (id),
   add constraint cases_place check (of_team is null or of_project is null),
@@ -54,14 +54,13 @@ create table followed (
 );
 create index followed_who on followed (space_id, who);
 
-do $$
-declare t record;
-begin
-  for t in select * from (values ('marks', 'message_id'), ('followed', 'thread')) v(name, message) loop
-    execute format('alter table %I enable row level security', t.name);
-    execute format('alter table %I force row level security', t.name);
-    execute format('create policy %I on %I using (kete_system() or (space_id = kete_space()
-        and (kete_viewer() is null or exists (select 1 from messages m where m.id = %I))))
-      with check (kete_system() or space_id = kete_space())', t.name || '_space', t.name, t.message);
-  end loop;
-end $$;
+alter table marks enable row level security;
+alter table marks force row level security;
+create policy marks_space on marks using (kete_system() or (space_id = kete_space()
+    and (kete_viewer() is null or exists (select 1 from messages m where m.id = marks.message_id))))
+  with check (kete_system() or space_id = kete_space());
+alter table followed enable row level security;
+alter table followed force row level security;
+create policy followed_space on followed using (kete_system() or (space_id = kete_space()
+    and (kete_viewer() is null or exists (select 1 from messages m where m.id = followed.thread))))
+  with check (kete_system() or space_id = kete_space());

@@ -9,9 +9,15 @@ import { ownAccess } from './reach.ts';
 import type { Because, Given, Picked, Reading, Verdict } from './sorting.ts';
 import { lastPerson, type Named, namedIn, type TalkMember } from './talks.ts';
 import { teams } from './teams.ts';
+import { lastAgentIn } from './threads.ts';
 
-/** Why an agent was called: what it was given, or that it is the one of the group, or a choice. */
-export type Called = Because | { kind: 'group' } | { kind: 'chosen' };
+/**
+ * Why an agent was called: what it was given, or that it is the one of the group, a choice, the thread
+ * it answered in, or the end of the vote it asked for.
+ */
+export type Called = Because | { kind: 'group' | 'chosen' | 'thread' | 'vote' };
+/** What an agent is called for. */
+type Cause = Pick<Message, 'id' | 'actor' | 'thread'>;
 /** What became of a message that names no one. */
 export interface Route {
   /** `choose` and `elsewhere` wait for a person; in `quiet`, nobody was called. */
@@ -74,6 +80,8 @@ export function createWaking({
    * Without a name, one is looked for. What an agent says calls only those it names, and not for ever.
    */
   async function call(tx: Scoped, talk: Case, said: Message): Promise<void> {
+    // An announcement is for people to read.
+    if (talk.channel === 'news') return;
     if (talk.agent) {
       if ((await agent(tx, talk.agent)).gone) throw new KeteError('agent_unknown', 404);
       return wake(tx, talk, said, talk.agent, { must: true });
@@ -95,6 +103,9 @@ export function createWaking({
         await wake(tx, talk, said, id, { must: true });
       return;
     }
+    const goesOn = said.thread && (await lastAgentIn(tx, said.thread, said.position));
+    if (goesOn && (await agents(tx)).some((a) => a.id === goesOn))
+      return wake(tx, talk, said, goesOn, { must: false, because: { kind: 'thread' } });
     const lead = await leadOf(tx, talk);
     if (!lead) return;
     // A file alone says nothing to sort by.
@@ -117,28 +128,48 @@ export function createWaking({
   async function wake(
     tx: Scoped,
     talk: Case,
-    said: Message,
+    said: Cause,
     id: string,
     { must, because = null }: { must: boolean; because?: Called | null },
   ): Promise<void> {
     const to = (await agents(tx)).find((a) => a.id === id);
     if (!to || id === said.actor.id || !(await mayKnow(tx, talk, to))) return;
     const asker =
-      said.actor.kind === 'person' ? said.actor.id : ((await lastPerson(tx, talk.id)) ?? null);
+      said.actor.kind === 'person'
+        ? said.actor.id
+        : ((await lastPerson(tx, talk.id, said.thread)) ?? null);
     // Several messages in a row make one reading, unless those who ask do not see the same.
     const waiting = await tx.query(
       `update runs set must = must or $3, asker = case when must then asker else $4 end,
          because = coalesce($6, because)
        where case_id = $1 and agent_id = $2 and state = 'ready' and note is null and back is null
-         and briefing_id is null and (asker is null or asker = any($5))`,
-      [talk.id, id, must, asker, await alike(tx, talk, asker), because && json(because)],
+         and briefing_id is null and (asker is null or asker = any($5))
+         and thread is not distinct from $7`,
+      [
+        talk.id,
+        id,
+        must,
+        asker,
+        await alike(tx, talk, asker),
+        because && json(because),
+        said.thread,
+      ],
     );
     if (waiting.rowCount) return;
     await tx.query(
-      `insert into runs (space_id, case_id, agent_id, owner, state, must, key, asker, because)
-       values (kete_space(), $1, $2, $3, 'ready', $4, $5, $6, $7)
+      `insert into runs (space_id, case_id, agent_id, owner, state, must, key, asker, because, thread)
+       values (kete_space(), $1, $2, $3, 'ready', $4, $5, $6, $7, $8)
        on conflict (case_id, key) do nothing`,
-      [talk.id, id, to.owner, must, `talk|${said.id}|${id}`, asker, because && json(because)],
+      [
+        talk.id,
+        id,
+        to.owner,
+        must,
+        `talk|${said.id}|${id}`,
+        asker,
+        because && json(because),
+        said.thread,
+      ],
     );
   }
   /** Those of the talk who see exactly what this one sees. */
@@ -209,8 +240,8 @@ export function createWaking({
     const talk = await lockCase(tx, said.case);
     const { rows } = await tx.query<Pick<Message, 'actor' | 'text'>>(
       `select actor, text from messages where case_id = $1 and position < $2 and text <> ''
-       order by position desc limit ${BEFORE}`,
-      [talk.id, said.position],
+         and (thread is not distinct from $3 or id = $3) order by position desc limit ${BEFORE}`,
+      [talk.id, said.position, said.thread],
     );
     const before = rows.reverse();
     const spoke = before.flatMap(({ actor }) =>
@@ -291,6 +322,6 @@ export function createWaking({
     await signal(tx, { kind: 'case.moved', case: id });
   }
 
-  return { present, mayKnow, leadOf, givenTo, call, reading, route, choose, setLead };
+  return { present, mayKnow, leadOf, givenTo, call, wake, reading, route, choose, setLead };
 }
 export type Waking = ReturnType<typeof createWaking>;

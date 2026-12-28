@@ -3,13 +3,15 @@ import { forgetRights } from '../rights/index.ts';
 import { type App, id, inCompany, json, may, type Services } from '../../platform/http.ts';
 
 /** Making a company, or entering one by an invitation. */
-export function joinRoutes(app: App, { companies }: Services) {
+export function joinRoutes(app: App, { db, engine, companies }: Services) {
   app.post('/v1/companies', async (c) =>
     c.json(await companies.create(c.get('account'), (await json(c)).name), 201),
   );
-  app.post('/v1/join', async (c) =>
-    c.json({ company: await companies.join(c.get('account'), (await json(c)).token) }),
-  );
+  app.post('/v1/join', async (c) => {
+    const company = await companies.join(c.get('account'), (await json(c)).token);
+    await inSpace(db, company, (tx) => engine.work.arrive(tx, c.get('account').id));
+    return c.json({ company });
+  });
 }
 
 /** The people of a company, and its first loop. */

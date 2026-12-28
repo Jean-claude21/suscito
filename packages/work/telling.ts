@@ -3,9 +3,10 @@ import { asJsonSchema, type Base, type Fields, type Model } from '@kete/base';
 import type { Scoped } from '@kete/core';
 import type { z } from 'zod';
 import { latest } from './domain.ts';
-import type { ActionState } from './model.ts';
+import type { ActionState, Message } from './model.ts';
 import type { Current } from './passes.ts';
 import { tellProjects, tellTeams } from './structure.ts';
+import { speakersOf, tellDecided, tellMessage, tellThread } from './talk-tools.ts';
 import type { ToolExtras } from './tools.ts';
 import type { Work } from './work.ts';
 import type { Briefing } from './briefings.ts';
@@ -31,7 +32,7 @@ export const describeModel = (m: Model) => ({
 });
 
 /** Several are there: what is said is not always for this agent. */
-const isGroup = (now: Current) => now.case.kind === 'talk' && !now.case.agent;
+export const isGroup = (now: Current) => now.case.kind === 'talk' && !now.case.agent;
 /** Someone waits for its words: they may be shown while they come. */
 export const isAloud = (now: Current) =>
   now.case.kind === 'talk' && !now.run.attribution && !mayBeSilent(now);
@@ -55,7 +56,12 @@ function groupWords(now: Current): string {
       ? 'No agent here was given what answers this, and you are the one who answers then. Say what you know or can find with your tools, and plainly what you do not know. Never guess. When someone else of the organisation is the one to ask, say who.'
       : now.run.must
         ? 'This is for you: answer. Do what is asked with your tools, then say it simply.'
-        : 'Something was said. Decide: answer when it is for you, when it is what you do here, or when you know something useful that nobody said; otherwise call `stay_silent`, which is most often right.',
+        : now.run.because?.kind === 'thread'
+          ? 'Something was said. When nothing is for you, call `stay_silent`.'
+          : 'Something was said. Decide: answer when it is for you, when it is what you do here, or when you know something useful that nobody said; otherwise call `stay_silent`, which is most often right.',
+    now.case.about ? `What this conversation is for: ${now.case.about}` : '',
+    tellThread(now),
+    tellDecided(now),
     'Never repeat what someone already said, and do not answer only to agree.',
     'To have another agent do something, write `@` and its name: it is called only then.',
   ]
@@ -115,8 +121,11 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
     const { run, agent } = now;
     const story = await work.story(tx, run.case);
     if (now.case.kind === 'talk') await work.seen(tx, run.case, agent.id);
+    // In a thread, a little of what is said around it.
+    const thread = run.thread ? (await work.threadOf(tx, run.case, run.thread)).slice(-40) : null;
+    const talk = story.messages.slice(thread ? -12 : -40);
     // Those who left the talk still said what they said.
-    const spoke = story.messages.map((m) => m.actor);
+    const spoke = speakersOf([...talk, ...(thread ?? [])]);
     const names = new Map(
       (
         await work.present(
@@ -133,6 +142,10 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
       a.id === agent.id
         ? 'you'
         : (names.get(a.id) ?? agents.get(a.id) ?? (a.kind === 'agent' ? 'an agent' : a.kind));
+    const told = (m: Message) => ({
+      ...tellMessage(m, who),
+      ...(m.aside ? { answered_in_private: names.get(m.aside.to) ?? 'one person' } : {}),
+    });
     // One after the other: a transaction answers one question at a time.
     const more: Record<string, unknown> = {};
     for (const e of extras) Object.assign(more, await e.about?.(tx, now));
@@ -159,13 +172,8 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
             }
           : {}),
       })),
-      conversation: story.messages.slice(-40).map((m) => ({
-        by: who(m.actor),
-        text: m.text,
-        ...(m.useful === null ? {} : { they_found_it: m.useful ? 'useful' : 'not useful' }),
-        ...(m.piece ? { shown: m.piece } : {}),
-        ...(m.aside ? { answered_in_private: names.get(m.aside.to) ?? 'one person' } : {}),
-      })),
+      conversation: talk.map(told),
+      ...(thread ? { thread: thread.map(told) } : {}),
       actions: [
         ...story.actions.map((a) => ({
           name: a.name,
@@ -200,11 +208,11 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
    * read through a tool, as information, and is no part of what the agent is told to do.
    */
   async function brief(tx: Scoped, now: Current, today: string, language: string) {
-    return [await told(tx, now, today, language), await work.learned(tx, now)]
+    return [await toldOf(tx, now, today, language), await work.learned(tx, now)]
       .filter(Boolean)
       .join('\n\n');
   }
-  async function told(tx: Scoped, now: Current, today: string, language: string) {
+  async function toldOf(tx: Scoped, now: Current, today: string, language: string) {
     if (now.case.kind !== 'talk') return instructions(tx, now, today, language);
     const briefing =
       now.run.briefing === null

@@ -260,7 +260,7 @@ export const BACKS = 12;
 export const AGENT = 'id, owner, definition';
 export const CASE = `id, kind, title, state, agent_id as agent, created_by as by,
   created_at as created, moved_at as moved, private, team_id as team,
-  record_id as record, project_id as project, channel, about, of_team as "ofTeam",
+  record_id as record, project_id as project, channel, purpose as about, of_team as "ofTeam",
   of_project as "ofProject", tries, lead,
   (kind = 'talk' and num_nonnulls(agent_id, team_id, record_id, project_id) = 0 and pair is null
     and channel is null) as "group",
@@ -287,8 +287,7 @@ export const ASK = `id, case_id as "case", run_id as run, action_id as action, c
   (select v.definition ->> 'name' from runs r join attribution_versions v
      on v.attribution_id = r.attribution_id and v.version = r.attribution_version
    where r.id = ${ASK_RUN}) as attribution`;
-export const MESSAGE =
-  `id, case_id as "case", actor, text, piece, run_id as run, useful, through, aside, route, thread,
+export const MESSAGE = `id, case_id as "case", actor, text, piece, run_id as run, useful, through, aside, route, thread,
   pinned, vote, position::float8 as position, at,
   (select coalesce(jsonb_agg(jsonb_build_object('kind', k.kind, 'id', k.id, 'voted', k.voted,
      'value', k.value) order by k.position), '[]') from marks k where k.message_id = messages.id) as marks,

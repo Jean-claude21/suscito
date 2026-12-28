@@ -156,7 +156,7 @@ export function createChannels({ people, signal }: Kit) {
     if (at) await mustBeIn(tx, at, by, manages);
     const { rows } = await tx
       .query<{ id: string }>(
-        `insert into cases (space_id, kind, title, about, channel, of_team, of_project, created_by)
+        `insert into cases (space_id, kind, title, purpose, channel, of_team, of_project, created_by)
          values (kete_space(), 'talk', $1, $2, $3, $4, $5, $6) returning id`,
         [name, about, kind, team, project, JSON.stringify(by)],
       )
@@ -181,11 +181,13 @@ export function createChannels({ people, signal }: Kit) {
   }
   async function setChannel(tx: Scoped, id: string, given: unknown, by: Actor): Promise<void> {
     const { name, about, members, publish } = read(ChannelChange, given);
-    const { rows } = await tx.query<Pick<Case, 'channel'>>(
-      `update cases set title = coalesce($2, title), about = coalesce($3, about)
+    const { rows } = await tx
+      .query<Pick<Case, 'channel'>>(
+        `update cases set title = coalesce($2, title), purpose = coalesce($3, purpose)
        where id = $1 and channel is not null returning channel`,
-      [id, name ?? null, about ?? null],
-    ).catch(taken);
+        [id, name ?? null, about ?? null],
+      )
+      .catch(taken);
     if (!rows[0]) throw new KeteError('case_unknown', 404);
     if (rows[0].channel === 'news') {
       if (publish) await publishers(tx, id, publish);

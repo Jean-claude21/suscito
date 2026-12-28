@@ -1,0 +1,247 @@
+import type { Scoped } from '@kete/core';
+import { KeteError } from '@kete/core';
+import { read, Someone, VoteInput } from '@kete/work';
+import { z } from 'zod';
+import {
+  access,
+  allowed,
+  type App,
+  type Asked,
+  id,
+  inCompany,
+  json,
+  may,
+  mayAct,
+  me,
+  type Services,
+} from '../../platform/http.ts';
+
+const Attached = z.array(z.uuid()).max(10).default([]);
+
+/** Conversations: whom they gather, what is said there, and what is put on it. */
+export function talkRoutes(co: App, { db, engine, companies, hub }: Services) {
+  const { base, files, work } = engine;
+  const here = inCompany(db);
+  /** A message of a person, with what they join to it. */
+  async function say(
+    c: Asked,
+    tx: Scoped,
+    to: string,
+    text: string,
+    joined: string[],
+    more: { thread?: string | undefined; vote?: VoteInput | undefined } = {},
+  ) {
+    await mayAct(c, tx, to);
+    const bare = joined.length > 0;
+    const said = await work.say(tx, { case: to, actor: me(c), text, bare, ...more });
+    await files.attach(tx, joined, [
+      { kind: 'case', id: to },
+      { kind: 'message', id: said.id },
+    ]);
+    return said;
+  }
+  const joinedTo = (body: Record<string, unknown>) => {
+    const read = Attached.safeParse(body.files);
+    if (!read.success) throw new KeteError('too_many_files');
+    return read.data;
+  };
+  /**
+   * Opens a talk: with one agent, a new one each time, that begins with words; with one person, the
+   * one that lasts; with several, a group; with a team, a
+   * project or on a record, the one it has.
+   */
+  const Opened = z.object({
+    with: z.array(Someone).max(60).default([]),
+    team: z.uuid().optional(),
+    project: z.uuid().optional(),
+    record: z.uuid().optional(),
+    title: z.string().max(200).optional(),
+    /** To speak with it: the first words come after. */
+    call: z.boolean().default(false),
+    group: z.boolean().optional(),
+    text: z.string().max(40_000).default(''),
+  });
+  co.post('/talks', may('work'), async (c) => {
+    const body = await json(c);
+    const input = read(Opened, body);
+    const { team, project, record, title, group } = input;
+    const placed = !!(team || project || record);
+    const joined = joinedTo(body);
+    const said = input.text.trim();
+    await companies.present(c.get('company'), input.with);
+    const alone = !placed && !group && input.with.length === 1 && input.with[0]!.kind === 'agent';
+    if (alone && !input.call && !(said || joined.length)) throw new KeteError('empty_message');
+    return c.json(
+      await here(c, async (tx) => {
+        if (record) await base.get(tx, access(c), record);
+        const named =
+          title ??
+          (alone
+            ? said.slice(0, 80) || (joined[0] ? (await files.get(tx, joined[0])).name : '')
+            : '');
+        const talk = await work.open(
+          tx,
+          record
+            ? { by: me(c), record }
+            : team
+              ? { by: me(c), team }
+              : project
+                ? { by: me(c), project }
+                : { by: me(c), with: input.with, title: named, group },
+        );
+        if (said || joined.length) await say(c, tx, talk.id, said, joined);
+        if (team || project) hub.tell(`company:${c.get('company')}`, 'work');
+        return talk;
+      }),
+      201,
+    );
+  });
+  co.post('/cases/:id/members', may('work'), async (c) => {
+    const { members } = read(z.object({ members: z.array(Someone).max(60) }), await json(c));
+    await companies.present(c.get('company'), members);
+    // Who changes it stays in it: to go, one leaves.
+    await here(c, (tx) => work.setMembers(tx, id(c), [me(c), ...members]));
+    return c.body(null, 204);
+  });
+  /** Who answers when nobody is named. */
+  co.post('/cases/:id/lead', may('work'), async (c) => {
+    const { lead } = read(
+      z.object({ lead: z.union([z.uuid(), z.literal('none')]) }),
+      await json(c),
+    );
+    await here(c, (tx) => work.setLead(tx, id(c), lead));
+    return c.body(null, 204);
+  });
+  /** Several could answer, or someone elsewhere: a person says who. */
+  co.post('/cases/:id/messages/:message/choose', may('work'), async (c) => {
+    const { agent } = read(z.object({ agent: z.uuid() }), await json(c));
+    const message = z.uuid().parse(c.req.param('message'));
+    await here(c, (tx) => work.chooseAgent(tx, { case: id(c), message, agent }));
+    return c.body(null, 204);
+  });
+  co.post('/cases/:id/leave', async (c) => {
+    await here(c, (tx) => work.leaveTalk(tx, id(c), c.get('account').id));
+    return c.body(null, 204);
+  });
+  co.post('/cases/:id/seen', async (c) => {
+    await here(c, (tx) => work.seen(tx, id(c), c.get('account').id));
+    return c.body(null, 204);
+  });
+  /** What is said, in the talk or in a thread. A question asked to all comes with what they choose from. */
+  const Words = z.object({
+    text: z.string().max(40_000).default(''),
+    thread: z.uuid().optional(),
+    vote: VoteInput.optional(),
+  });
+  co.post('/cases/:id/say', may('work'), async (c) => {
+    const body = await json(c);
+    const joined = joinedTo(body);
+    const { text, ...more } = read(Words, body);
+    const words = more.vote?.question ?? text;
+    return c.json(await here(c, (tx) => say(c, tx, id(c), words, joined, more)), 201);
+  });
+  const at = (c: Asked) => read(z.uuid(), c.req.param('message'));
+  /** One message, and what answers it. */
+  co.get('/cases/:id/messages/:message/thread', async (c) =>
+    c.json(
+      await here(c, async (tx) => {
+        const messages = await work.threadOf(tx, id(c), at(c));
+        const runs = [...new Set(messages.flatMap((m) => m.run ?? []))];
+        return {
+          messages,
+          files: await files.on(tx, [
+            ...messages.map((m) => ({ kind: 'message', id: m.id })),
+            ...runs.map((run) => ({ kind: 'run', id: run })),
+          ]),
+        };
+      }),
+    ),
+  );
+  co.post('/cases/:id/messages/:message/seen', async (c) => {
+    await here(c, (tx) => work.seenIn(tx, id(c), at(c), c.get('account').id));
+    return c.body(null, 204);
+  });
+
+  /** A gesture on one message. */
+  const gesture = <S extends z.ZodType>(
+    name: string,
+    shape: S,
+    job: (
+      c: Asked,
+      tx: Scoped,
+      on: { case: string; message: string; by: ReturnType<typeof me> },
+      given: z.output<S>,
+    ) => Promise<void>,
+  ) =>
+    co.put(`/cases/:id/messages/:message/${name}`, may('work'), async (c) => {
+      const given = read(shape, await json(c));
+      await here(c, (tx) => job(c, tx, { case: id(c), message: at(c), by: me(c) }, given));
+      return c.body(null, 204);
+    });
+  gesture('sign', z.object({ sign: z.string(), on: z.boolean() }), (_, tx, on, given) =>
+    work.react(tx, on, given.sign, given.on),
+  );
+  gesture('pin', z.object({ on: z.boolean() }), async (c, tx, on, given) => {
+    await mayTend(c, tx);
+    await work.pin(tx, on, given.on);
+  });
+  const Option = z.string().min(1).max(20);
+  gesture('voice', z.object({ option: Option.nullable() }), (_, tx, on, { option }) =>
+    work.cast(tx, on, option),
+  );
+  gesture('decision', z.object({ option: Option }), (c, tx, on, { option }) =>
+    work.decide(tx, on, option, allowed(c, 'manage')),
+  );
+
+  /** In announcements, only who publishes or manages decides of what is shown to all. */
+  async function mayTend(c: Asked, tx: Scoped) {
+    if (!allowed(c, 'manage') && !(await work.tends(tx, id(c), c.get('account').id)))
+      throw new KeteError('not_allowed', 403);
+  }
+  const people = (c: Asked, body: Record<string, unknown>) => {
+    const { members, publish } = read(
+      z.object({
+        members: z.array(Someone).max(60).default([]),
+        publish: z.array(z.uuid()).max(60).default([]),
+      }),
+      body,
+    );
+    const who = publish.map((one) => ({ kind: 'person', id: one }));
+    return companies.present(c.get('company'), [...members, ...who]);
+  };
+  co.post('/channels', may('work'), async (c) => {
+    const body = await json(c);
+    await people(c, body);
+    const manages = allowed(c, 'manage');
+    return c.json(
+      { id: await here(c, (tx) => work.openChannel(tx, body, me(c), { manages })) },
+      201,
+    );
+  });
+  co.post('/channels/:id', may('work'), async (c) => {
+    const body = await json(c);
+    await people(c, body);
+    await here(c, async (tx) => {
+      await mayTend(c, tx);
+      await work.setChannel(tx, id(c), body, me(c));
+    });
+    return c.body(null, 204);
+  });
+  /** What was said, found by its words, in all one reads or in one talk. */
+  co.get('/said', async (c) => {
+    const { text, talk, before } = read(
+      z.object({
+        text: z.string().max(200).default(''),
+        talk: z.uuid().optional(),
+        before: z.coerce.number().optional(),
+      }),
+      c.req.query(),
+    );
+    return c.json(
+      await here(c, async (tx) => {
+        const found = await work.find(tx, { text, talk, before });
+        return { found, talks: await work.titles(tx, [...new Set(found.map((m) => m.case))]) };
+      }),
+    );
+  });
+}

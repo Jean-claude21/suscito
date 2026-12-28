@@ -35,6 +35,13 @@ export function createCompanies(db: Database, mailer: Mailer, publicUrl: string,
 
   return {
     members,
+    /** People are known to the company only: those named among these are in it. */
+    async present(company: string, who: { kind: string; id: string }[]): Promise<void> {
+      const named = who.filter((m) => m.kind === 'person');
+      if (!named.length) return;
+      const there = new Set((await members(company)).map((m) => m.id));
+      if (named.some((m) => !there.has(m.id))) throw new KeteError('bad_holder', 400);
+    },
 
     async create(owner: Account, raw: unknown): Promise<{ id: string; name: string }> {
       const name = Name.safeParse(raw);
