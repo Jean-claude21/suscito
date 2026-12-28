@@ -40,6 +40,8 @@ export interface Question {
   told: string;
   read: string;
   shape: Record<string, unknown>;
+  /** Nobody waits for it: it may take this many milliseconds. */
+  within?: number;
 }
 
 const RULES = `You sort the messages of a conversation at work. In it there are people, and agents: programs that do work when asked. A message names no one. Say whether an agent has to answer it, and which one.

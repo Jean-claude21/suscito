@@ -2,7 +2,16 @@
 import { type Actor, KeteError, type Scoped } from '@kete/core';
 import type { Holders } from './holders.ts';
 import type { Matters } from './matters.ts';
-import { json, type Kit, MESSAGE, type Message, type Run, RUN, LEASE_MINUTES } from './model.ts';
+import {
+  json,
+  type Kit,
+  MESSAGE,
+  type Message,
+  type Run,
+  RUN,
+  type Summary,
+  LEASE_MINUTES,
+} from './model.ts';
 import { keepPass } from './review.ts';
 import { markSeen } from './talks.ts';
 
@@ -122,6 +131,14 @@ export function createCalls({ agent, lockCase, moved, signal }: Kit & Holders & 
       person,
       Math.ceil(seconds),
     ]);
-  return { startCall, heard, endCall, holdCall, voiceUsed, dictated };
+  /** What it came to, once it is over: said below it. */
+  async function sumUp(tx: Scoped, id: string, summary: Summary): Promise<void> {
+    const { rows } = await tx.query<{ case: string }>(
+      `update runs set summary = $2 where id = $1 and call and state = 'done' returning case_id as "case"`,
+      [id, json(summary)],
+    );
+    if (rows[0]) await signal(tx, { kind: 'case.moved', case: rows[0].case });
+  }
+  return { sumUp, startCall, heard, endCall, holdCall, voiceUsed, dictated };
 }
 export type Calls = ReturnType<typeof createCalls>;

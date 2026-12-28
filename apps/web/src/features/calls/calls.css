@@ -47,11 +47,36 @@
   color: var(--bad);
 }
 .cld {
-  display: flex;
-  align-items: center;
+  display: grid;
   gap: 8px;
   color: var(--t2);
   font-size: 13px;
+}
+.cld > p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cld section {
+  display: grid;
+  gap: 6px;
+  max-width: 560px;
+  padding: 12px 16px 14px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--card);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.cld h3 {
+  margin-top: 4px;
+  color: var(--t2);
+  font-size: 12.5px;
+}
+.cld li {
+  margin-left: 16px;
+  list-style: disc;
 }
 @media (max-width: 760px) {
   .cb {

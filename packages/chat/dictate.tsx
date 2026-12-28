@@ -1,7 +1,8 @@
-import { IconButton, lasted, tell } from '@kete/ui';
-import { useEffect, useRef, useState } from 'react';
+import { type FileCard, IconButton, lasted, tell } from '@kete/ui';
+import { type RefObject, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { Dictation } from './composer.tsx';
 import { t } from './texts.ts';
+import { takeFloor } from './voice.tsx';
 
 /** Three minutes at most: what is longer is better said in two times. */
 const LONGEST = 175;
@@ -10,9 +11,17 @@ const LONGEST = 175;
 export function Dictate({
   open,
   onWords,
+  onVoice,
+  onState,
+  hand,
 }: {
   open(): Promise<Dictation>;
   onWords(words: string): void;
+  /** Kept as it was said, with its words if they could be written. */
+  onVoice(voice: { text: string; file: FileCard }): void;
+  onState(state: 'no' | 'opening' | 'on' | 'writing'): void;
+  /** Ends it, to be sent as a voice. */
+  hand: RefObject<{ keep(): void } | null>;
 }) {
   const [state, setState] = useState<'no' | 'opening' | 'on' | 'writing'>('no');
   const [seconds, setSeconds] = useState(0);
@@ -27,7 +36,11 @@ export function Dictate({
     };
   }, []);
 
+  useEffect(() => onState(state), [state]);
+
   const begin = async () => {
+    // What is being heard would be heard by the microphone too.
+    takeFloor(() => {});
     setState('opening');
     try {
       const opened = await open();
@@ -42,21 +55,26 @@ export function Dictate({
       tell(error as Error);
     }
   };
-  const stop = async () => {
+  const stop = async (kept = false) => {
     const mine = held.current;
     if (!mine) return;
     held.current = null;
     setState('writing');
     try {
-      const words = (await mine.stop()).trim();
+      const { text, file } = kept
+        ? await mine.keep()
+        : { text: await mine.stop(), file: undefined };
       if (!here.current) return;
-      if (words) onWords(words);
+      const words = text.trim();
+      if (file) onVoice({ text: words, file });
+      else if (words) onWords(words);
       else tell(t('nothing_heard'));
     } catch (error) {
       if (here.current) tell(error as Error);
     }
     if (here.current) setState('no');
   };
+  useImperativeHandle(hand, () => ({ keep: () => void stop(true) }));
   const cancel = () => {
     held.current?.cancel();
     held.current = null;

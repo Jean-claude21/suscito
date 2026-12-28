@@ -279,7 +279,7 @@ describe.skipIf(!url)('talks from before there were members', () => {
       await cp(WORK_MIGRATIONS.dir, dir, {
         recursive: true,
         filter: (path) =>
-          !/0004_talks|0015_records|0017_reach|0019_who_answers|0020_channels|0021_messages/.test(
+          !/0004_talks|0015_records|0017_reach|0019_who_answers|0020_channels|0021_messages|0022_voice/.test(
             path,
           ),
       });

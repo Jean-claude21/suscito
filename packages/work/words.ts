@@ -20,7 +20,7 @@ import type { Current } from './passes.ts';
 import type { Waking } from './waking.ts';
 import type { Holders } from './holders.ts';
 import type { Matters } from './matters.ts';
-import { type Case, type Message, CASE, MESSAGE, json, type Kit } from './model.ts';
+import { type Case, type Message, CASE, MESSAGE, json, type Kit, type Spoken } from './model.ts';
 
 export function createWords({
   signal,
@@ -102,6 +102,8 @@ export function createWords({
       vote?: VoteInput | undefined;
       /** Records joined to it: whoever says it may read them. */
       records?: string[] | undefined;
+      /** It was said aloud: the voice is one of its files. */
+      spoken?: Spoken | undefined;
       /** What an agent had written when it was stopped: it calls no one. */
       cut?: boolean;
     },
@@ -119,8 +121,9 @@ export function createWords({
     if (held.channel === 'news' && !root && !held.members.some((m) => m.id === actor.id && m.posts))
       throw new KeteError('cannot_publish', 403);
     const { rows } = await tx.query<Message>(
-      `insert into messages (space_id, case_id, actor, text, run_id, piece, through, thread, vote, records)
-       values (kete_space(), $1, $2, $3, $4, $5, $6, $7, $8, $9) returning ${MESSAGE}`,
+      `insert into messages (space_id, case_id, actor, text, run_id, piece, through, thread, vote, records,
+         spoken)
+       values (kete_space(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning ${MESSAGE}`,
       [
         held.id,
         json(input.actor),
@@ -131,6 +134,7 @@ export function createWords({
         thread,
         input.vote ? json(newVote(input.vote)) : null,
         input.records ?? [],
+        input.spoken ? json(input.spoken) : null,
       ],
     );
     if (held.kind === 'talk') {

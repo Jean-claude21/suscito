@@ -33,6 +33,8 @@ export interface Voice {
   open(asked: { told: string; tools: VoiceTool[] }, on: VoiceEvents): Promise<VoiceLine>;
   /** The words of a recording: 16 bits, 16 kHz. */
   write(sound: Uint8Array): Promise<string>;
+  /** A text read aloud, as it is said: 16 bits, 24 kHz. */
+  speak(text: string, gone: AbortSignal): AsyncIterable<Uint8Array>;
 }
 
 const HOST = 'generativelanguage.googleapis.com';
@@ -59,6 +61,7 @@ export function httpVoice({
   models,
   name,
   ear,
+  mouth,
 }: {
   key: string;
   /** In order: each has its own ceiling at the service, the next one speaks when one is full. */
@@ -67,6 +70,8 @@ export function httpVoice({
   name: string;
   /** The model that writes down a recording. */
   ear: string;
+  /** The model that reads aloud. */
+  mouth: string;
 }): Voice {
   return {
     async open({ told, tools }, on) {
@@ -220,10 +225,45 @@ export function httpVoice({
         .join('')
         .trim();
     },
+
+    async *speak(text, gone) {
+      const answer = await fetch(`https://${HOST}/v1beta/interactions`, {
+        method: 'POST',
+        headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          model: mouth,
+          stream: true,
+          store: false,
+          input: [{ type: 'user_input', content: [{ type: 'text', text }] }],
+          response_format: { type: 'audio' },
+          generation_config: { speech_config: [{ voice: name }] },
+        }),
+        signal: gone,
+      });
+      if (answer.status === 429) throw new Error('full');
+      if (!answer.ok || !answer.body)
+        throw new Error(`voice ${answer.status}: ${(await answer.text()).slice(0, 200)}`);
+      let rest = '';
+      const line = answer.body.pipeThrough(new TextDecoderStream()).getReader();
+      for (;;) {
+        const { done, value } = await line.read();
+        if (done) return;
+        const lines = (rest + value).split('\n');
+        rest = lines.pop()!;
+        for (const line of lines) {
+          if (!line.startsWith('data:') || !line.includes('"audio"')) continue;
+          const { delta } = JSON.parse(line.slice(5)) as {
+            delta?: { type?: string; data?: string };
+          };
+          if (delta?.type === 'audio' && delta.data) yield Buffer.from(delta.data, 'base64');
+        }
+      }
+    },
   };
 }
 
-function wav(sound: Uint8Array): Buffer {
+/** A sound of ours, that any player reads. */
+export function wav(sound: Uint8Array): Buffer {
   const head = Buffer.alloc(44);
   head.write('RIFF', 0);
   head.writeUInt32LE(36 + sound.length, 4);

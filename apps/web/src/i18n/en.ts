@@ -1616,6 +1616,11 @@ export const en: Record<keyof typeof fr, string> = {
   step_open_on_screen: 'Opens a page',
   error_voice_full: 'The voice service is full right now. Try again in a few minutes, or write.',
   error_voice_lost: 'The line was cut. What was said is kept: call again whenever you like.',
+  error_voice_silent: 'The voice does not answer. Try again in a moment.',
+  error_nothing_aloud: 'There is nothing to read aloud here: look at it on the screen.',
+  voice_not_written: 'Its words could not be written down.',
+  call_summary: 'Summary of the call',
+  call_next: 'To do',
   error_voice_minutes:
     'Today’s voice minutes are used up. They come back tomorrow; writing still works.',
   error_call_long: 'The call lasted thirty minutes, the longest there is. Call again to go on.',

@@ -25,6 +25,8 @@ const Env = z.object({
   VOICE_MODELS: z.string().default('gemini-4-live,gemini-3.8-live'),
   VOICE_NAME: z.string().default('Kore'),
   VOICE_EAR: z.string().default('gemini-transcribe-1'),
+  /** The model that reads aloud. */
+  VOICE_MOUTH: z.string().default('gemini-3.8-flash-tts'),
   /** Minutes of voice a company may use in a day. */
   VOICE_MINUTES: z.coerce.number().int().min(1).default(60),
   /** The service that says to whom a message goes, when it names no one. Its own key, or that of the voice. */

@@ -1634,6 +1634,11 @@ export const fr = {
     'Le service de voix est complet en ce moment. Réessayez dans quelques minutes, ou écrivez.',
   error_voice_lost:
     'La ligne a été coupée. Ce qui a été dit est gardé : rappelez quand vous voulez.',
+  error_voice_silent: 'La voix ne répond pas. Réessayez dans un instant.',
+  error_nothing_aloud: 'Il n’y a rien à lire à voix haute ici : ouvrez-le à l’écran.',
+  voice_not_written: 'Son texte n’a pas pu être écrit.',
+  call_summary: 'Résumé de l’appel',
+  call_next: 'À faire',
   error_voice_minutes:
     'Les minutes de voix d’aujourd’hui sont utilisées. Elles reviennent demain ; écrire marche toujours.',
   error_call_long: 'L’appel a duré trente minutes, le plus long possible. Rappelez pour continuer.',

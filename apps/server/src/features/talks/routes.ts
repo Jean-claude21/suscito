@@ -20,6 +20,16 @@ const Attached = z.array(z.uuid()).max(10).default([]);
 /** Records joined to a message. */
 const Records = z.array(z.uuid()).max(5).default([]);
 
+/** What the microphone gives in a second: 16 bits, 16 kHz. */
+const HEARD = 32_000;
+interface More {
+  thread?: string | undefined;
+  vote?: VoteInput | undefined;
+  records?: string[];
+  /** The one of its files that holds the voice it was said with. */
+  spoken?: string | undefined;
+}
+
 /** Conversations: whom they gather, what is said there, and what is put on it. */
 export function talkRoutes(co: App, { db, engine, companies, hub }: Services) {
   const { base, files, work } = engine;
@@ -31,18 +41,26 @@ export function talkRoutes(co: App, { db, engine, companies, hub }: Services) {
     to: string,
     text: string,
     joined: string[],
-    more: { thread?: string | undefined; vote?: VoteInput | undefined; records?: string[] } = {},
+    { spoken, ...more }: More = {},
   ) {
     await mayAct(c, tx, to);
     // One joins only what one sees.
     for (const record of more.records ?? []) await base.get(tx, access(c), record);
     const bare = joined.length > 0;
-    const said = await work.say(tx, { case: to, actor: me(c), text, bare, ...more });
+    const voice = spoken ? await voiceOf(c, tx, spoken, joined) : undefined;
+    const said = await work.say(tx, { case: to, actor: me(c), text, bare, spoken: voice, ...more });
     await files.attach(tx, joined, [
       { kind: 'case', id: to },
       { kind: 'message', id: said.id },
     ]);
     return said;
+  }
+  /** The voice of this message: a sound they sent, among what they join. */
+  async function voiceOf(c: Asked, tx: Scoped, file: string, joined: string[]) {
+    const { type, size, actor } = await files.get(tx, file);
+    if (!joined.includes(file) || type !== 'audio/wav' || actor.id !== me(c).id)
+      throw new KeteError('bad_request');
+    return { file, seconds: Math.max(1, Math.round(size / HEARD)) };
   }
   const joinedTo = (body: Record<string, unknown>) => {
     const read = Attached.safeParse(body.files);
@@ -65,11 +83,12 @@ export function talkRoutes(co: App, { db, engine, companies, hub }: Services) {
     group: z.boolean().optional(),
     text: z.string().max(40_000).default(''),
     records: Records,
+    spoken: z.uuid().optional(),
   });
   co.post('/talks', may('work'), async (c) => {
     const body = await json(c);
     const input = read(Opened, body);
-    const { team, project, record, records, title, group } = input;
+    const { team, project, record, records, title, group, spoken } = input;
     const placed = !!(team || project || record);
     const joined = joinedTo(body);
     const said = input.text.trim();
@@ -98,7 +117,7 @@ export function talkRoutes(co: App, { db, engine, companies, hub }: Services) {
                 : { by: me(c), with: input.with, title: named, group },
         );
         if (said || joined.length || records.length)
-          await say(c, tx, talk.id, said, joined, { records });
+          await say(c, tx, talk.id, said, joined, { records, spoken });
         if (team || project) hub.tell(`company:${c.get('company')}`, 'work');
         return talk;
       }),
@@ -142,6 +161,7 @@ export function talkRoutes(co: App, { db, engine, companies, hub }: Services) {
     thread: z.uuid().optional(),
     vote: VoteInput.optional(),
     records: Records,
+    spoken: z.uuid().optional(),
   });
   co.post('/cases/:id/say', may('work'), async (c) => {
     const body = await json(c);

@@ -4,6 +4,8 @@ import { toolError } from '@kete/work';
 import type { Engine } from '../../engine.ts';
 import type { Hub } from '../../platform/hub.ts';
 import type { Voice, VoiceLine } from '../../platform/voice.ts';
+import { questionOf, summaryOf } from './summary.ts';
+import type { Reader } from '../../platform/reader.ts';
 import { type Opened, openOnScreen, SCREEN } from './screen.ts';
 
 /** What the page of the person is told. The sound goes beside, as it is. */
@@ -34,6 +36,8 @@ export interface CallOptions {
   engine: Engine;
   hub: Hub;
   voice: Voice;
+  /** Sums up what was said, once it is over. */
+  reader?: Reader;
   /** Seconds a company may use in a day. */
   daily: number;
   log(message: string, error?: unknown): void;
@@ -104,6 +108,18 @@ export async function holdCall(options: CallOptions, from: Caller, page: Page) {
       ).catch((error: unknown) => log('call end', error));
     page.tell({ over: why });
     page.close();
+    // This server goes away: nobody would write the answer down.
+    if (id && why !== 'stopped')
+      await sumUp(id).catch((error: unknown) => log('call summary', error));
+  }
+
+  async function sumUp(id: string) {
+    const { reader } = options;
+    const question =
+      reader &&
+      questionOf((await mine((tx) => work.story(tx, talk))).messages.filter((m) => m.run === id));
+    const summary = question && summaryOf(await reader.read(question));
+    if (summary) await mine((tx) => work.sumUp(tx, id, summary));
   }
 
   async function use(name: string, given: Record<string, unknown>): Promise<string> {

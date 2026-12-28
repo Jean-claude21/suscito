@@ -20,6 +20,7 @@ export function Message({ said, more, names }: { said: Said; more: boolean; name
         </span>
         {/* One shows, then asks; an answer is read, then its files are opened. */}
         {mine && files.length > 0 && <FileRow files={files} />}
+        {said.voice}
         {said.editing ? (
           <Composer {...said.editing} />
         ) : (

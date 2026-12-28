@@ -74,7 +74,7 @@ export function createMending({
     const said = await own(tx, at);
     await tx.query('delete from marks where message_id = $1', [said.id]);
     await tx.query(
-      `update messages set text = '', piece = null, vote = null, pinned = null, records = '{}',
+      `update messages set text = '', piece = null, vote = null, pinned = null, records = '{}', spoken = null,
          route = null, gone_at = now() where id = $1`,
       [said.id],
     );

@@ -9,7 +9,9 @@ export function fakeVoice() {
     heard: number;
     notes: string[];
   })[] = [];
-  const state = { full: false };
+  const state = { full: false, deaf: false };
+  /** What was read aloud. */
+  const read: string[] = [];
   const voice: Voice = {
     async open(asked, on) {
       if (state.full) throw new Error('full');
@@ -22,12 +24,25 @@ export function fakeVoice() {
         close: () => line.notes.push('closed'),
       };
     },
-    write: async (sound) => `heard ${sound.length} bytes`,
+    async write(sound) {
+      if (state.deaf) throw new Error('deaf');
+      return `heard ${sound.length} bytes`;
+    },
+    async *speak(text, gone) {
+      if (state.full) throw new Error('full');
+      read.push(text);
+      // Two seconds, a tenth at a time.
+      for (let i = 0; i < 20 && !gone.aborted; i++) {
+        yield tone();
+        await new Promise((ok) => setTimeout(ok, 20));
+      }
+    },
   };
   return {
     voice,
     state,
     lines,
+    read,
     /** The person says something, and it answers, in a voice. */
     exchange(asked: string, answer: string, line = lines.at(-1)!) {
       line.words('person', asked);
@@ -37,12 +52,14 @@ export function fakeVoice() {
   };
   function speak(answer: string, line = lines.at(-1)!) {
     for (const word of answer.split(/(?= )/)) line.words('agent', word);
-    // A soft tone, a tenth of a second.
-    const sound = new Int16Array(2400).map((_, i) => Math.sin(i / 8) * 4000);
-    line.sound(new Uint8Array(sound.buffer));
+    line.sound(tone());
     line.turn();
   }
 }
+
+/** A soft one, a tenth of a second. */
+const tone = () =>
+  new Uint8Array(new Int16Array(2400).map((_, i) => Math.sin(i / 8) * 4000).buffer);
 
 /** A page on the line. */
 export function dial(url: string, path: string, cookie: string, origin = url) {

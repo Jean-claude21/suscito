@@ -89,12 +89,15 @@ export function openSpeaker() {
       next = 0;
     },
     speaking: () => playing.size > 0,
+    /** Once all that was given has been heard. */
+    over: () =>
+      new Promise<void>((ok) => setTimeout(ok, Math.max(0, next - context.currentTime) * 1000)),
     level() {
       if (!playing.size) return 0;
       meter.getFloatTimeDomainData(wave);
       return Math.min(1, Math.sqrt(wave.reduce((sum, v) => sum + v * v, 0) / wave.length) * 5);
     },
-    close: () => void context.close(),
+    close: () => void (context.state !== 'closed' && context.close()),
   };
 }
 

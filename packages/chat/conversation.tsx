@@ -20,6 +20,8 @@ export interface Said {
   /** Said by who reads. */
   mine: boolean;
   text: string;
+  /** The voice it was said with, above its words. */
+  voice?: ReactNode;
   /** Something to look at, drawn by the application. */
   shown?: ReactNode;
   /** Written by hand: a new line is a new line. */

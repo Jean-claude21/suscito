@@ -113,12 +113,24 @@ export interface Run {
   because: Called | null;
   /** Who made it stop, before its end. */
   stopped: { by: Actor; at: string } | null;
+  /** Of a call, once it is over. */
+  summary: Summary | null;
   /** Between two briefings: something moved, and it speaks only if it matters. */
   watching: boolean;
   problem: string | null;
   created: Date;
   started: Date | null;
   ended: Date | null;
+}
+/** A voice kept with a message. */
+export interface Spoken {
+  file: string;
+  seconds: number;
+}
+/** What a call came to. */
+export interface Summary {
+  said: string[];
+  next: string[];
 }
 export type ActionState =
   'asked' | 'ready' | 'doing' | 'done' | 'failed' | 'unsure' | 'refused' | 'withdrawn';
@@ -180,6 +192,8 @@ export interface Message {
   vote: Vote | null;
   /** Records joined to it, by their ids. */
   records: string[];
+  /** Said aloud: the file that holds the voice. The text is what was understood of it. */
+  spoken: Spoken | null;
   /** Corrected since, and when. */
   edited: Date | null;
   /** Taken back: only its place is left, for what answers it. */
@@ -281,7 +295,7 @@ export const FACT =
 export const RUN = `id, case_id as "case", attribution_id as attribution,
   attribution_version as "attributionVersion", agent_id as agent, owner, state, woken, note, refusals,
   attempts, must, not_before as "notBefore", back, briefing_id as briefing, since, watching, call,
-  asker, aside_of as "asideOf", because, thread, stopped,
+  asker, aside_of as "asideOf", because, thread, stopped, summary,
   problem, created_at as created, started_at as started,
   ended_at as ended`;
 export const ACTION =
@@ -298,7 +312,7 @@ export const ASK = `id, case_id as "case", run_id as run, action_id as action, c
      on v.attribution_id = r.attribution_id and v.version = r.attribution_version
    where r.id = ${ASK_RUN}) as attribution`;
 export const MESSAGE = `id, case_id as "case", actor, text, piece, run_id as run, useful, through, aside, route, thread,
-  pinned, vote, records, edited_at as edited, gone_at is not null as gone, position::float8 as position, at,
+  pinned, vote, records, spoken, edited_at as edited, gone_at is not null as gone, position::float8 as position, at,
   (select coalesce(jsonb_agg(jsonb_build_object('kind', k.kind, 'id', k.id, 'voted', k.voted,
      'value', k.value) order by k.position), '[]') from marks k where k.message_id = messages.id) as marks,
   (select jsonb_build_object('n', count(*), 'last', max(r.position), 'at', max(r.at),

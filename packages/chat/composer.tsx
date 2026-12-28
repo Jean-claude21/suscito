@@ -33,6 +33,8 @@ export interface Dictation {
   level(): number;
   /** They are done: what they said, in writing. */
   stop(): Promise<string>;
+  /** They are done, and it leaves as it was said. No file: nothing was heard. */
+  keep(): Promise<{ text: string; file?: FileCard }>;
   cancel(): void;
 }
 /** Something of the application that goes with the message. */
@@ -43,6 +45,12 @@ export interface Thing {
   note?: string;
   onRemove(): void;
 }
+/** `spoken`: the one of its files that holds the voice it was said with. */
+export interface Leaving {
+  text: string;
+  files: string[];
+  spoken?: string;
+}
 export interface ComposerProps {
   placeholder: string;
   busy?: boolean;
@@ -50,7 +58,7 @@ export interface ComposerProps {
   draft: string;
   onDraft(text: string): void;
   /** Nothing is cleared until it has really left. */
-  onSend(message: { text: string; files: string[] }): Promise<unknown>;
+  onSend(message: Leaving): Promise<unknown>;
   /** Without it, no file can be joined. */
   upload?: ((file: File) => Promise<FileCard>) | undefined;
   /** Opens the microphone. Without it, one only writes. */
@@ -74,7 +82,14 @@ export interface ComposerProps {
   present?: Present[];
 }
 const NOTHING: Thing[] = [];
-type Joined = { key: number; file: File; done?: FileCard; problem?: string };
+interface Joined {
+  key: number;
+  file: File | FileCard;
+  done?: FileCard;
+  problem?: string;
+  /** It is the voice of this message. */
+  spoken?: boolean;
+}
 
 export function Composer({
   placeholder,
@@ -101,6 +116,8 @@ export function Composer({
   const [text, setText] = useState(draft);
   const [joined, setJoined] = useState<Joined[]>([]);
   const [full, setFull] = useState(false);
+  const [speaking, setSpeaking] = useState<'no' | 'opening' | 'on' | 'writing'>('no');
+  const voice = useRef<{ keep(): void }>(null);
   const count = useRef(0);
   const box = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -161,7 +178,7 @@ export function Composer({
     if (file.size > limits.bytes)
       return mark(key, { problem: t('file_too_large', { size: size(limits.bytes) }) });
     mark(key, { problem: '' });
-    upload!(file).then(
+    upload!(file as File).then(
       (done) => mark(key, { done }),
       () => mark(key, { problem: t('file_failed') }),
     );
@@ -179,16 +196,24 @@ export function Composer({
   useImperativeHandle(hand, () => ({ take }));
 
   const ready = joined.every((j) => j.done);
+  const aloud = speaking === 'on';
   const may =
     !busy &&
     ready &&
-    (!!text.trim() || joined.length > 0 || things.length > 0 || !!rewriting?.bare);
+    speaking !== 'writing' &&
+    (aloud || !!text.trim() || joined.length > 0 || things.length > 0 || !!rewriting?.bare);
   const send = (e?: FormEvent) => {
     e?.preventDefault();
     if (!may) return;
+    if (aloud) return voice.current!.keep();
     // As it was: nothing is to be kept.
     if (rewriting && text.trim() === draft.trim()) return rewriting.onCancel();
-    onSend({ text: text.trim(), files: joined.map((j) => j.done!.id) }).then(
+    leave(text, joined);
+  };
+  const leave = (text: string, joined: Joined[]) => {
+    const spoken = joined.find((j) => j.spoken)?.done!.id;
+    const files = joined.map((j) => j.done!.id);
+    onSend({ text: text.trim(), files, ...(spoken && { spoken }) }).then(
       () => {
         if (rewriting) return;
         // What was typed while it left is the next message.
@@ -377,14 +402,26 @@ export function Composer({
         {dictate && (
           <Dictate
             open={dictate}
+            hand={voice}
+            onState={setSpeaking}
             onWords={(words) => {
               const now = box.current!.value;
               change(now + (now && !/\s$/.test(now) ? ' ' : '') + words);
               box.current!.focus();
             }}
+            onVoice={({ text: words, file }) => {
+              // Held here first: if it cannot leave, it is still there to be sent again.
+              const all = [...joined, { key: ++count.current, file, done: file, spoken: true }];
+              const typed = [box.current!.value.trim(), words].filter(Boolean).join('\n\n');
+              setJoined(all);
+              change(typed);
+              leave(typed, all);
+            }}
           />
         )}
-        <span className="gr">{hint?.(text)}</span>
+        <span className="gr">
+          {aloud ? <span className="dct-s">{t('speaking_tip')}</span> : hint?.(text)}
+        </span>
         {rewriting ? (
           <>
             <Button onClick={rewriting.onCancel}>{t('cancel')}</Button>
@@ -397,8 +434,8 @@ export function Composer({
             type="submit"
             className="btn pri ico"
             disabled={!may}
-            aria-label={t('send')}
-            title={t('send')}
+            aria-label={t(aloud ? 'send_voice' : 'send')}
+            title={t(aloud ? 'send_voice' : 'send')}
           >
             <Icon name="send" />
           </button>
