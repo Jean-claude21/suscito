@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { type Browser, chromium, type Page } from 'playwright-core';
+import { type Browser, chromium, type Locator, type Page } from 'playwright-core';
 import { loadPages } from '../../server/src/platform/pages.ts';
 import { afterEach } from 'vitest';
 import { createWorld, PASSWORD, type World } from '../../server/test/world.ts';
@@ -8,6 +8,15 @@ export type Person = Awaited<ReturnType<World['person']>>;
 export const DESK = { width: 1360, height: 850 };
 export const PHONE = { width: 390, height: 844 };
 export { PASSWORD };
+
+/** The exact text of a field where one writes at length, its signs included, editor or plain box. */
+export const written = (box: Locator) =>
+  box.evaluate((e) => {
+    if (e instanceof HTMLTextAreaElement) return e.value;
+    // The editor draws only what is seen: its text is asked of it.
+    const { cmTile, cmView } = e as unknown as Record<string, { view: { state: { doc: object } } }>;
+    return String((cmTile ?? cmView)!.view.state.doc);
+  });
 
 /** What a failure is understood by: what the machines did, what the server said, what each page shows. */
 let tale: (() => Promise<string>) | undefined;
@@ -36,11 +45,11 @@ export async function createStage(more?: Parameters<typeof createWorld>[2]) {
       pages.map((p) =>
         p
           .evaluate(() => {
-            const box = document.querySelector('textarea');
+            const box = document.querySelector<HTMLElement>('.cm-content, textarea');
             const pressed = [...document.querySelectorAll('[aria-pressed=true]')]
               .map((b) => b.textContent)
               .join(', ');
-            return `${location.pathname}\n${document.body.innerText}\nwritten: ${box?.value ?? ''}\npressed: ${pressed}`;
+            return `${location.pathname}\n${document.body.innerText}\nwritten: ${box?.innerText ?? ''}\npressed: ${pressed}`;
           })
           .catch(String),
       ),
@@ -81,10 +90,18 @@ export async function createStage(more?: Parameters<typeof createWorld>[2]) {
     await context.addCookies(
       cookies.map(([name, value]) => ({ name: name!, value: value!, url: world.url })),
     );
+    // Typing over laid out words, a browser tries a style of its own, that the page refuses. Any other
+    // style refused is told.
+    await context.addInitScript(() =>
+      document.addEventListener('securitypolicyviolation', (e) => {
+        if (!(e.target as Element).closest?.('.cm-content')) console.error('refused', e.sample);
+      }),
+    );
     const page = await context.newPage();
     page.setDefaultTimeout(10_000);
     page.on('pageerror', (e) => complaints.push(`${page.url()} ${e.message}`));
     page.on('console', (line) => {
+      if (line.text().startsWith('Applying inline style')) return;
       if (['error', 'warning'].includes(line.type()))
         complaints.push(`${page.url()} ${line.text()}`);
     });

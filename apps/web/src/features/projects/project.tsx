@@ -1,4 +1,14 @@
-import { Button, IconButton, Loading, PageHead, Part, Problem, Seg, Sure } from '@kete/ui';
+import {
+  Markdown,
+  Button,
+  IconButton,
+  Loading,
+  PageHead,
+  Part,
+  Problem,
+  Seg,
+  Sure,
+} from '@kete/ui';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
 import { ApiError, call, type ProjectJ, useCompany, useDo } from '../../shared/api.ts';
@@ -88,7 +98,7 @@ function One({ project, which }: { project: ProjectJ; which: ReactNode }) {
             <Part level="h2" title={t('objective')}>
               <Aim of={d.objective} />
             </Part>
-            {d.why && <p className="lead">{d.why}</p>}
+            {d.why && <Markdown text={d.why} hand />}
           </header>
           <div className="tm-main">
             <Steps project={project} may={may} save={save} />

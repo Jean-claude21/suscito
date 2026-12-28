@@ -1,4 +1,5 @@
 import { Field } from '@kete/ui';
+import { Writing } from '@kete/writing';
 import type { ProjectDefinition } from '@kete/work';
 import { useState } from 'react';
 import { call, type ProjectJ, useDo } from '../../shared/api.ts';
@@ -73,15 +74,7 @@ export function ProjectForm({
         />
       </Field>
       <AimFields {...fields} label={t('project_aim')} />
-      <Field label={t('project_why')}>
-        <textarea
-          className="inp"
-          rows={2}
-          maxLength={4000}
-          value={why}
-          onChange={(e) => setWhy(e.target.value)}
-        />
-      </Field>
+      <Writing label={t('project_why')} rows={3} max={4000} value={why} onChange={setWhy} />
       <fieldset className="in">
         <legend>{t('project_who')}</legend>
         <p className="tx">{t('project_who_tip')}</p>

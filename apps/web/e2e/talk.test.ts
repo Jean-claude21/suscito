@@ -88,7 +88,9 @@ test('a file too large is said before it leaves; pasting and dropping join too',
       ([kind, name, bytes]) => {
         const held = new DataTransfer();
         held.items.add(new File([new Uint8Array(bytes as number).fill(65)], name as string));
-        const at = document.querySelector(kind === 'paste' ? 'textarea' : '.cv')!;
+        const at = document.querySelector(
+          kind === 'paste' ? '.box .cm-content, .box textarea' : '.cv',
+        )!;
         at.dispatchEvent(
           kind === 'paste'
             ? new ClipboardEvent('paste', { clipboardData: held, bubbles: true, cancelable: true })

@@ -1,0 +1,234 @@
+/* Where a long text is written. What it draws looks like what `md` shows once it is read. */
+.wri {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--b2);
+  border-radius: var(--r2);
+  background: var(--card);
+}
+.wri:hover {
+  border-color: var(--t3);
+}
+.wri:focus-within {
+  border-color: var(--acc-ink);
+  box-shadow: 0 0 0 1px var(--acc-ink);
+}
+.wri.closed {
+  border-color: var(--b1);
+  background: none;
+  box-shadow: none;
+}
+.wri-read {
+  min-height: 36px;
+  padding: 9px 12px;
+}
+.wri-l {
+  width: fit-content;
+}
+.wri-p {
+  display: block;
+  width: 100%;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: none;
+  padding: 9px 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  field-sizing: content;
+  min-height: calc(var(--rows) * 22.4px + 18px);
+  max-height: 60vh;
+}
+.wri-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1px;
+  padding: 3px 5px;
+  border-bottom: 1px solid var(--b1);
+}
+.wri-bar button {
+  color: var(--t2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.wri-bar .wri-title {
+  font-size: 15.5px;
+}
+.wri-bar .wri-subtitle {
+  font-size: 12px;
+}
+.wri-bar .wri-bold {
+  font-weight: 750;
+}
+.wri-bar .wri-italic {
+  font-style: italic;
+}
+.wri-bar [aria-pressed='true'] {
+  color: var(--acc-ink);
+  background: var(--soft);
+}
+.wri-end {
+  display: flex;
+  gap: 1px;
+  margin-left: auto;
+}
+.wri-in.full {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+}
+.wri-in.full .wri-bar {
+  padding: 8px max(14px, calc(50vw - 380px));
+}
+.wri-in.full .wri-t {
+  flex: 1;
+  min-height: 0;
+}
+
+/* The editor puts its own styles after ours: `.wri` in front makes these the stronger. */
+.wri .cm-editor {
+  height: 100%;
+  color: inherit;
+}
+.wri .cm-editor.cm-focused {
+  outline: 0;
+}
+.wri .cm-scroller {
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+  max-height: 60vh;
+  overflow: auto;
+}
+.wri .full .cm-scroller {
+  max-height: none;
+}
+.wri .cm-content {
+  min-height: calc(var(--rows) * 22.4px + 18px);
+  padding: 9px 0;
+  caret-color: var(--text);
+  overflow-wrap: anywhere;
+}
+.wri .full .cm-content {
+  max-width: 784px;
+  margin: 0 auto;
+  padding-top: 22px;
+}
+.wri .cm-line {
+  padding: 0 12px;
+}
+.wri .cm-placeholder {
+  color: var(--t3);
+}
+.wri .bare .cm-scroller {
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+.wri-m {
+  color: var(--t3);
+  font-weight: 400;
+}
+.wri .wri-h1 {
+  padding-top: 6px;
+  font-size: 16px;
+  font-weight: 650;
+}
+.wri .wri-h2 {
+  padding-top: 6px;
+  font-weight: 650;
+}
+.wri-b {
+  font-weight: 650;
+}
+.wri-i {
+  font-style: italic;
+}
+.wri-s {
+  text-decoration: line-through;
+}
+.wri-c {
+  padding: 1px 4px;
+  border-radius: var(--r1);
+  background: var(--sec);
+  font: 12.5px/1.55 var(--mono);
+}
+.wri-a {
+  color: var(--acc-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.wri .wri-q {
+  background: linear-gradient(var(--sec), var(--sec)) content-box;
+  color: var(--t2);
+}
+.wri .wri-pre {
+  font: 12.5px/1.7 var(--mono);
+  background: linear-gradient(var(--sec), var(--sec)) content-box;
+}
+.wri .wri-hr {
+  background: linear-gradient(var(--b2), var(--b2)) content-box center / 100% 1px no-repeat;
+}
+.wri .wri-hr:has(.wri-m) {
+  background: none;
+}
+.wri-dot {
+  display: inline-block;
+  width: 0.7em;
+  color: var(--t3);
+}
+.wri-tick {
+  width: 15px;
+  height: 15px;
+  margin: 0 7px 0 0;
+  vertical-align: -2px;
+  accent-color: var(--acc);
+  cursor: pointer;
+}
+.wri-table {
+  margin: 4px 12px;
+  cursor: text;
+}
+.wri-table :is(th, td) {
+  min-width: 60px;
+  height: 34px;
+}
+
+/* « / » */
+.wri .cm-tooltip {
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--pop);
+  z-index: 70;
+}
+.wri .cm-tooltip.cm-tooltip-autocomplete > ul {
+  min-width: 190px;
+  max-height: 264px;
+  padding: 4px;
+  font: inherit;
+}
+.wri .cm-tooltip.cm-tooltip-autocomplete > ul > li {
+  padding: 6px 10px;
+  border-radius: var(--r2);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.wri .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background: var(--sec);
+  color: var(--text);
+}
+@media (max-width: 720px) {
+  .wri .cm-scroller,
+  .wri-p {
+    font-size: 16px;
+  }
+  .wri-bar button {
+    min-width: 34px;
+    min-height: 34px;
+  }
+}

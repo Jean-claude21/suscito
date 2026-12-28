@@ -19,3 +19,14 @@ export const known = <S extends z.ZodType, R extends { definition: z.output<S> }
   rows: R[],
 ): R[] =>
   rows.map((row) => ({ ...row, definition: of.safeParse(row.definition).data ?? row.definition }));
+
+/** The first words of a message, to call a conversation by them: how they are laid out is no part of it. */
+export const calledBy = (text: string) =>
+  text
+    .replace(/^\s*(#{1,6}|>|[-*+]|\d+[.)])\s+(\[[ xX]\]\s+)?/gm, '')
+    .replace(/(\*\*|~~|`)/g, '')
+    .replace(/(^|\s)\*(\S[^*]*)\*/g, '$1$2')
+    .replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80);

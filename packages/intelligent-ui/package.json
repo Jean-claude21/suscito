@@ -13,7 +13,8 @@
   "dependencies": {
     "@kete/displays": "workspace:*",
     "@kete/sums": "workspace:*",
-    "@kete/ui": "workspace:*"
+    "@kete/ui": "workspace:*",
+    "@kete/writing": "workspace:*"
   },
   "peerDependencies": {
     "react": "^19.3.1",

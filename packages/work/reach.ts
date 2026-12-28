@@ -1,4 +1,5 @@
 // How far an agent sees: its own access, within what is allowed to it, and never beyond whoever asks.
+import { calledBy } from './read.ts';
 import { type Access, covers, narrow, ownOnly, sees } from '@kete/base';
 import { KeteError, type Scoped } from '@kete/core';
 import type { Holders } from './holders.ts';
@@ -128,7 +129,7 @@ export function createReach({
       [group.id, asker, run.thread],
     );
     const text = rows[0]?.text ?? '';
-    const talk = await openTalk(tx, { by: them, with: [me], title: text.slice(0, 80) });
+    const talk = await openTalk(tx, { by: them, with: [me], title: calledBy(text) });
     // Their question comes with it: the answer is read by itself, whenever it is read again.
     if (text)
       await tx.query(

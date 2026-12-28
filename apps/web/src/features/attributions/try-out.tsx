@@ -208,6 +208,7 @@ function Example({
         <Input
           key={f.key}
           field={f}
+          plain={fact === 'message'}
           value={values[f.key]}
           onChange={(value) => {
             const rest = Object.fromEntries(Object.entries(values).filter(([k]) => k !== f.key));

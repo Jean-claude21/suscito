@@ -1,6 +1,6 @@
 import type { Scoped } from '@kete/core';
 import { KeteError } from '@kete/core';
-import { read, Someone, VoteInput } from '@kete/work';
+import { calledBy, read, Someone, VoteInput } from '@kete/work';
 import { z } from 'zod';
 import {
   access,
@@ -102,7 +102,7 @@ export function talkRoutes(co: App, { db, engine, companies, hub }: Services) {
         const named =
           title ??
           (alone
-            ? said.slice(0, 80) ||
+            ? calledBy(said) ||
               (joined[0] ? (await files.get(tx, joined[0])).name : '') ||
               (records[0] ? (await base.get(tx, access(c), records[0])).title : '')
             : '');

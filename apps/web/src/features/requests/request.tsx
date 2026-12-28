@@ -1,4 +1,4 @@
-import { Button, tell } from '@kete/ui';
+import { Markdown, Button, tell } from '@kete/ui';
 import type { Piece } from '@kete/pieces';
 import type { Effect, Field, Values } from '@kete/base';
 import { Link } from '@tanstack/react-router';
@@ -174,7 +174,7 @@ function Content({ ask }: { ask: AskJ }) {
     return <Mail values={body.values ?? {}} />;
   return (
     <>
-      {body.purpose && <p>{body.purpose}</p>}
+      {body.purpose && <Markdown text={body.purpose} hand />}
       {body.values && (
         <ValueList fields={body.fields ?? []} values={body.values} own={ask.kind === 'action'} />
       )}
@@ -244,7 +244,7 @@ function Decide({ ask }: { ask: AskJ }) {
 
   const form = (
     <form className="ed" onSubmit={accept} id={`f-${ask.id}`}>
-      {byHand && body.purpose && <p>{body.purpose}</p>}
+      {byHand && body.purpose && <Markdown text={body.purpose} hand />}
       {(body.fields ?? []).map((f) => (
         <Input
           key={f.key}

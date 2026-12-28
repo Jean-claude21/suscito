@@ -14,6 +14,7 @@
     "@kete/displays": "workspace:*",
     "@kete/intelligent-ui": "workspace:*",
     "@kete/ui": "workspace:*",
+    "@kete/writing": "workspace:*",
     "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-router": "^1.172.1",
     "react": "^19.3.1",

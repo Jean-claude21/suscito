@@ -3,7 +3,7 @@
 //  2. a Kete module names a trade: a use case is data, never code;
 //     nor a provider of AI: the program that thinks is given by the application;
 //  3. a migration creates a table without enabling and forcing row level security;
-//  4. the screens import more than types from a module, `ui`, `chat`, `displays`, `intelligent-ui`, `sums`
+//  4. the screens import more than types from a module, `ui`, `writing`, `chat`, `displays`, `intelligent-ui`, `sums`
 //     and what a module opens to a browser excepted; or what it opens so reaches an engine;
 //  5. a feature of an application is reached by another only through its index.ts;
 //  6. a module lacks its README.md or exposes more than index.ts and what it opens to a browser;
@@ -27,9 +27,10 @@ export const MAY_USE = {
   agents: ['core'],
   testing: [],
   ui: [],
-  chat: ['ui'],
+  writing: ['ui'],
+  chat: ['ui', 'writing'],
   displays: ['ui'],
-  'intelligent-ui': ['ui', 'displays', 'sums'],
+  'intelligent-ui': ['ui', 'displays', 'sums', 'writing'],
 };
 /** What it may know by its types alone. */
 export const MAY_READ = {
@@ -158,7 +159,7 @@ export function checkRules(root) {
   for (const file of walk(join(root, 'apps/web/src')).filter((f) => CODE.test(f)))
     if (
       new RegExp(
-        `import\\s+(?!type\\b)[^;]*?['"]@(kete/(?!(ui|chat|displays|intelligent-ui|${REACHED.join('|')})['"])|suscito/)`,
+        `import\\s+(?!type\\b)[^;]*?['"]@(kete/(?!(ui|chat|displays|writing|intelligent-ui|${REACHED.join('|')})['"])|suscito/)`,
       ).test(readFileSync(file, 'utf8'))
     )
       problems.push(`${relative(root, file).split(sep).join('/')}: imports more than types`);

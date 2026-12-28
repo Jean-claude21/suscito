@@ -1,5 +1,6 @@
 // A value being written, by the kind of its field.
 import { Button, Icon, IconButton, tell } from '@kete/ui';
+import { Writing } from '@kete/writing';
 import type { Field, Line, Value } from '@kete/base';
 import { useId, useRef, useState } from 'react';
 import { useRecords, useSend } from '../../shared/api.ts';
@@ -177,18 +178,36 @@ export function Control({
   }
 }
 
-/** A value, written, under its name. */
-export function Input({ own, ...written }: Written & { own?: boolean }) {
+/** A value, written, under its name. `plain`: a long text leaves as it is, without a form. */
+export function Input({
+  own,
+  plain = own,
+  ...written
+}: Written & { own?: boolean; plain?: boolean }) {
   const { field } = written;
   const id = useId();
   const title = fieldLabel(field, own);
+  const label = (
+    <>
+      {title}
+      {!field.required && field.kind !== 'checkbox' && <i className="opt"> {t('optional')}</i>}
+    </>
+  );
+  if (field.kind === 'text' && field.long && !plain)
+    return (
+      <Writing
+        label={label}
+        name={title}
+        help={field.help}
+        required={field.required}
+        value={typeof written.value === 'string' ? written.value : ''}
+        onChange={(text) => written.onChange(text || undefined)}
+      />
+    );
   return (
     <div className="fd">
       <span id={`${id}-l`}>
-        <label htmlFor={id}>
-          {title}
-          {!field.required && field.kind !== 'checkbox' && <i className="opt"> {t('optional')}</i>}
-        </label>
+        <label htmlFor={id}>{label}</label>
       </span>
       <Control {...written} id={id} />
       {field.help && <small className="tx">{field.help}</small>}

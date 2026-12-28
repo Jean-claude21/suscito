@@ -24,6 +24,9 @@ flowchart BT
   server --> views
   machine[apps/machine] --> agents
   chat[chat, écrans] --> ui[ui, écrans]
+  chat --> writing[writing, écrans]
+  writing --> ui
+  iui --> writing
   displays[displays, écrans] --> ui
   iui[intelligent-ui, écrans] --> displays
   iui --> sums
@@ -51,6 +54,7 @@ chaque module n'expose que `index.ts` et ce qu'il ouvre au navigateur (`IN_BROWS
 | `agents`         | une commande d'agent, une porte MCP, une consigne            | le déroulé et la fin d'un passage                                              |
 | `views`          | une base                                                     | des vues enregistrées et des tableaux de bord, avec ce qui en reste utilisable |
 | `ui`             | des données et des gestes, jamais une adresse ni une requête | les composants, un lecteur de Markdown, un lecteur de fichiers                 |
+| `writing`        | un texte, son nom, sa limite                                 | le champ où un long texte s'écrit mis en forme, gardé en Markdown exact        |
 | `chat`           | des messages et des gestes                                   | la discussion entière, avec ses fichiers et ce qui est en train de se faire    |
 | `displays`       | des fiches, des champs et des gestes                         | table, colonnes, calendrier, frise, galerie, graphique, chiffre                |
 | `sums`           | des colonnes et des lignes                                   | colonnes calculées et totaux, exacts, les mêmes au serveur et à l'écran        |

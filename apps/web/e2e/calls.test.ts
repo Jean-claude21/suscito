@@ -3,7 +3,7 @@ import type { Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { fakeVoice } from '../../server/test/voice.ts';
 import { until } from '../../server/test/world.ts';
-import { createStage, DESK, type Person, PHONE, type Stage } from './stage.ts';
+import { createStage, DESK, type Person, PHONE, type Stage, written } from './stage.ts';
 
 const fake = fakeVoice();
 let s: Stage;
@@ -63,7 +63,7 @@ test('2, 3 and 10. one calls, speaks, writes, and sees what it opens', async () 
   await page.keyboard.press('Enter');
   await until(async () => line().notes.includes('zoe.martin@example.org'));
   await log.getByText('zoe.martin@example.org').waitFor();
-  expect(await box.inputValue()).toBe('');
+  expect(await written(box)).toBe('');
 
   await line().tool({ name: 'open_on_screen', given: { kind: 'record', id: zoe.id } });
   await page.waitForURL(`**/base/${model}/${zoe.id}`);
@@ -126,10 +126,10 @@ test('9. what is dictated joins what is written, and nothing leaves by itself', 
   await page.waitForTimeout(900);
   await shot(page, 'dictating');
   await page.getByRole('button', { name: 'Terminer la dictée' }).click();
-  await until(async () => /^Bonjour, heard \d+ bytes$/.test(await box.inputValue()));
+  await until(async () => /^Bonjour, heard \d+ bytes$/.test(await written(box)));
   await page.getByRole('button', { name: 'Dicter' }).click();
   await page.getByRole('button', { name: 'Annuler la dictée' }).click();
-  expect(await box.inputValue()).toMatch(/bytes$/);
+  expect(await written(box)).toMatch(/bytes$/);
   await box.fill('');
 });
 

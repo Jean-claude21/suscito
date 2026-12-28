@@ -1,4 +1,4 @@
-import { FileTiles, Icon, IconButton, Markdown, Part, Dialog, Sure, tell } from '@kete/ui';
+import { bare, FileTiles, Icon, IconButton, Markdown, Part, Dialog, Sure, tell } from '@kete/ui';
 import type { AgentDefinition } from '@kete/work';
 import { Link } from '@tanstack/react-router';
 import { type ReactNode, useRef, useState } from 'react';
@@ -223,14 +223,6 @@ export function Documents({
 }
 
 type Skill = AgentDefinition['skills'][number];
-/** The first words of a text, its marks aside. */
-const firstWords = (text: string) =>
-  text
-    .split('\n')
-    .filter((l) => !l.startsWith('#'))
-    .map((l) => l.replace(/^[#>*\-\s]+/, '').replace(/[*`_]/g, ''))
-    .find(Boolean) ?? '';
-
 /** What it knows how to do. One opens to be read, and to be written by who manages. */
 export function Skills({
   skills,
@@ -257,7 +249,7 @@ export function Skills({
       <Icon name="spark" />
       <span>
         <b>{s.name}</b>
-        <i>{from ? t('from_team', { name: from }) : firstWords(s.text)}</i>
+        <i>{from ? t('from_team', { name: from }) : bare(s.text)}</i>
       </span>
     </button>
   );

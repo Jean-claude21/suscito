@@ -137,7 +137,7 @@ test('3. announcements: whoever arrives reads, only the chosen publish, a thread
   await gesture(page, 'ferme vendredi', 'Répondre dans le fil');
   await thread(page).getByRole('textbox').fill('Et samedi ?');
   await page.keyboard.press('Enter');
-  await thread(page).getByText('Et samedi ?').waitFor();
+  await thread(page).locator('.said', { hasText: 'Et samedi ?' }).waitFor();
   await shot(page, 'news-reader');
   await hers.getByRole('button', { name: /1 réponse/ }).waitFor();
   const { runs } = (await ada.get(`${c.api}/cases/${news}`)).body;

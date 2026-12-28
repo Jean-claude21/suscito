@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { extname, join, relative, sep } from 'node:path';
 
@@ -16,19 +17,21 @@ const TYPES: Record<string, string> = {
 };
 const API = /^\/(v1|auth|oauth|\.well-known|machine|in|mcp|health)(\/|$)/;
 // Nothing from elsewhere: no script, no image, no call. What an agent writes cannot open a way out.
-const POLICY = [
-  "default-src 'none'",
-  "media-src 'self'",
-  "script-src 'self'",
-  "style-src 'self'",
-  "font-src 'self'",
-  "img-src 'self' data:",
-  "connect-src 'self'",
-  "manifest-src 'self'",
-  "base-uri 'none'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-].join('; ');
+const policy = (nonce: string) =>
+  [
+    "default-src 'none'",
+    "media-src 'self'",
+    "script-src 'self'",
+    // An editor puts its own styles on the page: those of this page, told by a number made for it.
+    `style-src 'self' 'nonce-${nonce}'`,
+    "font-src 'self'",
+    "img-src 'self' data:",
+    "connect-src 'self'",
+    "manifest-src 'self'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; ');
 
 /** Reads the built screens once, in memory: a path is looked up, never opened on the disk. */
 export async function loadPages(dir: string): Promise<Pages | null> {
@@ -43,16 +46,19 @@ export async function loadPages(dir: string): Promise<Pages | null> {
   }
   const index = files.get('/index.html');
   if (!index) return null;
+  const page = index.body.toString();
   return (path) => {
     if (API.test(path)) return undefined;
     const found = files.get(path);
     // A missing file is missing; any other address is a screen, and the screens know their addresses.
     if (!found && extname(path)) return undefined;
     const { body, type } = found ?? index;
-    return new Response(body, {
+    const nonce = randomBytes(16).toString('base64');
+    const own = body === index.body ? page.replace('__NONCE__', nonce) : body;
+    return new Response(own, {
       headers: {
         'content-type': type,
-        'content-security-policy': POLICY,
+        'content-security-policy': policy(nonce),
         'cache-control': path.startsWith('/assets/')
           ? 'public, max-age=31536000, immutable'
           : 'no-cache',

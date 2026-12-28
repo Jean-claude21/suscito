@@ -83,6 +83,7 @@ test('2, 3 and 7. beside it: what it knows, given and changed without leaving', 
   await about.getByRole('button', { name: /^Sa façon de travailler/ }).click();
   await box.getByRole('textbox').fill('Toujours tutoyer.');
   await box.getByRole('button', { name: 'Enregistrer' }).click();
+  await box.waitFor({ state: 'detached' });
   await about.getByText('Toujours tutoyer.').waitFor();
   await about.getByRole('button', { name: /^Ce qu’il peut faire/ }).click();
   await box

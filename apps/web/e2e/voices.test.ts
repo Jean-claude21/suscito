@@ -3,7 +3,7 @@ import type { Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { fakeVoice } from '../../server/test/voice.ts';
 import { until } from '../../server/test/world.ts';
-import { createStage, type Person, PHONE, type Stage } from './stage.ts';
+import { createStage, type Person, PHONE, type Stage, written } from './stage.ts';
 
 const fake = fakeVoice();
 let s: Stage;
@@ -86,7 +86,7 @@ test('1 and 2. a voice leaves with its words; the other hears it, the agent answ
     .getByText(/You said: heard/)
     .waitFor();
   // The box is ready for the next one.
-  expect(await hers.getByRole('textbox', { name: 'Écrire à Atelier' }).inputValue()).toBe('');
+  expect(await written(hers.getByRole('textbox', { name: 'Écrire à Atelier' }))).toBe('');
   await hers.getByRole('button', { name: 'Dicter' }).waitFor();
   await shot(hers, 'sent');
 

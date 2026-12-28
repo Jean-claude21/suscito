@@ -1,4 +1,5 @@
 import { Button, Dialog, Field, FormError, Icon, Seg, tell } from '@kete/ui';
+import { Writing } from '@kete/writing';
 import type { AgentDefinition } from '@kete/work';
 import { type ReactNode, useState } from 'react';
 import { call, useCompany, useDo } from '../../shared/api.ts';
@@ -118,15 +119,15 @@ export function SkillForm({
           onChange={(e) => setName(e.target.value)}
         />
       </Field>
-      <Field label={t('skill_text')} help={t('skill_text_tip')}>
-        <textarea
-          className="inp tall"
-          required
-          maxLength={20_000}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-        />
-      </Field>
+      <Writing
+        label={t('skill_text')}
+        help={t('skill_text_tip')}
+        required
+        rows={12}
+        max={20_000}
+        value={text}
+        onChange={setText}
+      />
     </Editing>
   );
 }
@@ -191,14 +192,14 @@ export function AgentSetting({
         </>
       )}
       {which === 'way' && (
-        <Field label={t('how_it_works')} help={t('how_it_works_tip')}>
-          <textarea
-            className="inp tall"
-            maxLength={20_000}
-            value={instructions}
-            onChange={(e) => set({ instructions: e.target.value })}
-          />
-        </Field>
+        <Writing
+          label={t('how_it_works')}
+          help={t('how_it_works_tip')}
+          rows={12}
+          max={20_000}
+          value={instructions}
+          onChange={(text) => set({ instructions: text })}
+        />
       )}
       {which === 'rights' && (
         <div>

@@ -1,7 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import type { Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { createStage, type Person, PHONE, type Stage } from './stage.ts';
+import { createStage, type Person, PHONE, type Stage, written } from './stage.ts';
 
 let s: Stage;
 let ada: Person;
@@ -99,7 +99,7 @@ test('2, 4, 5 and 8. a group: the named one answers, alone', async () => {
   await list.getByRole('option', { name: /Nora/ }).waitFor();
   await shot(hers, 'group-name');
   await hers.keyboard.press('Enter');
-  expect(await box.inputValue()).toBe('Dis-moi @Nora ');
+  expect(await written(box)).toBe('Dis-moi @Nora ');
   await box.pressSequentially('où en est le stand ?');
   await hers.route('**/say', async (route) => {
     await new Promise((ok) => setTimeout(ok, 400));
@@ -108,7 +108,7 @@ test('2, 4, 5 and 8. a group: the named one answers, alone', async () => {
   await hers.keyboard.press('Enter');
   // What is typed while a message leaves is the next one.
   await box.pressSequentially(' Merci');
-  await expect.poll(() => box.inputValue()).toBe('Merci');
+  await expect.poll(() => written(box)).toBe('Merci');
   await box.fill('');
   await hers.unroute('**/say');
   await hers.getByRole('log').getByText('You said: Dis-moi @Nora où en est le stand ?').waitFor();
@@ -180,7 +180,7 @@ test('10. on a phone, dark', async () => {
   const box = phone.getByRole('textbox', { name: 'Écrire à Salon' });
   await box.pressSequentially('@');
   await phone.getByRole('option', { name: /Nora/ }).tap();
-  expect(await box.inputValue()).toBe('@Nora ');
+  expect(await written(box)).toBe('@Nora ');
   await shot(phone, 'group-phone');
   await phone.getByRole('button', { name: 'Ouvrir le panneau' }).click();
   await phone

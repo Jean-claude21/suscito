@@ -1,4 +1,4 @@
-import { Loading, when } from '@kete/ui';
+import { bare, Loading, when } from '@kete/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { type SaidJ, useSaid } from '../../shared/api.ts';
@@ -17,10 +17,7 @@ export function useSettled(text: string, wait = 200): string {
 const flat = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 /** What is around the first of these words, on one line. */
 export function excerpt(text: string, asked: string): string {
-  const line = text
-    .replace(/[*_`#>|]+/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const line = bare(text);
   const at = flat(line).indexOf(flat(asked.trim().split(/\s+/)[0] ?? ''));
   return at > 60 ? `… ${line.slice(line.indexOf(' ', at - 40) + 1)}` : line;
 }
