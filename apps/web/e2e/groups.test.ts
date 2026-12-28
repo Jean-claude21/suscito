@@ -120,7 +120,7 @@ test('2, 4, 5 and 8. a group: the named one answers, alone', async () => {
   await beside.getByRole('button', { name: 'Salon de printemps' }).click();
   const lead = beside.getByLabel('Agent du groupe');
   await lead.selectOption({ label: 'Personne, sauf si on le nomme' });
-  await his.getByText('Les agents ne lisent que si on les nomme.').waitFor();
+  await his.getByText('Les agents ne lisent que si on les nomme.').first().waitFor();
   await shot(his, 'group');
 
   // Renamed, someone out; then he leaves and it is gone for him.

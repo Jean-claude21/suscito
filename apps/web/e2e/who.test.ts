@@ -131,7 +131,7 @@ test('6 and 7. nobody knows: the agent of the group, that one chooses', async ()
   await beside
     .getByLabel('Agent du groupe')
     .selectOption({ label: 'Personne, sauf si on le nomme' });
-  await hers.getByText('Les agents ne lisent que si on les nomme.').waitFor();
+  await hers.getByText('Les agents ne lisent que si on les nomme.').first().waitFor();
   const before = fake.state.read;
   await write(hers, 'Et pour la remorque ?');
   await log(hers).getByText('Et pour la remorque ?').waitFor();
