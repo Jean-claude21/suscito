@@ -34,7 +34,8 @@ describe.skipIf(!url)('rights', () => {
     const answer = await fetch(`${world.url}${c}${path}`, {
       headers: { cookie: who.jar, ...(as && { 'x-see-as': as }) },
     });
-    return { status: answer.status, body: await answer.json().catch(() => null) };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return { status: answer.status, body: (await answer.json().catch(() => null)) as any };
   };
   /** All that reaches the open page of someone. */
   const listen = async (who: Person) => {

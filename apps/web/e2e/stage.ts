@@ -113,7 +113,8 @@ export async function createStage(more?: Parameters<typeof createWorld>[2]) {
         if (!page.isClosed()) await page.screenshot({ path: `${dir}/${name}-${i}.png` });
     },
     async stop() {
-      await browser.close();
+      // Some computers take long to let a browser go: nothing here waits for it.
+      await Promise.race([browser.close(), new Promise((ok) => setTimeout(ok, 5000))]);
       await world.stop();
     },
   };
