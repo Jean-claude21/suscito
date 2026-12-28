@@ -1,5 +1,5 @@
-import { Icon, IconButton, Loading, Panel, Problem } from '@kete/ui';
-import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import { IconButton, Loading, Panel, Problem } from '@kete/ui';
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { type ReactNode, useEffect } from 'react';
 import { ApiError, useCases, useCompany, useStory } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
@@ -26,7 +26,6 @@ export function Room({
   open = false,
   head,
   talk,
-  back,
   onNew,
   agent,
   children,
@@ -37,7 +36,6 @@ export function Room({
   /** In the place of its own head: the page has one already. */
   head?: ReactNode;
   talk?: string | undefined;
-  back?: ReactNode;
   onNew?: (() => void) | undefined;
   /** The one it is with alone: one may call it. */
   agent?: AgentWho | undefined;
@@ -64,7 +62,6 @@ export function Room({
     <div className="room">
       <div className="cm">
         <header className="ch">
-          {back}
           {around?.face ?? <Face who={undefined} size={34} />}
           <span>
             <h1>
@@ -156,16 +153,6 @@ function WithAgent({ agent }: { agent: AgentWho }) {
       talk={talk}
       open
       onNew={mayWork && talk !== 'new' ? () => open('new') : undefined}
-      back={
-        <Link
-          className="ib back"
-          to="/c/$company/talks"
-          params={{ company }}
-          aria-label={t('nav_talks')}
-        >
-          <Icon name="left" />
-        </Link>
-      }
     >
       {talks.error ? (
         <Problem error={talks.error} retry={() => void talks.refetch()} />

@@ -61,9 +61,9 @@ afterAll(async () => {
 });
 
 test('4 and 9. ready sections make a quote, whose fields then lean on one another', async () => {
-  await page.getByRole('button', { name: 'Modèle', exact: true }).click();
-  const form = page.getByRole('dialog', { name: 'Nouveau modèle' });
-  await form.getByLabel('Nom du modèle').fill('Devis');
+  await page.locator('#second').getByRole('button', { name: 'Nouvelle table' }).click();
+  const form = page.getByRole('dialog', { name: 'Nouvelle table' });
+  await form.getByLabel('Nom de la table').fill('Devis');
   await shot('01-new-model');
   const place = async (name: string) => {
     await form.getByRole('button', { name: 'Ajouter un bloc' }).click();
@@ -147,7 +147,7 @@ test('9. a section is kept, then placed in another model', async () => {
 
 test('1, 3, 4 and 7. a quote written from the customer: brought, worked out, asked when it matters', async () => {
   await page.goto(`${s.world.url}${at}/base/${customers}/${aubry}`);
-  await page.getByRole('button', { name: 'Devis' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Devis' }).click();
   const form = page.getByRole('dialog', { name: /Devis/ });
   await expect.poll(() => form.getByLabel('Adresse').inputValue()).toContain('rue du Port');
   await form.getByLabel(/^Nom/).first().fill('Bibliothèque en chêne');

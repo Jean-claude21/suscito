@@ -57,36 +57,14 @@ export function Boards() {
   if (id && !board) return <Problem error={new ApiError('board_unknown', 404)} />;
   return (
     <>
-      <PageHead title={t('nav_boards')}>
-        {mayWork && (
-          <Button icon="plus" onClick={() => make(true)}>
-            {t('board')}
-          </Button>
-        )}
-      </PageHead>
-      {boards.data.length > 1 && (
-        <nav className="vtabs tabs" aria-label={t('nav_boards')}>
-          {boards.data.map((b) => (
-            <Link
-              key={b.id}
-              className={b.id === board?.id ? 'on' : ''}
-              aria-current={b.id === board?.id ? 'page' : undefined}
-              to="/c/$company/boards/$board"
-              params={{ company, board: b.id }}
-            >
-              {b.name}
-              {b.private && <Icon name="lock" size={12} />}
-            </Link>
-          ))}
-        </nav>
-      )}
+      <PageHead title={board?.name ?? t('nav_boards')} />
       <div className="sc">
         {board ? (
           <div className="base">
             <Board
               key={board.id}
               board={board}
-              title
+              title={false}
               onGone={() => void go({ to: '/c/$company/boards', params: { company } })}
             />
           </div>
@@ -142,7 +120,7 @@ export function TeamBoards({ team, name }: { team: string; name: string }) {
   );
 }
 
-function BoardForm({
+export function BoardForm({
   board,
   onClose,
   onDone,

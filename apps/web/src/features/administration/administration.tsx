@@ -1,4 +1,5 @@
-import { Button, CopyLine, FormError, IconButton, Loading, PageHead, Seg, Sure } from '@kete/ui';
+import { Button, CopyLine, FormError, IconButton, Loading, PageHead, Sure } from '@kete/ui';
+import { useSearch } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
 import { call, type Member, type Role, useCompany, useDo, useMembers } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
@@ -7,37 +8,29 @@ import { PersonRights, Rights } from '../rights/index.ts';
 import { Apps } from '../apps/index.ts';
 import { ReviewAll } from '../review/index.ts';
 import { History } from '../base/index.ts';
+import { ADMIN_PAGES } from './pages.ts';
 
 const ROLES: Role[] = ['admin', 'member', 'reader'];
 
+type Show = Exclude<(typeof ADMIN_PAGES)[number][0], 'connections'>;
+
 export function Administration() {
   const { mayManage } = useCompany();
-  const [tab, setTab] = useState<'members' | 'rights' | 'agents' | 'apps' | 'journal'>('members');
+  const { show = 'members' } = useSearch({ strict: false }) as { show?: Show };
   if (!mayManage) return <p className="empty">{t('error_not_allowed')}</p>;
+  const [, , name] = ADMIN_PAGES.find(([page]) => page === show) ?? ADMIN_PAGES[0];
   return (
     <>
-      <PageHead title={t('nav_administration')} />
+      <PageHead title={t(name)} />
       <div className="sc">
         <div className="col w">
-          <Seg
-            name={t('nav_administration')}
-            value={tab}
-            onChange={setTab}
-            options={[
-              ['members', t('members')],
-              ['rights', t('rights')],
-              ['agents', t('agents')],
-              ['apps', t('apps')],
-              ['journal', t('journal')],
-            ]}
-          />
-          {tab === 'members' ? (
+          {show === 'members' ? (
             <Members />
-          ) : tab === 'rights' ? (
+          ) : show === 'rights' ? (
             <Rights />
-          ) : tab === 'agents' ? (
+          ) : show === 'agents' ? (
             <ReviewAll />
-          ) : tab === 'apps' ? (
+          ) : show === 'apps' ? (
             <Apps />
           ) : (
             <>

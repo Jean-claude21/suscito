@@ -5,7 +5,7 @@ import { type ModelJ, useCompany, useModels } from '../../shared/api.ts';
 import { layoutModels, MODEL } from './models.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
-import { BaseViews, live } from './base.tsx';
+import { live } from './base.tsx';
 import { ModelForm } from './model-form.tsx';
 
 type FieldJ = ReturnType<typeof live>[number];
@@ -33,8 +33,7 @@ export function BaseDiagram() {
   return (
     <>
       <header className="ph">
-        <h1>{t('nav_base')}</h1>
-        <BaseViews at="diagram" />
+        <h1>{t('base_diagram')}</h1>
         <div className="acts">
           {list.length > 0 && (
             <IconButton

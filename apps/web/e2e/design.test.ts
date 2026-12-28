@@ -58,9 +58,9 @@ describe('designing the company', () => {
   it('8. the base: a model, a record, a correction, its source, taken back, exported', async () => {
     const { body } = await anne.post('/v1/companies', { name: 'Base' });
     const page = await s.open(`/c/${body.id}/base`, { as: anne });
-    await page.getByRole('main').getByRole('button', { name: 'Modèle' }).first().click();
+    await page.getByRole('main').getByRole('button', { name: 'Nouvelle table' }).click();
     let form = page.getByRole('dialog');
-    await form.getByLabel('Nom du modèle').fill('Commandes');
+    await form.getByLabel('Nom de la table').fill('Commandes');
     await form.getByRole('button', { name: 'Ajouter un champ' }).click();
     await form.getByLabel('Nom du champ').last().fill('Prix');
     await form.getByLabel('Genre').last().selectOption('money');

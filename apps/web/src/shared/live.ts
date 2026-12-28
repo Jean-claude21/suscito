@@ -17,7 +17,8 @@ const MOVES: Record<string, string[]> = {
     'review',
     'record-talk',
   ],
-  work: ['work'],
+  work: ['work', 'menu', 'apps'],
+  menu: ['menu'],
   request: ['requests', 'request', 'cases', 'case'],
   // One read a conversation, here or on another screen.
   read: ['cases'],

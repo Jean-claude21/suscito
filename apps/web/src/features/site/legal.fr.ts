@@ -124,6 +124,7 @@ export const legalFr: LegalTexts = {
         '- suscito_lang : la langue choisie. Un an.',
         '- suscito_theme : clair ou sombre, si vous l’avez choisi. Un an.',
         '- suscito_company : la dernière entreprise ouverte, pour y revenir. Un an.',
+        '- suscito_bar : la seconde barre du menu, ouverte ou repliée. Un an.',
         '- suscito_notices : que vous avez répondu « Pas maintenant » aux notifications. Un an.',
       ],
       [

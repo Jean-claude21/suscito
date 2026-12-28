@@ -12,6 +12,8 @@ import {
   type Services,
 } from '../../platform/http.ts';
 
+import { openBoards } from './open.ts';
+
 const Kept = z.object({
   id: z.uuid().optional(),
   private: z.boolean().default(false),
@@ -56,7 +58,7 @@ export function viewRoutes(co: App, { db, engine }: Services) {
     return c.body(null, 204);
   });
 
-  co.get('/boards', async (c) => c.json(await here(c, (tx) => views.boards(tx))));
+  co.get('/boards', async (c) => c.json(await here(c, (tx) => openBoards(tx, views, access(c)))));
   co.post('/boards', may('work'), async (c) => {
     const { board, ...kept } = given(read(SavedBoard, await json(c)));
     return c.json(

@@ -153,3 +153,8 @@
   margin: 0 0 0 auto;
   align-self: center;
 }
+/* What one asks stands apart from what is said above it. */
+.sub + *,
+.ck + * {
+  margin-top: 28px;
+}

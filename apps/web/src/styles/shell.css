@@ -7,36 +7,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.co {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--b1);
-  border-radius: var(--r2);
-  background: var(--card);
-  margin-bottom: 10px;
-  flex: none;
-}
-.co:hover {
-  border-color: var(--b2);
-}
-.co > span {
-  flex: 1;
-  min-width: 0;
-}
-.co b,
-.co i {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  line-height: 1.35;
-}
-.co i {
-  font-size: 12px;
-  color: var(--t3);
-}
 .nv {
   display: flex;
   align-items: center;
@@ -77,12 +47,6 @@
   align-items: center;
   justify-content: space-between;
   padding: 16px 2px 4px 10px;
-}
-.sl {
-  flex: 0 1 auto;
-  overflow: auto;
-  /* However short the window, someone can be reached: the bar itself then moves. */
-  min-height: 112px;
 }
 .low {
   margin-top: auto;
@@ -225,13 +189,4 @@
 }
 .nv.on i:not([class*='-wait'], [class*='-work']) {
   color: var(--t2);
-}
-.grp {
-  margin-bottom: 6px;
-}
-.grp .ac {
-  padding-left: 18px;
-}
-.sh a:hover {
-  color: var(--text);
 }

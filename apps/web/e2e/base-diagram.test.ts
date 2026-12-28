@@ -33,10 +33,8 @@ describe('the drawing of the base', () => {
       };
       return (await anne.post(`${api}/changes`, { ops: [op] })).body.effects[0].id as string;
     };
-    const page = await s.open(`${at}/base`, { as: anne });
-    await page.getByRole('link', { name: 'Diagramme', exact: true }).click();
-    await page.waitForURL('**/base/diagram');
-    await page.getByRole('button', { name: 'Nouveau modèle' }).waitFor();
+    const page = await s.open(`${at}/base/diagram`, { as: anne });
+    await page.getByRole('button', { name: 'Nouvelle table' }).waitFor();
 
     // Someone else, or an agent, builds the base: the page follows, never reloaded.
     const client = await make('Client', [text('email', 'E-mail')], 'Qui nous écrit.');
@@ -98,7 +96,7 @@ describe('the drawing of the base', () => {
     const panel = page.getByRole('complementary');
     await panel.getByRole('link', { name: /Comprendre les messages/ }).waitFor();
     expect(await page.getByRole('button', { name: 'Champs' }).count()).toBe(0);
-    expect(await page.getByRole('button', { name: 'Modèle', exact: true }).count()).toBe(0);
+    expect(await page.getByRole('button', { name: 'Table', exact: true }).count()).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );

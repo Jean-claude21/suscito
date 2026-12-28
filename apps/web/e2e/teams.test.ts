@@ -29,7 +29,12 @@ afterAll(async () => {
 });
 
 test('1. an agent opens on its conversation, and stays there', async () => {
-  const side = page.locator('#side');
+  await page
+    .locator('#side')
+    .getByRole('link', { name: /^Discussions/ })
+    .click();
+  const side = page.locator('#second');
+  await side.getByRole('button', { name: /^Directs/ }).click();
   await side.getByRole('link', { name: /^Nora/ }).click();
   await page.waitForURL(/talk=new/);
   await shot(page, 'agent-new');
@@ -125,9 +130,9 @@ test('2, 3 and 7. beside it: what it knows, given and changed without leaving', 
 });
 
 test('4 and 5. a team is made; what it shares reaches its agents', async () => {
-  await page.getByRole('link', { name: 'Équipes' }).click();
+  await page.goto(`${s.world.url}${c.at}/teams`);
   await shot(page, 'teams-none');
-  await page.getByRole('button', { name: 'Nouvelle équipe' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Nouvelle équipe' }).click();
   const box = page.getByRole('dialog');
   await box.getByLabel('Son nom').fill('Contenu');
   await box.getByLabel('À quoi elle sert').fill('Une annonce claire par semaine.');
@@ -161,6 +166,7 @@ test('4 and 5. a team is made; what it shares reaches its agents', async () => {
 
   await main.getByRole('link', { name: /^Nora/ }).click();
   const about = page.getByRole('complementary', { name: 'À côté' });
+  await about.getByRole('button', { name: 'Nora' }).click();
   await about.getByRole('button', { name: 'Ouvrir tarifs.csv' }).waitFor();
   await about.getByText('De l’équipe Contenu').waitFor();
   await page.waitForTimeout(300);
@@ -178,10 +184,8 @@ test('4 and 5. a team is made; what it shares reaches its agents', async () => {
 
 test('8. on a phone: the faces, then the conversation, then what it knows over it', async () => {
   const phone = await s.open(`${c.at}/talks`, { as: ada, size: PHONE, theme: 'dark' });
-  await phone
-    .getByRole('navigation', { name: 'Agents' })
-    .getByRole('link', { name: 'Nora' })
-    .click();
+  await phone.getByRole('button', { name: /^Directs/ }).click();
+  await phone.locator('#second').getByRole('link', { name: 'Nora' }).click();
   await phone.getByRole('log').getByText('Et la charte ?').first().waitFor();
   const about = phone.getByRole('complementary', { name: 'À côté' });
   expect(await about.count()).toBe(0);
@@ -206,7 +210,7 @@ test('8. on a phone: the faces, then the conversation, then what it knows over i
 });
 
 test('10. every file and link in one place, by kind, with the way back', async () => {
-  await page.getByRole('link', { name: 'Fichiers' }).click();
+  await page.goto(`${s.world.url}${c.at}/files`);
   const main = page.getByRole('main');
   await main.getByRole('heading', { name: 'Images' }).waitFor();
   await main.getByRole('heading', { name: 'Tableaux' }).waitFor();

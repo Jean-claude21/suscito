@@ -56,7 +56,7 @@ describe('the loop', () => {
       .toEqual(['Bonjour Claire, oui. Quelles dimensions ?']);
 
     // 4. the case tells it all
-    await page.getByRole('link', { name: 'Dossiers' }).first().click();
+    await page.goto(page.url().replace(/(\/c\/[^/]+)\/.*/, '$1/cases'));
     await page.getByRole('link', { name: /Bibliothèque/ }).click();
     const steps = page.getByRole('main');
     for (const said of [
@@ -96,7 +96,7 @@ describe('the loop', () => {
     await box.press('Enter');
     await page.getByRole('log').getByText('You said: Bonjour Nora').waitFor();
     await box.fill('Un brouillon');
-    await page.getByRole('link', { name: 'Dossiers' }).first().click();
+    await page.locator('#side').getByRole('link', { name: 'Applications' }).click();
     await page.goBack();
     await expect.poll(() => box.inputValue()).toBe('Un brouillon');
   });

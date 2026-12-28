@@ -66,8 +66,7 @@ test('7. how an agent does is read on its page, then beside the others', async (
   await page.keyboard.press('Escape');
   await box.waitFor({ state: 'detached' });
 
-  await page.goto(`${s.world.url}${c.at}/administration`);
-  await page.getByRole('button', { name: 'Agents', exact: true }).click();
+  await page.goto(`${s.world.url}${c.at}/administration?show=agents`);
   const table = page.getByRole('region', { name: /Comment travaillent/ });
   await table.getByRole('button', { name: nora.definition.name }).waitFor();
   await shot(page, 'all');
@@ -77,8 +76,11 @@ test('7. how an agent does is read on its page, then beside the others', async (
     expect(over).toBeLessThanOrEqual(0);
   }
 
-  const phone = await s.open(`${c.at}/administration`, { as: ada, size: PHONE, theme: 'dark' });
-  await phone.getByRole('button', { name: 'Agents', exact: true }).click();
+  const phone = await s.open(`${c.at}/administration?show=agents`, {
+    as: ada,
+    size: PHONE,
+    theme: 'dark',
+  });
   await phone.getByRole('button', { name: nora.definition.name }).click();
   await phone.getByRole('figure', { name: 'Jour par jour' }).waitFor();
   await shot(phone, 'review-phone', 1200);
