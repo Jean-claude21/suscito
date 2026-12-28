@@ -157,6 +157,7 @@ export function createWork({
     askChange: requests.askChange,
     askAccess: requests.askAccess,
     answer: answers.answer,
+    sumUp: calls.sumUp,
     startCall: calls.startCall,
     heard: calls.heard,
     endCall: calls.endCall,

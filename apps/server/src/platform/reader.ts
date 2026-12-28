@@ -23,7 +23,7 @@ export function httpReader({
   within?: number;
 }): Reader {
   return {
-    async read({ told, read, shape }, taken) {
+    async read({ told, read, shape, within: longer }, taken) {
       const answer = await fetch(`${HOST}/${model}:generateContent`, {
         method: 'POST',
         headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
@@ -37,7 +37,7 @@ export function httpReader({
             thinkingConfig: { thinkingLevel: 'minimal' },
           },
         }),
-        signal: AbortSignal.timeout(within),
+        signal: AbortSignal.timeout(longer ?? within),
       });
       if (!answer.ok)
         throw new Error(`reader ${answer.status}: ${(await answer.text()).slice(0, 200)}`);

@@ -69,6 +69,8 @@ export {
   type RankedAgent,
   type RequestKind,
   type Run,
+  type Spoken,
+  type Summary,
   type RunState,
   type Signal,
   type WorkOptions,

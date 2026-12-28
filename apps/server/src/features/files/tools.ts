@@ -45,8 +45,15 @@ export function fileTools(
     { kind: 'agent', id: agent.id },
     ...teams.map((t) => ({ kind: 'team', id: t.id })),
   ];
-  const listed = async (tx: Parameters<ToolExtras['call']>[0], now: Now) =>
-    (await files.on(tx, seen(now))).map((f) => ({
+  const listed = async (tx: Parameters<ToolExtras['call']>[0], now: Now) => {
+    const { rows } = await tx.query<{ file: string }>(
+      `select spoken ->> 'file' as file from messages where case_id = $1 and spoken is not null`,
+      [now.run.case],
+    );
+    // A voice is read where it was said: there is nothing more in its sound for an agent.
+    const voices = new Set(rows.map((r) => r.file));
+    const all = (await files.on(tx, seen(now))).filter((f) => !voices.has(f.id));
+    return all.map((f) => ({
       id: f.id,
       name: f.name,
       type: f.type,
@@ -58,6 +65,7 @@ export function fileTools(
           ? 'one of your documents'
           : 'a document of your team',
     }));
+  };
   /** The record it may read that still names this file. */
   const inRecord = async (
     tx: Parameters<ToolExtras['call']>[0],

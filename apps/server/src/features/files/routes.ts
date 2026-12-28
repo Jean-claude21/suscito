@@ -18,6 +18,7 @@ import {
   me,
   type Services,
 } from '../../platform/http.ts';
+import { partOf } from './part.ts';
 import { JOINED } from './tools.ts';
 
 /** What a file may be attached to by itself; to a message, it goes with the message. */
@@ -135,7 +136,10 @@ export function fileRoutes(co: App, { db, engine, hub }: Services) {
     }));
     const shown = isShown(file.type) && c.req.query('download') === undefined;
     const type = /^text\/|json$/.test(file.type) ? 'text/plain; charset=utf-8' : file.type;
-    return c.body(bytes, 200, {
+    const part = shown ? partOf(c.req.header('range'), bytes.length) : null;
+    return c.body(part ? bytes.slice(part.from, part.to + 1) : bytes, part ? 206 : 200, {
+      ...(part && { 'content-range': `bytes ${part.from}-${part.to}/${bytes.length}` }),
+      'accept-ranges': 'bytes',
       'content-type': shown ? type : 'application/octet-stream',
       'content-disposition': `${shown ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(file.name)}`,
       // Nothing in it can run nor call. The reader of PDF of a browser needs to be let in.

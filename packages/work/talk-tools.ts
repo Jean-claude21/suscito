@@ -62,6 +62,13 @@ export function tellMessage(m: Message, who: Name) {
     text: m.text,
     ...(m.gone ? { taken_back: true } : {}),
     ...(m.edited ? { corrected_since: true } : {}),
+    ...(m.spoken
+      ? {
+          said_aloud: m.text
+            ? 'a machine wrote these words down: a name or a number may be wrong'
+            : 'its words could not be written down: ask them to write it',
+        }
+      : {}),
     // Only which: read through the door, it goes to whoever may see it.
     ...(m.records.length ? { records_joined: m.records } : {}),
     ...(m.useful === null ? {} : { they_found_it: m.useful ? 'useful' : 'not useful' }),

@@ -50,7 +50,7 @@ const machine = await readFile(join(import.meta.dirname, '../../machine/dist/mac
 if (!machine) log('no machine package here: build apps/machine to have it');
 const { SANDBOX_URL: url, SANDBOX_KEY: key, SANDBOX_TEMPLATE: template } = config;
 const invited = (config.SANDBOX_FOR ?? '').toLowerCase().split(/[\s,]+/);
-const { VOICE_KEY: voiceKey, VOICE_NAME: name, VOICE_EAR: ear } = config;
+const { VOICE_KEY: voiceKey, VOICE_NAME: name, VOICE_EAR: ear, VOICE_MOUTH: mouth } = config;
 const models = config.VOICE_MODELS.split(/[\s,]+/).filter(Boolean);
 const readerKey = config.READER_KEY ?? voiceKey;
 const { app, engine, places, calling } = createServer({
@@ -62,7 +62,7 @@ const { app, engine, places, calling } = createServer({
         sandboxFor: (email: string) => invited.includes(email.toLowerCase()),
       }
     : {}),
-  ...(voiceKey ? { voice: httpVoice({ key: voiceKey, models, name, ear }) } : {}),
+  ...(voiceKey ? { voice: httpVoice({ key: voiceKey, models, name, ear, mouth }) } : {}),
   ...(readerKey ? { reader: httpReader({ key: readerKey, model: config.READER_MODEL }) } : {}),
   voiceSeconds: config.VOICE_MINUTES * 60,
   db,
