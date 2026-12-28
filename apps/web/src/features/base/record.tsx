@@ -19,6 +19,8 @@ import { RecordTalk } from '../talks/index.ts';
 import { isFrozen, isShown } from '@kete/base/form';
 import { Face, useTeam } from '../../shared/team.tsx';
 import { Shown } from './values.tsx';
+import { useMay } from '../../shared/rights.ts';
+import { Closed } from '../rights/index.ts';
 import { live } from './base.tsx';
 import { Joined, LinkedRecords } from './around-record.tsx';
 import { sectioned } from './drafts.ts';
@@ -38,7 +40,7 @@ export function RecordValues({
   /** Only the sources that ask for something, or that quote. */
   brief?: boolean;
 }) {
-  const { mayWork } = useCompany();
+  const mayWork = useMay().write(model.id);
   const confirm = useConfirm(record.id);
   const line = (f: ReturnType<typeof live>[number]) => {
     const source = record.sources[f.key];
@@ -110,7 +112,7 @@ function useConfirm(record: string) {
 
 /** What can be done with a record: confirm, correct, delete. */
 function RecordActs({ record, model, onGone }: { record: EntryJ; model: ModelJ; onGone(): void }) {
-  const { mayWork } = useCompany();
+  const mayWork = useMay().write(model.id);
   const confirm = useConfirm(record.id);
   const write = useWrite();
   const undo = useUndo();
@@ -221,7 +223,8 @@ export function Record() {
   };
   const { id: company } = useCompany();
   const { data: record, error, refetch } = useRecord(id);
-  const model = useModels().data?.find((m) => m.id === modelId);
+  const models = useModels().data;
+  const model = models?.find((m) => m.id === modelId);
   const go = useNavigate();
   const { beside: asked } = useSearch({ strict: false }) as { beside?: Beside };
   const wide = matchMedia('(min-width: 1180px)').matches;
@@ -247,7 +250,11 @@ export function Record() {
     return (
       <>
         <PageHead title={t('record')} back={back} />
-        <Problem error={error} retry={() => void refetch()} />
+        {models && !model ? (
+          <Closed page={modelId} />
+        ) : (
+          <Problem error={error} retry={() => void refetch()} />
+        )}
       </>
     );
   if (!record || !model) return <Loading />;
@@ -313,7 +320,8 @@ const ASSISTANT = 'assistant:';
 
 /** Who changed what, by which door, and how to take it back. */
 export function History({ record }: { record?: string }) {
-  const { mayWork, mayManage } = useCompany();
+  const { mayManage } = useCompany();
+  const may = useMay();
   const { who, nameOf } = useTeam();
   const list = useChanges(record);
   const undo = useUndo();
@@ -350,7 +358,7 @@ export function History({ record }: { record?: string }) {
             </summary>
             <Effects effects={c.effects} reason={c.reason} />
             {c.state === 'applied' &&
-              (c.effects.some((e) => e.on === 'model') ? mayManage : mayWork) && (
+              c.effects.every((e) => (e.on === 'model' ? mayManage : may.write(e.model))) && (
                 <Button
                   icon="undo"
                   busy={undo.isPending}

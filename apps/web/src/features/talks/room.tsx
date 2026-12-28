@@ -252,7 +252,7 @@ export function TeamTalk({
   const before: Around = {
     face: <Badge size={34} />,
     name: team.name,
-    note: t('all_may_read'),
+    note: t('team_may_read'),
     about: null,
   };
   return (

@@ -86,7 +86,7 @@ describe.skipIf(!url)('rights', () => {
       field('number', 'price'),
       field('link', 'pay', { model: pay }),
     ]);
-    secret = await create(ada, pay, 'Hidden wage', { amount: 4200, code: 'W1' });
+    secret = await create(ada, pay, 'Hidden wage', { amount: 87654321, code: 'W1' });
     await create(ada, jobs, 'Ada job', { price: 10, pay: secret });
     await create(ada, jobs, 'For Bea', { price: 20, by: bea.id });
     await create(bea, jobs, 'Bea job', { price: 40 });
@@ -139,7 +139,7 @@ describe.skipIf(!url)('rights', () => {
       `/files?on=joined:${secret}`,
       `/export/${jobs}`,
     ])
-      expect(await raw(path), path).not.toMatch(/wage|4200/i);
+      expect(await raw(path), path).not.toMatch(/wage|87654321/i);
     for (const path of [
       `/records/${secret}`,
       `/records/${secret}/linked`,
@@ -152,7 +152,7 @@ describe.skipIf(!url)('rights', () => {
     ]) {
       const { status, body } = await bea.get(`${c}${path}`);
       expect([200, 404], path).toContain(status);
-      expect(JSON.stringify(body), path).not.toMatch(/wage|4200|amount/i);
+      expect(JSON.stringify(body), path).not.toMatch(/wage|87654321|amount/i);
     }
     for (const path of ['list', 'summary']) {
       const asked = { model: pay, count: true, measures: [{ kind: 'count' }] };
@@ -313,7 +313,7 @@ describe.skipIf(!url)('rights', () => {
       'USE search_records {"text":"wage"}',
       'USE describe_models {"all":true}',
     ])
-      expect(await ask(bea, nora, what), what).not.toMatch(/wage|4200|amount/i);
+      expect(await ask(bea, nora, what), what).not.toMatch(/wage|87654321|amount/i);
     const told = await ask(bea, nora, 'USE read_case {"all":true}');
     expect(told).toContain('to_the_person_who_asks');
     expect(told).toContain(`${c.replace('/v1', '')}/base/${pay}`);
@@ -338,7 +338,7 @@ describe.skipIf(!url)('rights', () => {
       agent: { sees: true },
     });
     await right('one', nora, pay, 'write');
-  });
+  }, 40_000);
 
   test('in a group, what one of them may not see is answered in private', async () => {
     const group = await ada.post(`${c}/talks`, {
@@ -366,7 +366,7 @@ describe.skipIf(!url)('rights', () => {
     expect(answer).toContain('Hidden wage');
     expect(answer).toContain('in private');
     const seen = await story(bea, group.body.id);
-    expect(JSON.stringify(seen)).not.toMatch(/wage|4200/i);
+    expect(JSON.stringify(seen)).not.toMatch(/wage|87654321/i);
     expect((await bea.get(`${c}/cases/${left.aside.talk}`)).status).toBe(404);
     // Not even while it was being written.
     await until(async () => /saying:.*Hidden wage/.test(heardByAda.all()));

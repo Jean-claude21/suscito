@@ -12,7 +12,18 @@ type Role = TeamDefinition['roles'][number];
 export type SaveTeam = (next: Partial<TeamDefinition>) => Promise<unknown>;
 
 /** The places of a team: who holds each one, and what it answers for. */
-export function Roles({ team, held, save }: { team: TeamJ; held: AttributionJ[]; save: SaveTeam }) {
+export function Roles({
+  team,
+  held,
+  save,
+  may,
+}: {
+  team: TeamJ;
+  held: AttributionJ[];
+  save: SaveTeam;
+  /** Change the places, and who holds them. */
+  may: boolean;
+}) {
   const { mayManage } = useCompany();
   const { who } = useTeam();
   const [open, setOpen] = useState<Role | 'new' | null>(null);
@@ -23,9 +34,7 @@ export function Roles({ team, held, save }: { team: TeamJ; held: AttributionJ[];
       title={t('team_roles')}
       count={roles.length}
       action={
-        mayManage && (
-          <IconButton small icon="plus" name={t('add_role')} onClick={() => setOpen('new')} />
-        )
+        may && <IconButton small icon="plus" name={t('add_role')} onClick={() => setOpen('new')} />
       }
     >
       {roles.length ? (
@@ -51,9 +60,9 @@ export function Roles({ team, held, save }: { team: TeamJ; held: AttributionJ[];
                     <p className="tx">{t('role_no_attribution')}</p>
                   )}
                 </div>
-                {mayManage && (
+                {may && (
                   <span className="role-acts">
-                    {holder && <GiveLink team={team.id} role={r.id} who={holder} />}
+                    {mayManage && holder && <GiveLink team={team.id} role={r.id} who={holder} />}
                     <IconButton
                       small
                       icon="pen"
@@ -113,6 +122,7 @@ function RoleForm({
   onClose(): void;
 }) {
   const { all } = useTeam();
+  const { mayManage } = useCompany();
   const [name, setName] = useState(role?.name ?? '');
   const [does, setDoes] = useState(role?.does ?? '');
   const [who, setWho] = useState(role?.who ?? '');
@@ -132,6 +142,7 @@ function RoleForm({
     <Editing
       title={role?.name ?? t('new_role')}
       onClose={onClose}
+      may
       ready={!!name.trim()}
       onSave={() => {
         const next = { id: role?.id ?? crypto.randomUUID(), name, does, who: who || null };
@@ -158,10 +169,10 @@ function RoleForm({
           onChange={(e) => setDoes(e.target.value)}
         />
       </Field>
-      <Field label={t('role_who')} help={t('role_who_tip')}>
+      <Field label={t('role_who')} help={t(mayManage ? 'role_who_tip' : 'role_who_lead_tip')}>
         <select className="inp" value={who} onChange={(e) => setWho(e.target.value)}>
           <option value="">{t('role_free')}</option>
-          {all.map((w) => (
+          {(mayManage ? all : all.filter((w) => members.some((m) => m.id === w.id))).map((w) => (
             <option key={w.id} value={w.id}>
               {w.name}
               {members.some((m) => m.id === w.id) ? '' : ` (${t('will_join')})`}

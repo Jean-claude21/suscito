@@ -36,6 +36,7 @@ import {
 } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
+import { useMay } from '../../shared/rights.ts';
 import { live, Shown, useUndo } from '../base/index.ts';
 import { inColumn, partOf } from './fits.ts';
 
@@ -164,8 +165,9 @@ interface Moving {
  * Writes one field of a record by moving it. It is shown in its place at once, and goes back if the
  * write is refused; whoever moved it can take it back.
  */
-function useMove(field: Field) {
-  const { id: company, mayWork } = useCompany();
+function useMove(field: Field, model: ModelJ) {
+  const { id: company } = useCompany();
+  const mayMove = useMay().write(model.id);
   const [moving, setMoving] = useState<Record<string, Moving>>({});
   const write = useWrite();
   const undo = useUndo();
@@ -216,7 +218,7 @@ function useMove(field: Field) {
     else values[field.key] = value;
     return { ...row, values };
   };
-  return { move: mayWork ? move : undefined, placed, moving: Object.values(moving) };
+  return { move: mayMove ? move : undefined, placed, moving: Object.values(moving) };
 }
 
 function InColumns({ view, model, onOpen }: ShapeProps) {
@@ -224,7 +226,7 @@ function InColumns({ view, model, onOpen }: ShapeProps) {
   const field = fields.find((f) => f.key === view.by)!;
   const { who, loaded } = useTeam();
   const counts = useSummary({ model: model.id, where: view.where, parts: [{ by: field.key }] });
-  const { move, placed, moving } = useMove(field);
+  const { move, placed, moving } = useMove(field, model);
   if (counts.error) return <Problem error={counts.error} retry={() => void counts.refetch()} />;
   if (!counts.data || !loaded) return <Loading />;
   const count = new Map(counts.data.groups.map((g) => [g.keys[0] ?? '', g.count]));
@@ -317,7 +319,7 @@ function InTime({ view, model, onOpen }: ShapeProps) {
   const calendar = view.shape === 'calendar';
   const [at, go] = useState(today);
   const draw = useDraw();
-  const { move, placed } = useMove(start);
+  const { move, placed } = useMove(start, model);
   const weeks = weeksOf(at);
   const [from, to] = calendar
     ? [weeks[0]![0]!, weeks.at(-1)!.at(-1)!]

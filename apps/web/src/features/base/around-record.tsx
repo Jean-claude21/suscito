@@ -19,12 +19,14 @@ import {
   useSend,
 } from '../../shared/api.ts';
 import { t, when } from '../../i18n/index.ts';
+import { useMay } from '../../shared/rights.ts';
 import { useTeam } from '../../shared/team.tsx';
 import { RecordForm } from './record-form.tsx';
 
 /** As many files as one wants, without a field for them. */
 export function Joined({ record, model }: { record: EntryJ; model: ModelJ }) {
-  const { id: company, path, mayWork } = useCompany();
+  const { id: company, path } = useCompany();
+  const mayWork = useMay().write(model.id);
   const { nameOf } = useTeam();
   const place = `joined:${record.id}`;
   const { data: files = [] } = useFilesOn([place]);
@@ -108,7 +110,8 @@ type Making = { model: ModelJ; given: Values };
 
 /** The records that lead to this one, and a way to make another. */
 export function LinkedRecords({ record }: { record: EntryJ }) {
-  const { id: company, mayWork } = useCompany();
+  const { id: company } = useCompany();
+  const may = useMay();
   const { data: models = [] } = useModels();
   const { data = [] } = useLinked(record.id);
   const go = useNavigate();
@@ -120,7 +123,7 @@ export function LinkedRecords({ record }: { record: EntryJ }) {
     // Said by its field too when a model leads here in several ways.
     const several = data.filter((o) => o.model === g.model).length > 1;
     const add =
-      !g.column && mayWork && field.kind === 'link'
+      !g.column && may.write(g.model) && field.kind === 'link'
         ? () => make({ model, given: { [g.key]: field.multiple ? [record.id] : record.id } })
         : undefined;
     return [

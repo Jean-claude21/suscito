@@ -1,7 +1,7 @@
 import { Field } from '@kete/ui';
 import type { TeamDefinition } from '@kete/work';
 import { useState } from 'react';
-import { call, type TeamJ, useDo } from '../../shared/api.ts';
+import { call, type TeamJ, useCompany, useDo } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam, type Who } from '../../shared/team.tsx';
 import { Editing } from '../agents/index.ts';
@@ -27,6 +27,7 @@ export function TeamForm({
   onSaved?(team: TeamJ): void;
 }) {
   const { all, teams } = useTeam();
+  const { mayManage } = useCompany();
   const was = team?.definition;
   const [name, setName] = useState(was?.name ?? '');
   const [purpose, setPurpose] = useState(was?.purpose ?? '');
@@ -42,6 +43,7 @@ export function TeamForm({
     );
   return (
     <Editing
+      may
       title={was?.name ?? t('new_team')}
       onClose={onClose}
       onSave={() =>
@@ -69,6 +71,7 @@ export function TeamForm({
           className="inp"
           required
           maxLength={60}
+          disabled={!mayManage}
           placeholder={t('team_name_ex')}
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -83,7 +86,8 @@ export function TeamForm({
           onChange={(e) => setPurpose(e.target.value)}
         />
       </Field>
-      {above.length > 0 && (
+      {!mayManage && <p className="tx">{t('lead_tip')}</p>}
+      {mayManage && above.length > 0 && (
         <Field label={t('team_above')} help={t('team_above_tip')}>
           <select className="inp" value={parent} onChange={(e) => setParent(e.target.value)}>
             <option value="">{t('no_team_above')}</option>
@@ -95,7 +99,7 @@ export function TeamForm({
           </select>
         </Field>
       )}
-      <fieldset className="in">
+      <fieldset className="in" hidden={!mayManage}>
         <legend>{t('members')}</legend>
         <div className="lines">
           {all.map((w) => (
@@ -110,7 +114,7 @@ export function TeamForm({
           ))}
         </div>
       </fieldset>
-      {members.length > 0 && (
+      {mayManage && members.length > 0 && (
         <Field label={t('leads')}>
           <select
             className="inp"

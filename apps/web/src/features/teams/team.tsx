@@ -23,6 +23,9 @@ export function Team() {
 
 /** A team talks, and a team is: two faces of the same page. */
 function Shown({ team }: { team: TeamJ }) {
+  const { me } = useCompany();
+  // What a team says is for the team.
+  const inIt = team.definition.members.some((m) => m.id === me.id);
   const { show } = useSearch({ strict: false }) as { show?: 'about' };
   const go = useNavigate();
   const which = (
@@ -37,8 +40,8 @@ function Shown({ team }: { team: TeamJ }) {
       ]}
     />
   );
-  return show ? (
-    <One team={team} which={which} />
+  return show || !inIt ? (
+    <One team={team} which={inIt && which} />
   ) : (
     <TeamTalk team={{ ...team.definition, id: team.id, talk: team.talk }} head={which} />
   );
@@ -46,7 +49,9 @@ function Shown({ team }: { team: TeamJ }) {
 
 /** A team: who is in it, what it does now, what it shares and what it made. */
 function One({ team, which }: { team: TeamJ; which: ReactNode }) {
-  const { id: company, mayManage } = useCompany();
+  const { id: company, mayManage, mayWork, me } = useCompany();
+  /** Who leads it shapes it. Who is in it, and where it stands, is for who manages. */
+  const mayShape = mayManage || (mayWork && team.definition.lead === me.id);
   const { all, isIn, who, teams, work } = useTeam();
   const go = useNavigate();
   const [editing, edit] = useState(false);
@@ -70,14 +75,12 @@ function One({ team, which }: { team: TeamJ; which: ReactNode }) {
     <>
       <PageHead title={name}>
         {which}
-        {mayManage && (
-          <>
-            <Button icon="pen" onClick={() => edit(true)}>
-              {t('change')}
-            </Button>
-            <IconButton icon="trash" name={t('delete')} onClick={() => remove(true)} />
-          </>
+        {mayShape && (
+          <Button icon="pen" onClick={() => edit(true)}>
+            {t('change')}
+          </Button>
         )}
+        {mayManage && <IconButton icon="trash" name={t('delete')} onClick={() => remove(true)} />}
       </PageHead>
       <div className="sc">
         <div className="tm">
@@ -124,7 +127,7 @@ function One({ team, which }: { team: TeamJ; which: ReactNode }) {
               title={t('objective')}
               action={
                 objective &&
-                mayManage && (
+                mayShape && (
                   <IconButton
                     small
                     icon="pen"
@@ -137,12 +140,12 @@ function One({ team, which }: { team: TeamJ; which: ReactNode }) {
               {objective ? (
                 <Aim of={objective} />
               ) : (
-                <NoAim may={mayManage} onSet={() => aim(true)} />
+                <NoAim may={mayShape} onSet={() => aim(true)} />
               )}
             </Part>
           </header>
           <div className="tm-main">
-            <Roles team={team} held={held} save={change} />
+            <Roles team={team} held={held} save={change} may={mayShape} />
             {(without.length > 0 || !members.length) && (
               <Part
                 level="h2"
@@ -168,6 +171,7 @@ function One({ team, which }: { team: TeamJ; which: ReactNode }) {
           <div className="tm-side">
             <Skills
               page
+              may={mayShape}
               skills={skills}
               help={t('team_skills_tip')}
               onSave={(next) => change({ skills: next })}
@@ -185,6 +189,7 @@ function One({ team, which }: { team: TeamJ; which: ReactNode }) {
       </div>
       {aiming && (
         <AimForm
+          may={mayShape}
           of={objective}
           onClose={() => aim(false)}
           onSave={(next) => change({ objective: next })}

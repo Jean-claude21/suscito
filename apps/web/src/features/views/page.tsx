@@ -14,6 +14,8 @@ import {
 } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { complete, Filter, live, ModelForm, RecordForm, RecordPanel } from '../base/index.ts';
+import { Closed } from '../rights/index.ts';
+import { useMay } from '../../shared/rights.ts';
 import { PartName } from './part-name.tsx';
 import { partOf, SHAPES } from './fits.ts';
 import { Settings } from './settings.tsx';
@@ -53,7 +55,7 @@ export function ModelPage() {
   const model = models.data?.find((m) => m.id === id);
   if (views.error) return <Problem error={views.error} retry={() => void views.refetch()} />;
   if (!models.data || !views.data) return <Loading />;
-  if (!model) return <Problem error={new ApiError('model_unknown', 404)} />;
+  if (!model) return <Closed page={id} />;
   const all = views.data.filter((v) => v.view.model === id);
   const kept = all.find((v) => v.id === view);
   if (view && !kept) return <Problem error={new ApiError('view_unknown', 404)} />;
@@ -71,6 +73,7 @@ function Shown({
   kept: KeptViewJ | undefined;
 }) {
   const { id: company, path, me, mayWork, mayManage } = useCompany();
+  const may = useMay();
   const { record, part } = useSearch({ strict: false }) as InBase;
   const go = useNavigate();
   const [draft, setDraft] = useState<View | null>(null);
@@ -213,7 +216,7 @@ function Shown({
                   {t('its_fields')}
                 </Button>
               )}
-              {mayWork && (
+              {may.write(model.id) && (
                 <Button kind="pri" icon="plus" onClick={() => add(true)}>
                   {t('record')}
                 </Button>

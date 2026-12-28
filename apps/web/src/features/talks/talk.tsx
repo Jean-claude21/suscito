@@ -18,6 +18,7 @@ import { stepText } from '../../shared/steps.ts';
 import { drafts } from '../../shared/keep.ts';
 import { BriefingAwaited, Judge } from '../briefings/index.ts';
 import { Called, sayInCall, useCall, useDictation } from '../calls/index.ts';
+import { Aside } from '../rights/index.ts';
 import { PieceShown, RequestCard } from '../requests/index.ts';
 import { forget, useAtPen, useSteps, useWriting } from './steps.ts';
 import { Face, moodText, useTeam, type Who } from '../../shared/team.tsx';
@@ -219,7 +220,11 @@ export function TalkRoom({ id }: { id: string }) {
         },
         mine: m.actor.id === me.id,
         text: m.text,
-        shown: m.piece && <PieceShown piece={m.piece} ask={ask} />,
+        shown: m.aside ? (
+          <Aside of={m.aside} />
+        ) : (
+          m.piece && <PieceShown piece={m.piece} ask={ask} />
+        ),
         foot: brought.has(m.id) && <Judge talk={id} message={m.id} useful={m.useful} />,
         plain: m.actor.kind === 'person',
         files: [...filesOn('message', m.id), ...(m.run ? filesOn('run', m.run) : [])],

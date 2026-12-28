@@ -37,6 +37,7 @@ import {
   useQuery,
 } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
+import { seenAs, useSeenAs } from './see-as.ts';
 
 /** What a type becomes once it has crossed the network. */
 export type Json<T> = T extends Date
@@ -136,13 +137,15 @@ export class ApiError extends Error {
 
 export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   let answer: Response;
+  const as = seenAs();
+  const seeing = as && path.startsWith(`/v1/c/${as.company}/`) ? { 'x-see-as': as.id } : {};
   try {
     answer = await fetch(path, {
       method,
       ...(method === 'GET'
-        ? {}
+        ? { headers: seeing }
         : {
-            headers: { 'content-type': 'application/json' },
+            headers: { 'content-type': 'application/json', ...seeing },
             body: JSON.stringify(body ?? {}),
           }),
     });
@@ -207,20 +210,24 @@ export const useMe = () =>
 export function useCompany() {
   const { company } = useParams({ strict: false }) as { company: string };
   const { data: me } = useMe();
+  const as = useSeenAs();
+  /** Looked at as someone else sees it: nothing can be changed. */
+  const seeing = as?.company === company ? as : undefined;
   const mine = me?.companies.find((c) => c.id === company);
-  const role = mine?.role ?? 'reader';
+  const role = seeing?.role ?? mine?.role ?? 'reader';
   return {
     id: company,
     path: `/v1/c/${company}`,
     name: mine?.name ?? '',
     role,
-    mayWork: role !== 'reader',
-    mayManage: role === 'admin',
-    me: me!,
+    seeing,
+    mayWork: !seeing && role !== 'reader',
+    mayManage: !seeing && role === 'admin',
+    me: seeing ? { ...me!, id: seeing.id, name: seeing.name } : me!,
   };
 }
 
-function useRead<T>(key: unknown[], path: string, enabled = true) {
+export function useRead<T>(key: unknown[], path: string, enabled = true) {
   const { id, path: base } = useCompany();
   return useQuery({
     queryKey: [id, ...key],

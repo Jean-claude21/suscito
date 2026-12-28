@@ -54,7 +54,8 @@ export type Listed = Case & {
   back: Date | null;
   /** What others said since they last read it, when they are in it. */
   unread: number;
-  last: { actor: Actor; text: string } | null;
+  /** `aside`: the answer went to one person alone. */
+  last: { actor: Actor; text: string; aside: boolean } | null;
 };
 export interface Fact extends FactRef {
   id: string;
