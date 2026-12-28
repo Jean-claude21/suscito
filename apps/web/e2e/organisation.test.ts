@@ -196,7 +196,7 @@ test('6 and 8. a project: an aim, people of several teams, steps', async () => {
 
   // Whoever has a step ticks it; the other screen follows.
   await second(hers).getByRole('link', { name: 'Salon du bois' }).click();
-  await hers.getByRole('checkbox', { name: /Réserver le stand/ }).check();
+  await hers.getByRole('checkbox', { name: /Réserver le stand/ }).click();
   await main.getByText('1 sur 2. Prochaine : Écrire le message.').waitFor();
 });
 

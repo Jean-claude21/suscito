@@ -115,7 +115,7 @@ test('7. what cuts it is said, and one may call again', async () => {
   await deaf.getByText(/Le micro n’est pas ouvert/).waitFor();
   await deaf.getByRole('button', { name: 'Dicter' }).click();
   await deaf.getByText(/Le micro n’est pas ouvert/).waitFor();
-  expect(await deaf.getByRole('button', { name: 'Dicter' }).isEnabled()).toBe(true);
+  await until(() => deaf.getByRole('button', { name: 'Dicter' }).isEnabled());
 });
 
 test('9. what is dictated joins what is written, and nothing leaves by itself', async () => {
