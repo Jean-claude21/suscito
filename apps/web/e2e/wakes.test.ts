@@ -115,7 +115,7 @@ test('8 and 3. an hour is set on a phone, and the work tried at once', async () 
     await phone.evaluate(() => document.documentElement.scrollWidth - innerWidth),
   ).toBeLessThanOrEqual(0);
   await phone.getByRole('button', { name: 'Ajouter au schéma' }).click();
-  await phone.waitForURL('**/diagram');
+  await phone.waitForURL(/\/diagram\?view=how$/);
   const { attributions } = (await ada.get(`${c.api}/work`)).body;
   const { id } = attributions.find((a: any) => a.definition.name === 'Faire le point');
   await page.goto(`${s.world.url}${c.at}/diagram/${id}`);

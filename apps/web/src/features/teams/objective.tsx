@@ -44,20 +44,8 @@ export function Aim({ of }: { of: Objective }) {
 
 const asNumber = (text: string) => Number(text.replace(/\s/g, '').replace(',', '.'));
 
-/** Writes it: the sentence, then what makes it countable. */
-export function AimForm({
-  of,
-  onClose,
-  onSave,
-  required = false,
-  may,
-}: {
-  may: boolean;
-  of: Objective | null;
-  onClose(): void;
-  onSave(next: Objective | null): Promise<unknown>;
-  required?: boolean;
-}) {
+/** What is typed of an aim, and the aim it makes; nothing while it cannot be counted. */
+export function useAim(of: Objective | null) {
   const [text, setText] = useState(of?.text ?? '');
   const [now, setNow] = useState(of ? String(of.now) : '0');
   const [target, setTarget] = useState(of?.target === undefined ? '' : String(of.target));
@@ -65,24 +53,32 @@ export function AimForm({
   const [by, setBy] = useState(of?.by ?? '');
   const counted = target.trim() !== '';
   const fine = !counted || (asNumber(target) > 0 && Number.isFinite(asNumber(now || '0')));
-  return (
-    <Editing
-      title={t('objective')}
-      may={may}
-      onClose={onClose}
-      ready={!!text.trim() && fine}
-      onSave={() =>
-        onSave({
+  const aim: Objective | null =
+    text.trim() && fine
+      ? {
           text,
           now: counted ? asNumber(now || '0') : 0,
           unit: counted ? unit : '',
           ...(counted && { target: asNumber(target) }),
           ...(by && { by }),
-        })
-      }
-      onRemove={of && !required ? () => onSave(null) : undefined}
-    >
-      <Field label={t('aim_text')}>
+        }
+      : null;
+  return {
+    aim,
+    typed: { text, now, target, unit, by, counted, fine },
+    set: { text: setText, now: setNow, target: setTarget, unit: setUnit, by: setBy },
+  };
+}
+
+/** The sentence, then what makes it countable. */
+export function AimFields({
+  typed: { text, now, target, unit, by, counted, fine },
+  set,
+  label = t('aim_text'),
+}: Pick<ReturnType<typeof useAim>, 'typed' | 'set'> & { label?: string }) {
+  return (
+    <>
+      <Field label={label}>
         <textarea
           className="inp"
           rows={2}
@@ -90,7 +86,7 @@ export function AimForm({
           required
           placeholder={t('aim_text_ex')}
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => set.text(e.target.value)}
         />
       </Field>
       <div className="thirds">
@@ -100,7 +96,7 @@ export function AimForm({
             inputMode="decimal"
             value={target}
             placeholder="60"
-            onChange={(e) => setTarget(e.target.value)}
+            onChange={(e) => set.target(e.target.value)}
           />
         </Field>
         <Field label={t('aim_unit')}>
@@ -110,7 +106,7 @@ export function AimForm({
             value={unit}
             disabled={!counted}
             placeholder={t('aim_unit_ex')}
-            onChange={(e) => setUnit(e.target.value)}
+            onChange={(e) => set.unit(e.target.value)}
           />
         </Field>
         <Field label={t('aim_now')}>
@@ -119,14 +115,41 @@ export function AimForm({
             inputMode="decimal"
             value={now}
             disabled={!counted}
-            onChange={(e) => setNow(e.target.value)}
+            onChange={(e) => set.now(e.target.value)}
           />
         </Field>
       </div>
       <Field label={t('aim_day')}>
-        <input className="inp" type="date" value={by} onChange={(e) => setBy(e.target.value)} />
+        <input className="inp" type="date" value={by} onChange={(e) => set.by(e.target.value)} />
       </Field>
       {!fine && <p className="err">{t('aim_number')}</p>}
+    </>
+  );
+}
+
+/** Writes the aim of a team. */
+export function AimForm({
+  of,
+  onClose,
+  onSave,
+  may,
+}: {
+  may: boolean;
+  of: Objective | null;
+  onClose(): void;
+  onSave(next: Objective | null): Promise<unknown>;
+}) {
+  const { aim, ...fields } = useAim(of);
+  return (
+    <Editing
+      title={t('objective')}
+      may={may}
+      onClose={onClose}
+      ready={!!aim}
+      onSave={() => onSave(aim)}
+      onRemove={of ? () => onSave(null) : undefined}
+    >
+      <AimFields {...fields} />
     </Editing>
   );
 }

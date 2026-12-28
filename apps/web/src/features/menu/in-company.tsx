@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useCompany } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { useTeam } from '../../shared/team.tsx';
+import { ProjectForm } from '../projects/index.ts';
 import { TeamForm } from '../teams/index.ts';
 import { Line, Set } from './line.tsx';
 import { useRows } from './pins.ts';
@@ -13,10 +14,11 @@ import { Add } from './second-bar.tsx';
 /** Who is here, how the work goes, and what the company knows. */
 export function InCompany() {
   const { id: company, mayManage } = useCompany();
-  const { teams } = useTeam();
+  const { teams, work } = useTeam();
+  const going = (work?.projects ?? []).filter((p) => !p.definition.ended);
   const rows = useRows();
   const go = useNavigate();
-  const [making, make] = useState(false);
+  const [making, make] = useState<'team' | 'project' | null>(null);
   const { page, which } = useHere();
   const line = (icon: IconName, name: string, at: string, on = page === at) => (
     <Line row={{ name, face: { icon }, to: `/c/${company}/${at}` }} on={on} />
@@ -24,13 +26,13 @@ export function InCompany() {
   return (
     <div className="in2">
       <Set>
+        {line('map', t('nav_organisation'), 'diagram')}
         {line('users', t('people_and_agents'), 'teams', page === 'teams' && !which)}
-        {line('map', t('nav_diagram'), 'diagram')}
       </Set>
       {(teams.length > 0 || mayManage) && (
         <Set
           title={t('nav_teams')}
-          add={mayManage && <Add name={t('new_team')} onClick={() => make(true)} />}
+          add={mayManage && <Add name={t('new_team')} onClick={() => make('team')} />}
         >
           {teams.map((g) => {
             const row = { ...rows.team(g.id)!, n: 0, search: { show: 'about' } };
@@ -38,13 +40,31 @@ export function InCompany() {
           })}
         </Set>
       )}
+      {(going.length > 0 || mayManage) && (
+        <Set
+          title={t('projects')}
+          add={mayManage && <Add name={t('new_project')} onClick={() => make('project')} />}
+        >
+          {going.map((p) => (
+            <Line key={p.id} row={rows.project(p.id)!} star />
+          ))}
+        </Set>
+      )}
       <Set title={t('company_memory')}>
         {line('file', t('nav_files'), 'files')}
         {line('brain', t('memory'), 'memory')}
       </Set>
-      {making && (
+      {making === 'project' && (
+        <ProjectForm
+          onClose={() => make(null)}
+          onSaved={(p) =>
+            void go({ to: '/c/$company/projects/$project', params: { company, project: p.id } })
+          }
+        />
+      )}
+      {making === 'team' && (
         <TeamForm
-          onClose={() => make(false)}
+          onClose={() => make(null)}
           onSaved={(g) =>
             void go({
               to: '/c/$company/teams/$team',
@@ -60,5 +80,5 @@ export function InCompany() {
 
 export function Company() {
   const { id: company } = useCompany();
-  return narrow() ? null : <Navigate to="/c/$company/teams" params={{ company }} replace />;
+  return narrow() ? null : <Navigate to="/c/$company/diagram" params={{ company }} replace />;
 }

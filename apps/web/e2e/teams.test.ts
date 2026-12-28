@@ -132,7 +132,7 @@ test('2, 3 and 7. beside it: what it knows, given and changed without leaving', 
 test('4 and 5. a team is made; what it shares reaches its agents', async () => {
   await page.goto(`${s.world.url}${c.at}/teams`);
   await shot(page, 'teams-none');
-  await page.getByRole('main').getByRole('button', { name: 'Nouvelle équipe' }).click();
+  await page.locator('#second').getByRole('button', { name: 'Nouvelle équipe' }).click();
   const box = page.getByRole('dialog');
   await box.getByLabel('Son nom').fill('Contenu');
   await box.getByLabel('À quoi elle sert').fill('Une annonce claire par semaine.');
@@ -175,10 +175,7 @@ test('4 and 5. a team is made; what it shares reaches its agents', async () => {
   const { teams } = (await ada.get(`${c.api}/work`)).body;
   expect(teams[0].definition.members).toHaveLength(2);
   await page.goto(`${s.world.url}${c.at}/teams`);
-  await page
-    .getByRole('main')
-    .getByRole('link', { name: /Contenu/ })
-    .waitFor();
+  await page.getByRole('main').getByRole('link', { name: 'Contenu' }).first().waitFor();
   await shot(page, 'teams');
 });
 
@@ -200,10 +197,7 @@ test('8. on a phone: the faces, then the conversation, then what it knows over i
   await phone.goBack();
   await until(async () => (await about.count()) === 0);
   await phone.goto(`${s.world.url}${c.at}/teams`);
-  await phone
-    .getByRole('main')
-    .getByRole('link', { name: /Contenu/ })
-    .click();
+  await phone.getByRole('main').getByRole('link', { name: 'Contenu' }).first().click();
   await phone.getByRole('heading', { level: 1, name: 'Contenu' }).waitFor();
   await phone.waitForTimeout(300);
   await shot(phone, 'team-phone');

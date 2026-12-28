@@ -38,8 +38,8 @@ beforeAll(async () => {
   c = await s.company(ada);
   await s.world.machine(ada);
   [page, phone] = await Promise.all([
-    s.open(`${c.at}/diagram`, { as: ada }),
-    s.open(`${c.at}/diagram`, { as: ada, size: PHONE, theme: 'dark' }),
+    s.open(`${c.at}/diagram?view=how`, { as: ada }),
+    s.open(`${c.at}/diagram?view=how`, { as: ada, size: PHONE, theme: 'dark' }),
   ]);
 }, 90_000);
 afterAll(async () => {

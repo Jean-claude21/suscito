@@ -79,6 +79,13 @@ export function useTeam() {
         roles: team.definition.roles.filter((r) => r.who === id).map((r) => r.name),
         leads: team.definition.lead === id,
       }));
+  /** The projects still going they take part in. */
+  const projectsOf = (id: string) =>
+    (work?.projects ?? []).flatMap((project) => {
+      const d = project.definition;
+      const as = d.members.find((m) => m.id === id);
+      return as && !d.ended ? [{ project, part: as.part, leads: d.lead === id }] : [];
+    });
   /** The same in a few words: `Proofreads, Contents`. */
   const placeText = (id: string) =>
     placesOf(id)
@@ -92,6 +99,7 @@ export function useTeam() {
     isIn,
     placesOf,
     placeText,
+    projectsOf,
     people,
     all,
     who,

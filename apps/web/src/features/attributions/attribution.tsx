@@ -50,11 +50,16 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
   const d = found?.definition;
   const [name, setName] = useState(d?.name ?? '');
   const [purpose, setPurpose] = useState(d?.purpose ?? '');
-  const [wakes, setWakes] = useState(d?.wake.facts ?? []);
+  const asked = useSearch({ strict: false }) as {
+    team?: string;
+    role?: string;
+    who?: string;
+    wakes?: string;
+  };
+  const [wakes, setWakes] = useState(d?.wake.facts ?? (asked.wakes ? [asked.wakes] : []));
   const [start, setStart] = useState(d?.wake.start);
   const [mode, setMode] = useState<'any' | 'all'>(d?.wake.mode ?? 'any');
   // Given from the page of a team: its place is chosen already.
-  const asked = useSearch({ strict: false }) as { team?: string; role?: string; who?: string };
   const [holder, setHolder] = useState(d?.holder.id ?? asked.who ?? '');
   const [place, setPlace] = useState(() =>
     found ? placeKey(found.team, found.role) : asked.team ? placeKey(asked.team, asked.role) : null,
@@ -137,7 +142,7 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
               to: '/c/$company/diagram/$attribution',
               params: { company, attribution: made.id },
             });
-          else void go({ to: '/c/$company/diagram', params: { company } });
+          else void go({ to: '/c/$company/diagram', params: { company }, search: { view: 'how' } });
         },
       },
     );
@@ -457,7 +462,12 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
           onClose={() => remove(false)}
           onYes={() =>
             gone.mutate(undefined, {
-              onSuccess: () => void go({ to: '/c/$company/diagram', params: { company } }),
+              onSuccess: () =>
+                void go({
+                  to: '/c/$company/diagram',
+                  params: { company },
+                  search: { view: 'how' },
+                }),
             })
           }
         />

@@ -75,7 +75,7 @@ test('1. four places, what one pinned, and the settings apart', async () => {
 test('2 and 3. every page is two gestures away, and a place opens where it was left', async () => {
   for (const [where, names] of Object.entries({
     Applications: ['Clients', 'Commandes', 'Diagramme', 'Dossiers'],
-    Entreprise: ['Personnes et agents', 'Schéma', 'Fichiers', 'Mémoire'],
+    Entreprise: ['Organigramme', 'Personnes et agents', 'Fichiers', 'Mémoire'],
     Administration: [
       'Personnes',
       'Droits',

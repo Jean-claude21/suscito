@@ -15,7 +15,10 @@ export const nodesOf = (list: AttributionJ[]): Node[] =>
     gives: a.definition.result.fact,
   }));
 
-/** One lane per agent or person, time flows down, the wires are computed. */
+/** Where it stands: with its team, or with whoever holds it when it has none. */
+const laneOf = (a: AttributionJ) => a.team ?? a.definition.holder.id;
+
+/** One lane per team, time flows down, the wires are computed. */
 export function Canvas({
   team,
   list,
@@ -43,18 +46,36 @@ export function Canvas({
     return () => watch.disconnect();
   }, []);
 
-  const holders = team.all.filter((w) => list.some((a) => a.definition.holder.id === w.id));
+  const used = new Set(list.map(laneOf));
+  const groups = team.teams.filter((g) => used.has(g.id));
+  const holders = team.all.filter((w) => used.has(w.id));
   const nodes = nodesOf(list);
-  const lanes = holders.map((h) => h.id);
-  let g = layout(nodes, lanes, size.width - 4);
+  const placed = nodes.map((n, i) => ({ ...n, holder: laneOf(list[i]!) }));
+  const lanes = [...groups, ...holders].map((l) => l.id);
+  let g = layout(placed, lanes, size.width - 4);
   const zoom = fit ? Math.min(1, Math.max(0.45, (size.height - 90) / (g.height + 60), 0)) : 1;
-  if (zoom < 1) g = layout(nodes, lanes, (size.width - 4) / zoom);
+  if (zoom < 1) g = layout(placed, lanes, (size.width - 4) / zoom);
   const lit = (from: string, to: string) => path?.some((s) => s.id === to && s.from === from);
 
   return (
     <div className="sv" ref={box} tabIndex={0} role="region" aria-label={t('diagram_label')}>
       <div className="canvas" style={{ width: g.width, zoom }}>
         <div className="heads">
+          {groups.map(({ id, definition: d }) => (
+            <Link
+              key={id}
+              className="hd"
+              style={{ width: g.lane }}
+              to="/c/$company/teams/$team"
+              params={{ company, team: id }}
+              search={{ show: 'about' }}
+            >
+              <span>
+                <b>{d.name}</b>
+                <i>{t('n_attributions', { n: list.filter((a) => a.team === id).length })}</i>
+              </span>
+            </Link>
+          ))}
           {holders.map((w) => (
             <Link
               key={w.id}
@@ -133,6 +154,12 @@ export function Canvas({
                     <i>{wakesOf(a.definition.wake).join(', ')}</i>
                   </span>
                   <b>{a.definition.name}</b>
+                  {a.team && (
+                    <span className="held">
+                      <Face who={team.who(a.definition.holder.id)} size={16} />
+                      <i>{team.who(a.definition.holder.id)?.name}</i>
+                    </span>
+                  )}
                   {step >= 0 ? (
                     <em className="nb">{step + 1}</em>
                   ) : (

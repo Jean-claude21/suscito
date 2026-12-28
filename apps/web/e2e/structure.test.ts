@@ -37,7 +37,7 @@ test('1. a team above, one below it, who leads, what it aims at', async () => {
   const box = page.getByRole('dialog');
   for (const [name, above] of [['Direction'], ['Ventes', 'Direction']] as [string, string?][]) {
     await page.goto(`${s.world.url}${c.at}/teams`);
-    await page.getByRole('main').getByRole('button', { name: 'Nouvelle équipe' }).click();
+    await page.locator('#second').getByRole('button', { name: 'Nouvelle équipe' }).click();
     await box.getByLabel('Son nom').fill(name);
     await box.getByLabel('À quoi elle sert').fill('Un devis juste sous vingt-quatre heures.');
     if (above) {
@@ -95,7 +95,7 @@ test('4, 5 and 7. a role, what it answers for, and who takes it over', async () 
   await page.getByLabel('Que doit-il fournir ?').fill('Relance prête');
   await shot(page, 'attribution');
   await page.getByRole('button', { name: 'Ajouter au schéma' }).click();
-  await page.waitForURL(/diagram$/);
+  await page.waitForURL(/diagram\?view=how$/);
   await page.goto(`${s.world.url}${c.at}/teams/${id}?show=about`);
   await row.getByRole('link', { name: /Relancer un client/ }).waitFor();
 
@@ -138,8 +138,9 @@ test('9. beside every name: what they do, and where', async () => {
   await shot(page, 'agent');
   await page.goto(`${s.world.url}${c.at}/teams`);
   const main = page.getByRole('main');
-  await main.getByText('Relances, Ventes').waitFor();
-  await main.getByText('Responsable : Ada · Dépend de Direction').waitFor();
+  const row = main.getByRole('row').filter({ hasText: 'Basile' });
+  await row.getByText('Relances').waitFor();
+  await row.getByRole('link', { name: 'Ventes' }).waitFor();
   await shot(page, 'teams');
   // In a talk of several, the role is beside the name.
   const { id } = await team('Ventes');

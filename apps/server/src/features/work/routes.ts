@@ -1,6 +1,6 @@
 import { afterCommit, inSpace, KeteError, type Scoped } from '@kete/core';
 import { filesOf, type Piece } from '@kete/pieces';
-import { type Ask, read, Someone, TeamDefinition } from '@kete/work';
+import { type Ask, ProjectDefinition, read, Someone, TeamDefinition } from '@kete/work';
 import { z } from 'zod';
 import {
   access,
@@ -37,6 +37,7 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
       await beyond(c, async (tx) => ({
         agents: await work.agents(tx),
         teams: await work.teams(tx),
+        projects: await work.projects(tx),
         attributions: await work.attributions(tx),
         actions: work.actions,
         busy: await work.busy(tx),
@@ -150,6 +151,35 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
       await forgetRights(tx, id(c));
       await files.clear(tx, { kind: 'team', id: id(c) });
     });
+    changed(c);
+    return c.body(null, 204);
+  });
+  /** A project opens nothing to anyone: whoever leads it changes all of it. Only who manages begins one. */
+  co.post('/projects', may('work'), async (c) => {
+    const input = read(
+      z.object({ id: z.uuid().optional(), definition: ProjectDefinition }),
+      await json(c),
+    );
+    if (!allowed(c, 'manage')) {
+      const was = (await here(c, (tx) => work.projects(tx))).find((p) => p.id === input.id);
+      if (was?.definition.lead !== c.get('account').id) throw new KeteError('not_allowed', 403);
+    }
+    await areThere(c, input.definition.members);
+    const { id: known, definition } = input;
+    const saved = await here(c, (tx) =>
+      work.saveProject(tx, { definition, ...(known ? { id: known } : {}) }),
+    );
+    changed(c);
+    return c.json(saved);
+  });
+  co.put('/projects/:id/steps/:step', may('work'), async (c) => {
+    const { done } = read(z.object({ done: z.boolean() }), await json(c));
+    const by = allowed(c, 'manage') ? undefined : c.get('account').id;
+    const step = read(z.uuid(), c.req.param('step'));
+    return c.json(await here(c, (tx) => work.tickStep(tx, id(c), step, done, by)));
+  });
+  co.delete('/projects/:id', may('manage'), async (c) => {
+    await here(c, (tx) => work.removeProject(tx, id(c)));
     changed(c);
     return c.body(null, 204);
   });

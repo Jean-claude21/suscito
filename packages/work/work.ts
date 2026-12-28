@@ -13,10 +13,13 @@ import { createRequests } from './requests.ts';
 import { review } from './review.ts';
 import { createStarts } from './starts.ts';
 import { leaveTalk, talkOn, membersOf, setFollows, setMembers, type TalkMember } from './talks.ts';
+import { leaveProjects, projects, removeProject, saveProject, tickStep } from './projects.ts';
 import { leaveTeams, removeTeam, teams } from './teams.ts';
 import { createTrials } from './trials.ts';
 import { createWatches } from './watches.ts';
 import { createWords } from './words.ts';
+
+type Tail<T extends unknown[]> = T extends [unknown, ...infer Rest] ? Rest : never;
 
 /** Puts the parts of the engine together. Each knows only those made before it. */
 export function createWork({
@@ -71,6 +74,7 @@ export function createWork({
     saveAgent: holders.saveAgent,
     removeAgent: async (tx: Scoped, id: string) => {
       await holders.removeAgent(tx, id);
+      await leaveProjects(tx, id);
       await briefings.removeBriefings(tx, { agent: id });
     },
     review,
@@ -82,7 +86,19 @@ export function createWork({
     teams,
     saveTeam: holders.saveTeam,
     removeTeam,
-    leaveTeams,
+    projects,
+    saveProject,
+    tickStep: async (tx: Scoped, ...step: Tail<Parameters<typeof tickStep>>) => {
+      const moved = await tickStep(tx, ...step);
+      await kit.signal(tx, { kind: 'project.moved' });
+      return moved;
+    },
+    removeProject,
+    /** Someone goes: their teams and their projects go on without them. */
+    leave: async (tx: Scoped, who: string) => {
+      await leaveTeams(tx, who);
+      await leaveProjects(tx, who);
+    },
     attributions: holders.attributions,
     saveAttribution: holders.saveAttribution,
     removeAttribution: holders.removeAttribution,
