@@ -126,8 +126,9 @@ path.w.flow {
   .org-sheet {
     display: none;
   }
-  .org-tip {
-    padding: 16px 16px 0;
+  .org-tip,
+  .ph .only-drawn {
+    display: none;
   }
   .org-list {
     display: block;
@@ -145,6 +146,7 @@ path.w.flow {
   }
   .org-list .line {
     width: 100%;
+    margin: 0;
     text-align: left;
   }
   /* The team chosen takes the place of the list. */

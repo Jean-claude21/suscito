@@ -17,7 +17,7 @@ export interface Wire {
   to: string;
   d: string;
 }
-export const BOX = { height: 78, fact: 24, pitch: 144, top: 14 };
+export const BOX = { height: 90, fact: 24, pitch: 156, top: 14 };
 
 export const takers = (nodes: Node[], fact: string) => nodes.filter((n) => n.wakes.includes(fact));
 const before = (nodes: Node[], n: Node) =>

@@ -47,8 +47,8 @@ export const en: Record<keyof typeof fr, string> = {
   org_empty_tip: 'Create a first team: its roles and what it gives to the others appear here.',
   org_follows: 'The drawing follows this choice.',
   led_by_short: '{name}, leads',
-  n_more_roles: '{n|other role|other roles}',
-  n_attributions: '{n|responsibility|responsibilities}',
+  n_more_roles: '{n} {n|other role|other roles}',
+  n_attributions: '{n} {n|attribution|attributions}',
   what_passes: 'What passes between them',
   exchanges: 'Exchanges',
   it_receives: 'Receives',
@@ -61,7 +61,7 @@ export const en: Record<keyof typeof fr, string> = {
   link_team_of: 'Link {name} to another team',
   link_tip:
     'A link is not a line: it is work that passes. Say what {name} gives and to whom, then what the other team does with it.',
-  link_nothing: '{name} gives no result yet. Give it a responsibility first.',
+  link_nothing: '{name} gives no result yet. Give it an attribution first.',
   link_gives: '{name} gives',
   link_to: 'To the team',
   link_go: 'Say what it does with it',
@@ -72,6 +72,7 @@ export const en: Record<keyof typeof fr, string> = {
     'A project gathers people and agents from several teams, for the time of an objective.',
   project_name: 'Name of the project',
   project_name_ex: 'March fair',
+  project_aim: 'What is aimed at',
   project_why: 'Why',
   project_who: 'Who works on it',
   project_who_tip:

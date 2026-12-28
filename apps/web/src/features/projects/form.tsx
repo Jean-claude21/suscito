@@ -72,7 +72,7 @@ export function ProjectForm({
           onChange={(e) => setName(e.target.value)}
         />
       </Field>
-      <AimFields {...fields} />
+      <AimFields {...fields} label={t('project_aim')} />
       <Field label={t('project_why')}>
         <textarea
           className="inp"

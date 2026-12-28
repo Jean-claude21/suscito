@@ -74,10 +74,11 @@ export function useAim(of: Objective | null) {
 export function AimFields({
   typed: { text, now, target, unit, by, counted, fine },
   set,
-}: Pick<ReturnType<typeof useAim>, 'typed' | 'set'>) {
+  label = t('aim_text'),
+}: Pick<ReturnType<typeof useAim>, 'typed' | 'set'> & { label?: string }) {
   return (
     <>
-      <Field label={t('aim_text')}>
+      <Field label={label}>
         <textarea
           className="inp"
           rows={2}

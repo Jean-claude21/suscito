@@ -132,7 +132,7 @@ test('2, 3 and 7. beside it: what it knows, given and changed without leaving', 
 test('4 and 5. a team is made; what it shares reaches its agents', async () => {
   await page.goto(`${s.world.url}${c.at}/teams`);
   await shot(page, 'teams-none');
-  await page.getByRole('main').getByRole('button', { name: 'Nouvelle équipe' }).click();
+  await page.locator('#second').getByRole('button', { name: 'Nouvelle équipe' }).click();
   const box = page.getByRole('dialog');
   await box.getByLabel('Son nom').fill('Contenu');
   await box.getByLabel('À quoi elle sert').fill('Une annonce claire par semaine.');

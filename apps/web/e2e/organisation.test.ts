@@ -164,7 +164,7 @@ test('6 and 8. a project: an aim, people of several teams, steps', async () => {
   const box = page.getByRole('dialog');
   await box.getByLabel('Nom du projet').fill('Salon du bois');
   expect(await box.getByRole('button', { name: 'Enregistrer' }).isDisabled()).toBe(true);
-  await box.getByLabel('Ce que l’équipe veut atteindre').fill('Repartir avec 20 contacts sérieux');
+  await box.getByLabel('Ce qu’on veut atteindre').fill('Repartir avec 20 contacts sérieux');
   await box.getByLabel('À atteindre').fill('20');
   await box.getByLabel('Mesuré en').fill('contacts');
   for (const name of ['Bea', 'Nora'])
@@ -184,7 +184,7 @@ test('6 and 8. a project: an aim, people of several teams, steps', async () => {
     await main.getByRole('button', { name: 'Ajouter une étape' }).click();
     await box.getByLabel('Ce qu’il faut faire').fill(name);
     await box.getByLabel('Qui s’en charge').selectOption({ label: who });
-    await box.getByLabel('Pour le').fill(by);
+    await box.getByLabel('Pour le', { exact: true }).fill(by);
     await box.getByRole('button', { name: 'Enregistrer' }).click();
     await main.getByRole('checkbox', { name: new RegExp(name) }).waitFor();
   }
@@ -209,7 +209,7 @@ test('9 and 10. everyone with their roles and projects; a project is pinned and 
   await shot(page, 'people');
   await page.getByRole('main').getByRole('button', { name: 'Agents' }).click();
   expect(await row.count()).toBe(0);
-  await second(page).getByRole('button', { name: 'Épingler Salon du bois' }).click();
+  await second(page).getByRole('button', { name: 'Épingler « Salon du bois »' }).click();
   await page.locator('#side').getByRole('link', { name: 'Salon du bois' }).waitFor();
   await page.keyboard.press('Control+k');
   await page.keyboard.type('salon');

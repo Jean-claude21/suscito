@@ -37,6 +37,11 @@
   gap: 3px;
   flex: none;
 }
+@media (max-width: 860px) {
+  .prj-band {
+    padding: 16px 16px 24px;
+  }
+}
 .prj-m {
   display: grid;
   gap: 6px;

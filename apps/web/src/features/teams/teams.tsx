@@ -105,8 +105,8 @@ function One({ who }: { who: Who }) {
           </span>
         ))}
       </span>
-      <span role="cell" className={who.kind === 'agent' ? `m-${who.mood}` : 'tx'}>
-        {moodText(who)}
+      <span role="cell" className={who.kind === 'agent' ? `m-${who.mood}` : ''}>
+        {who.kind === 'agent' && moodText(who)}
       </span>
     </div>
   );

@@ -42,7 +42,7 @@ export function Organisation() {
               icon="swap"
               name={t(gifts ? 'hide_gifts' : 'show_gifts')}
               aria-pressed={gifts}
-              className={gifts ? 'on' : ''}
+              className={`only-drawn ${gifts ? 'on' : ''}`}
               onClick={() => showGifts(!gifts)}
             />
           )}
