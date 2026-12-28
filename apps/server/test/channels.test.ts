@@ -20,7 +20,9 @@ describe.skipIf(!url)('channels and threads, through the door', () => {
 
   beforeAll(async () => {
     world = await createWorld(url!);
-    [ada, bob, eve] = await Promise.all(['ada', 'bob', 'eve'].map((n) => world.person(n)));
+    ada = await world.person('ada');
+    bob = await world.person('bob');
+    eve = await world.person('eve');
     const home = await world.company(ada);
     at = home.path;
     nora = home.nora.id;

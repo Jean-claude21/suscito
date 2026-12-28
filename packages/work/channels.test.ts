@@ -191,8 +191,7 @@ describe.skipIf(!url)('channels and threads', () => {
   it('archived, it is read and found, and nobody writes in it until it opens again', async () => {
     const id = await open({ kind: 'talk', name: 'Past', team });
     const said = await say(id, 'An old measure');
-    const set = (state: 'open' | 'closed') =>
-      here((tx) => work.setCase(tx, id, { state }, person('ann')));
+    const set = (state: 'open' | 'closed') => here((tx) => work.setCase(tx, id, { state }));
     await set('closed');
     await expect(say(id, 'More')).rejects.toEqual(coded('talk_closed'));
     await expect(say(id, 'More', person('bob'), said.id)).rejects.toEqual(coded('talk_closed'));
