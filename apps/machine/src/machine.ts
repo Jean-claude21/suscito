@@ -44,6 +44,14 @@ export function startMachine(options: MachineOptions): {
   const stopping = new AbortController();
   const at = new Set<Promise<void>>();
   let more = false;
+  /** What can be stopped by itself, by run. Told of before it began here, one never begins. */
+  const halts = new Map<string, AbortController>();
+  const halt = (run: string) => {
+    if (!halts.has(run)) halts.set(run, new AbortController());
+    // Of another machine, or over: soon forgotten.
+    setTimeout(() => halts.get(run)?.signal.aborted && halts.delete(run), 60_000).unref();
+    return halts.get(run)!;
+  };
   /** Those that cannot work now, and until when. Signed out: until this program starts again. */
   const out = new Map<string, number>();
   const able = () => agents.filter((a) => (out.get(a.id) ?? 0) <= Date.now());
@@ -104,7 +112,9 @@ export function startMachine(options: MachineOptions): {
       const job = (await answer.json()) as Job;
       log(`begins ${job.run}`);
       let program = '';
+      if (!halts.has(job.run)) halts.set(job.run, new AbortController());
       const end = await pass(job, (id) => (program = id));
+      halts.delete(job.run);
       log(`ends ${job.run}: ${end.how}`);
       await report(job, { ...end, ...(program && { program }) });
     }
@@ -152,7 +162,7 @@ export function startMachine(options: MachineOptions): {
         ...(waiting && { ready: waiting.ready }),
         door: job.door,
         prompt: job.prompt,
-        signal: stopping.signal,
+        signal: AbortSignal.any([stopping.signal, halts.get(job.run)!.signal]),
         onStep(step) {
           if (step.kind !== 'tool') return voice?.more(step.text);
           if (step.ours) onBegun();
@@ -160,7 +170,8 @@ export function startMachine(options: MachineOptions): {
         },
         ...(models ? { models } : {}),
       });
-      if (end.how === 'done') void getReady(agent).catch(() => {});
+      if (end.how === 'done' || halts.get(job.run)!.signal.aborted)
+        void getReady(agent).catch(() => {});
       return end;
     } finally {
       voice?.end();
@@ -274,6 +285,7 @@ export function startMachine(options: MachineOptions): {
           text = lines.pop() ?? '';
           for (const said of lines) {
             if (said === 'data: work') work();
+            if (said.startsWith('data: stop:')) halt(said.slice(11)).abort();
             if (said.startsWith('data: sign-in:')) void signIn(said.slice(14));
             if (!said.startsWith('data: version:')) continue;
             if (version && version !== said && options.follow) {

@@ -158,7 +158,8 @@ createInterface({ input: process.stdin }).on('line', async (line) => {
     return limit();
   }
   // Writes as a real one does: a word after another.
-  const slow = /"text":"SLOW ([^"]+)"/.exec(m.params.prompt[0].text)?.[1];
+  const said = [...m.params.prompt[0].text.matchAll(/"text":"([^"]*)"/g)].at(-1)?.[1] ?? '';
+  const slow = /^(?:@\w+ )?SLOW (.+)/.exec(said)?.[1];
   if (slow && !m.params.prompt[0].text.includes('stay_silent')) {
     for (const word of slow.split(' ')) {
       const update = { sessionUpdate: 'agent_message_chunk', content: { text: `${word} ` } };

@@ -60,6 +60,10 @@ export function tellMessage(m: Message, who: Name) {
   return {
     by: who(m.actor),
     text: m.text,
+    ...(m.gone ? { taken_back: true } : {}),
+    ...(m.edited ? { corrected_since: true } : {}),
+    // Only which: read through the door, it goes to whoever may see it.
+    ...(m.records.length ? { records_joined: m.records } : {}),
     ...(m.useful === null ? {} : { they_found_it: m.useful ? 'useful' : 'not useful' }),
     ...(m.piece ? { shown: m.piece } : {}),
     ...(m.pinned ? { pinned: true } : {}),

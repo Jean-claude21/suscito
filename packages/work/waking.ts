@@ -32,6 +32,7 @@ const CANDIDATES = 40;
 const LESSONS = 8;
 /** Calls every agent there, in the languages of the application. */
 const ALL = /(?<![\p{L}\p{N}])@(équipe|equipe|team)(?![\p{L}\p{N}])/iu;
+export const callsAll = (text: string) => ALL.test(text);
 
 export function createWaking({
   base,
@@ -97,7 +98,7 @@ export function createWaking({
       );
       if (rows[0]!.n >= CALLS) return;
     }
-    const all = said.actor.kind === 'person' && ALL.test(said.text);
+    const all = said.actor.kind === 'person' && callsAll(said.text);
     if (all || named.length) {
       for (const { id } of all ? talk.members : named)
         await wake(tx, talk, said, id, { must: true });
