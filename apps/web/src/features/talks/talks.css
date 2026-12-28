@@ -65,9 +65,87 @@
 .lnm > span:not(.hu) {
   flex: 1 1 60%;
 }
-.lnm .seg {
-  margin-left: 40px;
-}
 .lnm a:hover {
   text-decoration: underline;
+}
+
+/* Who answers */
+.why1 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--t3);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.why1 svg {
+  flex: none;
+}
+.cv-i > .why1.end {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin: 6px 0 0;
+}
+.why1 .ask1 {
+  min-height: 28px;
+  color: var(--acc-ink);
+  font-weight: 550;
+}
+.why1 .ask1:hover {
+  text-decoration: underline;
+}
+.who1 {
+  display: grid;
+  gap: 8px;
+  max-width: 460px;
+  padding: 14px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--card);
+}
+.cv-i > .who1 {
+  margin: 10px 0 0 auto;
+}
+.who1 h3 {
+  color: inherit;
+  font-size: 14px;
+}
+.who1 > button:not(.btn) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r2);
+  text-align: left;
+}
+.who1 > button:not(.btn):hover {
+  background: var(--sec-h);
+}
+.who1 :is(b, i) {
+  display: block;
+  line-height: 1.4;
+}
+.who1 i {
+  color: var(--t3);
+  font-size: 12.5px;
+}
+.who1 .btn {
+  justify-self: start;
+}
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  color: var(--t3);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.hint > :first-child {
+  flex: none;
+}
+.line i.all {
+  white-space: normal;
 }

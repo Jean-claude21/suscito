@@ -15,7 +15,7 @@ import {
   Sure,
 } from '@kete/ui';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useRef, useState } from 'react';
 import {
   ApiError,
   call,
@@ -210,8 +210,22 @@ function Board({ board, title, onGone }: { board: KeptBoardJ; title: boolean; on
   });
   const mine = board.owner === me.id || mayManage;
   // Shown as it will be, while it is being written.
-  const tiles = save.isPending ? save.variables.tiles : board.tiles;
-  const set = (next: Tile[]) => save.mutate({ ...board, tiles: next });
+  const [wanted, want] = useState<Tile[] | null>(null);
+  const tiles = wanted ?? board.tiles;
+  const line = useRef<Promise<KeptBoardJ>>(null);
+  // One after the other: each begins from what the one before made.
+  const set = (next: Tile[]) => {
+    want(next);
+    const turn = (line.current ?? Promise.resolve(board))
+      .catch(() => board)
+      .then(({ version }) =>
+        save.mutateAsync({ ...board, version: Math.max(version, board.version), tiles: next }),
+      );
+    line.current = turn;
+    const over = () => line.current === turn && want(null);
+    // What went wrong is told by the mutation.
+    turn.then(over, over);
+  };
   const shift = (at: number, by: number) => {
     const next = [...tiles];
     next.splice(at + by, 0, ...next.splice(at, 1));

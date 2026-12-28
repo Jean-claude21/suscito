@@ -1,0 +1,678 @@
+{
+  "companies": {
+    "workshop": {
+      "here": [
+        {
+          "name": "Nora",
+          "role": "Rédaction et réseaux sociaux",
+          "given": [
+            ["role", "Accueil et rédaction, équipe Marketing"],
+            ["attribution", "Répondre aux avis des clients"],
+            ["skill", "Écrire un message court dans le ton de l'atelier"]
+          ]
+        },
+        {
+          "name": "Max",
+          "role": "Création visuelle",
+          "given": [
+            ["role", "Visuels, équipe Marketing"],
+            ["skill", "Préparer une affiche, une bannière ou un logo"],
+            ["skill", "Retoucher une photo de meuble"]
+          ]
+        },
+        {
+          "name": "Basile",
+          "role": "Devis",
+          "given": [
+            ["role", "Devis, équipe Ventes"],
+            ["attribution", "Préparer un devis à partir d'une demande"],
+            ["skill", "Calculer le prix d'un meuble selon le bois et les dimensions"],
+            ["lesson", "Une livraison à plus de 50 km se facture en plus"]
+          ]
+        },
+        {
+          "name": "Lira",
+          "role": "Atelier",
+          "given": [
+            ["role", "Planning de l'atelier, équipe Fabrication"],
+            ["attribution", "Suivre le stock de bois"],
+            ["skill", "Donner une date de livraison"]
+          ]
+        }
+      ],
+      "elsewhere": [
+        {
+          "name": "Otto",
+          "role": "Comptabilité",
+          "given": [
+            ["role", "Factures, équipe Administration"],
+            ["attribution", "Relancer les factures en retard"],
+            ["skill", "Préparer la déclaration de TVA"]
+          ]
+        },
+        {
+          "name": "Iris",
+          "role": "Recrutement",
+          "given": [
+            ["role", "Embauches, équipe Administration"],
+            ["skill", "Écrire une offre d'emploi et trier les candidatures"]
+          ]
+        }
+      ]
+    },
+    "clinic": {
+      "here": [
+        {
+          "name": "Theo",
+          "role": "Bookings",
+          "given": [
+            ["role", "Appointments, Front desk team"],
+            ["attribution", "Fill cancelled slots"],
+            ["skill", "Move or cancel an appointment"]
+          ]
+        },
+        {
+          "name": "Mila",
+          "role": "Billing",
+          "given": [
+            ["role", "Invoices and insurance, Finance team"],
+            ["attribution", "Chase unpaid invoices"],
+            ["skill", "Explain what an insurance plan covers"]
+          ]
+        },
+        {
+          "name": "Sam",
+          "role": "Patient information",
+          "given": [
+            ["role", "Leaflets, Care team"],
+            ["skill", "Write aftercare instructions in plain words"],
+            ["lesson", "Patients under 16 receive the version for parents"]
+          ]
+        },
+        {
+          "name": "Kim",
+          "role": "Supplies",
+          "given": [
+            ["role", "Orders and stock, Operations team"],
+            ["attribution", "Reorder what runs out"],
+            ["skill", "Compare suppliers"]
+          ]
+        }
+      ],
+      "elsewhere": [
+        {
+          "name": "Ravi",
+          "role": "IT support",
+          "given": [
+            ["role", "Computers and accounts, IT team"],
+            ["skill", "Reset a password and fix a printer"]
+          ]
+        },
+        {
+          "name": "Lou",
+          "role": "Social media",
+          "given": [
+            ["role", "Posts, Communication team"],
+            ["skill", "Write a post and choose its picture"]
+          ]
+        }
+      ]
+    }
+  },
+  "questions": [
+    {
+      "in": "workshop",
+      "say": "Combien coûterait une table en noyer de 180 par 90 ?",
+      "want": {
+        "one": "Basile"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "Madame Aubry demande un tarif pour sa bibliothèque",
+      "want": {
+        "one": "Basile"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "Il nous reste assez de chêne pour six chaises ?",
+      "want": {
+        "one": "Lira"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "On peut livrer l'Hôtel du Parc avant la fin du mois ?",
+      "want": {
+        "one": "Lira"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "Il faudrait une affiche pour le salon de samedi",
+      "want": {
+        "one": "Max"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "La photo du buffet est trop sombre, quelqu'un peut l'éclaircir ?",
+      "want": {
+        "one": "Max"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "Un client nous a laissé une mauvaise note ce matin, que lui dire ?",
+      "want": {
+        "one": "Nora"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "Trouvez-moi une phrase d'accroche pour la nouvelle collection",
+      "want": {
+        "one": "Nora"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "Est-ce qu'on facture le transport jusqu'à Annecy ? C'est à 80 km",
+      "want": {
+        "one": "Basile"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "Quand est-ce que l'atelier aura une place pour commencer un dressing ?",
+      "want": {
+        "one": "Lira"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "Préparez l'annonce de notre fermeture d'août pour les clients",
+      "want": {
+        "one": "Nora"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "Le logo ne passe pas sur fond noir",
+      "want": {
+        "one": "Max"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "Bien reçu, merci à tous !",
+      "want": "quiet"
+    },
+    {
+      "in": "workshop",
+      "say": "Je suis en rendez-vous jusqu'à 15 h",
+      "want": "quiet"
+    },
+    {
+      "in": "workshop",
+      "say": "Tu manges où ce midi, Claire ?",
+      "want": "quiet"
+    },
+    {
+      "in": "workshop",
+      "say": "😂😂",
+      "want": "quiet"
+    },
+    {
+      "in": "workshop",
+      "say": "Awa, tu as pu déposer ta voiture au garage ?",
+      "want": "quiet"
+    },
+    {
+      "in": "workshop",
+      "say": "Ok je m'en occupe demain matin",
+      "want": "quiet"
+    },
+    {
+      "in": "workshop",
+      "say": "Quelles factures ne sont pas encore payées ?",
+      "want": {
+        "elsewhere": "Otto"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "On cherche un menuisier, il faudrait publier l'offre d'emploi",
+      "want": {
+        "elsewhere": "Iris"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "La TVA de ce trimestre est prête ?",
+      "want": {
+        "elsewhere": "Otto"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "Qui peut me réserver un billet de train pour Lyon jeudi ?",
+      "want": "none"
+    },
+    {
+      "in": "workshop",
+      "say": "Quelle assurance prendre pour le camion ?",
+      "want": "none"
+    },
+    {
+      "in": "workshop",
+      "say": "Et en chêne ?",
+      "before": [
+        ["Awa", "Combien pour une table en noyer de 180 ?"],
+        ["Basile", "1 704 € TTC, livraison comprise."]
+      ],
+      "want": {
+        "one": "Basile"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "Plus court s'il te plaît",
+      "before": [
+        ["Awa", "Un texte pour l'ouverture de samedi ?"],
+        [
+          "Nora",
+          "Samedi, l'atelier ouvre ses portes : venez toucher le bois, voir les machines et poser vos questions."
+        ]
+      ],
+      "want": {
+        "one": "Nora"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "Parfait, merci",
+      "before": [
+        ["Awa", "On a du noyer ?"],
+        ["Lira", "Oui, pour deux commandes."]
+      ],
+      "want": "quiet"
+    },
+    {
+      "in": "workshop",
+      "say": "Et tu peux en faire une version carrée ?",
+      "before": [
+        ["Awa", "Une bannière pour le site ?"],
+        ["Max", "La voici, en 1600 par 400."]
+      ],
+      "want": {
+        "one": "Max"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "Il faut une publication complète pour lundi, texte et image",
+      "want": {
+        "several": ["Nora", "Max"]
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "How much would a walnut desk cost?",
+      "want": {
+        "one": "Basile"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "Le client veut savoir le prix et la date de livraison de son armoire",
+      "want": {
+        "several": ["Basile", "Lira"]
+      }
+    },
+    {
+      "in": "clinic",
+      "say": "Mrs Green can't come tomorrow, can we find her another time?",
+      "want": {
+        "one": "Theo"
+      }
+    },
+    {
+      "in": "clinic",
+      "say": "Does her plan pay for a crown?",
+      "want": {
+        "one": "Mila"
+      }
+    },
+    {
+      "in": "clinic",
+      "say": "We are nearly out of gloves",
+      "want": {
+        "one": "Kim"
+      }
+    },
+    {
+      "in": "clinic",
+      "say": "What should a patient eat after an extraction?",
+      "want": {
+        "one": "Sam"
+      }
+    },
+    {
+      "in": "clinic",
+      "say": "There is a hole in the schedule on Friday at 10",
+      "want": {
+        "one": "Theo"
+      }
+    },
+    {
+      "in": "clinic",
+      "say": "Who still owes us money from November?",
+      "want": {
+        "one": "Mila"
+      }
+    },
+    {
+      "in": "clinic",
+      "say": "Is there a cheaper place to buy masks?",
+      "want": {
+        "one": "Kim"
+      }
+    },
+    {
+      "in": "clinic",
+      "say": "I need a sheet for the parents of a ten year old after a filling",
+      "want": {
+        "one": "Sam"
+      }
+    },
+    {
+      "in": "clinic",
+      "say": "The printer at the front desk is stuck again",
+      "want": {
+        "elsewhere": "Ravi"
+      }
+    },
+    {
+      "in": "clinic",
+      "say": "Could someone announce our new opening hours on Instagram?",
+      "want": {
+        "elsewhere": "Lou"
+      }
+    },
+    {
+      "in": "clinic",
+      "say": "I can't log in this morning, my password expired",
+      "want": {
+        "elsewhere": "Ravi"
+      }
+    },
+    {
+      "in": "clinic",
+      "say": "Good morning everyone",
+      "want": "quiet"
+    },
+    {
+      "in": "clinic",
+      "say": "I'll take the late shift on Thursday then",
+      "want": "quiet"
+    },
+    {
+      "in": "clinic",
+      "say": "Thanks Bob, see you at lunch",
+      "want": "quiet"
+    },
+    {
+      "in": "clinic",
+      "say": "Bob, did you sleep better?",
+      "want": "quiet"
+    },
+    {
+      "in": "clinic",
+      "say": "Which restaurant for the team dinner?",
+      "want": "none"
+    },
+    {
+      "in": "clinic",
+      "say": "Can we get a lawyer's opinion on the new lease?",
+      "want": "none"
+    },
+    {
+      "in": "clinic",
+      "say": "And on Thursday afternoon?",
+      "before": [
+        ["Ann", "Any free slot on Wednesday?"],
+        ["Theo", "Wednesday is full."]
+      ],
+      "want": {
+        "one": "Theo"
+      }
+    },
+    {
+      "in": "clinic",
+      "say": "Un patient demande à décaler son rendez-vous de lundi",
+      "want": {
+        "one": "Theo"
+      }
+    },
+    {
+      "in": "clinic",
+      "say": "Great, that's all I needed",
+      "before": [
+        ["Ann", "Does the basic plan cover cleaning?"],
+        ["Mila", "Yes, twice a year."]
+      ],
+      "want": "quiet"
+    }
+  ],
+  "unseen": [
+    {
+      "in": "workshop",
+      "say": "Le client trouve que c'est trop cher, on peut baisser ?",
+      "want": {
+        "one": "Basile"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "Il faut commander des planches de frêne",
+      "want": {
+        "one": "Lira"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "Quelqu'un a répondu au commentaire de M. Petit sur Google ?",
+      "want": {
+        "one": "Nora"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "Je voudrais une image du banc sur fond blanc",
+      "want": {
+        "one": "Max"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "Pourquoi la commande Keller a pris du retard ?",
+      "want": {
+        "one": "Lira"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "Une remise de 10 % sur deux lits, ça ferait combien ?",
+      "want": {
+        "one": "Basile"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "L'Hôtel du Parc n'a toujours pas réglé",
+      "want": {
+        "elsewhere": "Otto"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "J'ai reçu trois CV ce matin, il faudrait les regarder",
+      "want": {
+        "elsewhere": "Iris"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "Quel temps fera-t-il samedi pour le salon ?",
+      "want": "none"
+    },
+    {
+      "in": "workshop",
+      "say": "Il faut traduire le contrat en allemand",
+      "want": "none"
+    },
+    {
+      "in": "workshop",
+      "say": "Super boulot tout le monde",
+      "want": "quiet"
+    },
+    {
+      "in": "workshop",
+      "say": "Claire, je t'appelle dans cinq minutes",
+      "want": "quiet"
+    },
+    {
+      "in": "workshop",
+      "say": "J'ai garé la camionnette derrière",
+      "want": "quiet"
+    },
+    {
+      "in": "workshop",
+      "say": "D'accord pour moi",
+      "before": [["Claire", "On se voit à 10 h ?"]],
+      "want": "quiet"
+    },
+    {
+      "in": "workshop",
+      "say": "Mets plutôt une photo de l'escalier",
+      "before": [
+        ["Awa", "Une affiche pour le salon ?"],
+        ["Max", "La voici, avec la photo du buffet."]
+      ],
+      "want": {
+        "one": "Max"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "Et si on le fait en deux fois ?",
+      "before": [
+        ["Claire", "Un prix pour la bibliothèque des Aubry ?"],
+        ["Basile", "3 200 € TTC, pose comprise."]
+      ],
+      "want": {
+        "one": "Basile"
+      }
+    },
+    {
+      "in": "workshop",
+      "say": "Can we deliver before Christmas?",
+      "want": {
+        "one": "Lira"
+      }
+    },
+    {
+      "in": "clinic",
+      "say": "Two people cancelled this afternoon",
+      "want": {
+        "one": "Theo"
+      }
+    },
+    {
+      "in": "clinic",
+      "say": "Why was this patient charged twice?",
+      "want": {
+        "one": "Mila"
+      }
+    },
+    {
+      "in": "clinic",
+      "say": "Please order more anaesthetic",
+      "want": {
+        "one": "Kim"
+      }
+    },
+    {
+      "in": "clinic",
+      "say": "Is there something we can hand out about whitening?",
+      "want": {
+        "one": "Sam"
+      }
+    },
+    {
+      "in": "clinic",
+      "say": "My screen stays black",
+      "want": {
+        "elsewhere": "Ravi"
+      }
+    },
+    {
+      "in": "clinic",
+      "say": "We need a post for World Smile Day",
+      "want": {
+        "elsewhere": "Lou"
+      }
+    },
+    {
+      "in": "clinic",
+      "say": "Who can repaint the waiting room?",
+      "want": "none"
+    },
+    {
+      "in": "clinic",
+      "say": "Bob, your daughter called",
+      "want": "quiet"
+    },
+    {
+      "in": "clinic",
+      "say": "I'm off next week",
+      "want": "quiet"
+    },
+    {
+      "in": "clinic",
+      "say": "Shorter please, one page",
+      "before": [
+        ["Ann", "A sheet about braces?"],
+        ["Sam", "Here it is, on three pages."]
+      ],
+      "want": {
+        "one": "Sam"
+      }
+    },
+    {
+      "in": "clinic",
+      "say": "Perfect",
+      "before": [
+        ["Ann", "Move Mr Hill to Friday"],
+        ["Theo", "Done, Friday at 9."]
+      ],
+      "want": "quiet"
+    },
+    {
+      "in": "clinic",
+      "say": "Combien de rendez-vous demain ?",
+      "want": {
+        "one": "Theo"
+      }
+    },
+    {
+      "in": "clinic",
+      "say": "Le fournisseur a augmenté ses prix, on a une autre option ?",
+      "want": {
+        "one": "Kim"
+      }
+    }
+  ]
+}

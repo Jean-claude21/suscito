@@ -19,6 +19,7 @@ import { briefingRoutes } from './features/briefings/index.ts';
 import { workRoutes } from './features/work/index.ts';
 import { toolBack, toolRoutes } from './features/tools/index.ts';
 import { type Calling, callRoutes } from './features/calls/index.ts';
+import type { Reader } from './platform/reader.ts';
 import type { Voice } from './platform/voice.ts';
 import type { Env, Services } from './platform/http.ts';
 import { pump } from './platform/line.ts';
@@ -30,6 +31,7 @@ export interface AppOptions extends Services {
   pages?: Pages;
   machine?: Uint8Array;
   voice?: Voice;
+  reader?: Reader;
   voiceSeconds: number;
   calling: Calling;
   /** How this application describes itself to the services people connect. */
@@ -86,7 +88,7 @@ export function createApp(options: AppOptions) {
     c.set('account', account);
     await next();
   });
-  accountRoutes(app, { ...options, voice: !!options.voice });
+  accountRoutes(app, { ...options, voice: !!options.voice, sorts: !!options.reader });
   ownMachineRoutes(app, options);
   deviceRoutes(app, options);
   noticeRoutes(app, options);

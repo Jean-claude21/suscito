@@ -7,11 +7,8 @@ import { read } from './read.ts';
 export interface TalkMember {
   kind: 'agent' | 'person';
   id: string;
-  follows: Follows;
   seen: number;
 }
-/** What an agent is told of: every message, or those that name it. */
-export type Follows = 'all' | 'named';
 export type Who = z.output<typeof Someone>;
 /** Someone present, by the name others call them. */
 export interface Named {
@@ -42,13 +39,13 @@ export function namedIn(text: string, present: Named[]): Named[] {
 
 export async function membersOf(tx: Scoped, talk: string): Promise<TalkMember[]> {
   const { rows } = await tx.query<TalkMember>(
-    `select kind, id, follows, seen::float8 as seen from talk_members where case_id = $1 order by position`,
+    `select kind, id, seen::float8 as seen from talk_members where case_id = $1 order by position`,
     [talk],
   );
   return rows;
 }
 
-/** These are in it from now on, and no one else. Who was there keeps what they chose and read. */
+/** These are in it from now on, and no one else. Who was there keeps what they read. */
 export async function place(tx: Scoped, talk: string, given: Who[]): Promise<void> {
   const members = once(given);
   const agents = members.flatMap((m) => (m.kind === 'agent' ? [m.id] : []));
@@ -206,20 +203,6 @@ export async function leaveTalk(tx: Scoped, id: string, who: string): Promise<vo
   const held = await hold(tx, id);
   if (held.agent || held.team || held.pair) throw new KeteError('not_a_group', 409);
   await tx.query('delete from talk_members where case_id = $1 and id = $2', [id, who]);
-}
-
-export async function setFollows(
-  tx: Scoped,
-  id: string,
-  who: string,
-  follows: Follows,
-): Promise<void> {
-  await hold(tx, id);
-  const { rowCount } = await tx.query(
-    `update talk_members set follows = $3 where case_id = $1 and id = $2 and kind = 'agent'`,
-    [id, who, follows],
-  );
-  if (!rowCount) throw new KeteError('agent_unknown', 404);
 }
 
 /** Someone read it to the end. Tells whether that was new. */

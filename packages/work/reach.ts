@@ -5,7 +5,7 @@ import type { Holders } from './holders.ts';
 import type { Matters } from './matters.ts';
 import { type Agent, type Case, json, type Kit, type Limit, type Run } from './model.ts';
 import { lastPerson, markSeen, openTalk } from './talks.ts';
-import type { Words } from './words.ts';
+import type { Waking } from './waking.ts';
 
 /** Something of the base that was read: all of a model, or one record. */
 export interface Touched {
@@ -18,7 +18,7 @@ interface Now {
   agent: Agent;
   access: Access;
   asker: string | null;
-  present: Awaited<ReturnType<Words['present']>>;
+  present: Awaited<ReturnType<Waking['present']>>;
 }
 const OPEN: Limit = { access: { level: 'manage' }, cases: 'write' };
 
@@ -39,7 +39,7 @@ export function createReach({
   lockCase,
   signal,
   present,
-}: Kit & Holders & Matters & Words) {
+}: Kit & Holders & Matters & Waking) {
   /** Whom it works for in a talk: whoever asked, or the person it is alone with. */
   async function askerOf(tx: Scoped, run: Run, held: Case): Promise<string | null> {
     if (held.kind !== 'talk') return null;

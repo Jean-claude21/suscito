@@ -6,6 +6,7 @@ import type { Piece } from '@kete/pieces';
 import type { z } from 'zod';
 import { AgentDefinition, Attribution, type FactRef } from './domain.ts';
 import type { TalkMember } from './talks.ts';
+import type { Called, Route } from './waking.ts';
 
 export interface Agent {
   id: string;
@@ -44,6 +45,8 @@ export interface Case {
   record: string | null;
   /** Several people and agents, chosen freely: one may come in, go, and rename it. */
   group: boolean;
+  /** The agent that answers when nobody is named and none was given what answers; `none`: nobody. */
+  lead: string | null;
   members: TalkMember[];
 }
 /** As it stands in a list, for who looks. */
@@ -93,6 +96,8 @@ export interface Run {
   asker: string | null;
   /** The talk it was asked in, when its answer went to them alone. */
   asideOf: string | null;
+  /** In a group, what made it the one to answer. */
+  because: Called | null;
   /** Between two briefings: something moved, and it speaks only if it matters. */
   watching: boolean;
   problem: string | null;
@@ -152,6 +157,8 @@ export interface Message {
   through: string | null;
   /** The answer went to one person alone: some of those present may not see these models. */
   aside: { talk: string; to: string; models: string[] } | null;
+  /** To whom it goes, when it names no one. */
+  route: Route | null;
   position: number;
   at: Date;
 }
@@ -189,6 +196,8 @@ export type Signal =
   | { kind: 'said'; case: string; by: Actor; text: string; to: string[] }
   /** Something that the whole space may see happened. */
   | { kind: 'news'; by: Actor }
+  /** A message names no one: a reader says to whom it goes. */
+  | { kind: 'to_route'; message: string }
   | { kind: 'action.ready'; action: string }
   | { kind: 'case.moved'; case: string }
   /** A project moved: every open screen shows it. */
@@ -214,6 +223,8 @@ export interface WorkOptions {
   briefingTitle?: (tx: Scoped, person: string) => Promise<string>;
   /** The names of people, who are known to the application only. */
   peopleNames?: (tx: Scoped, ids: string[]) => Promise<Map<string, string>>;
+  /** Whether something reads the messages that name no one, on `to_route`. */
+  reads?: boolean;
   /** Every person here, by name: on a record, one calls whoever is needed. */
   people?: (tx: Scoped) => Promise<{ id: string; name: string }[]>;
 }
@@ -229,16 +240,16 @@ export const BACKS = 12;
 export const AGENT = 'id, owner, definition';
 export const CASE = `id, kind, title, state, agent_id as agent, created_by as by,
   created_at as created, moved_at as moved, private, team_id as team,
-  record_id as record, tries,
+  record_id as record, tries, lead,
   (kind = 'talk' and agent_id is null and team_id is null and record_id is null and pair is null) as "group",
-  (select coalesce(jsonb_agg(jsonb_build_object('kind', t.kind, 'id', t.id, 'follows', t.follows,
+  (select coalesce(jsonb_agg(jsonb_build_object('kind', t.kind, 'id', t.id,
      'seen', t.seen) order by t.position), '[]') from talk_members t where t.case_id = cases.id) as members`;
 export const FACT =
   'id, case_id as "case", name, version, values, outside, actor, run_id as run, at';
 export const RUN = `id, case_id as "case", attribution_id as attribution,
   attribution_version as "attributionVersion", agent_id as agent, owner, state, woken, note, refusals,
   attempts, must, not_before as "notBefore", back, briefing_id as briefing, since, watching, call,
-  asker, aside_of as "asideOf",
+  asker, aside_of as "asideOf", because,
   problem, created_at as created, started_at as started,
   ended_at as ended`;
 export const ACTION =
@@ -255,7 +266,7 @@ export const ASK = `id, case_id as "case", run_id as run, action_id as action, c
      on v.attribution_id = r.attribution_id and v.version = r.attribution_version
    where r.id = ${ASK_RUN}) as attribution`;
 export const MESSAGE =
-  'id, case_id as "case", actor, text, piece, run_id as run, useful, through, aside, position::float8 as position, at';
+  'id, case_id as "case", actor, text, piece, run_id as run, useful, through, aside, route, position::float8 as position, at';
 export const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 export const json = (value: unknown) => JSON.stringify(value);
 export const sorted = (values: Values) =>
@@ -276,5 +287,6 @@ export interface Kit {
   zoneOf: NonNullable<WorkOptions['zoneOf']>;
   peopleNames: WorkOptions['peopleNames'];
   people: WorkOptions['people'];
+  reads: boolean;
   briefingTitle: NonNullable<WorkOptions['briefingTitle']>;
 }

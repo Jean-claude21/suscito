@@ -95,6 +95,7 @@ export const legalEn: LegalTexts = {
         'Who it is entrusted to',
         '- Neon keeps the base, in Frankfurt. Contabo runs the application and keeps the attached files, in Germany. Resend delivers the e-mails, and receives those written to the address of your company if you create one. If you connect a channel of your messaging, the title and the beginning of what awaits you are sent there.',
         '- Google turns your voice into words and speaks for the agent, only when you call an agent or dictate. The sound goes through our server and is not kept there; what the agent knows and reads during the call is sent to this service. The words said stay in the conversation, as if you had written them.',
+        '- Google also reads, in a conversation of several that has an agent in it, the messages that name no one: it says which agent they are for. It receives the message, the six before it, the names of those present and what each agent can do. It receives nothing of a conversation of two, nor between people only.',
         '- The provider of your AI subscription: when an agent works, the content of the case goes through your machine and that service, under your own account there.',
         '- The services you connect yourself: they receive what an agent asks of them or writes there, in your name.',
         '- The assistants you let in yourself: they receive what they read here in your name, within the limit you chose.',
@@ -155,7 +156,7 @@ export const legalEn: LegalTexts = {
       ],
       [
         'Sub-processors',
-        'Neon, Inc. (database, Frankfurt), Contabo GmbH (server and files, Germany), Resend, Inc. (e-mails), Google (voice of the calls and of dictation, if used). A change is announced on this page, with a new date.',
+        'Neon, Inc. (database, Frankfurt), Contabo GmbH (server and files, Germany), Resend, Inc. (e-mails), Google (voice of the calls and of dictation, if used; choice of the agent that answers in a conversation of several). A change is announced on this page, with a new date.',
         'The provider of your AI subscription is not a sub-processor of Kete: you use it under your own account.',
       ],
       ['A question, an audit', 'contact@kete.digital'],

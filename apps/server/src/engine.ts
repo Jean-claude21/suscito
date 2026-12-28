@@ -11,6 +11,8 @@ import { limitContext, limitsOf, reachFor } from './features/rights/index.ts';
 import { serviceTools, USE_TOOL, useTool } from './features/tools/index.ts';
 import { createNews, createNotices } from './features/notices/index.ts';
 import { fileTools, joinedFiles } from './features/files/index.ts';
+import { createSorting } from './features/work/index.ts';
+import type { Reader } from './platform/reader.ts';
 import type { Hub } from './platform/hub.ts';
 import { type Mailer, NotSent } from './platform/mail.ts';
 
@@ -46,6 +48,8 @@ export interface EngineOptions {
   push: Push;
   seal: Seal;
   reach: Reach;
+  /** Says to whom a message goes, when it names no one. */
+  reader?: Reader;
   /** Where a company is written to, when it has an address. */
   mailOf(company: string): Promise<string | null>;
   /** Work is ready for this person: calls the places where their agents think. */
@@ -78,6 +82,7 @@ export function createEngine(options: EngineOptions) {
     answersFor,
     peopleNames,
     people,
+    reads: !!options.reader,
     zoneOf: (tx, person) => zoneOf(tx, person),
     briefingTitle: async (tx, person) => {
       const { rows } = await tx.query<{ locale: string }>(
@@ -119,6 +124,7 @@ export function createEngine(options: EngineOptions) {
     },
   });
   const news = createNews({ db, work, notices, names: peopleNames });
+  const sort = createSorting({ db, work, reader: options.reader, log });
   const busy = new Set<Promise<void>>();
   let timer: NodeJS.Timeout | undefined;
   let due = Infinity;
@@ -152,6 +158,8 @@ export function createEngine(options: EngineOptions) {
         });
       case 'action.ready':
         return afterCommit(tx, () => aside('action', () => perform(space, signal.action)));
+      case 'to_route':
+        return afterCommit(tx, () => aside('sorting', () => sort(space, signal.message)));
       case 'run.limited':
         return afterCommit(tx, () => plan(signal.until.getTime() - Date.now()));
       case 'due':
@@ -338,6 +346,7 @@ export function createEngine(options: EngineOptions) {
       await inSpace(db, space, (tx) =>
         work.ended(tx, action, { state: 'unsure', problem: 'stopped' }),
       );
+    for (const { space, message } of left.unread) aside('sorting', () => sort(space, message));
     // Accepted, then the server stopped before beginning: nothing left yet, so it is done now.
     if (starting) {
       await inSystem(db, (tx) => files.tidy(tx));

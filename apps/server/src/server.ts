@@ -17,6 +17,7 @@ import { createEngine } from './engine.ts';
 import { createHub } from './platform/hub.ts';
 import type { Mailer } from './platform/mail.ts';
 import type { MailIn } from './platform/mail-in.ts';
+import type { Reader } from './platform/reader.ts';
 import type { Voice } from './platform/voice.ts';
 import type { Pages } from './platform/pages.ts';
 import { createPlaces, type PlacesOptions } from './features/machines/index.ts';
@@ -36,6 +37,8 @@ export interface ServerOptions extends Pick<
   secretsKey: string;
   /** Hears and speaks: without it, no calls. */
   voice?: Voice;
+  /** Says to whom a message goes, when it names no one. Without it, to the agent of the group. */
+  reader?: Reader;
   /** Seconds of it a company may use in a day. */
   voiceSeconds?: number;
   /** For tests only: the services are on this machine. */

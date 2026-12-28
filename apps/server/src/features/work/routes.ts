@@ -338,12 +338,20 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
     await here(c, (tx) => work.setMembers(tx, id(c), [me(c), ...members]));
     return c.body(null, 204);
   });
-  co.post('/cases/:id/follows', may('work'), async (c) => {
-    const { agent, follows } = read(
-      z.object({ agent: z.uuid(), follows: z.enum(['all', 'named']) }),
+  /** Who answers when nobody is named. */
+  co.post('/cases/:id/lead', may('work'), async (c) => {
+    const { lead } = read(
+      z.object({ lead: z.union([z.uuid(), z.literal('none')]) }),
       await json(c),
     );
-    await here(c, (tx) => work.setFollows(tx, id(c), agent, follows));
+    await here(c, (tx) => work.setLead(tx, id(c), lead));
+    return c.body(null, 204);
+  });
+  /** Several could answer, or someone elsewhere: a person says who. */
+  co.post('/cases/:id/messages/:message/choose', may('work'), async (c) => {
+    const { agent } = read(z.object({ agent: z.uuid() }), await json(c));
+    const message = z.uuid().parse(c.req.param('message'));
+    await here(c, (tx) => work.chooseAgent(tx, { case: id(c), message, agent }));
     return c.body(null, 204);
   });
   /** An agent said when it comes back: at once, or never. */

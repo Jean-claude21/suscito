@@ -1,47 +1,34 @@
-// What is said, and which agents hear it.
-import { reachOf } from '@kete/base';
+// What is said, and to whom among the people.
 import { type Actor, KeteError, type Scoped } from '@kete/core';
 import {
   join,
-  lastPerson,
   markSeen,
   membersOf,
   type Named,
   namedIn,
   openTalk,
   recordTalk,
-  type TalkMember,
   teamTalk,
   type Who,
 } from './talks.ts';
 import type { Piece } from '@kete/pieces';
 import { looked } from './briefings.ts';
 import type { Current } from './passes.ts';
-import { ownAccess } from './reach.ts';
+import type { Waking } from './waking.ts';
 import type { Holders } from './holders.ts';
 import type { Matters } from './matters.ts';
-import {
-  type Agent,
-  type Case,
-  type Message,
-  CALLS,
-  CASE,
-  MESSAGE,
-  json,
-  type Kit,
-} from './model.ts';
+import { type Case, type Message, CASE, MESSAGE, json, type Kit } from './model.ts';
 
 export function createWords({
-  base,
   signal,
-  limits,
   people,
-  peopleNames,
   agents,
-  agent,
   lockCase,
   moved,
-}: Kit & Holders & Matters) {
+  present,
+  mayKnow,
+  call,
+}: Kit & Holders & Matters & Waking) {
   /** A talk between people and agents, or the one of a team or of a record. Only those who are in it see it. */
   async function open(
     tx: Scoped,
@@ -69,25 +56,6 @@ export function createWords({
   async function seen(tx: Scoped, id: string, who: string): Promise<void> {
     if (await markSeen(tx, id, who)) await signal(tx, { kind: 'talk.seen', case: id, who });
   }
-  /** Those who are in a talk, by name. One who left the company is not called any more. */
-  async function present(tx: Scoped, members: TalkMember[]): Promise<Named[]> {
-    const people = members.filter((m) => m.kind === 'person').map((m) => m.id);
-    const names = new Map([
-      ...(await agents(tx)).map((a) => [a.id, a.definition.name] as const),
-      ...((await peopleNames?.(tx, people)) ?? []),
-    ]);
-    return members.flatMap(({ kind, id }) =>
-      names.has(id) ? [{ kind, id, name: names.get(id)! }] : [],
-    );
-  }
-  /** Whether an agent may read the record a talk is about. A talk about none is no question. */
-  async function mayKnow(tx: Scoped, talk: Pick<Case, 'record'>, to: Agent) {
-    if (!talk.record) return true;
-    return base.get(tx, await ownAccess({ limits }, tx, to), talk.record).then(
-      () => true,
-      () => false,
-    );
-  }
   /** On a record, whoever writes is in the talk, and whoever is named: nobody is invited first. */
   async function gather(tx: Scoped, talk: Case, said: { actor: Actor; text: string }) {
     const all = await agents(tx);
@@ -104,7 +72,7 @@ export function createWords({
     await join(tx, talk.id, [...(kind === 'system' ? [] : [{ kind, id }]), ...come]);
     return membersOf(tx, talk.id);
   }
-  /** Says something in a case. In a talk, every agent present is told, as it chose to be. */
+  /** Says something in a case. In a talk, the agents it is for are woken. */
   async function say(
     tx: Scoped,
     input: {
@@ -154,60 +122,6 @@ export function createWords({
     if (to.length)
       await signal(tx, { kind: 'said', case: talk.id, by: said.actor, text: said.text, to });
   }
-  /**
-   * Tells the agents of a talk. Alone with a person, or named, an agent answers; otherwise it reads and
-   * may stay silent. What an agent says calls only those it names, and not for ever.
-   */
-  async function call(tx: Scoped, talk: Case, said: Message): Promise<void> {
-    if (talk.agent && (await agent(tx, talk.agent)).gone) throw new KeteError('agent_unknown', 404);
-    const byPerson = said.actor.kind === 'person';
-    const named = new Set(namedIn(said.text, await present(tx, talk.members)).map((n) => n.id));
-    if (!byPerson) {
-      if (!named.size) return;
-      const { rows } = await tx.query<{ n: number }>(
-        `select count(*)::int as n from runs where case_id = $1 and created_at > coalesce(
-           (select max(at) from messages where case_id = $1 and actor ->> 'kind' = 'person'),
-           '-infinity')`,
-        [talk.id],
-      );
-      if (rows[0]!.n >= CALLS) return;
-    }
-    const asker = byPerson ? said.actor.id : ((await lastPerson(tx, talk.id)) ?? null);
-    const there = new Map((await agents(tx)).map((a) => [a.id, a]));
-    for (const { id, follows } of talk.members) {
-      const to = there.get(id);
-      const must = talk.agent === id || named.has(id);
-      if (!to || id === said.actor.id || !(must || (byPerson && follows === 'all'))) continue;
-      if (!(await mayKnow(tx, talk, to))) continue;
-      // Several messages in a row make one reading, unless those who ask do not see the same.
-      const waiting = await tx.query(
-        `update runs set must = must or $3, asker = case when must then asker else $4 end
-         where case_id = $1 and agent_id = $2 and state = 'ready' and note is null and back is null
-           and briefing_id is null and (asker is null or asker = any($5))`,
-        [talk.id, id, must, asker, await alike(tx, talk, asker)],
-      );
-      if (waiting.rowCount) continue;
-      await tx.query(
-        `insert into runs (space_id, case_id, agent_id, owner, state, must, key, asker)
-         values (kete_space(), $1, $2, $3, 'ready', $4, $5, $6)`,
-        [talk.id, id, to.owner, must, `talk|${said.id}|${id}`, asker],
-      );
-    }
-  }
-  /** Those of the talk who see exactly what this one sees. */
-  async function alike(tx: Scoped, { members }: Case, one: string | null): Promise<string[]> {
-    if (!one) return [];
-    const ids = members.flatMap((m) => (m.kind === 'person' ? [m.id] : []));
-    const far = await limits(tx, [...new Set([one, ...ids])]);
-    const say = (id: string) => {
-      const access = far.get(id)?.access;
-      return access ? `${access.level} ${reachOf({ ...access, me: undefined })}` : '';
-    };
-    // Their own records are never those of another.
-    const own = far.get(one)?.access;
-    if (own && (own.rest?.own || Object.values(own.models ?? {}).some((m) => m.own))) return [one];
-    return ids.filter((id) => say(id) === say(one)).concat(one);
-  }
   /** It read, and has nothing to add. */
   async function silent(tx: Scoped, now: Current): Promise<void> {
     await tx.query(
@@ -218,6 +132,6 @@ export function createWords({
     await moved(tx, now.run.case);
   }
 
-  return { open, inTalk, seen, present, say, toPeople, silent };
+  return { open, inTalk, seen, say, toPeople, silent };
 }
 export type Words = ReturnType<typeof createWords>;

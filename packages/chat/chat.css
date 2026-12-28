@@ -263,8 +263,10 @@
   gap: 4px;
   margin-left: -6px;
 }
+
 .gr {
   flex: 1;
+  min-width: 0;
 }
 .dct {
   --loud: 0;

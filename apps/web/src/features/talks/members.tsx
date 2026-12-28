@@ -1,22 +1,24 @@
-import { Button, Field, IconButton, Part, Seg, Sure } from '@kete/ui';
+import { Button, Field, IconButton, Part, Sure } from '@kete/ui';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { call, type TalkJ, useCompany, useDo } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
-import { Face, moodText, useTeam } from '../../shared/team.tsx';
+import { Face, moodText, type Team, useTeam, type Who } from '../../shared/team.tsx';
 import { Editing } from '../agents/index.ts';
 import { Choose } from './choose.tsx';
+import { leadOf } from './route.tsx';
 
-/** Who is in a group or in the talk of a team, and what its agents are told of. */
+/** Who is in a group or in the talk of a team, and which agent answers when nobody is named. */
 export function InTalk({ talk }: { talk: TalkJ }) {
   const { id: company, me, mayWork } = useCompany();
-  const { who, all, placeText } = useTeam();
+  const team = useTeam();
+  const { who, all, placeText } = team;
   const go = useNavigate();
   const [changing, change] = useState(false);
   const [leaving, leave] = useState(false);
   const then = { then: ['case', 'cases'] };
-  const follow = useDo<{ agent: string; follows: 'all' | 'named' }>(
-    (path, input) => call('POST', `${path}/cases/${talk.id}/follows`, input),
+  const lead = useDo<{ lead: string }>(
+    (path, input) => call('POST', `${path}/cases/${talk.id}/lead`, input),
     then,
   );
   const gone = useDo<void>((path) => call('POST', `${path}/cases/${talk.id}/leave`), {
@@ -26,6 +28,7 @@ export function InTalk({ talk }: { talk: TalkJ }) {
     const known = who(m.id);
     return known ? [{ ...m, who: known }] : [];
   });
+  const agents = members.flatMap((m) => (m.who.kind === 'agent' ? [m.who] : []));
   return (
     <>
       <Part
@@ -62,23 +65,51 @@ export function InTalk({ talk }: { talk: TalkJ }) {
                 </b>
                 <i>{placeText(m.id) || moodText(m.who)}</i>
               </span>
-              {m.kind === 'agent' && mayWork && (
-                <Seg
-                  small
-                  name={t('told_of', { name: m.who.name })}
-                  value={m.follows}
-                  onChange={(follows) => follow.mutate({ agent: m.id, follows })}
-                  options={[
-                    ['all', t('follows_all')],
-                    ['named', t('follows_named')],
-                  ]}
-                />
-              )}
             </div>
           ))}
         </div>
       </Part>
-      {members.some((m) => m.kind === 'agent') && <p className="tx">{t('follows_tip')}</p>}
+      {agents.length > 0 && (
+        <>
+          <Field
+            label={t('group_agent')}
+            help={t(
+              talk.lead === 'none'
+                ? 'only_when_named'
+                : me.sorts
+                  ? 'group_agent_tip'
+                  : 'group_agent_only',
+            )}
+          >
+            <select
+              className="inp"
+              disabled={!mayWork || lead.isPending}
+              value={talk.lead === 'none' ? 'none' : leadOf(talk, team)?.id}
+              onChange={(e) => lead.mutate({ lead: e.target.value })}
+            >
+              {agents.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+              <option value="none">{t('nobody_unless_named')}</option>
+            </select>
+          </Field>
+          <Part title={t('can_answer')}>
+            <div className="lines">
+              {agents.map((a) => (
+                <div key={a.id} className="line">
+                  <Face who={a} size={28} />
+                  <span>
+                    <b>{a.name}</b>
+                    <i className="all">{givenTo(a, team).join(', ') || t('given_nothing')}</i>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </Part>
+        </>
+      )}
       {talk.team ? (
         <Link
           className="btn"
@@ -114,6 +145,19 @@ export function InTalk({ talk }: { talk: TalkJ }) {
       )}
     </>
   );
+}
+
+/** What an agent was given that lets it answer: its roles, what it holds, what it knows how to do. */
+function givenTo({ id, agent }: Who & { kind: 'agent' }, { placesOf, work }: Team): string[] {
+  const { role, skills } = agent.definition;
+  const all = [
+    ...placesOf(id).flatMap((p) => p.roles),
+    ...work!.attributions
+      .filter((a) => a.enabled && a.definition.holder.id === id)
+      .map((a) => a.definition.name),
+    ...skills.map((s) => s.name),
+  ];
+  return [...new Set(all.length ? all : [role].filter(Boolean))].slice(0, 6);
 }
 
 function GroupForm({ talk, chosen, onClose }: { talk: TalkJ; chosen: string[]; onClose(): void }) {

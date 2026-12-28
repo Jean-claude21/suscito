@@ -168,7 +168,7 @@ describe.skipIf(!url)('talks', () => {
     expect(read!.unread).toBe(0);
   });
 
-  it('tells every agent of a group; the named one answers first, another may stay silent', async () => {
+  it('wakes only the one that is named; without a reader, the agent of the group may stay silent', async () => {
     const { id } = await here(
       (tx) => work.open(tx, { by: person('ann'), with: [person('bob'), agent(nora), agent(max)] }),
       'ann',
@@ -176,9 +176,10 @@ describe.skipIf(!url)('talks', () => {
     await say(id, person('ann'), 'Lunch at noon?');
     await say(id, person('bob'), '@max, what do you draw today?');
     const first = await turn({ said: 'A lamp.' });
+    // The named one first; then the agent of the group, for the words that named no one.
     expect(first).toMatchObject({ agent: max, must: true });
     expect(first!.may).not.toContain('stay_silent');
-    expect(first!.told).toContain('You are named: answer');
+    expect(first!.told).toContain('This is for you: answer');
     expect(first!.told).toContain('Ann (person), Bob (person), Nora (agent)');
     expect(first!.read.conversation).toEqual([
       { by: 'Ann', text: 'Lunch at noon?' },
@@ -194,13 +195,13 @@ describe.skipIf(!url)('talks', () => {
     expect(story.messages.map((m) => m.text)).toHaveLength(3);
     expect(story.case.members.find((m) => m.id === nora)!.seen).toBe(story.messages[2]!.position);
 
-    // Told only when named.
-    await here((tx) => work.setFollows(tx, id, nora, 'named'), 'ann');
-    await here((tx) => work.setFollows(tx, id, max, 'named'), 'ann');
+    // Nobody, unless named.
+    await here((tx) => work.setLead(tx, id, 'none'), 'ann');
     await say(id, person('ann'), 'Nothing for you.');
     expect(await turn({ said: 'x' })).toBeNull();
     await say(id, person('ann'), '@Nora, and you?');
     expect(await turn({ said: 'Here.' })).toMatchObject({ agent: nora, must: true });
+    expect(await turn({ said: 'x' })).toBeNull();
   });
 
   it('stops agents that call one another without end', async () => {
@@ -215,12 +216,12 @@ describe.skipIf(!url)('talks', () => {
       if (!done) break;
       turns++;
     }
-    // Two were told by Ann; then six calls at most.
-    expect(turns).toBeLessThanOrEqual(8);
+    // One was called by Ann; then six calls at most.
+    expect(turns).toBeLessThanOrEqual(7);
     expect(turns).toBeGreaterThan(2);
     await say(id, person('ann'), '@Max again');
     expect(await turn({ silent: true })).toMatchObject({ agent: max });
-    await turn({ silent: true });
+    expect(await turn({ silent: true })).toBeNull();
   });
 
   it('lets people in and out; who left sees nothing more', async () => {
@@ -277,7 +278,7 @@ describe.skipIf(!url)('talks from before there were members', () => {
     try {
       await cp(WORK_MIGRATIONS.dir, dir, {
         recursive: true,
-        filter: (path) => !/0004_talks|0015_records|0017_reach/.test(path),
+        filter: (path) => !/0004_talks|0015_records|0017_reach|0019_who_answers/.test(path),
       });
       const before = { ...WORK_MIGRATIONS, dir };
       await runMigrations(db, [CORE_MIGRATIONS, BASE_MIGRATIONS, before]);

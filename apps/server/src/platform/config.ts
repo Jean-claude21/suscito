@@ -27,6 +27,9 @@ const Env = z.object({
   VOICE_EAR: z.string().default('gemini-transcribe-1'),
   /** Minutes of voice a company may use in a day. */
   VOICE_MINUTES: z.coerce.number().int().min(1).default(60),
+  /** The service that says to whom a message goes, when it names no one. Its own key, or that of the voice. */
+  READER_KEY: optional,
+  READER_MODEL: z.string().default('gemini-3.5-flash-lite'),
   /** Seals what opens the services people connect: 32 bytes, in base 64. */
   SECRETS_KEY: optional,
   /** The folder that keeps the files. It must outlive a new release. */
