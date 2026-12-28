@@ -98,7 +98,7 @@ function App({ app }: { app: MenuApp }) {
     <>
       <Line row={{ name: app.name, face: { icon: 'box' }, to: pages[0].to }} on={false} />
       {open && (
-        <div className="sub">
+        <div className="under">
           {pages.map((r) => (
             <Line key={r.to} row={r} star />
           ))}

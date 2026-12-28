@@ -29,7 +29,12 @@ afterAll(async () => {
 });
 
 test('1. an agent opens on its conversation, and stays there', async () => {
-  const side = page.locator('#side');
+  await page
+    .locator('#side')
+    .getByRole('link', { name: /^Discussions/ })
+    .click();
+  const side = page.locator('#second');
+  await side.getByRole('button', { name: /^Directs/ }).click();
   await side.getByRole('link', { name: /^Nora/ }).click();
   await page.waitForURL(/talk=new/);
   await shot(page, 'agent-new');
@@ -125,7 +130,7 @@ test('2, 3 and 7. beside it: what it knows, given and changed without leaving', 
 });
 
 test('4 and 5. a team is made; what it shares reaches its agents', async () => {
-  await page.getByRole('link', { name: 'Équipes' }).click();
+  await page.goto(`${s.world.url}${c.at}/teams`);
   await shot(page, 'teams-none');
   await page.getByRole('button', { name: 'Nouvelle équipe' }).click();
   const box = page.getByRole('dialog');
@@ -178,10 +183,8 @@ test('4 and 5. a team is made; what it shares reaches its agents', async () => {
 
 test('8. on a phone: the faces, then the conversation, then what it knows over it', async () => {
   const phone = await s.open(`${c.at}/talks`, { as: ada, size: PHONE, theme: 'dark' });
-  await phone
-    .getByRole('navigation', { name: 'Agents' })
-    .getByRole('link', { name: 'Nora' })
-    .click();
+  await phone.getByRole('button', { name: /^Directs/ }).click();
+  await phone.locator('#second').getByRole('link', { name: 'Nora' }).click();
   await phone.getByRole('log').getByText('Et la charte ?').first().waitFor();
   const about = phone.getByRole('complementary', { name: 'À côté' });
   expect(await about.count()).toBe(0);

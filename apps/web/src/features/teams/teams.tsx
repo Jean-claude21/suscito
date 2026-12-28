@@ -17,7 +17,7 @@ export function Teams() {
   const nameOf = (id: string | null) => team.teams.find((g) => g.id === id)?.definition.name;
   return (
     <>
-      <PageHead title={t('nav_teams')}>
+      <PageHead title={t('people_and_agents')}>
         {mayManage && (
           <>
             <Link className="btn" to="/c/$company/agents/$agent" params={{ company, agent: 'new' }}>

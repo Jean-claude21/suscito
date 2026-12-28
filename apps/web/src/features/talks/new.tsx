@@ -1,5 +1,5 @@
 import { Conversation, type Present } from '@kete/chat';
-import { Empty, Icon } from '@kete/ui';
+import { Empty } from '@kete/ui';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
 import { call, type CaseJ, useCompany, useDo, useSend } from '../../shared/api.ts';
@@ -83,20 +83,9 @@ export function NewTalk() {
   // Only one to talk to: there is nothing to choose.
   const chosen = choice ?? (others.length === 1 ? [others[0]!.id] : []);
   const them = chosen.flatMap((id) => who(id) ?? []);
-  const back = (
-    <Link
-      className="ib back"
-      to="/c/$company/talks"
-      params={{ company }}
-      aria-label={t('nav_talks')}
-    >
-      <Icon name="left" />
-    </Link>
-  );
   if (!others.length)
     return (
       <div className="cm">
-        {back}
         <Empty>
           <p>{t('no_agent_yet')}</p>
           {mayManage && (
@@ -114,7 +103,6 @@ export function NewTalk() {
   const several = them.length > 1;
   return (
     <div className="cm">
-      {back}
       <NewRoom
         to={
           them.length

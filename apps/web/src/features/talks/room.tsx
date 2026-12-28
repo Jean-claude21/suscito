@@ -1,5 +1,5 @@
-import { Icon, IconButton, Loading, Panel, Problem } from '@kete/ui';
-import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import { IconButton, Loading, Panel, Problem } from '@kete/ui';
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { type ReactNode, useEffect } from 'react';
 import { ApiError, useCases, useCompany, useStory } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';

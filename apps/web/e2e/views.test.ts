@@ -297,7 +297,7 @@ describe('views', () => {
 
   it('8. a board gathers views, is arranged, and follows without a reload', async () => {
     const page = await s.open(`${at}/boards`, { as: anne });
-    await page.getByRole('button', { name: 'Tableau', exact: true }).click();
+    await page.locator('#second').getByRole('button', { name: 'Nouveau tableau de bord' }).click();
     await page.getByLabel('Nom', { exact: true }).fill('Essai');
     await page.getByRole('button', { name: 'Enregistrer' }).click();
     await page.waitForURL('**/boards/*');

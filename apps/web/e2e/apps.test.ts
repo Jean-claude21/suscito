@@ -33,8 +33,7 @@ const blank = async (name: string) => {
   return { id: id as string, api: `/v1/c/${id}` };
 };
 const applications = async (p: Page, company: string) => {
-  await p.goto(`${s.world.url}/c/${company}/administration`);
-  await p.getByRole('button', { name: 'Applications' }).click();
+  await p.goto(`${s.world.url}/c/${company}/administration?show=apps`);
 };
 
 beforeAll(async () => {
@@ -63,7 +62,7 @@ test('a ready one says what it brings, then is there', async () => {
   await dialog.getByRole('button', { name: 'Installer' }).focus();
   await page.keyboard.press('Enter');
   await dialog.waitFor({ state: 'detached' });
-  await page.getByText('2 agents, 2 modèles, 1 tableau').waitFor();
+  await page.getByText('2 agents, 2 tables, 1 tableau').waitFor();
   await page.goto(`${s.world.url}/c/${from.id}/boards`);
   await page.getByText('Prêts à publier').waitFor();
   await shot(page, 'board');
@@ -104,7 +103,7 @@ test('it is exported, installed elsewhere from its file, on a model already ther
   await dialog.getByText('Déjà là', { exact: true }).waitFor();
   await shot(phone, 'look-phone');
   await dialog.getByRole('button', { name: 'Installer' }).click();
-  await phone.getByText('2 agents, 1 modèle, 1 tableau').waitFor();
+  await phone.getByText('2 agents, 1 table, 1 tableau').waitFor();
   const models = (await ada.get(`${to.api}/models`)).body as { name: string }[];
   expect(models.map((m) => m.name).sort()).toEqual(['Charte', 'Contenus']);
 
@@ -142,8 +141,7 @@ test('it is taken away, and what holds records stays', async () => {
 test('in English too', async () => {
   const eve = await s.world.person('eve', 'en');
   const { id } = (await eve.post('/v1/companies', { name: 'English' })).body;
-  const p = await s.open(`/c/${id}/administration`, { as: eve, lang: 'en' });
-  await p.getByRole('button', { name: 'Applications' }).click();
+  const p = await s.open(`/c/${id}/administration?show=apps`, { as: eve, lang: 'en' });
   await p.getByRole('button', { name: 'See Meeting follow-up' }).click();
   await p.getByText(/these agents ask you/).waitFor();
   await shot(p, 'look-en');

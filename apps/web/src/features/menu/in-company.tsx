@@ -33,8 +33,8 @@ export function InCompany() {
           add={mayManage && <Add name={t('new_team')} onClick={() => make(true)} />}
         >
           {teams.map((g) => {
-            const { n: _, ...row } = rows.team(g.id)!;
-            return <Line key={g.id} row={{ ...row, search: { show: 'about' } }} star />;
+            const row = { ...rows.team(g.id)!, n: 0, search: { show: 'about' } };
+            return <Line key={g.id} row={row} star />;
           })}
         </Set>
       )}

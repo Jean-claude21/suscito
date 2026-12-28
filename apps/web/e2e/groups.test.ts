@@ -39,8 +39,19 @@ afterAll(async () => {
   expect(s?.complaints).toEqual([]);
 });
 
+/** Opens a conversation by the two bars, as anyone does. */
+async function toTalk(p: Page, tab: 'Groupes' | 'Directs', name: RegExp) {
+  await p
+    .locator('#side')
+    .getByRole('link', { name: /^Discussions/ })
+    .click();
+  const second = p.locator('#second');
+  await second.getByRole('button', { name: new RegExp(`^${tab}`) }).click();
+  await second.getByRole('link', { name }).click();
+}
+
 test('1 and 7. two people talk; what is not read shows, then goes', async () => {
-  await hers.locator('#side').getByRole('link', { name: /bob/ }).click();
+  await toTalk(hers, 'Directs', /^bob/);
   await hers.getByText('Seuls bob et vous pouvez lire cette discussion.').waitFor();
   await write(hers, 'bob', 'Tu as les tarifs ?');
   await hers.getByRole('log').getByText('Tu as les tarifs ?').waitFor();
@@ -52,10 +63,8 @@ test('1 and 7. two people talk; what is not read shows, then goes', async () => 
     .getByRole('link', { name: /Discussions/ })
     .click();
   await shot(his, 'talks-unread');
-  await his
-    .getByRole('main')
-    .getByRole('link', { name: /Tu as les tarifs/ })
-    .click();
+  // The list opens by itself where something waits.
+  await his.locator('#second').getByRole('link', { name: /^ada/ }).click();
   await his.getByRole('log').getByText('Tu as les tarifs ?').waitFor();
   await expect.poll(() => his.getByLabel(/non lu/).count()).toBe(0);
   await hers.getByText(/Lu par bob/).waitFor();
@@ -104,14 +113,7 @@ test('2, 4, 5 and 8. a group: agents listen, the named one answers', async () =>
   await hers.unroute('**/say');
   await hers.getByRole('log').getByText('You said: Dis-moi @Nora où en est le stand ?').waitFor();
 
-  await his
-    .locator('#side')
-    .getByRole('link', { name: /Discussions/ })
-    .click();
-  await his
-    .getByRole('main')
-    .getByRole('link', { name: /Salon de printemps/ })
-    .click();
+  await toTalk(his, 'Groupes', /^Salon de printemps/);
   await his.getByRole('log').locator('b', { hasText: '@Nora' }).waitFor();
   await his.getByRole('button', { name: 'Ouvrir le panneau' }).click();
   const beside = his.getByRole('complementary', { name: 'À côté' });
@@ -159,15 +161,12 @@ test('9. a team has its conversation, that follows its members', async () => {
       ],
     },
   });
-  await hers.locator('#side').getByRole('link', { name: 'Contenu' }).click();
+  await toTalk(hers, 'Groupes', /^Contenu/);
   await hers.getByRole('heading', { level: 1, name: 'Contenu' }).waitFor();
   await write(hers, 'Contenu', 'Bonjour à toute l’équipe');
   await hers.getByRole('log').getByText('Bonjour à toute l’équipe').waitFor();
   await hers.getByText('Réservé à ses membres').waitFor();
-  await his
-    .locator('#side')
-    .getByRole('link', { name: /Contenu.*1/ })
-    .click();
+  await toTalk(his, 'Groupes', /^Contenu.*1/);
   await his.getByRole('log').getByText('Bonjour à toute l’équipe').waitFor();
   await hers.getByText(/Lu par/).waitFor();
   await shot(hers, 'team-talk');
@@ -178,9 +177,15 @@ test('9. a team has its conversation, that follows its members', async () => {
 
 test('10. on a phone, dark', async () => {
   const phone = await s.open(`${c.at}/talks`, { as: ada, size: PHONE, theme: 'dark' });
-  await phone.getByRole('main').getByRole('link', { name: /Salon/ }).waitFor();
+  await phone
+    .locator('#second')
+    .getByRole('link', { name: /^Salon/ })
+    .waitFor();
   await shot(phone, 'talks-phone');
-  await phone.getByRole('main').getByRole('link', { name: /Salon/ }).click();
+  await phone
+    .locator('#second')
+    .getByRole('link', { name: /^Salon/ })
+    .click();
   const box = phone.getByRole('textbox', { name: 'Écrire à Salon' });
   await box.pressSequentially('@');
   await phone.getByRole('option', { name: /Nora/ }).tap();

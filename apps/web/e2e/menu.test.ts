@@ -162,7 +162,7 @@ test('7 and 8. an application shows its pages; an empty place is not there', asy
   const app = second(page).locator('.set').first();
   const name = (await app.getByRole('link').first().textContent())!;
   await app.getByRole('link', { name }).first().click();
-  await app.locator('.sub a[aria-current=page]').waitFor();
+  await app.locator('.under a[aria-current=page]').waitFor();
   await shot(page, 'app');
   const everyone = { kind: 'everyone', id: '' };
   await ada.put(`${c.api}/rights`, { who: everyone, page: '*', level: 'none' });

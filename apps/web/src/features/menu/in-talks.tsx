@@ -28,9 +28,9 @@ export function InTalks() {
       : alone && !open?.team && !open?.record
         ? 'direct'
         : 'groups';
-  const [tab, setTab] = useState<Tab>(here ?? 'groups');
   // The bar follows the page; one may still look at the other list from there.
-  useEffect(() => void (here && setTab(here)), [here, which]);
+  const [chosen, choose] = useState<Tab | null>(null);
+  useEffect(() => choose(null), [here, which]);
 
   const kinds = all.map((c) => [as(c).kind, c] as const);
   const of = (kind: string) => kinds.filter(([k]) => k === kind).map(([, c]) => rows.talk(c));
@@ -44,6 +44,10 @@ export function InTalks() {
     ['groups', t('groups'), unread([...mine, ...groups, ...records])],
     ['direct', t('direct'), unread([...direct.agents, ...direct.people])],
   ];
+  /** Nothing is open: the list where something waits, or is. */
+  const usual =
+    !tabs[0]![2] && (tabs[1]![2] || !(mine.length + groups.length)) ? 'direct' : 'groups';
+  const tab = chosen ?? here ?? usual;
   const add = mayWork && (
     <Link
       className="ib sm"
@@ -64,7 +68,7 @@ export function InTalks() {
             type="button"
             className={key === tab ? 'on' : ''}
             aria-pressed={key === tab}
-            onClick={() => setTab(key)}
+            onClick={() => choose(key)}
           >
             {name}
             {n > 0 && <em aria-label={t('n_talks_unread', { n })}>{n}</em>}
@@ -152,7 +156,7 @@ function Past({ agent, to, open }: { agent: string; to: string; open: string | u
   if (had.length < 2) return null;
   const now = open ?? search.talk;
   return (
-    <div className="sub">
+    <div className="under">
       {had.slice(0, more ? undefined : FEW).map((c) => (
         <Link
           key={c.id}

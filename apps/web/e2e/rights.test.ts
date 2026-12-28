@@ -75,7 +75,7 @@ afterAll(async () => {
 
 test('1. a page is closed to all but a team; an open screen shows it at once', async () => {
   await hers.getByText('Table de réunion').waitFor();
-  await page.getByRole('button', { name: 'Droits' }).click();
+  await page.locator('#second').getByRole('link', { name: 'Droits' }).click();
   await page.getByRole('button', { name: /^Factures/ }).waitFor();
   await shot(page, 'rights');
   await page.getByRole('button', { name: /^Factures/ }).click();
@@ -124,7 +124,7 @@ test('3. what someone sees and why; what an agent would answer them', async () =
   await box.getByText('Réglé pour tout le monde', { exact: true }).waitFor();
   await box.getByRole('button', { name: 'Fermer' }).click();
 
-  await page.getByRole('button', { name: 'Droits' }).click();
+  await page.locator('#second').getByRole('link', { name: 'Droits' }).click();
   await page.getByLabel('Si cette personne').selectOption('Bea');
   await page.getByLabel('demande à cet agent').selectOption('Nora');
   await page.getByLabel('de montrer').selectOption('Factures');
@@ -170,14 +170,14 @@ test('5. seen as someone: their screen, nothing to change, and the way back', as
   const side = page.locator('#side');
   await side.getByRole('link', { name: 'Administration' }).waitFor({ state: 'detached' });
   await shot(page, 'seen-as');
-  await side.getByRole('link', { name: 'Base' }).click();
-  await page.getByRole('navigation', { name: 'Modèles' }).getByRole('link').first().waitFor();
+  await side.getByRole('link', { name: 'Applications' }).click();
+  await page.locator('#second').getByRole('link', { name: 'Contacts' }).waitFor();
   expect(await page.getByRole('link', { name: 'Factures' }).count()).toBe(0);
   await page.reload();
   await page.getByText('Vu comme Bea').waitFor();
   await page.getByRole('button', { name: 'Revenir à mon compte' }).click();
-  await page.getByRole('heading', { level: 1, name: 'Administration' }).waitFor();
-  await side.getByRole('link', { name: 'Base' }).click();
+  await page.getByRole('heading', { level: 1, name: 'Personnes' }).waitFor();
+  await side.getByRole('link', { name: 'Applications' }).click();
   await page.getByRole('link', { name: 'Factures' }).waitFor();
 });
 
@@ -204,8 +204,10 @@ test('6. who leads a team shapes it, without touching who is in it', async () =>
 
 test('7. the cases are a page too', async () => {
   await right('everyone', '', 'cases', 'none');
+  await hers.locator('#side').getByRole('link', { name: 'Applications' }).click();
+  await hers.locator('#second').waitFor();
   await hers
-    .locator('#side')
+    .locator('#second')
     .getByRole('link', { name: 'Dossiers' })
     .waitFor({ state: 'detached' });
   await hers.goto(`${s.world.url}${c.at}/cases`);
@@ -220,8 +222,12 @@ test('8. on a phone, in the dark, in English', async () => {
     ['phone', PHONE, 'fr', 'light'],
     ['tablet', { width: 1024, height: 768 }, 'en', 'dark'],
   ] as const) {
-    const small = await s.open(`${c.at}/administration`, { as: ada, size, lang, theme });
-    await small.getByRole('button', { name: lang === 'fr' ? 'Droits' : 'Access' }).click();
+    const small = await s.open(`${c.at}/administration?show=rights`, {
+      as: ada,
+      size,
+      lang,
+      theme,
+    });
     const row = small.getByRole('button', { name: /^Factures/ });
     await row.waitFor();
     await nothingOver(small);
