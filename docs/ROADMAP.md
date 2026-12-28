@@ -80,7 +80,7 @@ Tout le reste s'appuie dessus : qui est là, dans quelle équipe, avec quel rôl
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
 | [031 teams](../specs/031-teams/spec.md)   | Une équipe a un responsable, des rôles, une équipe au-dessus, un objectif et ses attributions ; le rôle et l'équipe de chacun se lisent partout                                                     | ✅   |
 | [032 rights](../specs/032-rights/spec.md) | Droits par équipe, par personne, par page et « ses fiches seulement » ; un agent ne donne jamais plus que ce que voit la personne qui demande ; refus clair, demande d'accès, « vérifier un droit » | ✅   |
-| 033 menu                                  | Deux barres et le moins d'entrées possible, épinglés, menu selon la personne, Administration à part                                                                                                 | ⏳   |
+| [033 menu](../specs/033-menu/spec.md)     | Deux barres et le moins d'entrées possible, épinglés, menu selon la personne, Administration à part                                                                                                 | 🔨   |
 | 034 organisation                          | L'organigramme dessiné depuis la structure réelle ; des projets avec objectif, étapes et membres de plusieurs équipes                                                                               | ⏳   |
 
 Laissé de côté en 032 : cacher un seul champ et partager une seule fiche (aucun cas réel ne l'a encore
