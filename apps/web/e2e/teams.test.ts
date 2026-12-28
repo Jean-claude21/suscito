@@ -175,10 +175,7 @@ test('4 and 5. a team is made; what it shares reaches its agents', async () => {
   const { teams } = (await ada.get(`${c.api}/work`)).body;
   expect(teams[0].definition.members).toHaveLength(2);
   await page.goto(`${s.world.url}${c.at}/teams`);
-  await page
-    .getByRole('main')
-    .getByRole('link', { name: /Contenu/ })
-    .waitFor();
+  await page.getByRole('main').getByRole('link', { name: 'Contenu' }).first().waitFor();
   await shot(page, 'teams');
 });
 
@@ -200,10 +197,7 @@ test('8. on a phone: the faces, then the conversation, then what it knows over i
   await phone.goBack();
   await until(async () => (await about.count()) === 0);
   await phone.goto(`${s.world.url}${c.at}/teams`);
-  await phone
-    .getByRole('main')
-    .getByRole('link', { name: /Contenu/ })
-    .click();
+  await phone.getByRole('main').getByRole('link', { name: 'Contenu' }).first().click();
   await phone.getByRole('heading', { level: 1, name: 'Contenu' }).waitFor();
   await phone.waitForTimeout(300);
   await shot(phone, 'team-phone');

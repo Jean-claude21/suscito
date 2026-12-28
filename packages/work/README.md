@@ -8,6 +8,8 @@ must return, who holds it. A **case** gathers the facts of one matter from start
 - `act` is the gate to the outside: alone, with a person's word, or never. The agent has no say in it.
 - When a fact changes, what rested on it is dropped (`stale`) or waits (`held`).
 - A **team** gathers agents and people for one purpose; its agents receive its purpose and its skills.
+- A **project** has an objective, an end and steps; it gathers members of several teams and opens nothing to them.
+  An agent reads the projects it is in and ticks its own steps only.
 - `recordsMoved` (told by the base) and `ring` (when an hour comes) open a case and start one attribution.
 - `later`: an agent comes back by itself at a moment it chose; something new takes its place.
 - `tidy` says when to come back. Nothing polls.

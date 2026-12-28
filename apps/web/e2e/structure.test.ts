@@ -138,8 +138,9 @@ test('9. beside every name: what they do, and where', async () => {
   await shot(page, 'agent');
   await page.goto(`${s.world.url}${c.at}/teams`);
   const main = page.getByRole('main');
-  await main.getByText('Relances, Ventes').waitFor();
-  await main.getByText('Responsable : Ada · Dépend de Direction').waitFor();
+  const row = main.getByRole('row').filter({ hasText: 'Basile' });
+  await row.getByText('Relances').waitFor();
+  await row.getByRole('link', { name: 'Ventes' }).waitFor();
   await shot(page, 'teams');
   // In a talk of several, the role is beside the name.
   const { id } = await team('Ventes');

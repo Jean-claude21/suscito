@@ -165,6 +165,10 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-117 | 2026-12-28 | Un endroit rouvre la dernière page vue ; au téléphone il ouvre sa liste, car les deux ne tiennent pas ensemble                                                                                                                                                      |
 | D-118 | 2026-12-28 | « Modèle » devient « table » à l'écran : c'est le mot que tout le monde connaît. Le code et l'accès extérieur gardent `model`                                                                                                                                       |
 | D-119 | 2026-12-28 | Les connexions sont un réglage : dans Administration, ou dans son compte pour qui n'administre pas                                                                                                                                                                  |
+| D-120 | 2026-12-28 | Le dessin de l'entreprise ne se dessine jamais à la main : en branches dès qu'une équipe dépend d'une autre, en cercle sinon. Un lien entre deux équipes est une attribution, pas un trait                                                                          |
+| D-121 | 2026-12-28 | L'ancien schéma des attributions devient la vue « Comment » de l'organigramme, une colonne par équipe. Une seule page pour comprendre l'entreprise au lieu de deux                                                                                                  |
+| D-122 | 2026-12-28 | Un projet a toujours un objectif, et n'ouvre aucune page : il ne donne aucun droit. Son responsable peut donc y faire entrer quelqu'un, ce que le responsable d'une équipe ne peut pas                                                                              |
+| D-123 | 2026-12-28 | Cocher une étape est un geste à part, sur la ligne verrouillée : enregistrer le projet depuis un écran ancien ne décoche rien. Un agent ne coche que ses étapes                                                                                                     |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 

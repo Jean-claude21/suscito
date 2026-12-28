@@ -76,18 +76,21 @@ ci-dessous. Les phases 1 et 2 sont lancées ; les suivantes attendent l'accord d
 
 Tout le reste s'appuie dessus : qui est là, dans quelle équipe, avec quel rôle, et ce que chacun voit.
 
-| Spec                                      | Ce que cela apporte                                                                                                                                                                                 | État |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| [031 teams](../specs/031-teams/spec.md)   | Une équipe a un responsable, des rôles, une équipe au-dessus, un objectif et ses attributions ; le rôle et l'équipe de chacun se lisent partout                                                     | ✅   |
-| [032 rights](../specs/032-rights/spec.md) | Droits par équipe, par personne, par page et « ses fiches seulement » ; un agent ne donne jamais plus que ce que voit la personne qui demande ; refus clair, demande d'accès, « vérifier un droit » | ✅   |
-| [033 menu](../specs/033-menu/spec.md)     | Deux barres et le moins d'entrées possible, épinglés, menu selon la personne, Administration à part                                                                                                 | ✅   |
-| 034 organisation                          | L'organigramme dessiné depuis la structure réelle ; des projets avec objectif, étapes et membres de plusieurs équipes                                                                               | ⏳   |
+| Spec                                                  | Ce que cela apporte                                                                                                                                                                                 | État |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| [031 teams](../specs/031-teams/spec.md)               | Une équipe a un responsable, des rôles, une équipe au-dessus, un objectif et ses attributions ; le rôle et l'équipe de chacun se lisent partout                                                     | ✅   |
+| [032 rights](../specs/032-rights/spec.md)             | Droits par équipe, par personne, par page et « ses fiches seulement » ; un agent ne donne jamais plus que ce que voit la personne qui demande ; refus clair, demande d'accès, « vérifier un droit » | ✅   |
+| [033 menu](../specs/033-menu/spec.md)                 | Deux barres et le moins d'entrées possible, épinglés, menu selon la personne, Administration à part                                                                                                 | ✅   |
+| [034 organisation](../specs/034-organisation/spec.md) | L'organigramme dessiné depuis la structure réelle, en branches ou en cercle, avec ce que les équipes se donnent ; des projets avec objectif, étapes et membres de plusieurs équipes                 | ✅   |
 
 Laissé de côté en 032 : cacher un seul champ et partager une seule fiche (aucun cas réel ne l'a encore
 demandé), emporter les droits dans une application exportée (avec les pages, en 043).
 
 Laissé de côté en 033 : ranger les épinglés à la main (dix au plus se lisent d'un coup d'œil, dans l'ordre où
 on les a mis) et l'organigramme, qui vient avec 034.
+
+Laissé de côté en 034 : la discussion d'un projet (avec les canaux, en 036), un projet proposé par un agent depuis
+une phrase (avec les accords que l'on corrige, en 042), les pages d'une application liées à un projet (en 043).
 
 ## Phase 2 · La discussion complète
 
