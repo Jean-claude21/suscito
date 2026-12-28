@@ -7,6 +7,7 @@ import { loadConfig } from './platform/config.ts';
 import { httpMailer, localMailer } from './platform/mail.ts';
 import { httpMailIn } from './platform/mail-in.ts';
 import { twoWays } from './platform/line.ts';
+import { httpReader } from './platform/reader.ts';
 import { httpVoice } from './platform/voice.ts';
 import { loadPages } from './platform/pages.ts';
 import { httpSandbox } from './features/machines/index.ts';
@@ -51,6 +52,7 @@ const { SANDBOX_URL: url, SANDBOX_KEY: key, SANDBOX_TEMPLATE: template } = confi
 const invited = (config.SANDBOX_FOR ?? '').toLowerCase().split(/[\s,]+/);
 const { VOICE_KEY: voiceKey, VOICE_NAME: name, VOICE_EAR: ear } = config;
 const models = config.VOICE_MODELS.split(/[\s,]+/).filter(Boolean);
+const readerKey = config.READER_KEY ?? voiceKey;
 const { app, engine, places, calling } = createServer({
   ...(pages ? { pages } : {}),
   ...(machine ? { machine } : {}),
@@ -61,6 +63,7 @@ const { app, engine, places, calling } = createServer({
       }
     : {}),
   ...(voiceKey ? { voice: httpVoice({ key: voiceKey, models, name, ear }) } : {}),
+  ...(readerKey ? { reader: httpReader({ key: readerKey, model: config.READER_MODEL }) } : {}),
   voiceSeconds: config.VOICE_MINUTES * 60,
   db,
   // At home only: what is connected there is worth no key of its own.

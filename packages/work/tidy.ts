@@ -29,11 +29,12 @@ export async function tidy(
         `select space_id as space, id as action from actions where state = 'doing'`,
       )
     : { rows: [] };
-  const unread = starting
-    ? await tx.query<{ space: string; message: string }>(
-        `select space_id as space, id as message from messages where route ->> 'state' = 'reading'`,
-      )
-    : { rows: [] };
+  // Whoever reads them answers within seconds: later, something stopped on the way.
+  const unread = await tx.query<{ space: string; message: string }>(
+    `select space_id as space, id as message from messages
+     where route ->> 'state' = 'reading' and ($1 or at < now() - interval '1 minute')`,
+    [starting],
+  );
   const ready = await tx.query<{ owner: string }>(
     `select distinct owner from runs where state = 'ready' and owner is not null
        and (not_before is null or not_before <= now())`,
