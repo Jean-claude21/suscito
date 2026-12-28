@@ -241,7 +241,9 @@ export const useRequest = (id: string) => useRead<AskJ>(['request', id], `/reque
 export const useServices = () => useRead<ServiceJ[]>(['tools'], '/tools');
 export const useServiceUses = (id: string) =>
   useRead<ServiceUseJ[]>(['tools', id, 'uses'], `/tools/${id}/uses`);
-export const useBriefings = () => useRead<BriefingJ[]>(['briefings'], '/briefings');
+/** Nobody else's: they are not there when one looks as someone. */
+export const useBriefings = () =>
+  useRead<BriefingJ[]>(['briefings'], '/briefings', !useCompany().seeing);
 export const useMembers = () => useRead<Member[]>(['members'], '/members');
 export const useRecent = () => useRead<FactJ[]>(['recent'], '/recent');
 export type LessonJ = Json<Lesson>;

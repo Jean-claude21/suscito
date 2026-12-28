@@ -41,3 +41,9 @@
     flex: 1;
   }
 }
+/* On a phone, every tab stays in sight. */
+@media (max-width: 860px) {
+  .col.w > .seg:first-child {
+    flex-wrap: wrap;
+  }
+}

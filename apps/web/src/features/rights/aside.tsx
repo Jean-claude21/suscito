@@ -13,9 +13,11 @@ export function Aside({ of }: { of: NonNullable<Story['messages'][number]['aside
   const name = who(of.to)?.name ?? t('someone_gone');
   if (of.to !== me.id)
     return (
-      <p className="aside1">
-        <Icon name="lock" size={14} /> {t('aside_to', { name })}
-      </p>
+      <div className="aside1">
+        <p>
+          <Icon name="lock" size={14} /> {t('aside_to', { name })}
+        </p>
+      </div>
     );
   const pages = of.models.flatMap((id) => models.find((m) => m.id === id)?.name ?? []).join(', ');
   return (

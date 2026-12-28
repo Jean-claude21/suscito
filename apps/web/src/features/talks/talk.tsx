@@ -31,7 +31,7 @@ export const kept = (key: string) => ({
 });
 
 /** Reading is being there, with the page before one's eyes. */
-function useSeen(story: Story | undefined, me: string) {
+function useSeen(story: Story | undefined, me: string | undefined) {
   const id = story?.case.id;
   const last = story?.messages.at(-1)?.position ?? 0;
   const read = story?.case.members.find((m) => m.id === me)?.seen;
@@ -63,7 +63,7 @@ export const named = (who: Who[], placeText: (id: string) => string) =>
 
 /** One conversation, whole: used wherever one is opened. */
 export function TalkRoom({ id }: { id: string }) {
-  const { path, mayWork, me } = useCompany();
+  const { path, mayWork, me, seeing } = useCompany();
   const { who, nameOf, all, placesOf, placeText } = useTeam();
   /** With several, what each does is said beside their name. */
   const roleOf = (id: string) =>
@@ -78,7 +78,7 @@ export function TalkRoom({ id }: { id: string }) {
     (at, said) => call('POST', `${at}/cases/${id}/say`, said),
     { then: ['case', 'cases'] },
   );
-  useSeen(story, me.id);
+  useSeen(story, seeing ? undefined : me.id);
   // What is written during a call is said in it.
   const on = useCall();
   const inCall = on?.talk === id && !!on.since;

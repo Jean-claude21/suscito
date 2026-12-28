@@ -46,7 +46,7 @@ Qui administre voit tout. Un compte « lecture » ne dépasse jamais « Lit » o
 
 | Situation                                              | Ce qui se passe                                                                                                                              |
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Un agent travaille seul (attribution)                  | Ses propres droits, réduits par ceux de ses équipes                                                                                          |
+| Un agent travaille seul (attribution)                  | Ses propres droits, réduits par les droits réglés                                                                                            |
 | Une personne lui parle, l'appelle, ou reçoit son point | Ce que voient à la fois l'agent et cette personne                                                                                            |
 | La personne n'a pas le droit                           | L'agent le dit, sans rien donner, et indique où demander l'accès                                                                             |
 | L'agent n'a pas le droit                               | Il dit quel collègue suit le sujet                                                                                                           |

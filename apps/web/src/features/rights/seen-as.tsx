@@ -1,8 +1,8 @@
 import { Button, Icon } from '@kete/ui';
 import { useNavigate } from '@tanstack/react-router';
-import { client, useCompany } from '../../shared/api.ts';
+import { useCompany } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
-import { seeAs } from '../../shared/see-as.ts';
+import { lookAs } from './look.ts';
 
 /** Always before one's eyes while one looks through someone else's. */
 export function SeenAsBar() {
@@ -17,8 +17,7 @@ export function SeenAsBar() {
       </span>
       <Button
         onClick={() => {
-          seeAs(null);
-          void client.resetQueries({ predicate: (q) => q.queryKey[0] === company });
+          lookAs(company, null);
           void go({ to: '/c/$company/administration', params: { company } });
         }}
       >

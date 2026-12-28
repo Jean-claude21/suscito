@@ -1,11 +1,11 @@
 import { Button, Dialog, Loading } from '@kete/ui';
 import { useNavigate } from '@tanstack/react-router';
-import { client, useCompany, useRead } from '../../shared/api.ts';
+import { useCompany, useRead } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import type { Level } from '../../shared/rights.ts';
-import { seeAs } from '../../shared/see-as.ts';
 import { useTeam } from '../../shared/team.tsx';
 import { LevelSelect } from './level.tsx';
+import { lookAs } from './look.ts';
 import { type Kind, levelName, OTHERS, usePages, useSetRight } from './pages.ts';
 
 export interface Given {
@@ -73,10 +73,10 @@ export function PersonRights({ id, onClose }: { id: string; onClose(): void }) {
             <div className="row">
               <Button
                 icon="eye"
-                onClick={() => {
-                  seeAs({ company, id, name: one.name, role });
-                  void client.resetQueries({ predicate: (q) => q.queryKey[0] === company });
-                  void go({ to: '/c/$company/today', params: { company } });
+                onClick={async () => {
+                  // Away from what only one who manages reads, before looking as someone else.
+                  await go({ to: '/c/$company/today', params: { company } });
+                  lookAs(company, { company, id, name: one.name, role });
                 }}
               >
                 {t('see_as', { name: one.name })}

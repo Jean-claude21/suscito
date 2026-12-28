@@ -99,21 +99,25 @@ export function TeamForm({
           </select>
         </Field>
       )}
-      <fieldset className="in" hidden={!mayManage}>
-        <legend>{t('members')}</legend>
-        <div className="lines">
-          {all.map((w) => (
-            <label key={w.id} className="line">
-              <input type="checkbox" checked={isIn(w)} onChange={() => toggle(w)} />
-              <Face who={w} size={26} />
-              <span>
-                <b>{w.name}</b>
-                {w.kind === 'agent' && w.agent.definition.role && <i>{w.agent.definition.role}</i>}
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      {mayManage && (
+        <fieldset className="in">
+          <legend>{t('members')}</legend>
+          <div className="lines">
+            {all.map((w) => (
+              <label key={w.id} className="line">
+                <input type="checkbox" checked={isIn(w)} onChange={() => toggle(w)} />
+                <Face who={w} size={26} />
+                <span>
+                  <b>{w.name}</b>
+                  {w.kind === 'agent' && w.agent.definition.role && (
+                    <i>{w.agent.definition.role}</i>
+                  )}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       {mayManage && members.length > 0 && (
         <Field label={t('leads')}>
           <select
