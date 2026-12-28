@@ -132,7 +132,7 @@ test('2, 3 and 7. beside it: what it knows, given and changed without leaving', 
 test('4 and 5. a team is made; what it shares reaches its agents', async () => {
   await page.goto(`${s.world.url}${c.at}/teams`);
   await shot(page, 'teams-none');
-  await page.getByRole('button', { name: 'Nouvelle équipe' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Nouvelle équipe' }).click();
   const box = page.getByRole('dialog');
   await box.getByLabel('Son nom').fill('Contenu');
   await box.getByLabel('À quoi elle sert').fill('Une annonce claire par semaine.');
@@ -209,7 +209,7 @@ test('8. on a phone: the faces, then the conversation, then what it knows over i
 });
 
 test('10. every file and link in one place, by kind, with the way back', async () => {
-  await page.getByRole('link', { name: 'Fichiers' }).click();
+  await page.goto(`${s.world.url}${c.at}/files`);
   const main = page.getByRole('main');
   await main.getByRole('heading', { name: 'Images' }).waitFor();
   await main.getByRole('heading', { name: 'Tableaux' }).waitFor();

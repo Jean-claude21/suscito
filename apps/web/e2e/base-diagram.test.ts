@@ -33,9 +33,7 @@ describe('the drawing of the base', () => {
       };
       return (await anne.post(`${api}/changes`, { ops: [op] })).body.effects[0].id as string;
     };
-    const page = await s.open(`${at}/base`, { as: anne });
-    await page.getByRole('link', { name: 'Diagramme', exact: true }).click();
-    await page.waitForURL('**/base/diagram');
+    const page = await s.open(`${at}/base/diagram`, { as: anne });
     await page.getByRole('button', { name: 'Nouvelle table' }).waitFor();
 
     // Someone else, or an agent, builds the base: the page follows, never reloaded.

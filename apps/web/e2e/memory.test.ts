@@ -76,8 +76,8 @@ test('10. an agent proposes in the talk; one corrects the sentence and keeps it'
 });
 
 test('4 and 5. all of it is read in one place, written, replaced and forgotten', async () => {
-  const page = await s.open(`${c.at}/today`, { as: ada });
-  await page.getByRole('link', { name: 'Mémoire' }).click();
+  const page = await s.open(`${c.at}/company`, { as: ada });
+  await page.locator('#second').getByRole('link', { name: 'Mémoire' }).click();
   await page.getByRole('button', { name: /Tutoyer les clients/ }).waitFor();
   await page.getByRole('button', { name: 'Écrire quelque chose à retenir' }).first().click();
   const box = page.getByRole('dialog');

@@ -147,7 +147,7 @@ test('9. a section is kept, then placed in another model', async () => {
 
 test('1, 3, 4 and 7. a quote written from the customer: brought, worked out, asked when it matters', async () => {
   await page.goto(`${s.world.url}${at}/base/${customers}/${aubry}`);
-  await page.getByRole('button', { name: 'Devis' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Devis' }).click();
   const form = page.getByRole('dialog', { name: /Devis/ });
   await expect.poll(() => form.getByLabel('Adresse').inputValue()).toContain('rue du Port');
   await form.getByLabel(/^Nom/).first().fill('Bibliothèque en chêne');
