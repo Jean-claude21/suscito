@@ -27,7 +27,17 @@ export { type Briefing, BriefingDefinition, type Brought } from './briefings.ts'
 export { Hours, isWithin, nextTime, Time } from './clock.ts';
 export { read } from './read.ts';
 export { isAloud } from './telling.ts';
-export type { Follows, Named, TalkMember } from './talks.ts';
+export {
+  type Because,
+  type Given,
+  type Question,
+  questionOf,
+  type Reading,
+  type Verdict,
+  verdictOf,
+} from './sorting.ts';
+export type { Called, Route } from './waking.ts';
+export type { Named, TalkMember } from './talks.ts';
 export { type Project, ProjectDefinition } from './projects.ts';
 export type { Team } from './teams.ts';
 export {

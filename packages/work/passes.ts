@@ -19,6 +19,7 @@ import { note, triedBase, tryAct } from './tried.ts';
 import type { Calls } from './calls.ts';
 import type { Matters } from './matters.ts';
 import type { Holders } from './holders.ts';
+import type { Waking } from './waking.ts';
 import type { Words } from './words.ts';
 import type { Reach } from './reach.ts';
 import type { Requests } from './requests.ts';
@@ -57,7 +58,7 @@ export function createPasses({
   zoneOf,
   endCall,
   reachOfRun,
-}: Kit & Matters & Holders & Words & Requests & Calls & Reach) {
+}: Kit & Matters & Holders & Waking & Words & Requests & Calls & Reach) {
   /**
    * Gives the oldest run that this place of this person may take, with a token good for it alone. An
    * agent tied to a place or a program is left to them. Called across the person's spaces, so it runs
@@ -402,64 +403,6 @@ export function createPasses({
       [run.id, problem],
     );
   }
-  /**
-   * Puts back in order what time or a stop left hanging, in every space (system scope). Returns when
-   * to come back, or null when nothing is due: the application sets one timer, nothing polls.
-   */
-  async function tidy(
-    tx: Scoped,
-    { starting = false } = {},
-  ): Promise<{
-    lost: { space: string; run: string }[];
-    unsure: { space: string; action: string }[];
-    ready: string[];
-    /** Attributions whose hour came. */
-    rings: { space: string; attribution: string }[];
-    /** Briefings whose hour came. */
-    briefings: { space: string; briefing: string }[];
-    /** Those where something moved since. */
-    watches: { space: string; briefing: string }[];
-    next: Date | null;
-  }> {
-    const lost = await tx.query<{ space: string; run: string }>(
-      `select space_id as space, id as run from runs where state = 'running' and lease_until <= now()`,
-    );
-    const unsure = starting
-      ? await tx.query<{ space: string; action: string }>(
-          `select space_id as space, id as action from actions where state = 'doing'`,
-        )
-      : { rows: [] };
-    const ready = await tx.query<{ owner: string }>(
-      `select distinct owner from runs where state = 'ready' and owner is not null
-         and (not_before is null or not_before <= now())`,
-    );
-    const rings = await tx.query<{ space: string; attribution: string }>(
-      'select space_id as space, attribution_id as attribution from alarms where at <= now()',
-    );
-    const briefings = await tx.query<{ space: string; briefing: string }>(
-      'select space_id as space, id as briefing from briefings where at <= now()',
-    );
-    const watches = await tx.query<{ space: string; briefing: string }>(
-      'select space_id as space, id as briefing from briefings where watch_at <= now()',
-    );
-    const next = await tx.query<{ at: Date | null }>(
-      `select least(
-         (select min(lease_until) from runs where state = 'running' and lease_until > now()),
-         (select min(not_before) from runs where state = 'ready' and not_before > now()),
-         (select min(at) from alarms where at > now()),
-         (select min(at) from briefings where at > now()),
-         (select min(watch_at) from briefings where watch_at > now())) as at`,
-    );
-    return {
-      lost: lost.rows,
-      unsure: unsure.rows,
-      ready: ready.rows.map((r) => r.owner),
-      rings: rings.rows,
-      briefings: briefings.rows,
-      watches: watches.rows,
-      next: next.rows[0]!.at,
-    };
-  }
   /** Takes a run back from a machine that went silent. */
   async function lose(tx: Scoped, id: string): Promise<void> {
     const first = await runById(tx, id);
@@ -487,7 +430,6 @@ export function createPasses({
     clockOf,
     showChange,
     finish,
-    tidy,
     lose,
   };
 }

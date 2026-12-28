@@ -12,10 +12,12 @@ import { createReading } from './reading.ts';
 import { createRequests } from './requests.ts';
 import { review } from './review.ts';
 import { createStarts } from './starts.ts';
-import { leaveTalk, talkOn, membersOf, setFollows, setMembers, type TalkMember } from './talks.ts';
+import { leaveTalk, talkOn, membersOf, setMembers } from './talks.ts';
 import { leaveProjects, projects, removeProject, saveProject, tickStep } from './projects.ts';
 import { leaveTeams, removeTeam, teams } from './teams.ts';
+import { tidy } from './tidy.ts';
 import { createTrials } from './trials.ts';
+import { createWaking } from './waking.ts';
 import { createWatches } from './watches.ts';
 import { createWords } from './words.ts';
 
@@ -30,6 +32,7 @@ export function createWork({
   limits = async () => new Map(),
   peopleNames,
   people,
+  reads = false,
   zoneOf = async () => 'UTC',
   briefingTitle = async () => '…',
 }: WorkOptions) {
@@ -41,6 +44,7 @@ export function createWork({
     limits,
     peopleNames,
     people,
+    reads,
     zoneOf,
     briefingTitle,
   };
@@ -48,14 +52,16 @@ export function createWork({
   const requests = createRequests({ ...kit, ...holders });
   const matters = createMatters({ ...kit, ...holders, ...requests });
   const starts = createStarts({ ...kit, ...holders, ...matters });
-  const words = createWords({ ...kit, ...holders, ...matters });
+  const waking = createWaking({ ...kit, ...holders, ...matters });
+  const words = createWords({ ...kit, ...holders, ...matters, ...waking });
   const calls = createCalls({ ...kit, ...holders, ...matters });
-  const reach = createReach({ ...kit, ...holders, ...matters, ...words });
+  const reach = createReach({ ...kit, ...holders, ...matters, ...waking });
   const passes = createPasses({
     ...kit,
     ...holders,
     ...requests,
     ...matters,
+    ...waking,
     ...words,
     ...calls,
     ...reach,
@@ -106,14 +112,18 @@ export function createWork({
     open: words.open,
     setMembers: (tx: Scoped, id: string, members: unknown) =>
       words.inTalk(tx, id, () => setMembers(tx, id, members)),
-    setFollows: (tx: Scoped, id: string, who: string, follows: TalkMember['follows']) =>
-      words.inTalk(tx, id, () => setFollows(tx, id, who, follows)),
+    setLead: waking.setLead,
+    leadOf: waking.leadOf,
+    givenTo: waking.givenTo,
+    reading: waking.reading,
+    route: waking.route,
+    chooseAgent: waking.choose,
     leaveTalk: (tx: Scoped, id: string, who: string) =>
       words.inTalk(tx, id, () => leaveTalk(tx, id, who)),
     peopleNames: async (tx: Scoped, ids: string[]) =>
       (await peopleNames?.(tx, ids)) ?? new Map<string, string>(),
     membersOf,
-    present: words.present,
+    present: waking.present,
     seen: words.seen,
     silent: words.silent,
     reveal: reach.reveal,
@@ -165,7 +175,7 @@ export function createWork({
     finish: passes.finish,
     begin: answers.begin,
     ended: answers.ended,
-    tidy: passes.tidy,
+    tidy,
     lose: passes.lose,
     cases: reading.cases,
     titles: reading.titles,

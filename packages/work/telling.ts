@@ -51,9 +51,11 @@ function groupWords(now: Current): string {
     now.case.record
       ? 'It is held on one record of the organisation, told in the case as `record`: "this" or "it" is that record. Write in it with `save_record`.'
       : '',
-    now.run.must
-      ? 'You are named: answer. Do what is asked with your tools, then say it simply.'
-      : 'Something was said. Decide: answer when it is for you, when it is what you do here, or when you know something useful that nobody said; otherwise call `stay_silent`, which is most often right.',
+    now.run.must && now.run.because?.kind === 'group'
+      ? 'No agent here was given what answers this, and you are the one who answers then. Say what you know or can find with your tools, and plainly what you do not know. Never guess. When someone else of the organisation is the one to ask, say who.'
+      : now.run.must
+        ? 'This is for you: answer. Do what is asked with your tools, then say it simply.'
+        : 'Something was said. Decide: answer when it is for you, when it is what you do here, or when you know something useful that nobody said; otherwise call `stay_silent`, which is most often right.',
     'Never repeat what someone already said, and do not answer only to agree.',
     'To have another agent do something, write `@` and its name: it is called only then.',
   ]
@@ -114,12 +116,12 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
     const story = await work.story(tx, run.case);
     if (now.case.kind === 'talk') await work.seen(tx, run.case, agent.id);
     // Those who left the talk still said what they said.
-    const spoke = story.messages.map((m) => ({ ...m.actor, follows: 'all' as const, seen: 0 }));
+    const spoke = story.messages.map((m) => m.actor);
     const names = new Map(
       (
         await work.present(
           tx,
-          spoke.flatMap((a) => (a.kind === 'system' ? [] : [{ ...a, kind: a.kind }])),
+          spoke.flatMap(({ kind, id }) => (kind === 'system' ? [] : [{ kind, id }])),
         )
       ).map((n) => [n.id, n.name]),
     );

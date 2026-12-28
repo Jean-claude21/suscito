@@ -197,6 +197,38 @@ describe.skipIf(!url)('how far an agent sees', () => {
     await expect(told(on.id, BOB)).rejects.toMatchObject({ code: 'case_unknown' });
   });
 
+  it('neither shows nor calls an agent that cannot see the record a talk is about', async () => {
+    const sorted: string[] = [];
+    const reader = createWork({
+      base,
+      limits: async () => limits,
+      reads: true,
+      tell: (_, s) => void (s.kind === 'to_route' && sorted.push(s.message)),
+      peopleNames: async () => NAMES,
+      people: async () => [],
+    });
+    const { id: blind } = await here((tx) =>
+      work.saveAgent(tx, {
+        owner: ANN,
+        definition: {
+          name: 'Max',
+          access: { level: 'write', models: { [bills]: { see: false } } },
+        },
+      }),
+    );
+    const on = await here((tx) => work.open(tx, { by: person(ANN), record: oak }), ANN);
+    const said = await here(
+      (tx) => reader.say(tx, { case: on.id, actor: person(ANN), text: 'Is it paid?' }),
+      ANN,
+    );
+    expect(sorted).toEqual([said.id]);
+    const reading = await here((tx) => reader.reading(tx, said.id));
+    expect(reading!.candidates.map((c) => c.id)).toEqual([nora]);
+    const because = { kind: 'job' as const, name: 'Bills' };
+    await here((tx) => reader.route(tx, said.id, { to: 'here', who: [{ id: blind, because }] }));
+    expect(await claim()).toBeNull();
+  });
+
   it('knows whose record it is among those one sees only in part', async () => {
     may(EVE, { [bills]: { own: true } });
     const talk = await group(EVE);
