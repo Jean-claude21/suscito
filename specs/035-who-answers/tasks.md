@@ -9,4 +9,4 @@
 - [x] T007 · Les détails : agent du groupe, ce que chacun peut répondre
 - [x] T008 · Confidentialité
 - [x] T009 · Essais navigateur, captures relues
-- [ ] T010 · Roadmap, décisions, preuve en ligne
+- [x] T010 · Roadmap, décisions, preuve en ligne

@@ -68,9 +68,10 @@ export function InTalks() {
       under: [],
     })),
   ];
-  const everyone = under((c) => !c.ofTeam && !c.ofProject);
+  const everyone = under((c) => c.channel === 'news');
   const kept = [...ours, ...projects].flatMap((p) => [p.row, ...p.under]).concat(everyone);
-  const groups = of('group');
+  // A private one belongs to those who are in it, as a group does.
+  const groups = [...under((c) => c.channel === 'private'), ...of('group')];
   const records = of('record');
   const with_ = (list: Who[]) => list.filter((w) => w.id !== me.id).map((w) => rows.one(w));
   const direct = { agents: with_(agents), people: with_(people) };

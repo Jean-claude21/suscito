@@ -38,7 +38,7 @@ export function Vote({ said }: { said: SaidJ }) {
               disabled={!mayWork || !!decided || busy}
               onClick={() => gesture.mutate({ voice: mine === o.id ? null : o.id })}
             >
-              <span className="ck">
+              <span className="vck">
                 {(decided ? decided.option === o.id : mine === o.id) && (
                   <Icon name="check" size={13} />
                 )}
@@ -93,6 +93,7 @@ export function VoteForm({
     <Editing
       may
       title={t('ask_all')}
+      action={t('send')}
       ready={!!question.trim() && given.length > 1 && !twice}
       onClose={onClose}
       onSave={() => onAsk({ question: question.trim(), options: given })}
@@ -131,7 +132,7 @@ export function VoteForm({
           </div>
         ))}
         {options.length < MOST && (
-          <Button kind="gh" icon="plus" onClick={() => set([...options, ''])}>
+          <Button kind="gh" icon="plus" className="add" onClick={() => set([...options, ''])}>
             {t('add_choice')}
           </Button>
         )}

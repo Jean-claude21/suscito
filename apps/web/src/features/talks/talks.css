@@ -306,7 +306,7 @@
 .vt .won > span:nth-child(2) {
   font-weight: 600;
 }
-.vt .ck {
+.vt .vck {
   display: grid;
   place-items: center;
   flex: none;
@@ -315,7 +315,7 @@
   border: 1px solid var(--b2);
   border-radius: 50%;
 }
-.vt :is(.on, .won) .ck {
+.vt :is(.on, .won) .vck {
   border-color: var(--acc);
   background: var(--acc);
   color: var(--on);
@@ -336,6 +336,9 @@
   display: flex;
   align-items: center;
   gap: 6px;
+}
+.opt ~ .add {
+  justify-self: start;
 }
 .opt .inp {
   flex: 1;

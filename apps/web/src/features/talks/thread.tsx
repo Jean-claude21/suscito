@@ -89,6 +89,8 @@ export function ThreadRoom({ story, id }: { story: Story; id: string }) {
               ...kept(`thread:${id}`),
               placeholder: t('answer_in_thread'),
               present,
+              // Where a keyboard would cover the page, one reads first.
+              autoFocus: matchMedia('(hover: hover)').matches,
               busy: say.isPending,
               onSend: say.mutateAsync,
               upload: send,

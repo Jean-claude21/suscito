@@ -215,7 +215,8 @@
 .mg {
   position: relative;
 }
-.mg-a {
+.mg > .mg-a {
+  flex: none;
   position: absolute;
   top: -18px;
   right: 0;

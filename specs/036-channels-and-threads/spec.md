@@ -50,6 +50,7 @@ projet, ou qui administre ; un canal d'annonces, seulement qui administre.
 | Une annonce est publiée                       | Chacun est prévenu sur ses appareils, selon ses heures                                                                                  |
 | Un fil d'un message qui est déjà dans un fil  | Refusé : un seul niveau                                                                                                                 |
 | Conclure un vote                              | Son auteur, ou qui administre ; un vote d'agent, toute personne de la discussion. L'agent qui l'a proposé est réveillé avec la décision |
+| Archiver un canal                             | Il quitte la barre et personne n'y écrit plus ; on le relit, on le trouve en cherchant, on le rouvre                                    |
 | Un vote conclu                                | Ne change plus                                                                                                                          |
 | Rien ne passe par la recherche                | Que ce que la personne peut déjà lire                                                                                                   |
 

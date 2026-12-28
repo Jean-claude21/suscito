@@ -10,4 +10,4 @@
 - [x] T008 Fiche d'un agent, d'une personne, conversation (9)
 - [x] T009 Essais du moteur sur une vraie base (1 à 8, 10, 11)
 - [x] T010 Essais au navigateur, captures relues (7, 9, 12)
-- [ ] T011 Roadmap, décisions, preuve en ligne
+- [x] T011 Roadmap, décisions, preuve en ligne

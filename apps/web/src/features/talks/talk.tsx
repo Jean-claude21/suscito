@@ -58,8 +58,9 @@ export const named = (who: Who[], placeText: (id: string) => string) =>
 export const useSay = (talk: string, thread?: string) =>
   useDo<{ text: string; files: string[]; vote?: { question: string; options: string[] } }>(
     (at, said) => call('POST', `${at}/cases/${talk}/say`, { ...said, ...(thread && { thread }) }),
-    { then: ['case', 'cases'] },
+    { then: ['case', 'cases'], soon: true },
   );
+
 /** Where one begins to read. Nothing when all of it is new. */
 export function firstNew(messages: SaidJ[], seen: number | null | undefined, me: string) {
   if (seen === undefined || seen === null) return null;

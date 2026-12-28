@@ -130,7 +130,8 @@ export function Conversation({
     ends.current = { first: items[0]?.id, last: last?.id };
     // More of what was said before: what one was reading stays under their eyes.
     if (was.first && was.first !== items[0]?.id && was.last === last?.id)
-      return room.current
+      // Nothing is returned: some browsers answer with a promise, that would be taken for an undoing.
+      return void room.current
         ?.querySelector(`[data-item="${CSS.escape(was.first)}"]`)
         ?.scrollIntoView({ block: 'start' });
     const from = !was.first && fresh && room.current?.querySelector('.cv-new');

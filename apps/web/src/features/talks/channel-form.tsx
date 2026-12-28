@@ -20,7 +20,7 @@ export function ChannelForm({
   onClose(): void;
 }) {
   const { id: company, me, mayManage } = useCompany();
-  const { teams, work, who, isIn } = useTeam();
+  const { teams, work, who, isIn, all } = useTeam();
   const go = useNavigate();
   const mine = (all: { definition: { members: { id: string }[] } }) =>
     mayManage || all.definition.members.some((m) => m.id === me.id);
@@ -37,6 +37,19 @@ export function ChannelForm({
   const [name, setName] = useState(talk?.title ?? '');
   const [about, setAbout] = useState(talk?.about ?? '');
   const news = kind === 'news';
+  /** Of the team or the project: in it without being invited. */
+  const already =
+    kind !== 'talk'
+      ? []
+      : talk
+        ? talk.members.filter((m) => m.home).map((m) => m.id)
+        : place.startsWith('team:')
+          ? all
+              .filter((w) => ours.some((g) => place === `team:${g.id}` && isIn(g, w.id)))
+              .map((w) => w.id)
+          : (projects.find((p) => place === `project:${p.id}`)?.definition.members ?? []).map(
+              (m) => m.id,
+            );
   const [chosen, choose] = useState(
     (talk?.members ?? [])
       .filter((m) => m.id !== me.id && (news ? m.posts : !m.home) && who(m.id))
@@ -46,7 +59,11 @@ export function ChannelForm({
     (path) => {
       const them = news
         ? { publish: [me.id, ...chosen] }
-        : { members: chosen.map((id) => ({ kind: who(id)!.kind, id })) };
+        : {
+            members: chosen
+              .filter((id) => !already.includes(id))
+              .map((id) => ({ kind: who(id)!.kind, id })),
+          };
       const [what, id] = place.split(':') as ['team' | 'project', string];
       return talk
         ? call('POST', `${path}/channels/${talk.id}`, { name, about, ...them })
@@ -70,6 +87,7 @@ export function ChannelForm({
       may
       title={talk ? t('change_channel') : t('new_channel')}
       ready={!!name.trim()}
+      action={t(talk ? 'save' : 'create')}
       onClose={onClose}
       onSave={async () => {
         const made = await save.mutateAsync();
@@ -106,7 +124,7 @@ export function ChannelForm({
         <input
           className="inp"
           maxLength={200}
-          placeholder={t('channel_about_ex')}
+          placeholder={news ? undefined : t('channel_about_ex')}
           value={about}
           onChange={(e) => setAbout(e.target.value)}
         />
@@ -124,7 +142,7 @@ export function ChannelForm({
       )}
       <div className="fd">
         <span>{t(news ? 'who_publishes' : kind === 'talk' ? 'who_else' : 'who_is_in')}</span>
-        <Choose value={chosen} onChange={choose} people={news} />
+        <Choose value={chosen} onChange={choose} people={news} without={already} />
         <p className="tx">{t(news ? 'publishers_tip' : 'newcomers_tip')}</p>
       </div>
     </Editing>

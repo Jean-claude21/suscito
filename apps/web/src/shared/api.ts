@@ -461,13 +461,26 @@ export function useChanges(record?: string) {
  */
 export function useDo<I, O = unknown>(
   job: (path: string, input: I) => Promise<O>,
-  { then = [], quiet = false }: { then?: string[]; quiet?: boolean } = {},
+  {
+    then = [],
+    quiet = false,
+    soon = false,
+  }: {
+    then?: string[];
+    quiet?: boolean;
+    /** It is done as soon as the server says so: what follows is read again meanwhile. */
+    soon?: boolean;
+  } = {},
 ) {
   const { id, path } = useCompany();
   return useMutation<O, Error, I>({
     mutationFn: (input) => job(path, input),
-    onSuccess: () =>
-      Promise.all(then.map((key) => client.invalidateQueries({ queryKey: [id, key] }))),
+    onSuccess: async () => {
+      const read = Promise.all(
+        then.map((key) => client.invalidateQueries({ queryKey: [id, key] })),
+      );
+      if (!soon) await read;
+    },
     onError: (error) => {
       // Someone or something moved first: show it as it is now.
       if (error instanceof ApiError && error.status === 409)

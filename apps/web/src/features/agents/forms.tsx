@@ -18,6 +18,7 @@ export function Editing({
   wide,
   may,
   ready = true,
+  action = t('save'),
   children,
 }: {
   title: string;
@@ -28,6 +29,8 @@ export function Editing({
   may?: boolean;
   /** Whether it can be kept as it is. */
   ready?: boolean;
+  /** What its button says. */
+  action?: string;
   wide?: boolean;
   children: ReactNode;
 }) {
@@ -65,7 +68,7 @@ export function Editing({
         {allowed && (
           <div className="row">
             <Button type="submit" kind="pri" busy={busy} disabled={!ready}>
-              {t('save')}
+              {action}
             </Button>
             <Button onClick={onClose}>{t('cancel')}</Button>
             {onRemove && (

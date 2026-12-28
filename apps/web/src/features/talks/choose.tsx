@@ -10,17 +10,20 @@ export function Choose({
   value,
   onChange,
   people: only = false,
+  without = [],
 }: {
   value: string[];
   onChange(next: string[]): void;
   /** Without the agents. */
   people?: boolean;
+  /** Those who need not be chosen. */
+  without?: string[];
 }) {
   const { me } = useCompany();
   const { agents: every, people } = useTeam();
-  const agents = only ? [] : every;
+  const agents = (only ? [] : every).filter((w) => !without.includes(w.id));
   const [text, setText] = useState('');
-  const others = people.filter((p) => p.id !== me.id);
+  const others = people.filter((p) => p.id !== me.id && !without.includes(p.id));
   const fits = (w: Who) =>
     value.includes(w.id) || w.name.toLowerCase().includes(text.trim().toLowerCase());
   const part = (title: string, all: Who[]) =>

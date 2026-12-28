@@ -1,4 +1,5 @@
 import { mkdir } from 'node:fs/promises';
+import { inSystem } from '@kete/core';
 import type { Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { createStage, type Person, PHONE, type Stage } from './stage.ts';
@@ -77,8 +78,10 @@ test('1. a channel is opened under a team, and its members see it at once', asyn
   await form.getByLabel('Nom', { exact: true }).fill('Commande Aubry');
   await form.getByLabel('De quoi on y parle').fill('De la commande à la pose');
   expect(await form.getByLabel('Équipe ou projet').inputValue()).toBe(`team:${team}`);
+  // Those of the team are in it already.
+  expect(await form.getByRole('button', { name: 'bob', exact: true }).count()).toBe(0);
   await shot(hers, 'new');
-  await form.getByRole('button', { name: 'Enregistrer' }).click();
+  await form.getByRole('button', { name: 'Créer' }).click();
   await hers.getByRole('heading', { level: 1, name: 'Commande Aubry' }).waitFor();
   await hers.waitForURL(/\/talks\/[0-9a-f-]{36}/);
   aubry = talkOf(hers);
@@ -91,8 +94,9 @@ test('1. a channel is opened under a team, and its members see it at once', asyn
 
   await second(hers).getByRole('button', { name: 'Nouveau canal' }).last().click();
   await form.getByLabel('Nom', { exact: true }).fill('commande aubry');
-  await form.getByRole('button', { name: 'Enregistrer' }).click();
+  await form.getByRole('button', { name: 'Créer' }).click();
   await form.getByRole('alert').waitFor();
+  expect(s.complaints.splice(0)).toEqual([expect.stringContaining('409')]);
   await hers.keyboard.press('Escape');
 });
 
@@ -103,14 +107,14 @@ test('2. a private channel is unknown to whoever is not in it, the owner too', a
   await form.getByText('Même l’administration ne sait pas qu’il existe.').waitFor();
   expect(await form.getByRole('button', { name: 'Annonces' }).count()).toBe(0);
   await form.getByLabel('Nom', { exact: true }).fill('Surprise');
-  await form.getByRole('button', { name: 'Enregistrer' }).click();
+  await form.getByRole('button', { name: 'Créer' }).click();
   await his.getByRole('heading', { level: 1, name: 'Surprise' }).waitFor();
   const page = await s.open(new URL(his.url()).pathname, { as: ada });
   await page.getByRole('alert').first().waitFor();
   expect(await page.getByText('Surprise').count()).toBe(0);
   await page.close();
   // The refusal is what is asked for here.
-  expect(s.complaints.splice(0).every((line) => line.includes('404'))).toBe(true);
+  expect(s.complaints.splice(0).filter((line) => !line.includes('404'))).toEqual([]);
 });
 
 test('3. announcements: whoever arrives reads, only the chosen publish, a thread is for all', async () => {
@@ -119,7 +123,7 @@ test('3. announcements: whoever arrives reads, only the chosen publish, a thread
   await form.getByRole('button', { name: 'Annonces' }).click();
   await form.getByLabel('Nom', { exact: true }).fill('Nouvelles de l’atelier');
   await shot(hers, 'new-news');
-  await form.getByRole('button', { name: 'Enregistrer' }).click();
+  await form.getByRole('button', { name: 'Créer' }).click();
   await hers.getByRole('heading', { level: 1, name: 'Nouvelles de l’atelier' }).waitFor();
   await s.world.join(c.api, ada, eve, 'member');
   const news = talkOf(hers);
@@ -204,13 +208,15 @@ test('8. a vote: each an opinion, then a decision that stays', async () => {
   await form.getByText('Deux choix sont identiques.').waitFor();
   await form.getByLabel('Choix 2').fill('Vendredi');
   await shot(hers, 'vote-new');
-  await form.getByRole('button', { name: 'Enregistrer' }).click();
+  await form.getByRole('button', { name: 'Envoyer' }).click();
   const card = (p: Page) => log(p).getByRole('region', { name: 'Quel jour pour la pose ?' });
   await card(his)
-    .getByRole('button', { name: /Vendredi/ })
+    .getByRole('button', { name: /^Vendredi/ })
     .click();
   await card(hers).getByText('1 avis. Chacun peut changer le sien.').waitFor();
-  await card(hers).getByRole('button', { name: /Jeudi/ }).click();
+  await card(hers)
+    .getByRole('button', { name: /^Jeudi/ })
+    .click();
   await card(his).getByText('2 avis.').waitFor();
   expect(
     await card(his)
@@ -218,7 +224,7 @@ test('8. a vote: each an opinion, then a decision that stays', async () => {
       .count(),
   ).toBe(0);
   await card(hers)
-    .getByRole('button', { name: /Vendredi/ })
+    .getByRole('button', { name: /^Vendredi/ })
     .click();
   await shot(hers, 'vote');
   await card(hers).getByRole('button', { name: 'Décider : Vendredi' }).click();
@@ -227,19 +233,20 @@ test('8. a vote: each an opinion, then a decision that stays', async () => {
 });
 
 test('9. finds what was said, however far back', async () => {
-  const { rows } = await s.world.db.query(
-    `select id from messages where case_id = $1 and text like 'Le plateau%'`,
-    [aubry],
-  );
-  await s.world.db.query(`update messages set at = at - interval '3 days' where case_id = $1`, [
-    aubry,
-  ]);
-  await s.world.db.query(
-    `insert into messages (space_id, case_id, actor, text)
-     select space_id, $1, jsonb_build_object('kind', 'person', 'id', $2::text), 'Mesure ' || n
-     from cases, generate_series(1, 540) n where cases.id = $1`,
-    [aubry, bob.id],
-  );
+  const old = await inSystem(s.world.db, async (tx) => {
+    const { rows } = await tx.query<{ id: string }>(
+      `update messages set at = at - interval '3 days' where case_id = $1
+       returning id, text like 'Le plateau%' as it`,
+      [aubry],
+    );
+    await tx.query(
+      `insert into messages (space_id, case_id, actor, text)
+       select space_id, $1, jsonb_build_object('kind', 'person', 'id', $2::text), 'Mesure ' || n
+       from cases, generate_series(1, 540) n where cases.id = $1 order by n`,
+      [aubry, bob.id],
+    );
+    return (rows as { id: string; it: boolean }[]).find((r) => r.it)!.id;
+  });
   await hers.goto(`${s.world.url}${c.at}/talks/${aubry}`);
   await log(hers).getByText('Mesure 540', { exact: true }).waitFor();
   expect(await log(hers).getByText('Le plateau fait').count()).toBe(0);
@@ -249,7 +256,7 @@ test('9. finds what was said, however far back', async () => {
   await found.waitFor();
   await shot(hers, 'find');
   await found.click();
-  await log(hers).locator(`[data-said="${rows[0].id}"].shown`).waitFor();
+  await log(hers).locator(`[data-said="${old}"].shown`).waitFor();
   await shot(hers, 'found');
 
   await hers.keyboard.press('Control+k');
@@ -290,6 +297,7 @@ test('10. what is new is below a line, until one comes back', async () => {
 test('archived, a channel leaves the bar; it is found, read, and opened again', async () => {
   await hers.goto(`${s.world.url}${c.at}/talks/${aubry}?beside=about`);
   const beside = hers.getByRole('complementary', { name: 'À côté' });
+  await beside.getByText('Agent du groupe').waitFor();
   await shot(hers, 'about');
   await beside.getByRole('button', { name: 'Archiver' }).click();
   await hers.getByRole('dialog').getByRole('button', { name: 'Archiver' }).click();
@@ -314,10 +322,14 @@ test('12. on a phone and a tablet, in the dark, in English', async () => {
   await second(phone).getByRole('link', { name: 'Commande Aubry' }).waitFor();
   await shot(phone, 'phone-list');
   await second(phone).getByRole('link', { name: 'Commande Aubry' }).tap();
-  await log(phone, 'Conversation').getByText('Mesure 540', { exact: true }).tap();
-  await phone.getByRole('button', { name: 'Reply in thread' }).tap();
+  const said = log(phone).locator('.cv-i', { hasText: 'Mesure 540' });
+  await said.getByText('Mesure 540').tap();
+  await said.getByRole('button', { name: 'Reply in thread' }).tap();
   await phone.getByRole('textbox', { name: 'Reply in thread' }).fill('All good');
-  await phone.getByRole('button', { name: 'Send' }).tap();
+  await phone
+    .getByRole('complementary', { name: 'Thread' })
+    .getByRole('button', { name: 'Send' })
+    .tap();
   await log(phone, 'Thread').getByText('All good').waitFor();
   await shot(phone, 'phone-thread');
   await phone.goto(s.world.url + at);

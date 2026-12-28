@@ -38,7 +38,8 @@ export function Panel<K extends string>({
       aria-labelledby={id}
       onKeyDown={(e) => {
         // Neither a window opened from here, nor words being written, are left by accident.
-        if (e.key !== 'Escape' || (e.target as HTMLElement).closest('dialog, textarea')) return;
+        if (e.key !== 'Escape' || (e.target as HTMLElement).closest('dialog')) return;
+        if (e.target instanceof HTMLTextAreaElement && e.target.value) return;
         onClose();
       }}
     >
