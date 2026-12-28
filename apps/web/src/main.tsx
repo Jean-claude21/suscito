@@ -18,6 +18,9 @@ describeErrors((error) => {
   };
   // A rule is said in the words of who wrote it.
   if (key === 'error_rule_broken' && rule) return rule;
+  // Taken by one that they do not see: said without naming it.
+  if (key === 'error_not_unique' && !records?.length)
+    return t('error_taken', { field: field ?? '' });
   const list = records?.map((r) => r.title).join(', ') ?? '';
   // What was refused may name what stands in the way.
   const told = Object.fromEntries(

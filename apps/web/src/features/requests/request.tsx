@@ -9,6 +9,7 @@ import { actionName, Face, useTeam } from '../../shared/team.tsx';
 import { ToolInput } from '../tools/index.ts';
 import { Input, ValueList } from '../base/index.ts';
 import { Effects } from './effects.tsx';
+import { AccessAsked, AccessContent, accessTitle } from '../rights/index.ts';
 import { LessonAsked, LessonContent, lessonTitle } from '../memory/index.ts';
 import { PieceAsked, PieceShown } from './piece.tsx';
 
@@ -57,6 +58,8 @@ export function requestTitle(ask: AskJ): string {
       return t('ask_change');
     case 'lesson':
       return lessonTitle(ask);
+    case 'access':
+      return accessTitle(ask);
     case 'trouble':
       if (action === 'use_tool')
         return t(problem === 'action_unsure' ? 'ask_unsure_tool' : 'ask_failed_tool', {
@@ -85,6 +88,8 @@ export function RequestCard({
   const { id: company, me, mayManage, mayWork } = useCompany();
   const { who } = useTeam();
   const agent = who(ask.agent);
+  /** Someone asks in their own name. */
+  const asker = ask.kind === 'access' ? who(String(ask.body.who)) : agent;
   const mine = ask.person === me.id;
   const may = mayWork && (mine || (mayManage && !(ask.body as Body).only));
   const title = requestTitle(ask);
@@ -93,7 +98,7 @@ export function RequestCard({
     .join(' · ');
   const top = (
     <>
-      <Face who={agent ?? who(ask.person)} size={34} />
+      <Face who={asker ?? who(ask.person)} size={34} />
       <span>
         <b>{title}</b>
         <i>{from}</i>
@@ -120,6 +125,8 @@ export function RequestCard({
           ) : may ? (
             ask.kind === 'lesson' ? (
               <LessonAsked key={ask.id} ask={ask} />
+            ) : ask.kind === 'access' ? (
+              <AccessAsked key={ask.id} ask={ask} />
             ) : (
               <Decide key={ask.id} ask={ask} />
             )
@@ -157,6 +164,7 @@ function Answered({ ask }: { ask: AskJ }) {
 function Content({ ask }: { ask: AskJ }) {
   const body = ask.body as Body;
   if (ask.kind === 'lesson') return <LessonContent ask={ask} />;
+  if (ask.kind === 'access') return <AccessContent ask={ask} />;
   if (body.piece) return <PieceShown piece={body.piece} />;
   if (ask.kind === 'change')
     return <Effects effects={body.effects ?? []} reason={body.title ?? ''} />;

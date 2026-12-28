@@ -4,6 +4,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { streamSSE } from 'hono/streaming';
 import { accountRoutes, whoIs } from './features/accounts/index.ts';
 import { baseRoutes } from './features/base/index.ts';
+import { enter, rightRoutes } from './features/rights/index.ts';
 import { companyRoutes, joinRoutes } from './features/companies/index.ts';
 import { fileRoutes, fileSending } from './features/files/index.ts';
 import { viewRoutes } from './features/views/index.ts';
@@ -36,7 +37,7 @@ export interface AppOptions extends Services {
 
 /** Puts the features together: who may enter, then what each one answers. */
 export function createApp(options: AppOptions) {
-  const { db, accounts, companies, hub, publicUrl, version, log } = options;
+  const { db, accounts, hub, publicUrl, version, log } = options;
   const app = new Hono<Env>();
   const origin = new URL(publicUrl).origin;
 
@@ -93,12 +94,7 @@ export function createApp(options: AppOptions) {
 
   // One company: whoever is not in it finds nothing there.
   const co = new Hono<Env>();
-  co.use(async (c, next) => {
-    const company = c.req.param('company')!;
-    c.set('role', await companies.role(company, c.get('account').id));
-    c.set('company', company);
-    await next();
-  });
+  co.use(enter(db));
   co.get('/events', (c) =>
     streamSSE(c, async (stream) => {
       const person = c.get('account').id;
@@ -125,6 +121,7 @@ export function createApp(options: AppOptions) {
   );
 
   companyRoutes(co, options);
+  rightRoutes(co, options);
   baseRoutes(co, options);
   viewRoutes(co, options);
   fileRoutes(co, options);

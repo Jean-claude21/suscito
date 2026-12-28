@@ -39,8 +39,10 @@ async function transaction<T>(
   try {
     await client.query('begin');
     // Local to the transaction: the pooled connection forgets them at commit or rollback.
-    for (const [name, value] of Object.entries(settings))
-      await client.query('select set_config($1, $2, true)', [name, value]);
+    await client.query(
+      'select set_config(k, v, true) from unnest($1::text[], $2::text[]) s(k, v)',
+      [Object.keys(settings), Object.values(settings)],
+    );
     result = await work(client);
     await client.query('commit');
   } catch (error) {
@@ -59,18 +61,32 @@ async function transaction<T>(
  * Runs `work` inside one space: row level security shows and accepts only its rows. The application
  * checks who may enter the space before calling this; modules know nothing of accounts. With a
  * `viewer`, what is kept for some people only is hidden from the others; without, the application sees
- * all of the space.
+ * all of the space. `reach`: how far this viewer goes, as the modules read it.
  */
 export const inSpace = <T>(
   db: Database,
   space: string,
   work: (client: Scoped) => Promise<T>,
-  { viewer = '' }: { viewer?: string } = {},
-) => transaction(db, { 'kete.space': space, 'kete.scope': 'space', 'kete.viewer': viewer }, work);
+  { viewer = '', reach }: { viewer?: string; reach?: string | null | undefined } = {},
+) =>
+  transaction(
+    db,
+    {
+      'kete.space': space,
+      'kete.scope': 'space',
+      'kete.viewer': viewer,
+      'kete.reach': reach ?? '',
+    },
+    work,
+  );
 
 /** Runs `work` as the application itself (start-up, clock): every space is in reach. */
 export const inSystem = <T>(db: Database, work: (client: Scoped) => Promise<T>) =>
-  transaction(db, { 'kete.space': '', 'kete.scope': 'system', 'kete.viewer': '' }, work);
+  transaction(
+    db,
+    { 'kete.space': '', 'kete.scope': 'system', 'kete.viewer': '', 'kete.reach': '' },
+    work,
+  );
 
 /** Row level security means nothing for a role that bypasses it: production refuses to start. */
 export async function bypassesRowLevelSecurity(db: Database): Promise<boolean> {

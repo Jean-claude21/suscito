@@ -163,7 +163,7 @@ test('9. a team has its conversation, that follows its members', async () => {
   await hers.getByRole('heading', { level: 1, name: 'Contenu' }).waitFor();
   await write(hers, 'Contenu', 'Bonjour à toute l’équipe');
   await hers.getByRole('log').getByText('Bonjour à toute l’équipe').waitFor();
-  await hers.getByText('Toute l’entreprise peut lire').waitFor();
+  await hers.getByText('Réservé à ses membres').waitFor();
   await his
     .locator('#side')
     .getByRole('link', { name: /Contenu.*1/ })

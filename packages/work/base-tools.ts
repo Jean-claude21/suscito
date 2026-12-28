@@ -21,6 +21,7 @@ import { randomUUID } from 'node:crypto';
 import type { Actor, Scoped } from '@kete/core';
 import { z } from 'zod';
 import { read } from './read.ts';
+import type { Touched } from './reach.ts';
 import { describeModel } from './telling.ts';
 import type { Tool, ToolAnswer } from './tools.ts';
 
@@ -94,6 +95,10 @@ export interface Hand {
   actor: Actor;
   via: string;
   asker: Asker;
+  /** Whom it is written for: what is made is theirs. */
+  owner?: string | undefined;
+  /** Hears of what was read, before it is given. */
+  read?(tx: Scoped, touched: Touched[]): Promise<void>;
   proposed(tx: Scoped, change: Change): Promise<void>;
 }
 
@@ -159,13 +164,19 @@ export function createBaseTools(base: Base, joined?: Joined) {
     name: string,
     raw: Record<string, unknown>,
   ): Promise<ToolAnswer | undefined> {
-    const { access, actor, via, asker } = hand;
+    const { access, actor, via, asker, owner } = hand;
     if (!list(access).some((t) => t.name === name)) return undefined;
     switch (name) {
       case 'describe_models':
         return say((await base.models(tx, access)).map(describeModel));
-      case 'search_records':
-        return say(await base.search(tx, access, read(Search, raw).text));
+      case 'search_records': {
+        const found = await base.search(tx, access, read(Search, raw).text);
+        await hand.read?.(
+          tx,
+          found.map(({ id, model }) => ({ model, record: id })),
+        );
+        return say(found);
+      }
       case 'list_records': {
         const { model, where, after } = read(List, raw);
         const page = await base.list(tx, access, {
@@ -175,13 +186,19 @@ export function createBaseTools(base: Base, joined?: Joined) {
           limit: 50,
           ...(after ? { after } : {}),
         });
+        await hand.read?.(tx, [{ model }]);
         return say({ records: page.records.map(short), next: page.next });
       }
-      case 'summarize_records':
-        return say(await base.summary(tx, access, { ...read(Count, raw), asker }));
+      case 'summarize_records': {
+        const asked = read(Count, raw);
+        const made = await base.summary(tx, access, { ...asked, asker });
+        await hand.read?.(tx, [{ model: asked.model }]);
+        return say(made);
+      }
       case 'read_record': {
         const entry = await base.get(tx, access, read(Read, raw).record);
         const files = (await joined?.(tx, entry.id)) ?? [];
+        await hand.read?.(tx, [{ model: entry.model, record: entry.id }]);
         return say({ ...short(entry), ...(files.length ? { files } : {}) });
       }
       case 'list_blocks':
@@ -207,6 +224,7 @@ export function createBaseTools(base: Base, joined?: Joined) {
           actor,
           via,
           reason,
+          ...(owner && { owner }),
           ops: [
             record
               ? { kind: 'record.update', record, values, sources: from }
@@ -222,6 +240,8 @@ export function createBaseTools(base: Base, joined?: Joined) {
         }
         const [done] = change.effects;
         const now = done?.on === 'record' ? (done.after?.values ?? {}) : {};
+        // The answer tells what else it holds.
+        if (record && done?.on === 'record') await hand.read?.(tx, [{ model: done.model, record }]);
         // What came or was worked out by itself: it may be said without reading again.
         const own = Object.entries(now).filter(([key]) => !(key in values));
         return say({

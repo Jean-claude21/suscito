@@ -26,9 +26,9 @@ export function createWatches({ signal, agent, moved }: Kit & Holders & Matters)
 
   /** The hour came: the agent is called, unless it said enough today or the briefing is about to come. */
   async function ringWatch(tx: Scoped, id: string): Promise<void> {
-    const { rows } = await tx.query<{ agent: string; talk: string; since: Date }>(
+    const { rows } = await tx.query<{ agent: string; person: string; talk: string; since: Date }>(
       `update briefings b set watch_at = null where id = $1 and watch_at <= now()
-       returning agent_id as agent, case_id as talk, greatest(since, watched_at) as since`,
+       returning agent_id as agent, person, case_id as talk, greatest(since, watched_at) as since`,
       [id],
     );
     const due = rows[0];
@@ -43,9 +43,9 @@ export function createWatches({ signal, agent, moved }: Kit & Holders & Matters)
     );
     if (told[0]!.enough) return;
     await tx.query(
-      `insert into runs (space_id, case_id, agent_id, owner, state, briefing_id, since, watching, key)
-       values (kete_space(), $1, $2, $3, 'ready', $4, $5, true, 'watch|' || gen_random_uuid())`,
-      [due.talk, due.agent, owner, id, due.since],
+      `insert into runs (space_id, case_id, agent_id, owner, state, briefing_id, since, watching, asker, key)
+       values (kete_space(), $1, $2, $3, 'ready', $4, $5, true, $6, 'watch|' || gen_random_uuid())`,
+      [due.talk, due.agent, owner, id, due.since, due.person],
     );
     await moved(tx, due.talk);
   }

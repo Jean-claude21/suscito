@@ -22,7 +22,7 @@ const MOVES: Record<string, string[]> = {
   // One read a conversation, here or on another screen.
   read: ['cases'],
   files: ['files'],
-  base: ['models', 'records', 'record', 'changes', 'views', 'files', 'blocks'],
+  base: ['models', 'records', 'record', 'changes', 'views', 'files', 'blocks', 'rights'],
   views: ['views', 'boards'],
   lessons: ['lessons'],
 };
@@ -39,6 +39,8 @@ export function useLive(company: string) {
       if (data === 'hello') return makeOld(client);
       if (data === 'machine') return makeOld(client, { queryKey: ['me'] });
       if (data === 'sign_in') return makeOld(client, { queryKey: ['sign-in'] });
+      // Who sees what has changed: all that is on the screen may have.
+      if (data === 'rights') return makeOld(client, { queryKey: [company] });
       const [what = '', id, tool] = data.split(':');
       if (what === 'step') return stepped(id!, tool!);
       // saying:<case>:<run>:<text>, whose text may hold anything.

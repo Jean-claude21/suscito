@@ -3,6 +3,8 @@ import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-route
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { call, type CaseJ, type EntryJ, useCases, useCompany, useRequests } from './shared/api.ts';
 import { currentLocale, type Key, setLocale, t } from './i18n/index.ts';
+import { SeenAsBar } from './features/rights/index.ts';
+import { useMay } from './shared/rights.ts';
 import { CallBar } from './features/calls/index.ts';
 import { useLed } from './features/notices/index.ts';
 import { keep } from './shared/keep.ts';
@@ -75,6 +77,7 @@ export function ThemeSwitch() {
 export function Shell() {
   const { id: company, name, me, mayManage, role } = useCompany();
   const team = useTeam();
+  const { seesCases } = useMay();
   const { data: requests } = useRequests();
   const unread = useUnread();
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -223,7 +226,9 @@ export function Shell() {
             <h2 className="sh" id={title}>
               {t(title)}
             </h2>
-            {pages.map(([place, icon, key]) => nav(place, icon, key))}
+            {pages.map(
+              ([place, icon, key]) => (place !== 'cases' || seesCases) && nav(place, icon, key),
+            )}
           </nav>
         ))}
         <nav className="low" aria-label={t('settings')}>
@@ -259,6 +264,7 @@ export function Shell() {
         </div>
       </header>
       <main id="main" tabIndex={-1}>
+        <SeenAsBar />
         <CallBar />
         <Outlet />
       </main>
@@ -276,8 +282,8 @@ export function Shell() {
         {more && (
           <div className="menu" onKeyDown={(e) => e.key === 'Escape' && setMore(false)}>
             {nav('teams', 'users', 'nav_teams')}
-            {NAV.filter((n) => !DOCK.includes(n)).map(([place, icon, key]) =>
-              nav(place, icon, key),
+            {NAV.filter((n) => !DOCK.includes(n) && (n[0] !== 'cases' || seesCases)).map(
+              ([place, icon, key]) => nav(place, icon, key),
             )}
             {rest}
             <Link className="nv" to="/start">
@@ -297,6 +303,7 @@ function Search({ onClose }: { onClose(): void }) {
   const { id: company, path, mayManage, me } = useCompany();
   const team = useTeam();
   const cases = useCases('case');
+  const { seesCases } = useMay();
   const go = useNavigate();
   const [text, setText] = useState('');
   const [at, setAt] = useState(0);
@@ -319,7 +326,9 @@ function Search({ onClose }: { onClose(): void }) {
   const all: CaseJ[] = cases.data?.pages.flat() ?? [];
   const holds = (s: string) => s.toLowerCase().includes(q);
   const places = [
-    ...NAV.map(([place, icon, key]) => [place, icon, key] as const),
+    ...NAV.filter(([place]) => place !== 'cases' || seesCases).map(
+      ([place, icon, key]) => [place, icon, key] as const,
+    ),
     ['teams', 'users', 'nav_teams'] as const,
     ['connections', 'plug', 'nav_connections'] as const,
     ...(mayManage ? [['administration', 'shield', 'nav_administration'] as const] : []),

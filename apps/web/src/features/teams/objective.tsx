@@ -50,7 +50,9 @@ export function AimForm({
   onClose,
   onSave,
   required = false,
+  may,
 }: {
+  may: boolean;
   of: Objective | null;
   onClose(): void;
   onSave(next: Objective | null): Promise<unknown>;
@@ -66,6 +68,7 @@ export function AimForm({
   return (
     <Editing
       title={t('objective')}
+      may={may}
       onClose={onClose}
       ready={!!text.trim() && fine}
       onSave={() =>

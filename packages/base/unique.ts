@@ -1,8 +1,10 @@
 // Values that only one record may have.
 import { KeteError, type Scoped } from '@kete/core';
+import { type Access, reachSql } from './access.ts';
 import type { StoredField } from './fields.ts';
 import type { ModelRow } from './model.ts';
 import type { Effect } from './ops.ts';
+import { Params } from './query.ts';
 import type { Breaches } from './rules.ts';
 
 const uniques = (fields: StoredField[] = []) =>
@@ -18,6 +20,7 @@ const VALUES = `select id, title, created_at, kete_same(values ->> $2, $3) as va
 /** Gives each record written the values it holds; refuses when another one has them already. */
 export async function holdUnique(
   tx: Scoped,
+  access: Access,
   models: Map<string, ModelRow>,
   effects: Effect[],
 ): Promise<void> {
@@ -35,17 +38,23 @@ export async function holdUnique(
         e.id,
         gone,
       ]);
-    for (const f of after) if (!before.includes(f.key)) await hold(tx, e.id, f, null);
+    for (const f of after) if (!before.includes(f.key)) await hold(tx, access, e.id, f, null);
   }
   for (const [model, ids] of records) {
     const fields = uniques(models.get(model)?.fields);
     if (!fields.length) continue;
     await tx.query('delete from unique_values where record_id = any($1::uuid[])', [[...ids]]);
-    for (const f of fields) await hold(tx, model, f, [...ids]);
+    for (const f of fields) await hold(tx, access, model, f, [...ids]);
   }
 }
 
-async function hold(tx: Scoped, model: string, field: StoredField, only: string[] | null) {
+async function hold(
+  tx: Scoped,
+  access: Access,
+  model: string,
+  field: StoredField,
+  only: string[] | null,
+) {
   const given = [model, field.key, formOf(field), only];
   const mine = `(${VALUES} and ($4::uuid[] is null or id = any($4::uuid[])))`;
   await tx.query(
@@ -54,15 +63,22 @@ async function hold(tx: Scoped, model: string, field: StoredField, only: string[
      on conflict do nothing`,
     given,
   );
-  const { rows } = await tx.query<{ id: string; title: string }>(
-    `select h.id, h.title from ${mine} v
+  const params = new Params();
+  params.list.push(...given);
+  // One they may not see still holds its value: they learn that it is taken, not by which.
+  const { rows } = await tx.query<{ id: string; title: string; seen: boolean }>(
+    `select h.id, h.title, ${reachSql(access, params, 'h.')} as seen from ${mine} v
        join unique_values u on u.model_id = $1 and u.key = $2 and u.value = v.value
        join records h on h.id = u.record_id
-     where u.record_id <> v.id limit 3`,
-    given,
+     where u.record_id <> v.id order by seen desc limit 3`,
+    params.list,
   );
   if (rows.length)
-    throw new KeteError('not_unique', 409, { key: field.key, field: field.label, records: rows });
+    throw new KeteError('not_unique', 409, {
+      key: field.key,
+      field: field.label,
+      records: rows.filter((r) => r.seen).map(({ id, title }) => ({ id, title })),
+    });
 }
 
 /** How many real records share a value of a field, and some of them. */

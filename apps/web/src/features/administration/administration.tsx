@@ -3,6 +3,7 @@ import { type FormEvent, useState } from 'react';
 import { call, type Member, type Role, useCompany, useDo, useMembers } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { PersonFace } from '../../shared/face.tsx';
+import { PersonRights, Rights } from '../rights/index.ts';
 import { Apps } from '../apps/index.ts';
 import { ReviewAll } from '../review/index.ts';
 import { History } from '../base/index.ts';
@@ -11,7 +12,7 @@ const ROLES: Role[] = ['admin', 'member', 'reader'];
 
 export function Administration() {
   const { mayManage } = useCompany();
-  const [tab, setTab] = useState<'members' | 'agents' | 'apps' | 'journal'>('members');
+  const [tab, setTab] = useState<'members' | 'rights' | 'agents' | 'apps' | 'journal'>('members');
   if (!mayManage) return <p className="empty">{t('error_not_allowed')}</p>;
   return (
     <>
@@ -24,6 +25,7 @@ export function Administration() {
             onChange={setTab}
             options={[
               ['members', t('members')],
+              ['rights', t('rights')],
               ['agents', t('agents')],
               ['apps', t('apps')],
               ['journal', t('journal')],
@@ -31,6 +33,8 @@ export function Administration() {
           />
           {tab === 'members' ? (
             <Members />
+          ) : tab === 'rights' ? (
+            <Rights />
           ) : tab === 'agents' ? (
             <ReviewAll />
           ) : tab === 'apps' ? (
@@ -50,6 +54,7 @@ export function Administration() {
 function Members() {
   const { me } = useCompany();
   const { data: members } = useMembers();
+  const [looked, look] = useState<string | null>(null);
   const [leaving, leave] = useState<Member | null>(null);
   const [role, setRole] = useState<Role>('member');
   const [invited, setInvited] = useState({ email: '', link: '' });
@@ -103,6 +108,11 @@ function Members() {
                 </option>
               ))}
             </select>
+            <IconButton
+              icon="eye"
+              name={t('what_sees', { name: m.name })}
+              onClick={() => look(m.id)}
+            />
             {m.id !== me.id ? (
               <IconButton
                 icon="trash"
@@ -155,6 +165,7 @@ function Members() {
           <CopyLine name={t('invite_link')} value={invited.link} />
         </div>
       )}
+      {looked && <PersonRights id={looked} onClose={() => look(null)} />}
       {leaving && (
         <Sure
           title={t('remove_member', { name: leaving.name })}

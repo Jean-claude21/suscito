@@ -2,11 +2,12 @@
 import { isDeepStrictEqual } from 'node:util';
 import { type Actor, KeteError, type Scoped } from '@kete/core';
 import { z } from 'zod';
-import { type Access, hiddenKeys, sees, without } from './access.ts';
+import { type Access, hiddenKeys, ownOnly, reachSql, sees, without } from './access.ts';
 import { type Freeze, seenFreeze } from './freeze.ts';
 import { type Rule, seenRules } from './rules.ts';
 import { told } from './shape.ts';
 import { type Effect, type ModelState, Op, type RecordState } from './ops.ts';
+import { Params } from './query.ts';
 
 export interface Model extends Omit<ModelState, 'freeze'> {
   id: string;
@@ -54,13 +55,32 @@ export const CHANGE = `id, position, at, state, actor, via, reason, ops, effects
 
 export const publicPart = ({ ops: _, position: __, ...change }: ChangeRow): Change => change;
 
+/** Among the records of these changes, those out of the reach of someone who sees only their own. */
+export async function outOfReach(
+  tx: Scoped,
+  access: Access,
+  changes: ChangeRow[],
+): Promise<Set<string>> {
+  const asked = changes.flatMap((c) =>
+    c.effects.flatMap((e) => (e.on === 'record' && ownOnly(access, e.model) ? [e.id] : [])),
+  );
+  if (!asked.length) return new Set();
+  const params = new Params();
+  const { rows } = await tx.query<{ id: string }>(
+    `select id from records where id = any(${params.add(asked)}::uuid[])
+       and not ${reachSql(access, params)}`,
+    params.list,
+  );
+  return new Set(rows.map((r) => r.id));
+}
+
 /** A change as this access may read it, or null when nothing in it is theirs to see. */
-export function view(row: ChangeRow, access: Access): Change | null {
+export function view(row: ChangeRow, access: Access, far = new Set<string>()): Change | null {
   const change = publicPart(row);
   const effects: Effect[] = [];
   for (const e of change.effects) {
     const model = e.on === 'model' ? e.id : e.model;
-    if (!sees(access, model)) continue;
+    if (!sees(access, model) || far.has(e.id)) continue;
     const hidden = hiddenKeys(access, model);
     if (e.on === 'model') {
       const cut = (s: ModelState | null): ModelState | null => {
@@ -106,13 +126,14 @@ export const lockModel = async (tx: Scoped, access: Access, id: string, hold = t
 };
 
 export const lockEntry = async (tx: Scoped, access: Access, id: string) => {
+  const params = new Params();
   const { rows } = await tx.query<EntryRow>(
-    `select ${ENTRY} from records where id = $1 for update`,
-    [id],
+    `select ${ENTRY} from records where id = ${params.add(id)}::uuid
+       and ${reachSql(access, params)} for update`,
+    params.list,
   );
   const entry = rows[0];
-  if (!entry || entry.deleted || !sees(access, entry.model))
-    throw new KeteError('record_unknown', 404);
+  if (!entry || entry.deleted) throw new KeteError('record_unknown', 404);
   return entry;
 };
 

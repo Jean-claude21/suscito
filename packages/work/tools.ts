@@ -80,6 +80,9 @@ const YEAR = 366 * 86_400_000;
 
 const ACT = 'act_';
 const OVER = 'Your work on this is over. Stop now.';
+/** Told with what it read, when some of those present may not see it. */
+export const ASIDE =
+  'Some of those present may not see this. From now on you speak in private with the person who asked, and the others were told so: answer them fully there.';
 
 /**
  * The tools of one run: what its agent may do here, and nothing else. The door that serves them checks
@@ -90,8 +93,7 @@ export function createTools(work: Work, base: Base, added: ToolExtras[] = [], jo
   const { readCase, brief, instructions } = createTelling(work, base, extras);
   const inBase = createBaseTools(base, joined);
   function list(now: Current): Tool[] {
-    const { agent, attribution } = now;
-    const { access } = agent.definition;
+    const { agent, attribution, access } = now;
     const tools: Tool[] = [
       {
         name: 'read_case',
@@ -197,14 +199,20 @@ export function createTools(work: Work, base: Base, added: ToolExtras[] = [], jo
     return tools;
   }
 
-  async function call(
+  /** What it reads may send the rest of its work to one person alone: it is told so. */
+  async function call(...given: Parameters<typeof use>): Promise<ToolAnswer> {
+    const { run } = given[1];
+    const before = run.case;
+    const done = await use(...given);
+    return run.case === before ? done : { ...done, text: `${done.text}\n\n${ASIDE}` };
+  }
+  async function use(
     tx: Scoped,
     now: Current,
     name: string,
     raw: Record<string, unknown>,
   ): Promise<ToolAnswer> {
-    const { agent } = now;
-    const { access } = agent.definition;
+    const { agent, access } = now;
     const actor = { kind: 'agent', id: agent.id } as const;
     if (!list(now).some((t) => t.name === name))
       return { text: 'There is no such tool here.', refused: true };
@@ -229,6 +237,10 @@ export function createTools(work: Work, base: Base, added: ToolExtras[] = [], jo
         actor,
         via: 'agent',
         asker: { me: agent.id },
+        owner: now.asker ?? undefined,
+        read: async (tx, touched) => {
+          await work.reveal(tx, now, touched);
+        },
         proposed: async (tx, change) => {
           if (!trial) await work.showChange(tx, now, change);
         },
@@ -337,12 +349,10 @@ export function createTools(work: Work, base: Base, added: ToolExtras[] = [], jo
   async function isThere(tx: Scoped, now: Current, about: About): Promise<boolean> {
     if (about.kind !== 'record')
       return work.isOpen(tx, about.kind === 'case' ? 'cases' : 'requests', about.id, now.run.case);
-    const found = await base
-      .get(tx, now.agent.definition.access, about.id)
-      .catch((error: unknown) => {
-        if (error instanceof KeteError) return undefined;
-        throw error;
-      });
+    const found = await base.get(tx, now.access, about.id).catch((error: unknown) => {
+      if (error instanceof KeteError) return undefined;
+      throw error;
+    });
     if (found) about.model = found.model;
     return !!found;
   }

@@ -12,6 +12,8 @@ import {
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
 import { call, type CaseJ, useCases, useCompany, useDo, useStory } from '../../shared/api.ts';
+import { useMay } from '../../shared/rights.ts';
+import { Closed } from '../rights/index.ts';
 import { comesBack } from './return.tsx';
 import { ToRule, TrialNote, Within } from './tried.tsx';
 import { Steps } from './steps.tsx';
@@ -24,7 +26,7 @@ const stateOf = (c: CaseJ): State =>
   c.state === 'closed' ? 'shut' : c.waiting ? 'wait' : c.working ? 'now' : 'done';
 
 export function Cases() {
-  const { mayWork } = useCompany();
+  const { seesCases, onCases: mayWork } = useMay();
   const cases = useCases('case');
   const [writing, write] = useState(false);
   const list = cases.data?.pages.flat() ?? [];
@@ -33,6 +35,7 @@ export function Cases() {
     [['now'], t('moving')],
     [['done', 'shut'], t('at_rest')],
   ];
+  if (!seesCases) return <Closed page="cases" />;
   return (
     <>
       <PageHead title={t('nav_cases')}>
@@ -160,7 +163,8 @@ export function NewMessage({ onClose, into }: { onClose(): void; into?: string }
 
 export function Case() {
   const { case: id } = useParams({ strict: false }) as { case: string };
-  const { id: company, mayWork, mayManage } = useCompany();
+  const { id: company, mayManage } = useCompany();
+  const { onCases: mayWork } = useMay();
   const team = useTeam();
   const { data: story, error, refetch } = useStory(id);
   const [writing, write] = useState(false);

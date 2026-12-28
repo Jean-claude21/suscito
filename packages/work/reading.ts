@@ -63,7 +63,8 @@ export function createReading({
          (select count(*)::int from messages m join talk_members t on t.case_id = m.case_id
           where m.case_id = cases.id and t.id = kete_viewer() and m.position > t.seen) as unread,
          (select jsonb_build_object('actor', m.actor, 'text',
-             left(coalesce(nullif(m.text, ''), m.piece ->> 'title', ''), 200)) from messages m
+             left(coalesce(nullif(m.text, ''), m.piece ->> 'title', ''), 200),
+             'aside', m.aside is not null) from messages m
           where m.case_id = cases.id order by m.position desc limit 1) as last
        from cases where ($1::text is null or state = $1) and kind = coalesce($2, nullif(kind, 'trial'))
          and ($3::timestamptz is null or moved_at < $3)

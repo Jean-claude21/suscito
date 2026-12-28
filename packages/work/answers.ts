@@ -77,6 +77,8 @@ export function createAnswers({
       question: ['reply'],
       trouble: ['accept', 'retry', 'skip'],
       lesson: ['accept', 'refuse'],
+      // What it opens is for the application, in the same transaction.
+      access: ['accept', 'refuse'],
     };
     if (!allowed[asked.kind].includes(given.do)) throw new KeteError('bad_answer', 400);
     const text = given.text?.trim().slice(0, 4000) ?? '';
@@ -117,6 +119,8 @@ export function createAnswers({
       case 'change':
         await base.decide(tx, access, asked.change!, { by, accept: given.do === 'accept' });
         if (given.do === 'refuse' && text) await again('Your change was refused');
+        break;
+      case 'access':
         break;
       case 'lesson':
         await decideLesson(tx, String(asked.body.lesson), by, given.do === 'accept', given.values);

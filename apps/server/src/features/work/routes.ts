@@ -1,9 +1,10 @@
-import { inSpace, KeteError, type Scoped } from '@kete/core';
+import { afterCommit, inSpace, KeteError, type Scoped } from '@kete/core';
 import { filesOf, type Piece } from '@kete/pieces';
-import { read, Someone, TeamDefinition } from '@kete/work';
+import { type Ask, read, Someone, TeamDefinition } from '@kete/work';
 import { z } from 'zod';
 import {
   access,
+  allowed,
   type App,
   type Asked,
   id,
@@ -11,15 +12,18 @@ import {
   inCompany,
   json,
   may,
+  mayAct,
   me,
   type Services,
 } from '../../platform/http.ts';
+
+import { forgetRights, setRight } from '../rights/index.ts';
 
 const Attached = z.array(z.uuid()).max(10).default([]);
 
 /** Agents and attributions, cases and talks, and what is asked to people. */
 export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
-  const { files, work } = engine;
+  const { base, files, work } = engine;
   const here = inCompany(db);
   /** Once it is known that someone may do it: what follows from it may reach further than they see. */
   const beyond = <T>(c: Asked, job: (tx: Scoped) => Promise<T>) =>
@@ -75,6 +79,7 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
   co.delete('/agents/:id', may('manage'), async (c) => {
     await here(c, async (tx) => {
       await work.removeAgent(tx, id(c));
+      await forgetRights(tx, id(c));
       await files.clear(tx, { kind: 'agent', id: id(c) });
     });
     changed(c);
@@ -86,7 +91,31 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
     if (who.some((m) => m.kind === 'person' && !present.has(m.id)))
       throw new KeteError('bad_holder', 400);
   }
-  co.post('/teams', may('manage'), async (c) => {
+  /**
+   * Who leads a team shapes it: its aim, its roles and who holds them. Who is in it, and where it stands,
+   * open pages to people: that is for who manages.
+   */
+  async function mayShape(
+    c: Asked,
+    team: string | undefined,
+    next: TeamDefinition,
+    parent: unknown,
+  ) {
+    if (allowed(c, 'manage')) return;
+    const was = (await here(c, (tx) => work.teams(tx))).find((t) => t.id === team);
+    const same = (a: { id: string }[], b: { id: string }[]) =>
+      a.length === b.length && a.every((m) => b.some((o) => o.id === m.id));
+    if (
+      !was ||
+      was.definition.lead !== c.get('account').id ||
+      next.lead !== was.definition.lead ||
+      next.name !== was.definition.name ||
+      !same(next.members, was.definition.members) ||
+      (parent !== undefined && parent !== was.parent)
+    )
+      throw new KeteError('not_allowed', 403);
+  }
+  co.post('/teams', may('work'), async (c) => {
     const {
       id: known,
       definition,
@@ -99,6 +128,7 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
       }),
       await json(c),
     );
+    await mayShape(c, known, definition, parent);
     await areThere(c, definition.members);
     const readers = new Set(
       (await companies.members(c.get('company'))).flatMap((m) => (m.role === 'reader' ? m.id : [])),
@@ -117,6 +147,7 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
   co.delete('/teams/:id', may('manage'), async (c) => {
     await here(c, async (tx) => {
       await work.removeTeam(tx, id(c));
+      await forgetRights(tx, id(c));
       await files.clear(tx, { kind: 'team', id: id(c) });
     });
     changed(c);
@@ -143,7 +174,15 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
     return c.body(null, 204);
   });
   co.post('/attributions/:id/start', may('work'), async (c) =>
-    c.json({ case: await here(c, (tx) => work.startNow(tx, id(c), me(c))) }, 201),
+    c.json(
+      {
+        case: await here(c, async (tx) => {
+          await mayAct(c, tx);
+          return work.startNow(tx, id(c), me(c));
+        }),
+      },
+      201,
+    ),
   );
   /** What it can be tried with, and what was tried before. */
   co.get('/attributions/:id/trials', may('manage'), async (c) =>
@@ -202,6 +241,7 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
   );
   /** A message of a person, with what they join to it. */
   async function say(c: Asked, tx: Scoped, to: string, text: string, joined: string[]) {
+    await mayAct(c, tx, to);
     const said = await work.say(tx, { case: to, actor: me(c), text, bare: joined.length > 0 });
     await files.attach(tx, joined, [
       { kind: 'case', id: to },
@@ -240,6 +280,7 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
     if (alone && !input.call && !(said || joined.length)) throw new KeteError('empty_message');
     return c.json(
       await here(c, async (tx) => {
+        if (record) await base.get(tx, access(c), record);
         const named =
           title ??
           (alone
@@ -278,7 +319,10 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
   /** An agent said when it comes back: at once, or never. */
   co.post('/cases/:id/returns/:run', may('work'), async (c) => {
     const { when } = read(z.object({ when: z.enum(['now', 'never']) }), await json(c));
-    await here(c, (tx) => work.goOn(tx, id(c), z.uuid().parse(c.req.param('run')), when));
+    await here(c, async (tx) => {
+      await mayAct(c, tx, id(c));
+      await work.goOn(tx, id(c), z.uuid().parse(c.req.param('run')), when);
+    });
     return c.body(null, 204);
   });
   co.post('/cases/:id/leave', async (c) => {
@@ -303,9 +347,10 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
       .safeParse(await json(c));
     if (!read.success) throw new KeteError('bad_request');
     const { title, state } = read.data;
-    await here(c, (tx) =>
-      work.setCase(tx, id(c), { ...(title ? { title } : {}), ...(state ? { state } : {}) }),
-    );
+    await here(c, async (tx) => {
+      await mayAct(c, tx, id(c));
+      await work.setCase(tx, id(c), { ...(title ? { title } : {}), ...(state ? { state } : {}) });
+    });
     return c.body(null, 204);
   });
   co.post('/cases/:id/replan', may('manage'), async (c) => {
@@ -314,9 +359,18 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
   });
   co.get('/requests', async (c) => {
     const mine = c.req.query('mine') ? { person: c.get('account').id } : {};
-    return c.json(await here(c, (tx) => work.requests(tx, { ...mine, state: 'open' })));
+    const asked = await here(c, (tx) => work.requests(tx, { ...mine, state: 'open' }));
+    return c.json(asked.filter((ask) => isFor(c, ask)));
   });
-  co.get('/requests/:id', async (c) => c.json(await here(c, (tx) => work.request(tx, id(c)))));
+  /** That someone lacks an access is between them and who manages. */
+  const isFor = (c: Asked, { kind, person }: Ask) =>
+    kind !== 'access' || person === c.get('account').id || allowed(c, 'manage');
+  const askedTo = async (c: Asked): Promise<Ask> => {
+    const ask = await here(c, (tx) => work.request(tx, id(c)));
+    if (!isFor(c, ask)) throw new KeteError('request_unknown', 404);
+    return ask;
+  };
+  co.get('/requests/:id', async (c) => c.json(await askedTo(c)));
   co.post('/requests/:id', may('work'), async (c) => {
     const read = z
       .object({
@@ -329,10 +383,11 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
       .safeParse(await json(c));
     if (!read.success) throw new KeteError('bad_answer');
     const { text, values, other, piece, do: what } = read.data;
-    const asked = await here(c, (tx) => work.request(tx, id(c)));
+    const asked = await askedTo(c);
     // It was put to someone: they answer, or who manages the company.
     if (asked.person !== c.get('account').id && c.get('role') !== 'admin')
       throw new KeteError('not_yours', 403);
+    if (asked.kind === 'access' && !allowed(c, 'manage')) throw new KeteError('not_allowed', 403);
     // What every agent will follow is for who manages the company.
     if (
       asked.kind === 'lesson' &&
@@ -357,6 +412,15 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
         ...(piece !== undefined ? { piece } : {}),
       });
       if (asked.case) await files.attach(tx, given, [{ kind: 'case', id: asked.case }]);
+      if (asked.kind !== 'access') return;
+      const yes = what === 'accept';
+      const { who, page } = asked.body;
+      const level = values?.level ?? 'read';
+      if (yes) await setRight(tx, { who: { kind: 'one', id: who }, page, level });
+      afterCommit(tx, () => {
+        if (yes) hub.tell(`company:${c.get('company')}`, 'rights');
+        engine.told(() => engine.news.opened(c.get('company'), asked, yes));
+      });
     });
     if (asked.kind === 'lesson') learned(c);
     return c.body(null, 204);

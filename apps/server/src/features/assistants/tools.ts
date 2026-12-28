@@ -87,7 +87,7 @@ export function createAssistantTools(
     if (!list(who).some((t) => t.name === name))
       return { text: 'There is no such tool here.', refused: true };
     const here = <T>(job: (tx: Scoped) => Promise<T>) =>
-      inSpace(db, who.company, job, { viewer: who.account });
+      inSpace(db, who.company, job, { viewer: who.account, reach: who.reach });
     const actor = { kind: 'person', id: who.account } as const;
     const at = (what: string, id: string) => `${publicUrl}/c/${who.company}/${what}/${id}`;
     /** Whoever it is said by, by name. */
@@ -195,7 +195,12 @@ export function createAssistantTools(
       }
       case 'write_in_matter': {
         const { matter, text } = read(Say, raw);
-        await here((tx) => work.say(tx, { case: matter, actor, text, through: who.name }));
+        await here(async (tx) => {
+          const { case: held } = await work.story(tx, matter);
+          if (held.kind !== 'talk' && who.cases !== 'write')
+            throw new KeteError('not_allowed', 403);
+          await work.say(tx, { case: matter, actor, text, through: who.name });
+        });
         return say({ written: true, matter });
       }
       default: {

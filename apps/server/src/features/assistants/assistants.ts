@@ -1,10 +1,11 @@
 // Who let which program in, for which company, and how far. Tokens are kept as their print only.
-import type { Access } from '@kete/base';
-import { type Database, inSystem, KeteError } from '@kete/core';
+import { type Access, narrow } from '@kete/base';
+import { type Database, inSpace, inSystem, KeteError } from '@kete/core';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { hash, newToken } from '../accounts/index.ts';
-import type { Role } from '../companies/index.ts';
+import { limitsOf, reachFor } from '../rights/index.ts';
+import type { Limit } from '@kete/work';
 
 export const Level = z.enum(['read', 'propose', 'write']);
 export type Level = z.infer<typeof Level>;
@@ -25,6 +26,9 @@ export interface Caller {
   company: string;
   zone: string;
   access: Access;
+  cases: Limit['cases'];
+  /** How the database holds it to that. */
+  reach: string | null;
 }
 export interface Tokens {
   access: string;
@@ -39,11 +43,6 @@ const REFRESH = 90 * 86_400;
 export const PREFIX = 'sa_';
 const token = () => PREFIX + newToken();
 const refused = () => new KeteError('invalid_grant', 400);
-
-/** Never more than the person, whatever it was allowed. */
-const accessOf = (role: Role, level: Level): Access => ({
-  level: role === 'reader' ? 'read' : level,
-});
 
 export function createAssistants(db: Database) {
   const run = <T>(job: Parameters<typeof inSystem<T>>[1]) => inSystem(db, job);
@@ -154,12 +153,12 @@ export function createAssistants(db: Database) {
         if (!rows[0]) throw refused();
         return tokensFor(tx, rows[0].id, hash(given));
       }),
-    byToken: (given: string): Promise<Caller> =>
-      run(async (tx) => {
+    byToken: async (given: string): Promise<Caller> => {
+      const { level, ...who } = await run(async (tx) => {
         const { rows } = await tx.query<
-          Omit<Caller, 'access'> & { role: Role; level: Level; idle: boolean }
+          Omit<Caller, 'access' | 'cases' | 'reach'> & { level: Level; idle: boolean }
         >(
-          `select s.id, s.name, s.account_id as account, s.company_id as company, s.level, m.role,
+          `select s.id, s.name, s.account_id as account, s.company_id as company, s.level,
              a.zone, coalesce(s.used_at < now() - interval '5 minutes', true) as idle
            from assistants s
            join members m on m.company_id = s.company_id and m.account_id = s.account_id
@@ -168,11 +167,17 @@ export function createAssistants(db: Database) {
           [hash(given)],
         );
         if (!rows[0]) throw new KeteError('unauthenticated', 401);
-        const { role, level, idle, ...who } = rows[0];
+        const { idle, ...who } = rows[0];
         // When it last came, to the few minutes: one write a call would be one too many.
         if (idle) await tx.query('update assistants set used_at = now() where id = $1', [who.id]);
-        return { ...who, access: accessOf(role, level) };
-      }),
+        return who;
+      });
+      const limits = await inSpace(db, who.company, (tx) => limitsOf(tx, [who.account]));
+      const limit = limits.get(who.account)!;
+      // Never more than the person, whatever it was allowed.
+      const access = narrow({ level }, limit.access);
+      return { ...who, access, cases: limit.cases, reach: reachFor(limit) };
+    },
     remove: (company: string, account: string, id: string): Promise<void> =>
       run(async (tx) => {
         const { rowCount } = await tx.query(

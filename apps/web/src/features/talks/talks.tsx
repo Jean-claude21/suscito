@@ -14,7 +14,7 @@ function Line({ talk: c, on }: { talk: CaseJ; on: boolean }) {
   const { id: company, me } = useCompany();
   const { nameOf, who } = useTeam();
   const { name, face, kind } = useTalkAs()(c);
-  const said = c.last && (c.last.text || t('a_file'));
+  const said = c.last && (c.last.text || t(c.last.aside ? 'answered_aside' : 'a_file'));
   const note =
     kind === 'agent'
       ? (who(c.agent)?.name ?? t('someone_gone'))

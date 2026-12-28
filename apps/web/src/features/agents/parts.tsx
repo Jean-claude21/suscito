@@ -237,14 +237,18 @@ export function Skills({
   inherited = [],
   help,
   onSave,
+  may,
   ...as
 }: Shown & {
+  /** Write them. Who manages may, when nothing is said. */
+  may?: boolean;
   skills: Skill[];
   inherited?: { id: string; name: string; skills: Skill[] }[];
   help: string;
   onSave(next: Skill[]): Promise<unknown>;
 }) {
-  const { mayManage } = useCompany();
+  const { mayManage: manages } = useCompany();
+  const mayManage = may ?? manages;
   const [open, setOpen] = useState<number | null>(null);
   const [read, setRead] = useState<Skill | null>(null);
   const total = skills.length + inherited.reduce((n, i) => n + i.skills.length, 0);
@@ -285,6 +289,7 @@ export function Skills({
       )}
       {open !== null && (
         <SkillForm
+          may={mayManage}
           skill={skills[open]}
           onClose={() => setOpen(null)}
           onSave={(s) =>

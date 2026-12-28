@@ -120,6 +120,7 @@ describe.skipIf(!url)('files', () => {
       const agent = await work.agent(tx, home.nora.id);
       const now = {
         case: held,
+        access: { level: 'manage' },
         run: { case: held.id, id: randomUUID() },
         agent,
         attribution: null,

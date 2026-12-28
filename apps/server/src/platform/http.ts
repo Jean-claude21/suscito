@@ -1,4 +1,5 @@
 import type { Access } from '@kete/base';
+import type { Limit } from '@kete/work';
 import type { Push } from '@kete/push';
 import type { Connections } from '@kete/tools';
 import { type Database, inSpace, KeteError, type Scoped } from '@kete/core';
@@ -9,7 +10,6 @@ import type { MailIn } from './mail-in.ts';
 import type { Assistants } from '../features/assistants/index.ts';
 import type { Account, Accounts } from '../features/accounts/index.ts';
 import {
-  ACCESS,
   ACCESS_NAMES,
   type Allowed,
   type Companies,
@@ -35,7 +35,18 @@ export interface Services {
   version: string;
   log(message: string, error?: unknown): void;
 }
-export type Env = { Variables: { account: Account; company: string; role: Role } };
+export type Env = {
+  Variables: {
+    account: Account;
+    company: string;
+    role: Role;
+    /** How far they go here, and how the database holds them to it. */
+    limit: Limit;
+    reach: string | null;
+    /** Whose private things are shown: theirs, or nobody's. */
+    viewer: string;
+  };
+};
 export type App = Hono<Env>;
 export type Asked = Context<Env>;
 
@@ -66,9 +77,20 @@ export const may =
     if (!allowed(c, what)) throw new KeteError('not_allowed', 403);
     await next();
   };
-export const access = (c: Asked): Access => ACCESS[c.get('role')];
+export const access = (c: Asked): Access => c.get('limit').access;
+/** A case is a page as any other: some only read it. In a talk, whoever is there speaks. */
+export async function mayAct(c: Asked, tx: Scoped, matter?: string): Promise<void> {
+  if (c.get('limit').cases === 'write') return;
+  if (matter) {
+    const { rowCount } = await tx.query(`select 1 from cases where id = $1 and kind = 'talk'`, [
+      matter,
+    ]);
+    if (rowCount) return;
+  }
+  throw new KeteError('not_allowed', 403);
+}
 export const me = (c: Asked) => ({ kind: 'person', id: c.get('account').id }) as const;
 export const inCompany =
   (db: Database) =>
   <T>(c: Asked, job: (tx: Scoped) => Promise<T>) =>
-    inSpace(db, c.get('company'), job, { viewer: c.get('account').id });
+    inSpace(db, c.get('company'), job, { viewer: c.get('viewer'), reach: c.get('reach') });

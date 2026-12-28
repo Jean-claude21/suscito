@@ -1,7 +1,7 @@
 // Reading the base, as far as an access sees it.
 import { KeteError, type Scoped } from '@kete/core';
 import { z } from 'zod';
-import { type Access, seenFields, sees, without } from './access.ts';
+import { type Access, reachSql, seenFields, sees, without } from './access.ts';
 import { isUnique, ModelFields, type StoredField } from './fields.ts';
 import { seenFreeze } from './freeze.ts';
 import { type Breaches, breaches, checkRules, Rules, seenRules } from './rules.ts';
@@ -29,6 +29,7 @@ import {
   type Change,
   type ChangeRow,
   CHANGE,
+  outOfReach,
   view,
 } from './model.ts';
 
@@ -82,34 +83,32 @@ const show = (access: Access, fields: StoredField[], { deleted: _, ...e }: Entry
   return { ...e, values: without(e.values, gone), sources: without(e.sources, gone) };
 };
 
+async function reached(tx: Scoped, access: Access, ids: string[]): Promise<Entry[]> {
+  const params = new Params();
+  const { rows } = await tx.query<EntryRow & { fields: StoredField[] }>(
+    `select r.*, m.fields from (
+       select ${ENTRY} from records where id = any(${params.add(ids)}::uuid[])
+         and deleted_at is null and ${reachSql(access, params)}) r
+     join models m on m.id = r.model`,
+    params.list,
+  );
+  return rows.map(({ fields, ...entry }) => show(access, fields, entry));
+}
+
 /** Several at once, by id: what this access sees of those still there. */
 export async function readMany(
   tx: Scoped,
   access: Access,
   ids: string[],
 ): Promise<Map<string, Entry['values']>> {
-  const { rows } = await tx.query<EntryRow & { fields: StoredField[] }>(
-    `select r.*, m.fields from (
-       select ${ENTRY} from records where id = any($1::uuid[]) and deleted_at is null) r
-     join models m on m.id = r.model`,
-    [[...new Set(ids)]],
-  );
-  return new Map(
-    rows
-      .filter((r) => sees(access, r.model))
-      .map(({ fields, ...entry }) => [entry.id, show(access, fields, entry).values]),
-  );
+  const entries = await reached(tx, access, [...new Set(ids)]);
+  return new Map(entries.map((e) => [e.id, e.values]));
 }
 
 export async function get(tx: Scoped, access: Access, id: string): Promise<Entry> {
-  const { rows } = await tx.query<EntryRow & { fields: StoredField[] }>(
-    `select r.*, m.fields from (select ${ENTRY} from records where id = $1 and deleted_at is null) r
-     join models m on m.id = r.model`,
-    [parse(z.uuid(), id)],
-  );
-  if (!rows[0] || !sees(access, rows[0].model)) throw new KeteError('record_unknown', 404);
-  const { fields, ...entry } = rows[0];
-  return show(access, fields, entry);
+  const [entry] = await reached(tx, access, [parse(z.uuid(), id)]);
+  if (!entry) throw new KeteError('record_unknown', 404);
+  return entry;
 }
 
 async function filtered<Q extends z.infer<typeof Query> | z.infer<typeof Summary>>(
@@ -120,7 +119,11 @@ async function filtered<Q extends z.infer<typeof Query> | z.infer<typeof Summary
   const model = await lockModel(tx, access, query.model, false);
   const fields = seenFields(access, model.id, model.fields);
   const params = new Params();
-  const where = [`model_id = ${params.add(model.id)}::uuid`, 'deleted_at is null'];
+  const where = [
+    `model_id = ${params.add(model.id)}::uuid`,
+    'deleted_at is null',
+    reachSql(access, params),
+  ];
   for (const c of query.where) where.push(conditionSql(fields, c, params, query.asker));
   return { query, model, fields, params, where: where.join(' and ') };
 }
@@ -222,9 +225,17 @@ export async function search(tx: Scoped, access: Access, text: string, limit = 2
   const asked = parse(z.string().trim().min(1).max(200), text);
   const seen = await models(tx, access);
   const keys = Object.fromEntries(seen.map((m) => [m.id, m.fields.map((f) => f.key)]));
+  const params = new Params();
+  params.list.push(
+    Object.keys(keys),
+    JSON.stringify(keys),
+    asked,
+    Math.min(Math.max(limit, 1), 100),
+  );
   const { rows } = await tx.query<{ id: string; model: string; title: string }>(
     `select id, model_id as model, title from records r
-     where deleted_at is null and model_id = any($1::uuid[]) and exists (
+     where deleted_at is null and model_id = any($1::uuid[]) and ${reachSql(access, params, 'r.')}
+       and exists (
        select 1 from jsonb_each(r.values) v
        where $2::jsonb -> r.model_id::text ? v.key
          and position(kete_fold($3) in kete_fold(case jsonb_typeof(v.value)
@@ -233,7 +244,7 @@ export async function search(tx: Scoped, access: Access, text: string, limit = 2
            when 'array' then jsonb_path_query_array(v.value, '$.**?(@.type() == "string")')::text
            else v.value::text end)) > 0)
      order by position(kete_fold($3) in kete_fold(title)) <> 1, updated_at desc, id limit $4`,
-    [Object.keys(keys), JSON.stringify(keys), asked, Math.min(Math.max(limit, 1), 100)],
+    params.list,
   );
   return rows;
 }
@@ -261,8 +272,9 @@ export async function history(
      order by position desc limit ${params.add(size)}`,
     params.list,
   );
+  const far = await outOfReach(tx, access, rows);
   return {
-    changes: rows.map((c) => view(c, access)).filter((c) => c !== null),
+    changes: rows.map((c) => view(c, access, far)).filter((c) => c !== null),
     next: rows.length === size ? rows.at(-1)!.position : null,
   };
 }
@@ -276,6 +288,8 @@ export async function tryRules(
   id: string,
   shape: z.input<typeof Shape>,
 ): Promise<{ rules: Record<string, Breaches>; unique: Record<string, Breaches> }> {
+  // It names records that break them: only who shapes the models is told.
+  if (access.level !== 'manage') throw new KeteError('not_allowed', 403);
   const model = await lockModel(tx, access, parse(z.uuid(), id), false);
   const { fields, rules } = parse(Shape, shape);
   const seen = new Set(seenFields(access, model.id, model.fields).map((f) => f.key));

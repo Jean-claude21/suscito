@@ -43,6 +43,7 @@ export interface Caller {
   talk: string;
   person: string;
   access: Access;
+  reach: string | null;
   language: string;
 }
 export interface Page {
@@ -62,7 +63,7 @@ export async function holdCall(options: CallOptions, from: Caller, page: Page) {
   const { work, tools } = engine;
   const { space, talk, person } = from;
   const mine = <T>(job: Parameters<typeof inSpace<T>>[2]) =>
-    inSpace(db, space, job, { viewer: person });
+    inSpace(db, space, job, { viewer: person, reach: from.reach });
 
   let line: VoiceLine | undefined;
   let run: string | undefined;

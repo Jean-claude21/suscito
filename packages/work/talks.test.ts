@@ -242,15 +242,18 @@ describe.skipIf(!url)('talks', () => {
     ).rejects.toEqual(coded('agent_unknown'));
   });
 
-  it('gives a team one talk, that all may read and that follows its members', async () => {
+  it('gives a team one talk, that is for its members and follows them', async () => {
     const team = await here((tx) =>
       work.saveTeam(tx, { definition: { name: 'Shop', members: [person('ann'), agent(nora)] } }),
     );
     const talk = await here((tx) => work.open(tx, { by: person('ann'), team: team.id }), 'ann');
-    expect(talk).toMatchObject({ private: false, team: team.id });
-    expect(
-      (await here((tx) => work.open(tx, { by: person('eve'), team: team.id }), 'eve')).id,
-    ).toBe(talk.id);
+    expect(talk).toMatchObject({ private: true, team: team.id });
+    await expect(
+      here((tx) => work.open(tx, { by: person('eve'), team: team.id }), 'eve'),
+    ).rejects.toEqual(coded('not_in_team'));
+    await expect(here((tx) => work.story(tx, talk.id), 'eve')).rejects.toEqual(
+      coded('case_unknown'),
+    );
     const ids = async () => (await here((tx) => work.membersOf(tx, talk.id))).map((m) => m.id);
     expect(await ids()).toEqual(['ann', nora]);
     await here((tx) =>
@@ -274,7 +277,7 @@ describe.skipIf(!url)('talks from before there were members', () => {
     try {
       await cp(WORK_MIGRATIONS.dir, dir, {
         recursive: true,
-        filter: (path) => !/0004_talks|0015_records/.test(path),
+        filter: (path) => !/0004_talks|0015_records|0017_reach/.test(path),
       });
       const before = { ...WORK_MIGRATIONS, dir };
       await runMigrations(db, [CORE_MIGRATIONS, BASE_MIGRATIONS, before]);

@@ -14,16 +14,15 @@ import type { Piece } from '@kete/pieces';
 import type { z } from 'zod';
 import { keepPass, type Used } from './review.ts';
 import { rightOf, wakeKey } from './domain.ts';
-import { lastPerson } from './talks.ts';
 import { teamsOf } from './teams.ts';
 import { note, triedBase, tryAct } from './tried.ts';
 import type { Calls } from './calls.ts';
 import type { Matters } from './matters.ts';
 import type { Holders } from './holders.ts';
 import type { Words } from './words.ts';
+import type { Reach } from './reach.ts';
 import type { Requests } from './requests.ts';
 import {
-  type Case,
   type Run,
   type Action,
   type Gate,
@@ -57,7 +56,8 @@ export function createPasses({
   ask,
   zoneOf,
   endCall,
-}: Kit & Matters & Holders & Words & Requests & Calls) {
+  reachOfRun,
+}: Kit & Matters & Holders & Words & Requests & Calls & Reach) {
   /**
    * Gives the oldest run that this place of this person may take, with a token good for it alone. An
    * agent tied to a place or a program is left to them. Called across the person's spaces, so it runs
@@ -117,10 +117,13 @@ export function createPasses({
     );
     const run = rows[0];
     if (!run) throw new KeteError('run_over', 410);
+    const at = await agent(tx, run.agent!);
     return {
       run,
       case: held,
-      agent: await agent(tx, run.agent!),
+      agent: at,
+      /** What it may see and write here, and whom it works for. */
+      ...(await reachOfRun(tx, run, held, at)),
       attribution: run.attribution
         ? await definitionOf(tx, run.attribution, run.attributionVersion!)
         : null,
@@ -184,7 +187,7 @@ export function createPasses({
   }
   /** The links that lead to no record this agent may read. */
   async function badLinks(tx: Scoped, now: Current, fields: Field[], values: Values) {
-    const { access } = now.agent.definition;
+    const { access } = now;
     const seen = now.case.kind === 'trial' ? triedBase(base, now.case, now.run.id) : base;
     const problems: ValueProblem[] = [];
     for (const f of fields)
@@ -277,7 +280,7 @@ export function createPasses({
     );
     if (now.run.briefing) await looked(tx, now.run);
     // In a talk, whoever spoke last knows what it is about.
-    const spoke = now.case.kind === 'talk' && (await lastPerson(tx, now.run.case));
+    const spoke = now.asker;
     await ask(tx, {
       case: now.run.case,
       run: now.run.id,
@@ -292,11 +295,8 @@ export function createPasses({
     await moved(tx, now.run.case);
   }
   /** Whoever the agent works for here: their clock is the one that counts. */
-  const clockOf = async (tx: Scoped, now: { run: Run; case: Case }): Promise<string> =>
-    zoneOf(
-      tx,
-      (now.case.kind === 'talk' && (await lastPerson(tx, now.run.case))) || now.run.owner!,
-    );
+  const clockOf = (tx: Scoped, now: { run: Run; asker: string | null }): Promise<string> =>
+    zoneOf(tx, now.asker ?? now.run.owner!);
   /**
    * The agent comes back by itself then. Its work stops and waits; in a talk, it goes on now and is
    * called once more. Whatever happens before, and changes what it works on, takes its place.
@@ -322,9 +322,9 @@ export function createPasses({
       if (!rowCount) throw new KeteError('too_many_returns', 409);
     } else
       await tx.query(
-        `insert into runs (space_id, case_id, agent_id, owner, state, not_before, back, key)
-         values (kete_space(), $1, $2, $3, 'ready', $4, $5, 'back|' || gen_random_uuid())`,
-        [run.case, run.agent, run.owner, at, why],
+        `insert into runs (space_id, case_id, agent_id, owner, state, not_before, back, asker, key)
+         values (kete_space(), $1, $2, $3, 'ready', $4, $5, $6, 'back|' || gen_random_uuid())`,
+        [run.case, run.agent, run.owner, at, why, now.asker],
       );
     await signal(tx, { kind: 'due', at });
     await moved(tx, run.case);

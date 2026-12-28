@@ -1,4 +1,5 @@
 import { inSpace, KeteError } from '@kete/core';
+import { forgetRights } from '../rights/index.ts';
 import { type App, id, inCompany, json, may, type Services } from '../../platform/http.ts';
 
 /** Making a company, or entering one by an invitation. */
@@ -41,6 +42,7 @@ export function companyRoutes(co: App, { db, engine, companies }: Services) {
     // As the company, not as whoever removes them: a briefing is seen by its person only.
     await inSpace(db, c.get('company'), async (tx) => {
       await work.leaveTeams(tx, id(c));
+      await forgetRights(tx, id(c));
       await work.removeBriefings(tx, { person: id(c) });
     });
     return c.body(null, 204);

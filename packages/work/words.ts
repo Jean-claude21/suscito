@@ -1,7 +1,9 @@
 // What is said, and which agents hear it.
+import { reachOf } from '@kete/base';
 import { type Actor, KeteError, type Scoped } from '@kete/core';
 import {
   join,
+  lastPerson,
   markSeen,
   membersOf,
   type Named,
@@ -15,6 +17,7 @@ import {
 import type { Piece } from '@kete/pieces';
 import { looked } from './briefings.ts';
 import type { Current } from './passes.ts';
+import { ownAccess } from './reach.ts';
 import type { Holders } from './holders.ts';
 import type { Matters } from './matters.ts';
 import {
@@ -31,6 +34,7 @@ import {
 export function createWords({
   base,
   signal,
+  limits,
   people,
   peopleNames,
   agents,
@@ -77,9 +81,9 @@ export function createWords({
     );
   }
   /** Whether an agent may read the record a talk is about. A talk about none is no question. */
-  async function mayKnow(tx: Scoped, talk: Pick<Case, 'record'>, { definition }: Agent) {
+  async function mayKnow(tx: Scoped, talk: Pick<Case, 'record'>, to: Agent) {
     if (!talk.record) return true;
-    return base.get(tx, definition.access, talk.record).then(
+    return base.get(tx, await ownAccess({ limits }, tx, to), talk.record).then(
       () => true,
       () => false,
     );
@@ -168,26 +172,41 @@ export function createWords({
       );
       if (rows[0]!.n >= CALLS) return;
     }
+    const asker = byPerson ? said.actor.id : ((await lastPerson(tx, talk.id)) ?? null);
     const there = new Map((await agents(tx)).map((a) => [a.id, a]));
     for (const { id, follows } of talk.members) {
       const to = there.get(id);
       const must = talk.agent === id || named.has(id);
       if (!to || id === said.actor.id || !(must || (byPerson && follows === 'all'))) continue;
       if (!(await mayKnow(tx, talk, to))) continue;
-      // Several messages in a row make one reading.
+      // Several messages in a row make one reading, unless those who ask do not see the same.
       const waiting = await tx.query(
-        `update runs set must = must or $3
+        `update runs set must = must or $3, asker = case when must then asker else $4 end
          where case_id = $1 and agent_id = $2 and state = 'ready' and note is null and back is null
-           and briefing_id is null`,
-        [talk.id, id, must],
+           and briefing_id is null and (asker is null or asker = any($5))`,
+        [talk.id, id, must, asker, await alike(tx, talk, asker)],
       );
       if (waiting.rowCount) continue;
       await tx.query(
-        `insert into runs (space_id, case_id, agent_id, owner, state, must, key)
-         values (kete_space(), $1, $2, $3, 'ready', $4, $5)`,
-        [talk.id, id, to.owner, must, `talk|${said.id}|${id}`],
+        `insert into runs (space_id, case_id, agent_id, owner, state, must, key, asker)
+         values (kete_space(), $1, $2, $3, 'ready', $4, $5, $6)`,
+        [talk.id, id, to.owner, must, `talk|${said.id}|${id}`, asker],
       );
     }
+  }
+  /** Those of the talk who see exactly what this one sees. */
+  async function alike(tx: Scoped, { members }: Case, one: string | null): Promise<string[]> {
+    if (!one) return [];
+    const ids = members.flatMap((m) => (m.kind === 'person' ? [m.id] : []));
+    const far = await limits(tx, [...new Set([one, ...ids])]);
+    const say = (id: string) => {
+      const access = far.get(id)?.access;
+      return access ? `${access.level} ${reachOf({ ...access, me: undefined })}` : '';
+    };
+    // Their own records are never those of another.
+    const own = far.get(one)?.access;
+    if (own && (own.rest?.own || Object.values(own.models ?? {}).some((m) => m.own))) return [one];
+    return ids.filter((id) => say(id) === say(one)).concat(one);
   }
   /** It read, and has nothing to add. */
   async function silent(tx: Scoped, now: Current): Promise<void> {

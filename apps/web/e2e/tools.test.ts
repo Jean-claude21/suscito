@@ -98,7 +98,7 @@ test('1. a service is connected on its own page, or with a key', async () => {
   await shot(page, 'services');
   await fits(page);
   await phone.reload();
-  await phone.getByText('Boutique').waitFor();
+  await phone.getByText('Boutique', { exact: true }).waitFor();
   await shot(phone, 'services-phone');
 });
 

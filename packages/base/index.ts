@@ -1,7 +1,17 @@
 import { join } from 'node:path';
 import type { MigrationSource } from '@kete/core';
 
-export { type Access, hiddenKeys, seenFields, sees } from './access.ts';
+export {
+  type Access,
+  covers,
+  hiddenKeys,
+  mayWrite,
+  narrow,
+  ownOnly,
+  reachOf,
+  seenFields,
+  sees,
+} from './access.ts';
 export { type Base, type BaseOptions, createBase } from './base.ts';
 export type { Preview, WriteRequest } from './trying.ts';
 export type { Change, ChangeState, Entry, Model } from './model.ts';

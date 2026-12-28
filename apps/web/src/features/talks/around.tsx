@@ -52,7 +52,7 @@ export function useAround(talk: TalkJ | undefined): Around | undefined {
     name,
     note:
       kind === 'team' || kind === 'record' ? (
-        <Reach open text={t('all_may_read')} />
+        <Reach text={t('team_may_read')} />
       ) : (
         <Reach text={t('n_in_talk', { n: others.length + 1 })} />
       ),

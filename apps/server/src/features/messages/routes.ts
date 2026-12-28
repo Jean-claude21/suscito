@@ -10,6 +10,7 @@ export function messageRoutes(co: App, services: Services) {
   co.post('/messages', may('work'), async (c) => {
     const read = Incoming.safeParse(await json(c));
     if (!read.success) throw new KeteError('bad_message');
+    if (c.get('limit').cases !== 'write') throw new KeteError('not_allowed', 403);
     return c.json({ case: await receive(services, c.get('company'), read.data) }, 201);
   });
   co.post('/door', may('manage'), async (c) =>

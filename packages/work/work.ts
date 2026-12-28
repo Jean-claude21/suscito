@@ -7,6 +7,7 @@ import { createLessons } from './lessons.ts';
 import { createMatters } from './matters.ts';
 import type { Kit, Signal, WorkOptions } from './model.ts';
 import { createPasses } from './passes.ts';
+import { createReach } from './reach.ts';
 import { createReading } from './reading.ts';
 import { createRequests } from './requests.ts';
 import { review } from './review.ts';
@@ -23,6 +24,7 @@ export function createWork({
   actions = [],
   tell,
   answersFor,
+  limits = async () => new Map(),
   peopleNames,
   people,
   zoneOf = async () => 'UTC',
@@ -33,6 +35,7 @@ export function createWork({
     kinds: new Map(actions.map((a) => [a.name, a])),
     signal: async (tx: Scoped, s: Signal) => tell?.(tx, s),
     answersFor,
+    limits,
     peopleNames,
     people,
     zoneOf,
@@ -44,6 +47,7 @@ export function createWork({
   const starts = createStarts({ ...kit, ...holders, ...matters });
   const words = createWords({ ...kit, ...holders, ...matters });
   const calls = createCalls({ ...kit, ...holders, ...matters });
+  const reach = createReach({ ...kit, ...holders, ...matters, ...words });
   const passes = createPasses({
     ...kit,
     ...holders,
@@ -51,6 +55,7 @@ export function createWork({
     ...matters,
     ...words,
     ...calls,
+    ...reach,
   });
   const lessons = createLessons({ ...kit, ...requests });
   const answers = createAnswers({ ...kit, ...holders, ...requests, ...matters, ...lessons });
@@ -95,6 +100,9 @@ export function createWork({
     present: words.present,
     seen: words.seen,
     silent: words.silent,
+    reveal: reach.reveal,
+    accessTogether: reach.accessTogether,
+    hearers: reach.hearers,
     setCase: matters.setCase,
     replan: matters.replan,
     publish: matters.publish,
@@ -102,6 +110,7 @@ export function createWork({
     requests: requests.requests,
     request: requests.request,
     askChange: requests.askChange,
+    askAccess: requests.askAccess,
     answer: answers.answer,
     startCall: calls.startCall,
     heard: calls.heard,

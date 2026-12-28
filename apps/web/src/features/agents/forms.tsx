@@ -91,6 +91,7 @@ export function SkillForm({
   ...rest
 }: {
   skill: AgentDefinition['skills'][number] | undefined;
+  may?: boolean;
   onClose(): void;
   onSave(skill: AgentDefinition['skills'][number]): Promise<unknown>;
   onRemove?: (() => Promise<unknown>) | undefined;
