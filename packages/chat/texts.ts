@@ -3,6 +3,7 @@ import { texts } from '@kete/ui';
 const fr = {
   send: 'Envoyer',
   add: 'Ajouter',
+  forms: 'Mise en forme',
   send_voice: 'Envoyer le vocal',
   speaking_tip: 'Coche : garder les mots. Flèche : envoyer la voix.',
   voice_message: 'Message vocal',
@@ -47,6 +48,7 @@ const fr = {
 const en: Record<keyof typeof fr, string> = {
   send: 'Send',
   add: 'Add',
+  forms: 'Formatting',
   send_voice: 'Send as a voice message',
   speaking_tip: 'Tick: keep the words. Arrow: send your voice.',
   voice_message: 'Voice message',

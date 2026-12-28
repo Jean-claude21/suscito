@@ -1,4 +1,4 @@
-import { Button, Dialog, Field, FormError, Icon, IconButton, Part } from '@kete/ui';
+import { Markdown, Button, Dialog, Field, FormError, Icon, IconButton, Part } from '@kete/ui';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { type TeamJ, useCompany } from '../../shared/api.ts';
@@ -61,7 +61,7 @@ export function TeamPanel({
         <h2>{name}</h2>
         <IconButton icon="x" name={t('close')} onClick={onClose} />
       </header>
-      {purpose && <p>{purpose}</p>}
+      {purpose && <Markdown text={purpose} hand />}
       {mayManage ? (
         <>
           <Field label={t('team_above')} help={t('org_follows')}>

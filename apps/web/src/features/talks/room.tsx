@@ -1,4 +1,4 @@
-import { IconButton, Loading, Panel, Part, Problem } from '@kete/ui';
+import { bare, IconButton, Loading, Panel, Part, Problem } from '@kete/ui';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { type ReactNode, useEffect } from 'react';
 import { ApiError, useCases, useCompany, useStory } from '../../shared/api.ts';
@@ -299,7 +299,7 @@ export function PlaceTalk({
               <Badge size={72} icon={icon} />
               <h2>{of.name}</h2>
               <p className="tx">
-                {of.purpose || t(of.kind === 'team' ? 'team_talk_tip' : 'project_talk_tip')}
+                {bare(of.purpose) || t(of.kind === 'team' ? 'team_talk_tip' : 'project_talk_tip')}
               </p>
             </div>
           }

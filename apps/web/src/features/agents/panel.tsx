@@ -1,4 +1,4 @@
-import { Icon, type IconName, Part, Sure } from '@kete/ui';
+import { bare, Icon, type IconName, Part, Sure } from '@kete/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { call, useCompany, useDo } from '../../shared/api.ts';
@@ -77,7 +77,7 @@ function Settings({ agent }: { agent: AgentWho }) {
   const program = thinks.program && (PROGRAMS[thinks.program]?.name ?? thinks.program);
   const lines: [Setting, IconName, string][] = [
     ['identity', 'pen', role || agent.name],
-    ['way', 'file', instructions.split('\n').find(Boolean) ?? t('nothing_said')],
+    ['way', 'file', bare(instructions) || t('nothing_said')],
     [
       'rights',
       'shield',

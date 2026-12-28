@@ -1,4 +1,15 @@
-import { Button, Icon, IconButton, Loading, PageHead, Part, Problem, Seg, Sure } from '@kete/ui';
+import {
+  Markdown,
+  Button,
+  Icon,
+  IconButton,
+  Loading,
+  PageHead,
+  Part,
+  Problem,
+  Seg,
+  Sure,
+} from '@kete/ui';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
 import { ApiError, call, type TeamJ, useCompany, useDo } from '../../shared/api.ts';
@@ -95,7 +106,7 @@ function One({ team, which }: { team: TeamJ; which: ReactNode }) {
         <div className="tm">
           <header className="tm-top">
             <div>
-              {purpose && <p className="lead">{purpose}</p>}
+              {purpose && <Markdown text={purpose} hand />}
               {(leader || above || below.length > 0) && (
                 <p className="tm-by">
                   {leader && (

@@ -1,4 +1,5 @@
 import { Field } from '@kete/ui';
+import { Writing } from '@kete/writing';
 import type { TeamDefinition } from '@kete/work';
 import { useState } from 'react';
 import { call, type TeamJ, useCompany, useDo } from '../../shared/api.ts';
@@ -77,15 +78,14 @@ export function TeamForm({
           onChange={(e) => setName(e.target.value)}
         />
       </Field>
-      <Field label={t('team_purpose')} help={t('team_purpose_tip')}>
-        <textarea
-          className="inp"
-          rows={3}
-          maxLength={4000}
-          value={purpose}
-          onChange={(e) => setPurpose(e.target.value)}
-        />
-      </Field>
+      <Writing
+        label={t('team_purpose')}
+        help={t('team_purpose_tip')}
+        rows={3}
+        max={4000}
+        value={purpose}
+        onChange={setPurpose}
+      />
       {!mayManage && <p className="tx">{t('lead_tip')}</p>}
       {mayManage && above.length > 0 && (
         <Field label={t('team_above')} help={t('team_above_tip')}>

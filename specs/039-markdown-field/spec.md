@@ -29,7 +29,7 @@ Tous les longs textes s'écrivent mis en forme, avec les mêmes gestes, et se li
 | La barre                | Titre, gras, italique, liste, étapes, cases, citation, lien, tableau, code                |
 | « / » en début de ligne | Les mêmes formes, par leur nom                                                            |
 | « - », « 1. », « # »    | La forme se voit aussitôt ; Entrée continue la liste, Entrée sur un point vide la termine |
-| Ctrl B, I, K            | Gras, italique, lien ; refait, le geste s'annule                                          |
+| Ctrl B, Ctrl I          | Gras, italique ; refait, le geste s'annule. Ctrl K reste la recherche                     |
 | Coller                  | Une page garde sa mise en forme ; une adresse collée sur des mots en fait un lien         |
 | « Markdown »            | Montre le texte exact, avec ses signes                                                    |
 | Agrandir                | L'éditeur prend la fenêtre, Échap revient                                                 |

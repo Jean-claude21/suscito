@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import { type FileCard, FileRow } from '@kete/ui';
+import { bare, Markdown, type FileCard, FileRow } from '@kete/ui';
 import type { Field, Line, Value, Values } from '@kete/base';
 import { Link } from '@tanstack/react-router';
 import { cardOf, useCompany, useFile, useRecord } from '../../shared/api.ts';
@@ -67,11 +67,14 @@ export function Shown({
   field,
   value,
   brief,
+  plain,
 }: {
   field: Field;
   value: Value | undefined;
   /** Where there is only room for a word. */
   brief?: boolean;
+  /** It leaves, or came, as it is: its signs are part of it. */
+  plain?: boolean | undefined;
 }) {
   if (value === undefined) return <span className="tx">{t('not_filled')}</span>;
   switch (field.kind) {
@@ -128,6 +131,8 @@ export function Shown({
     case 'serial':
       return <span className="num1">{value as string}</span>;
     case 'text':
+      if (field.long && !plain)
+        return brief ? <>{bare(value as string)}</> : <Markdown text={value as string} hand />;
       // Only an address the field itself checked becomes a link, and it opens apart.
       return field.format === 'url' ? (
         <a className="lnk" href={value as string} target="_blank" rel="noopener noreferrer">
@@ -155,7 +160,7 @@ export const ValueList = ({
         <div key={f.key}>
           <dt>{fieldLabel(f, own)}</dt>
           <dd>
-            <Shown field={f} value={values[f.key]} />
+            <Shown field={f} value={values[f.key]} plain={own} />
           </dd>
         </div>
       ))}

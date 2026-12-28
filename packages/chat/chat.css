@@ -318,17 +318,33 @@
   border-color: var(--acc-ink);
   box-shadow: 0 0 0 1px var(--acc-ink);
 }
-.box textarea {
-  width: 100%;
+.box .wri,
+.box .wri:is(:hover, :focus-within) {
   border: 0;
   background: none;
-  outline: 0;
-  resize: none;
+  box-shadow: none;
+}
+.box .wri .cm-content {
+  padding: 2px 0 0;
   min-height: 24px;
-  line-height: 1.55;
-  font-size: 14px;
+}
+.box .wri .cm-line {
+  padding: 0 4px 0 2px;
+}
+.box .wri :is(.cm-scroller, .wri-p) {
+  max-height: 220px;
+}
+.box .wri-p {
+  min-height: 24px;
   padding: 2px 4px 0 2px;
-  display: block;
+}
+.box .wri-bar {
+  margin: -4px -2px 6px -6px;
+  padding: 0 0 5px;
+}
+.bt [aria-pressed='true'] {
+  color: var(--acc-ink);
+  background: var(--soft);
 }
 .bt {
   display: flex;
@@ -397,9 +413,6 @@
   }
   .cv-foot {
     padding: 0 12px 12px;
-  }
-  .box textarea {
-    font-size: 16px;
   }
   .mg-f {
     width: 26px;

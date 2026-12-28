@@ -118,10 +118,14 @@ voix différente par agent.
 
 | Spec                                                      | Ce que cela apporte                                                                                                                         | État |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| [039 markdown-field](../specs/039-markdown-field/spec.md) | Un seul éditeur mis en forme pour tous les longs textes : compétences, consignes, messages, pages                                           | 🔨   |
+| [039 markdown-field](../specs/039-markdown-field/spec.md) | Un seul éditeur mis en forme pour tous les longs textes : compétences, consignes, messages, pages                                           | ✅   |
 | 040 skills                                                | Importer une compétence par fichier, dossier ou lien, la relire avant de la donner ; l'agent en voit le nom et l'ouvre quand il en a besoin | ⏳   |
 | 041 agent-sheet                                           | La fiche d'un agent : outils, compétences, documents, consignes par parties, limites, activité                                              | ⏳   |
 | 042 approve-correct-refuse                                | Trois réponses à un accord : oui, non, ou « change ceci » ; l'agent rend une nouvelle version et montre ce qui a changé                     | ⏳   |
+
+Laissé de côté en 039 : une liste dans une liste avec la touche Tab (le texte la garde si on la colle), ajouter une ligne
+ou une colonne à un tableau par un bouton, une image au milieu d'un texte, nommer une personne ou une fiche dans un long
+texte, et écrire à plusieurs en même temps.
 
 ## Phase 4 · Des applications solides
 

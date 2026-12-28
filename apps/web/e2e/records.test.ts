@@ -194,7 +194,7 @@ test('6 and 8. files and a conversation on the record, with an agent who has it 
   ]);
   await page.getByText('bon-de-commande.txt').first().waitFor();
   await page.getByText('plan.txt').first().waitFor();
-  const box = page.getByPlaceholder(/Parler de cette fiche/);
+  const box = page.getByRole('textbox', { name: /Parler de cette fiche/ });
   await box.fill('@Nora USE read_case {}');
   await page.keyboard.press('Escape');
   await box.press('Enter');

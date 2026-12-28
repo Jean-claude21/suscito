@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createStage, type Person, PHONE, type Stage } from './stage.ts';
+import { createStage, type Person, PHONE, type Stage, written } from './stage.ts';
 
 let s: Stage;
 let anne: Person;
@@ -98,7 +98,7 @@ describe('the loop', () => {
     await box.fill('Un brouillon');
     await page.locator('#side').getByRole('link', { name: 'Applications' }).click();
     await page.goBack();
-    await expect.poll(() => box.inputValue()).toBe('Un brouillon');
+    await expect.poll(() => written(box)).toBe('Un brouillon');
   });
 
   it('11. says that the machine went away, and what to do', async () => {

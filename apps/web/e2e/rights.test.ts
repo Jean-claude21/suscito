@@ -193,6 +193,7 @@ test('6. who leads a team shapes it, without touching who is in it', async () =>
   expect(await box.getByRole('checkbox').count()).toBe(0);
   await shot(hers, 'lead');
   await box.getByRole('button', { name: 'Enregistrer' }).click();
+  await box.waitFor({ state: 'detached' });
   await hers.getByText('Répondre dans la journée').waitFor();
   expect(await hers.getByRole('button', { name: 'Supprimer' }).count()).toBe(0);
   // A team one is not in shows who it is, not what it says.

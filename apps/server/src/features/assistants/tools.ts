@@ -1,6 +1,6 @@
 // What the assistant of a person does here: what they see, and what they let it do. It never decides.
 import { type Database, inSpace, KeteError, type Scoped } from '@kete/core';
-import { createBaseTools, type Hand, read, say, schema, type Tool } from '@kete/work';
+import { calledBy, createBaseTools, type Hand, read, say, schema, type Tool } from '@kete/work';
 import { z } from 'zod';
 import type { Engine } from '../../engine.ts';
 import type { Companies } from '../companies/index.ts';
@@ -187,7 +187,7 @@ export function createAssistantTools(
           const talk = await work.open(tx, {
             by: actor,
             with: [{ kind: agent ? 'agent' : 'person', id: to }],
-            title: agent ? text.slice(0, 80) : '',
+            title: agent ? calledBy(text) : '',
           });
           await work.say(tx, { case: talk.id, actor, text, through: who.name });
           return say({ written: true, matter: talk.id, address: at('talks', talk.id) });

@@ -1,4 +1,5 @@
-import { Field, Icon, IconButton, Part } from '@kete/ui';
+import { Markdown, Field, Icon, IconButton, Part } from '@kete/ui';
+import { Writing } from '@kete/writing';
 import type { TeamDefinition } from '@kete/work';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -51,7 +52,7 @@ export function Roles({
                     {holder ? <WhoLink who={holder} /> : t('role_free')}
                     {holder && lead === holder.id && `, ${t('leads').toLowerCase()}`}
                   </span>
-                  {r.does && <p className="tx">{r.does}</p>}
+                  {r.does && <Markdown text={r.does} hand />}
                 </div>
                 <div className="role-do">
                   {its.length ? (
@@ -160,15 +161,7 @@ function RoleForm({
           onChange={(e) => setName(e.target.value)}
         />
       </Field>
-      <Field label={t('role_does')}>
-        <textarea
-          className="inp"
-          rows={3}
-          maxLength={1000}
-          value={does}
-          onChange={(e) => setDoes(e.target.value)}
-        />
-      </Field>
+      <Writing label={t('role_does')} rows={3} max={1000} value={does} onChange={setDoes} />
       <Field label={t('role_who')} help={t(mayManage ? 'role_who_tip' : 'role_who_lead_tip')}>
         <select className="inp" value={who} onChange={(e) => setWho(e.target.value)}>
           <option value="">{t('role_free')}</option>

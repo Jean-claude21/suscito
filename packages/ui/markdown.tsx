@@ -153,6 +153,42 @@ function block(t: Token, i: number): ReactNode {
   }
 }
 
+/** What it says, its form aside: where there is only room for a line. */
+export function bare(text: string): string {
+  const say = (tokens: Token[]): string =>
+    tokens
+      .map((t) => {
+        const {
+          tokens: inside,
+          items,
+          header,
+          rows,
+        } = t as Partial<Pick<Tokens.List, 'items'> & Pick<Tokens.Table, 'header' | 'rows'>> & {
+          tokens?: Token[];
+        };
+        if (items) return items.map((i) => say(i.tokens)).join(', ');
+        if (header)
+          return [header, ...(rows ?? [])]
+            .flat()
+            .map((c) => c.text)
+            .filter(Boolean)
+            .join(', ');
+        if (inside) return say(inside);
+        return t.type === 'space' || t.type === 'checkbox'
+          ? '\n'
+          : plain('text' in t ? String(t.text) : '');
+      })
+      .join(tokens.some((t) => ['paragraph', 'heading', 'list'].includes(t.type)) ? '\n' : '');
+  // Titles say where one is: with something under them, they are left out.
+  const all = reader.lexer(text);
+  const under = all.filter((t) => !['heading', 'space', 'hr'].includes(t.type));
+  return say(under.length ? under : all)
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .join(' ');
+}
+
 /** Markdown, drawn as elements and never as HTML: nothing written in it can run or call. */
 export function Markdown({
   text,

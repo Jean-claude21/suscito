@@ -1,7 +1,5 @@
 import {
-  type ClipboardEvent,
   type FormEvent,
-  type KeyboardEvent,
   type ReactNode,
   type RefObject,
   useId,
@@ -22,9 +20,9 @@ import {
   Menu,
   size,
 } from '@kete/ui';
+import { type Hand, Writing } from '@kete/writing';
 import type { Present } from './conversation.tsx';
 import { Dictate } from './dictate.tsx';
-import { emphasis } from './emphasis.ts';
 import { t } from './texts.ts';
 
 /** Someone speaks instead of writing. */
@@ -82,6 +80,8 @@ export interface ComposerProps {
   present?: Present[];
 }
 const NOTHING: Thing[] = [];
+/** Characters in one message. */
+const LONGEST = 20_000;
 interface Joined {
   key: number;
   file: File | FileCard;
@@ -119,19 +119,14 @@ export function Composer({
   const [speaking, setSpeaking] = useState<'no' | 'opening' | 'on' | 'writing'>('no');
   const voice = useRef<{ keep(): void }>(null);
   const count = useRef(0);
-  const box = useRef<HTMLTextAreaElement>(null);
+  const box = useRef<Hand>(null);
+  const [forms, setForms] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
-  useLayoutEffect(() => {
-    const e = box.current!;
-    e.style.height = 'auto';
-    e.style.height = `${Math.min(e.scrollHeight, 220)}px`;
-  }, [text]);
   /** Where the cursor goes once a name is written: at once, for whoever types on without looking. */
   const cursor = useRef<number>(null);
   useLayoutEffect(() => {
     if (cursor.current === null) return;
-    box.current!.focus();
-    box.current!.setSelectionRange(cursor.current, cursor.current);
+    box.current!.focus(cursor.current);
     cursor.current = null;
   });
 
@@ -156,8 +151,9 @@ export function Composer({
     : [];
   /** Looks whether the words before the cursor call someone. */
   const listen = () => {
-    const e = box.current!;
-    const before = e.value.slice(0, e.selectionStart);
+    // An editor that opens places its caret before it is in hand.
+    if (!box.current) return;
+    const before = box.current.text.slice(0, box.current.caret);
     const call = present.length
       ? /(?:^|[^\p{L}\p{N}])@([\p{L}\p{N}][^@\n]{0,30}|)$/u.exec(before)
       : null;
@@ -200,6 +196,7 @@ export function Composer({
   const may =
     !busy &&
     ready &&
+    text.length <= LONGEST &&
     speaking !== 'writing' &&
     (aloud || !!text.trim() || joined.length > 0 || things.length > 0 || !!rewriting?.bare);
   const send = (e?: FormEvent) => {
@@ -217,7 +214,7 @@ export function Composer({
       () => {
         if (rewriting) return;
         // What was typed while it left is the next message.
-        const now = box.current?.value ?? '';
+        const now = box.current?.text ?? '';
         change(now.startsWith(text) ? now.slice(text.length).trimStart() : '');
         setJoined([]);
         setFull(false);
@@ -225,31 +222,28 @@ export function Composer({
       () => {},
     );
   };
-  const key = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (found.length && !e.nativeEvent.isComposing) {
+  /** What a key does here. True: the box has nothing more to do with it. */
+  const key = (e: KeyboardEvent): boolean => {
+    if (found.length) {
       const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
       if (step) setAt((at + step + found.length) % found.length);
       else if (e.key === 'Enter' || e.key === 'Tab') name(found[Math.min(at, found.length - 1)]!);
       else if (e.key === 'Escape') setCalling(null);
       if (step || ['Enter', 'Tab', 'Escape'].includes(e.key)) {
         e.stopPropagation();
-        return e.preventDefault();
+        return true;
       }
     }
-    if (emphasis(e)) return;
     if (rewriting && e.key === 'Escape') {
       e.stopPropagation();
-      return rewriting.onCancel();
+      rewriting.onCancel();
+      return true;
     }
-    if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
+    if (e.key !== 'Enter' || e.shiftKey) return false;
     // On a phone, Enter is a new line: the button sends.
-    if (matchMedia('(pointer: coarse)').matches) return;
-    send(e as unknown as FormEvent);
-  };
-  const paste = (e: ClipboardEvent) => {
-    if (!upload || !e.clipboardData.files.length) return;
-    e.preventDefault();
-    take(e.clipboardData.files);
+    if (matchMedia('(pointer: coarse)').matches) return false;
+    send();
+    return true;
   };
   return (
     <form className="box" onSubmit={send}>
@@ -336,27 +330,27 @@ export function Composer({
           ))}
         </ul>
       )}
-      <textarea
-        ref={box}
+      <Writing
+        hand={box}
+        className="box-w"
         rows={1}
-        maxLength={20_000}
+        max={LONGEST}
+        bar={forms}
         autoFocus={autoFocus}
-        aria-label={placeholder}
+        name={placeholder}
         placeholder={placeholder}
         value={text}
-        aria-autocomplete={present.length ? 'list' : undefined}
-        aria-controls={found.length ? list : undefined}
-        aria-activedescendant={
-          found.length ? `${list}-${Math.min(at, found.length - 1)}` : undefined
-        }
-        onChange={(e) => {
-          change(e.target.value);
-          listen();
+        aria={{
+          ...(found.length && {
+            'aria-controls': list,
+            'aria-activedescendant': `${list}-${Math.min(at, found.length - 1)}`,
+          }),
         }}
-        onSelect={listen}
-        onBlur={() => setCalling(null)}
-        onKeyDown={key}
-        onPaste={paste}
+        onChange={change}
+        onCaret={listen}
+        onLeave={() => setCalling(null)}
+        onKey={key}
+        onFiles={upload && take}
       />
       <div className="bt">
         {!!adds?.length && (
@@ -399,20 +393,29 @@ export function Composer({
           </>
         )}
         {children}
+        <IconButton
+          icon="text"
+          name={t('forms')}
+          aria-pressed={forms}
+          onClick={() => {
+            setForms(!forms);
+            box.current!.focus();
+          }}
+        />
         {dictate && (
           <Dictate
             open={dictate}
             hand={voice}
             onState={setSpeaking}
             onWords={(words) => {
-              const now = box.current!.value;
+              const now = box.current!.text;
               change(now + (now && !/\s$/.test(now) ? ' ' : '') + words);
               box.current!.focus();
             }}
             onVoice={({ text: words, file }) => {
               // Held here first: if it cannot leave, it is still there to be sent again.
               const all = [...joined, { key: ++count.current, file, done: file, spoken: true }];
-              const typed = [box.current!.value.trim(), words].filter(Boolean).join('\n\n');
+              const typed = [box.current!.text.trim(), words].filter(Boolean).join('\n\n');
               setJoined(all);
               change(typed);
               leave(typed, all);

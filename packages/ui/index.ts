@@ -33,7 +33,7 @@ export {
   Sure,
 } from './kit.tsx';
 export { linksIn } from './links.tsx';
-export { Markdown } from './markdown.tsx';
+export { bare, Markdown } from './markdown.tsx';
 export { type Choice, Menu } from './menu.tsx';
 export { Panel, Part } from './panel.tsx';
 export { type Locale, locale, texts } from './texts.ts';

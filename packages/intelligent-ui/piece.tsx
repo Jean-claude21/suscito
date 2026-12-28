@@ -1,7 +1,8 @@
 import type { Field, Value } from '@kete/base';
 import { Chart } from '@kete/displays';
 import type { Given, Piece, PieceOf } from '@kete/pieces';
-import { Button } from '@kete/ui';
+import { Markdown, Button } from '@kete/ui';
+import { Writing } from '@kete/writing';
 import { Component, type FormEvent, type ReactNode, useState } from 'react';
 import { Choices, Slots, Steps } from './choose.tsx';
 import { Picture } from './picture.tsx';
@@ -152,16 +153,15 @@ function Body({
     case 'text': {
       const text = version as string;
       return onChange ? (
-        <textarea
-          className="inp"
-          aria-label={piece.title ?? t('your_text')}
-          rows={Math.min(18, Math.max(4, text.split('\n').length + Math.floor(text.length / 90)))}
-          maxLength={20_000}
+        <Writing
+          name={piece.title ?? t('your_text')}
+          rows={6}
+          max={20_000}
           value={text}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={onChange}
         />
       ) : (
-        <p className="said">{text}</p>
+        <Markdown text={text} hand />
       );
     }
     case 'chart':

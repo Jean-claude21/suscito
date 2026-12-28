@@ -2,7 +2,7 @@ import { mkdir } from 'node:fs/promises';
 import { inSystem } from '@kete/core';
 import type { Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { createStage, type Person, PHONE, type Stage } from './stage.ts';
+import { createStage, type Person, PHONE, type Stage, written } from './stage.ts';
 
 let s: Stage;
 let ada: Person;
@@ -122,11 +122,11 @@ test('3. what people write is laid out, names stand out, nothing runs', async ()
   await box(hers).fill('gras');
   await hers.keyboard.press('Control+a');
   await hers.keyboard.press('Control+b');
-  expect(await box(hers).inputValue()).toBe('**gras**');
+  expect(await written(box(hers))).toBe('**gras**');
   await hers.keyboard.press('Control+i');
-  expect(await box(hers).inputValue()).toBe('***gras***');
+  expect(await written(box(hers))).toBe('***gras***');
   await hers.keyboard.press('Control+b');
-  expect(await box(hers).inputValue()).toBe('*gras*');
+  expect(await written(box(hers))).toBe('*gras*');
   await write(
     hers,
     [
@@ -162,7 +162,8 @@ test('4 and 5. said better: seen at once, found, and who is named then is called
   await shot(hers, 'rewriting');
   await again.fill('@Nora la pose coûte 520 euros');
   await hers.keyboard.press('Enter');
-  await said(his, '520').getByText('modifié').waitFor();
+  // The agent may have answered already, and says it again: any of them, not the last.
+  await log(his).locator('.cv-i', { hasText: '520' }).getByText('modifié').first().waitFor();
   expect(await log(his).getByText('480').count()).toBe(0);
   await log(hers).getByText('You said: @Nora la pose coûte 520 euros').waitFor();
   // Her own, and not the answer that repeats it.

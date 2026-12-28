@@ -11,6 +11,7 @@ import {
   Sure,
   tell,
 } from '@kete/ui';
+import { Writing } from '@kete/writing';
 import type { Attribution as Definition, Right } from '@kete/work';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
@@ -215,16 +216,14 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
                 </Field>
               </div>
               <div className="q">
-                <Field label={t('when_well_done')} help={t('when_well_done_tip')}>
-                  <textarea
-                    className="inp"
-                    required
-                    rows={4}
-                    maxLength={4000}
-                    value={purpose}
-                    onChange={(e) => setPurpose(e.target.value)}
-                  />
-                </Field>
+                <Writing
+                  label={t('when_well_done')}
+                  help={t('when_well_done_tip')}
+                  required
+                  max={4000}
+                  value={purpose}
+                  onChange={setPurpose}
+                />
               </div>
               <div className="q">
                 <h2>{t('what_wakes_it')}</h2>

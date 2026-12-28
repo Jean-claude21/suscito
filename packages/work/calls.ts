@@ -1,4 +1,5 @@
 // A pass an agent spends speaking with a person: begun by them, heard, ended, and counted.
+import { calledBy } from './read.ts';
 import { type Actor, KeteError, type Scoped } from '@kete/core';
 import type { Holders } from './holders.ts';
 import type { Matters } from './matters.ts';
@@ -83,7 +84,7 @@ export function createCalls({ agent, lockCase, moved, signal }: Kit & Holders & 
     if (actor.kind === 'person')
       await tx.query(`update cases set title = $2 where id = $1 and title = ''`, [
         kept.case,
-        words.slice(0, 80),
+        calledBy(words),
       ]);
     await markSeen(tx, kept.case, actor.id);
     await signal(tx, { kind: 'case.moved', case: kept.case });

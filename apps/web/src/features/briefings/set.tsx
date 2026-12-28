@@ -1,4 +1,5 @@
-import { Button, Field, Icon, Part } from '@kete/ui';
+import { bare, Button, Field, Icon, Part } from '@kete/ui';
+import { Writing } from '@kete/writing';
 import { useState } from 'react';
 import { type BriefingJ, call, useBriefings, useCompany, useDo } from '../../shared/api.ts';
 import { t, when } from '../../i18n/index.ts';
@@ -53,16 +54,15 @@ function Setting({
         </Field>
       )}
       <TimeFields start={time} onChange={setTime} />
-      <Field label={t('briefing_about')} help={t('optional')}>
-        <textarea
-          className="inp"
-          rows={3}
-          maxLength={2000}
-          placeholder={t('briefing_about_ex')}
-          value={about}
-          onChange={(e) => setAbout(e.target.value)}
-        />
-      </Field>
+      <Writing
+        label={t('briefing_about')}
+        help={t('optional')}
+        rows={3}
+        max={2000}
+        placeholder={t('briefing_about_ex')}
+        value={about}
+        onChange={setAbout}
+      />
       <label className="yes">
         <input type="checkbox" checked={between} onChange={(e) => setBetween(e.target.checked)} />
         <span>
@@ -110,7 +110,7 @@ export function BriefingPart({ agent }: { agent: AgentWho }) {
           <Icon name="clock" />
           <span>
             <b>{known ? timeText(known.definition.time) : t('briefing_ask')}</b>
-            <i>{known ? known.definition.about || state(known) : t('briefing_ask_tip')}</i>
+            <i>{known ? bare(known.definition.about) || state(known) : t('briefing_ask_tip')}</i>
           </span>
         </button>
         {known && (
