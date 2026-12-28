@@ -1,6 +1,14 @@
 import './chat.css';
+import './voice.css';
 
-export { Composer, type ComposerProps, type Dictation, type Thing } from './composer.tsx';
+export {
+  Composer,
+  type ComposerProps,
+  type Dictation,
+  type Leaving,
+  type Thing,
+} from './composer.tsx';
+export { Aloud, takeFloor, VoicePlayer } from './voice.tsx';
 export {
   Conversation,
   type Item,

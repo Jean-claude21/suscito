@@ -1,5 +1,5 @@
 import { comesBack, Return } from '../cases/index.ts';
-import type { Item, Present } from '@kete/chat';
+import { type Item, type Present, VoicePlayer } from '@kete/chat';
 import { useState } from 'react';
 import {
   type AskJ,
@@ -12,7 +12,7 @@ import {
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
 import { Judge } from '../briefings/index.ts';
-import { Called, useCall } from '../calls/index.ts';
+import { Called, Listen, useCall } from '../calls/index.ts';
 import { PieceShown, RequestCard } from '../requests/index.ts';
 import { Aside } from '../rights/index.ts';
 import { JoinedRecords } from './joined.tsx';
@@ -82,6 +82,15 @@ export function useItems(answer: (text: string) => Promise<unknown>) {
         return said ? [[said.id, r] as const] : [];
       }),
     );
+    /** Whoever spoke would rather hear the answer. */
+    const toVoice = new Set(
+      messages.flatMap((m, i) =>
+        m.actor.kind === 'agent' &&
+        messages.slice(0, i).findLast((x) => x.actor.kind === 'person')?.spoken
+          ? [m.id]
+          : [],
+      ),
+    );
     const ask = mayWork
       ? {
           done: (text: string) => messages.some((m) => m.actor.id === me.id && m.text === text),
@@ -110,6 +119,9 @@ export function useItems(answer: (text: string) => Promise<unknown>) {
         mine: m.actor.id === me.id,
         // The card asks it.
         text: m.vote || m.gone ? '' : m.text,
+        voice: m.spoken && (
+          <VoicePlayer url={`${path}/files/${m.spoken.file}`} seconds={m.spoken.seconds} />
+        ),
         edited: !!m.edited,
         editing:
           rewritten === m.id && !m.gone
@@ -137,7 +149,8 @@ export function useItems(answer: (text: string) => Promise<unknown>) {
         ) : m.records.length ? (
           <JoinedRecords ids={m.records} />
         ) : (
-          m.piece && <PieceShown piece={m.piece} ask={ask} />
+          (m.piece && <PieceShown piece={m.piece} ask={ask} />) ||
+          (m.spoken && !m.text && <p className="tx">{t('voice_not_written')}</p>)
         ),
         why: (why.has(m.id) || cut.has(m.id)) && (
           <>
@@ -145,7 +158,12 @@ export function useItems(answer: (text: string) => Promise<unknown>) {
             {why.has(m.id) && <Why because={why.get(m.id)!} />}
           </>
         ),
-        foot: brought.has(m.id) && <Judge talk={id} message={m.id} useful={m.useful} />,
+        foot: m.actor.kind === 'agent' && !m.aside && (
+          <>
+            {brought.has(m.id) && <Judge talk={id} message={m.id} useful={m.useful} />}
+            {m.text && !m.vote && <Listen said={m} always={toVoice.has(m.id)} />}
+          </>
+        ),
         under: <Under said={m} thread={!!thread} />,
         acts: !m.aside && !m.gone && (
           <Acts
@@ -156,7 +174,10 @@ export function useItems(answer: (text: string) => Promise<unknown>) {
           />
         ),
         hand: m.actor.kind === 'person',
-        files: [...filesOn('message', m.id), ...(m.run ? filesOn('run', m.run) : [])],
+        files: [
+          ...filesOn('message', m.id).filter((f) => f.id !== m.spoken?.file),
+          ...(m.run ? filesOn('run', m.run) : []),
+        ],
       })),
       ...messages.filter(isSorted).map((m): Item => ({
         kind: 'placed',

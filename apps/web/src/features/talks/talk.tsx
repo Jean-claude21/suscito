@@ -61,6 +61,7 @@ export const useSay = (talk: string, thread?: string) =>
     text: string;
     files: string[];
     records?: string[];
+    spoken?: string;
     vote?: { question: string; options: string[] };
   }>(
     (at, said) => call('POST', `${at}/cases/${talk}/say`, { ...said, ...(thread && { thread }) }),

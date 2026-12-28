@@ -99,7 +99,7 @@ une phrase (avec les accords que l'on corrige, en 042), les pages d'une applicat
 | [035 who-answers](../specs/035-who-answers/spec.md)                   | Un agent nommé est le seul réveillé ; sinon celui qui a reçu de quoi répondre, sinon un choix, sinon l'agent du groupe ; la raison est montrée ; réponse en privé quand un présent n'a pas le droit. Mesuré : 47 bonnes réponses sur 50 vraies questions, en une demi-seconde | ✅   |
 | [036 channels-and-threads](../specs/036-channels-and-threads/spec.md) | Canaux de discussion, d'annonces et privés ; fils, réactions, épingles, votes, recherche, nouveaux messages                                                                                                                                                                   | ✅   |
 | [037 complete-messages](../specs/037-complete-messages/spec.md)       | Fiches jointes, messages mis en forme, « + » et « ⋯ » ; modifier, copier, supprimer le sien ; arrêter un agent, ce qu'il avait écrit reste                                                                                                                                    | ✅   |
-| 038 voice-messages                                                    | Des vocaux gardés avec leur texte, une réponse que l'on écoute, le résumé d'un appel dans la discussion                                                                                                                                                                       | 🔨   |
+| [038 voice-messages](../specs/038-voice-messages/spec.md)             | Des vocaux gardés avec leur texte, une réponse d'agent que l'on écoute, le résumé d'un appel dans la discussion                                                                                                                                                               | ✅   |
 
 Laissé de côté en 036 : un canal sous une fiche (elle a déjà sa discussion), des sous-fils, un vote secret ou à
 plusieurs choix, et des signes au choix de l'entreprise. Aucun ne manque à une discussion de travail.
@@ -107,6 +107,10 @@ plusieurs choix, et des signes au choix de l'entreprise. Aucun ne manque à une 
 Laissé de côté en 037 : l'éditeur mis en forme pendant que l'on écrit (avec l'éditeur unique, en 039 ; d'ici là, Ctrl B,
 Ctrl I et le Markdown), l'historique des versions d'un message (l'ancien texte n'est pas gardé, exprès), retirer le
 message d'un autre quand on administre, et joindre une fiche depuis « Aujourd'hui ».
+
+Laissé de côté en 038 : un vocal de plus de trois minutes, un son plus léger (il est gardé sans compression, 2 Mo par
+minute), demander de nouveau le texte d'un vocal qui n'a pas pu être écrit, une réponse lue sans qu'on le demande, et une
+voix différente par agent.
 
 À la fin de la phase 2, l'auteur essaie en staging avant de lancer la suite.
 

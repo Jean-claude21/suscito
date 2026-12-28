@@ -1,4 +1,5 @@
-import { ApiError, useCompany } from '../../shared/api.ts';
+import type { FileCard } from '@kete/ui';
+import { ApiError, cardOf, type FileJ, useCompany } from '../../shared/api.ts';
 import { NoMic, openLine, openMic } from './sound.ts';
 
 /** Someone speaks instead of writing: the words come back once they stop. */
@@ -24,24 +25,34 @@ export function useDictation() {
     // Only now: a microphone that is refused opens nothing.
     const line = openLine(`${path}/dictate`);
     at.line = line;
-    const words = new Promise<string>((resolve, reject) => {
+    const words = new Promise<{ text: string; file?: FileCard }>((resolve, reject) => {
       line.onmessage = ({ data }: MessageEvent<string>) => {
-        const told = JSON.parse(data) as { text?: string; over?: string };
+        const told = JSON.parse(data) as {
+          text?: string;
+          file?: FileJ;
+          over?: string;
+        };
         if (told.over) reject(new ApiError(told.over, 0));
-        else resolve(told.text ?? '');
+        else
+          resolve({
+            text: told.text ?? '',
+            ...(told.file && { file: cardOf(path, told.file) }),
+          });
       };
       line.onclose = () => reject(new ApiError('voice_lost', 0));
     });
     // Whoever cancels does not wait for them.
     words.catch(() => {});
     line.onopen = () => waiting.splice(0).forEach((piece) => line.send(piece));
+    const end = (how: object) => {
+      mic.close();
+      then(() => ready() && line.send(JSON.stringify(how)));
+      return words;
+    };
     return {
       level: mic.level,
-      stop() {
-        mic.close();
-        then(() => ready() && line.send(JSON.stringify({ end: true })));
-        return words;
-      },
+      stop: async () => (await end({ end: true })).text,
+      keep: () => end({ keep: true }),
       cancel() {
         mic.close();
         then(() => line.close());

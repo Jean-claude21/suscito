@@ -6,4 +6,4 @@
 - [x] T004 · Messages mis en forme, « + », fiches, « ⋯ », modifier sur place
 - [x] T005 · Bouton « Arrêter » et ce qui en reste
 - [x] T006 · Essais navigateur, captures relues
-- [ ] T007 · Roadmap, décisions, preuve en ligne
+- [x] T007 · Roadmap, décisions, preuve en ligne

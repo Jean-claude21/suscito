@@ -1,3 +1,4 @@
+import { takeFloor } from '@kete/chat';
 import { Icon, IconButton, lasted } from '@kete/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { call as ask, type CaseJ, type RunJ, useCompany } from '../../shared/api.ts';
@@ -19,8 +20,9 @@ export function CallButton({
   const on = useCall();
   // The bar of the call has all it takes.
   if (!me.voice || !mayWork || on?.agent === agent) return null;
-  const begin = () =>
-    start({ company, path, agent }, async () => {
+  const begin = () => {
+    takeFloor(() => {});
+    return start({ company, path, agent }, async () => {
       if (talk) return talk;
       const { id } = await ask<CaseJ>('POST', `${path}/talks`, {
         with: [{ kind: 'agent', id: agent }],
@@ -34,6 +36,7 @@ export function CallButton({
       });
       return id;
     });
+  };
   return (
     <IconButton
       icon="phone"
@@ -56,11 +59,31 @@ export function Called({ run }: { run: RunJ }) {
     : why && lasts < 1
       ? why
       : [t('call_over', { time: lasted(lasts) }), why].filter(Boolean).join(' · ');
+  const { summary } = run;
   return (
-    <p className="cld">
-      <Icon name="phone" size={14} />
-      <span>{text}</span>
-      <time>{clock(run.ended ?? run.created)}</time>
-    </p>
+    <div className="cld">
+      <p>
+        <Icon name="phone" size={14} />
+        <span>{text}</span>
+        <time>{clock(run.ended ?? run.created)}</time>
+      </p>
+      {summary && (
+        <section aria-label={t('call_summary')}>
+          {summary.said.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+          {summary.next.length > 0 && (
+            <>
+              <h3>{t('call_next')}</h3>
+              <ul>
+                {summary.next.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
+    </div>
   );
 }

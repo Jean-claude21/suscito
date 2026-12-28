@@ -1,4 +1,4 @@
-import { Conversation, type Present } from '@kete/chat';
+import { Conversation, type Leaving, type Present } from '@kete/chat';
 import { Button, Empty } from '@kete/ui';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
@@ -38,7 +38,7 @@ export function NewRoom({
   const send = useSend();
   const dictate = useDictation();
   const joined = useJoined();
-  const open = useDo<{ text: string; files: string[]; records: string[] }, CaseJ>(
+  const open = useDo<Leaving & { records: string[] }, CaseJ>(
     (path, said) => call('POST', `${path}/talks`, { ...to, ...said }),
     { then: ['cases', 'work'] },
   );
@@ -68,9 +68,8 @@ export function NewRoom({
                     ? t('write_on_record')
                     : t('write_to', { name }),
                 busy: open.isPending || !to,
-                onSend: joined.sending(
-                  (said: { text: string; files: string[]; records: string[] }) =>
-                    open.mutateAsync(said).then((c) => onOpen(c.id)),
+                onSend: joined.sending((said: Leaving & { records: string[] }) =>
+                  open.mutateAsync(said).then((c) => onOpen(c.id)),
                 ),
                 adds: joined.adds,
                 things: joined.things,

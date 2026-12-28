@@ -18,6 +18,7 @@ const API = /^\/(v1|auth|oauth|\.well-known|machine|in|mcp|health)(\/|$)/;
 // Nothing from elsewhere: no script, no image, no call. What an agent writes cannot open a way out.
 const POLICY = [
   "default-src 'none'",
+  "media-src 'self'",
   "script-src 'self'",
   "style-src 'self'",
   "font-src 'self'",

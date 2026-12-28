@@ -244,8 +244,11 @@ export function httpVoice({
       if (!answer.ok || !answer.body)
         throw new Error(`voice ${answer.status}: ${(await answer.text()).slice(0, 200)}`);
       let rest = '';
-      for await (const piece of answer.body.pipeThrough(new TextDecoderStream())) {
-        const lines = (rest + piece).split('\n');
+      const line = answer.body.pipeThrough(new TextDecoderStream()).getReader();
+      for (;;) {
+        const { done, value } = await line.read();
+        if (done) return;
+        const lines = (rest + value).split('\n');
         rest = lines.pop()!;
         for (const line of lines) {
           if (!line.startsWith('data:') || !line.includes('"audio"')) continue;

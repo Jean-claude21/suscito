@@ -181,7 +181,7 @@ export function callRoutes(
     // The first words say whether it speaks at all: until then, an error can still be told.
     const first = await sound.next().catch((error: Error) => {
       log('aloud', error);
-      throw new KeteError(error.message === 'full' ? 'voice_full' : 'voice_lost', 503);
+      throw new KeteError(error.message === 'full' ? 'voice_full' : 'voice_silent', 503);
     });
     let size = 0;
     let counted = false;

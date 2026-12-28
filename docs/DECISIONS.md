@@ -188,6 +188,10 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-140 | 2026-12-28 | Modifier n'appelle que ceux qui n'étaient pas nommés avant : personne n'est réveillé deux fois par le même message                                                                                                                                                  |
 | D-141 | 2026-12-28 | Toute personne qui écrit dans une discussion peut y arrêter un agent ; ce qu'il avait écrit reste, avec le nom de qui l'a arrêté                                                                                                                                    |
 | D-142 | 2026-12-28 | Les personnes écrivent en Markdown comme les agents, dessiné par des éléments et jamais en HTML ; un retour à la ligne en est un, un seul « ~ » ne barre rien                                                                                                       |
+| D-143 | 2026-12-28 | Un vocal est un message comme un autre : son texte est le texte du message, donc on le cherche, on le corrige, un agent le lit ; le son est un de ses fichiers                                                                                                      |
+| D-144 | 2026-12-28 | Pendant que l'on parle, « Envoyer » envoie la voix et la coche garde les mots : un seul micro, deux issues. Si le texte ne peut pas être écrit, la voix part quand même                                                                                             |
+| D-145 | 2026-12-28 | Un message n'est lu à voix haute qu'à la demande, à mesure que la voix arrive ; ce son n'est gardé nulle part et compte dans les minutes de voix du jour                                                                                                            |
+| D-146 | 2026-12-28 | Le résumé d'un appel est écrit par le petit modèle, une fois, seulement si l'appel a eu plusieurs échanges ; tous les mots restent au-dessus                                                                                                                        |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 
