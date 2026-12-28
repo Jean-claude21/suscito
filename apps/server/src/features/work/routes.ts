@@ -243,6 +243,7 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
       ...(agents ? { agents } : {}),
       ...(person ? { pair: [c.get('account').id, person] as [string, string] } : {}),
       ...(c.req.query('mine') ? { member: c.get('account').id } : {}),
+      ...(c.req.query('kept') ? { kept: true, limit: 200 } : {}),
     };
     return c.json(await here(c, (tx) => work.cases(tx, filter)));
   });

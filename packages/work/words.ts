@@ -103,6 +103,7 @@ export function createWords({
     const { actor } = input;
     const thread = input.thread ?? (input.run ? await threadOfRun(tx, input.run) : null);
     const root = thread ? await rootOf(tx, held.id, thread) : null;
+    if (held.channel && held.state === 'closed') throw new KeteError('talk_closed', 409);
     // Announcements are written by a few; what answers one is open to everyone.
     if (held.channel === 'news' && !root && !held.members.some((m) => m.id === actor.id && m.posts))
       throw new KeteError('cannot_publish', 403);

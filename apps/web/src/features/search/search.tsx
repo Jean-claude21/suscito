@@ -8,10 +8,15 @@ import {
   useBoards,
   useCases,
   useCompany,
+  useKeptTalks,
   useModels,
+  useMyTalks,
+  useSaid,
 } from '../../shared/api.ts';
 import { type Key, t } from '../../i18n/index.ts';
+import { excerpt, useSettled } from '../talks/index.ts';
 import { useMay } from '../../shared/rights.ts';
+import { CHANNEL, useTalkAs } from '../../shared/talks.tsx';
 import { Face, useTeam } from '../../shared/team.tsx';
 
 const PAGES = [
@@ -41,6 +46,13 @@ export function Search({ onClose }: { onClose(): void }) {
   const [records, setRecords] = useState<EntryJ[]>([]);
   const asked = useRef(0);
   const q = text.trim().toLowerCase();
+  const words = useSettled(q);
+  const said = useSaid(words).data;
+  const as = useTalkAs();
+  const kept = useKeptTalks().data ?? [];
+  // An archived channel has left the bar: it is found here.
+  const recent = useMyTalks().data?.pages.flat() ?? [];
+  const talks = [...kept, ...recent.filter((c) => !kept.some((k) => k.id === c.id))];
   useEffect(() => {
     const mine = ++asked.current;
     if (q.length < 2) return setRecords([]);
@@ -106,6 +118,15 @@ export function Search({ onClose }: { onClose(): void }) {
         what: t('project'),
         open: () => go({ to: '/c/$company/projects/$project', params: { company, project: p.id } }),
       })),
+    ...talks
+      .filter((c) => (c.channel || c.group) && holds(c.title))
+      .map((c) => ({
+        key: c.id,
+        face: c.channel ? <Icon name={CHANNEL[c.channel]} /> : as(c).face(22),
+        text: c.title,
+        what: t(c.channel ? 'a_channel' : 'a_group'),
+        open: () => go({ to: '/c/$company/talks/$talk', params: { company, talk: c.id } }),
+      })),
     ...team.agents
       .filter((a) => holds(a.name))
       .map((a) => ({
@@ -146,6 +167,23 @@ export function Search({ onClose }: { onClose(): void }) {
         }),
     })),
   ].slice(0, 10);
+  // What was said comes after what has a name.
+  for (const m of words === q && q.length > 1 ? (said?.found.slice(0, 5) ?? []) : []) {
+    const talk = said!.talks.find((c) => c.id === m.case);
+    if (talk)
+      found.push({
+        key: m.id,
+        face: <Face who={team.who(m.actor.id)} size={22} />,
+        text: excerpt(m.text, q),
+        what: as(talk).name,
+        open: () =>
+          go({
+            to: '/c/$company/talks/$talk',
+            params: { company, talk: m.case },
+            search: { message: m.id, ...(m.thread && { thread: m.thread }) },
+          }),
+      });
+  }
   const pick = (i: number) => {
     void found[i]?.open();
     onClose();

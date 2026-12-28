@@ -1,10 +1,11 @@
 import { Conversation, type Present } from '@kete/chat';
-import { Empty } from '@kete/ui';
+import { Button, Empty } from '@kete/ui';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
 import { call, type CaseJ, useCompany, useDo, useSend } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { useTeam } from '../../shared/team.tsx';
+import { ChannelForm } from './channel-form.tsx';
 import { Choose } from './choose.tsx';
 import { useDictation } from '../calls/index.ts';
 import { kept } from './talk.tsx';
@@ -13,6 +14,7 @@ import { kept } from './talk.tsx';
 export type To =
   | { with: { kind: 'agent' | 'person'; id: string }[]; title?: string }
   | { team: string }
+  | { project: string }
   | { record: string };
 
 /** A conversation that begins with its first message. */
@@ -42,11 +44,13 @@ export function NewRoom({
     ? ''
     : 'team' in to
       ? to.team
-      : 'record' in to
-        ? to.record
-        : to.with.length === 1
-          ? to.with[0]!.id
-          : '';
+      : 'project' in to
+        ? to.project
+        : 'record' in to
+          ? to.record
+          : to.with.length === 1
+            ? to.with[0]!.id
+            : '';
   return (
     <Conversation
       items={[]}
@@ -78,6 +82,7 @@ export function NewTalk() {
   const { agents, people, who } = useTeam();
   const [choice, choose] = useState<string[]>();
   const [title, setTitle] = useState('');
+  const [opening, channel] = useState(false);
   const go = useNavigate();
   const others = [...people.filter((p) => p.id !== me.id), ...agents];
   // Only one to talk to: there is nothing to choose.
@@ -129,9 +134,15 @@ export function NewTalk() {
               />
             )}
             <p className="tx">{t(several ? 'group_tip' : 'several_tip')}</p>
+            {!them.length && (
+              <Button kind="gh" icon="hash" onClick={() => channel(true)}>
+                {t('open_channel_instead')}
+              </Button>
+            )}
           </div>
         }
       />
+      {opening && <ChannelForm onClose={() => channel(false)} />}
     </div>
   );
 }

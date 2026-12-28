@@ -51,7 +51,11 @@ export function useAround(talk: TalkJ | undefined): Around | undefined {
     face: face(34),
     name,
     note:
-      kind === 'team' || kind === 'record' ? (
+      talk.channel === 'news' ? (
+        talk.about || <Reach open text={t('all_read')} />
+      ) : talk.channel ? (
+        talk.about || <Reach text={t('n_in_talk', { n: others.length + 1 })} />
+      ) : kind === 'team' || kind === 'project' || kind === 'record' ? (
         <Reach text={t('team_may_read')} />
       ) : (
         <Reach text={t('n_in_talk', { n: others.length + 1 })} />

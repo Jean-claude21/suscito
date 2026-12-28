@@ -36,7 +36,11 @@ export function Why({ because }: { because: Because }) {
         ? (['spark', t('why_before')] as const)
         : kind === 'chosen'
           ? (['users', t('why_chosen')] as const)
-          : (['spark', t('answered_by', { what: givenText(because) })] as const);
+          : kind === 'thread'
+            ? (['reply', t('why_thread')] as const)
+            : kind === 'vote'
+              ? (['vote', t('why_vote')] as const)
+              : (['spark', t('answered_by', { what: givenText(because) })] as const);
   return (
     <p className="why1">
       <Icon name={icon} size={13} /> {text}

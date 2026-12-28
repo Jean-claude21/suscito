@@ -5,20 +5,30 @@ import { call, type TalkJ, useCompany, useDo } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, moodText, type Team, useTeam, type Who } from '../../shared/team.tsx';
 import { Editing } from '../agents/index.ts';
+import { ChannelForm } from './channel-form.tsx';
 import { Choose } from './choose.tsx';
 import { leadOf } from './route.tsx';
 
 /** Who is in a group or in the talk of a team, and which agent answers when nobody is named. */
 export function InTalk({ talk }: { talk: TalkJ }) {
-  const { id: company, me, mayWork } = useCompany();
+  const { id: company, me, mayWork, mayManage } = useCompany();
   const team = useTeam();
   const { who, all, placeText } = team;
   const go = useNavigate();
   const [changing, change] = useState(false);
   const [leaving, leave] = useState(false);
+  const [ending, end] = useState(false);
+  const mine = talk.members.find((m) => m.id === me.id);
+  const news = talk.channel === 'news';
+  /** In announcements, it belongs to whoever publishes. */
+  const mayChange = talk.group || (!!talk.channel && (!news || !!mine?.posts || mayManage));
   const then = { then: ['case', 'cases'] };
   const lead = useDo<{ lead: string }>(
     (path, input) => call('POST', `${path}/cases/${talk.id}/lead`, input),
+    then,
+  );
+  const archive = useDo<void>(
+    (path) => call('POST', `${path}/cases/${talk.id}`, { state: 'closed' }),
     then,
   );
   const gone = useDo<void>((path) => call('POST', `${path}/cases/${talk.id}/leave`), {
@@ -26,18 +36,24 @@ export function InTalk({ talk }: { talk: TalkJ }) {
   });
   const members = talk.members.flatMap((m) => {
     const known = who(m.id);
-    return known ? [{ ...m, who: known }] : [];
+    // All the company reads announcements: what one wants to know is who writes them.
+    return known && (!news || m.posts) ? [{ ...m, who: known }] : [];
   });
   const agents = members.flatMap((m) => (m.who.kind === 'agent' ? [m.who] : []));
   return (
     <>
       <Part
-        title={t('members')}
+        title={t(news ? 'who_publishes' : 'members')}
         count={members.length}
         action={
-          talk.group &&
+          mayChange &&
           mayWork && (
-            <IconButton small icon="pen" name={t('change_group')} onClick={() => change(true)} />
+            <IconButton
+              small
+              icon="pen"
+              name={t(talk.group ? 'change_group' : 'change_channel')}
+              onClick={() => change(true)}
+            />
           )
         }
       >
@@ -119,10 +135,39 @@ export function InTalk({ talk }: { talk: TalkJ }) {
         >
           {t('open_team')}
         </Link>
+      ) : talk.project ? (
+        <Link
+          className="btn"
+          to="/c/$company/projects/$project"
+          params={{ company, project: talk.project }}
+        >
+          {t('open_project')}
+        </Link>
       ) : (
-        talk.group && <Button onClick={() => leave(true)}>{t('leave_group')}</Button>
+        (talk.group || talk.channel) && (
+          <div className="row">
+            {!!mine && !mine.home && (
+              <Button onClick={() => leave(true)}>
+                {t(talk.group ? 'leave_group' : 'leave_channel')}
+              </Button>
+            )}
+            {talk.channel && mayChange && mayWork && talk.state === 'open' && (
+              <Button onClick={() => end(true)}>{t('archive')}</Button>
+            )}
+          </div>
+        )
       )}
-      {changing && (
+      {ending && (
+        <Sure
+          title={t('archive_sure', { name: talk.title })}
+          text={t('archive_tip')}
+          action={t('archive')}
+          onClose={() => end(false)}
+          onYes={() => archive.mutate(undefined, { onSuccess: () => end(false) })}
+        />
+      )}
+      {changing && !talk.group && <ChannelForm talk={talk} onClose={() => change(false)} />}
+      {changing && talk.group && (
         <GroupForm
           talk={talk}
           chosen={all
@@ -133,9 +178,9 @@ export function InTalk({ talk }: { talk: TalkJ }) {
       )}
       {leaving && (
         <Sure
-          title={t('leave_group_sure')}
+          title={t(talk.group ? 'leave_group_sure' : 'leave_channel_sure')}
           text={t('leave_group_tip')}
-          action={t('leave_group')}
+          action={t(talk.group ? 'leave_group' : 'leave_channel')}
           onClose={() => leave(false)}
           onYes={() =>
             // Gone from the page first: what one left is not there to be read again.

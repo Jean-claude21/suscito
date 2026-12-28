@@ -76,11 +76,15 @@ const token = (search: { [key: string]: unknown }): { token?: string } => {
 };
 
 /** What is beside a conversation, and the message to go to in it. */
-type InTalk = { beside?: Beside; message?: string };
+type InTalk = { beside?: Beside; message?: string; thread?: string };
 const inTalk = (search: { [key: string]: unknown }): InTalk => {
-  const message = text(search.message);
-  const beside = (['talk', 'about', 'no'] as const).find((b) => b === search.beside);
-  return { ...(beside ? { beside } : {}), ...(message ? { message } : {}) };
+  const [message, thread] = [text(search.message), text(search.thread)];
+  const beside = (['talk', 'about', 'find', 'no'] as const).find((b) => b === search.beside);
+  return {
+    ...(beside ? { beside } : {}),
+    ...(message ? { message } : {}),
+    ...(thread ? { thread } : {}),
+  };
 };
 
 /** Reminders and hours follow the clock of the place one is in. */
@@ -193,7 +197,15 @@ const tree = root.addChildren([
             ? { view: search.view }
             : {},
       }),
-      createRoute({ getParentRoute: under, path: 'projects/$project', component: Project }),
+      createRoute({
+        getParentRoute: under,
+        path: 'projects/$project',
+        component: Project,
+        validateSearch: (search): InTalk & { show?: 'talk' } => ({
+          ...(search.show === 'talk' ? { show: 'talk' as const } : {}),
+          ...inTalk(search),
+        }),
+      }),
       createRoute({
         getParentRoute: under,
         path: 'diagram/$attribution',
@@ -256,7 +268,10 @@ const tree = root.addChildren([
         getParentRoute: under,
         path: 'base/$model/$record',
         component: Record,
-        validateSearch: (search): { beside?: 'talk' | 'history' | 'no'; message?: string } => ({
+        validateSearch: (
+          search,
+        ): { beside?: 'talk' | 'history' | 'no'; message?: string; thread?: string } => ({
+          ...(text(search.thread) && { thread: text(search.thread)! }),
           ...(['talk', 'history', 'no'].includes(String(search.beside))
             ? { beside: search.beside as 'talk' }
             : {}),

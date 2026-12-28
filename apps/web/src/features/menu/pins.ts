@@ -8,7 +8,7 @@ import {
   useModels,
   useRead,
 } from '../../shared/api.ts';
-import { useTalkAs, useUnread } from '../../shared/talks.tsx';
+import { CHANNEL, useTalkAs, useUnread } from '../../shared/talks.tsx';
 import { useTeam, type Who } from '../../shared/team.tsx';
 
 export type PinKind = 'talk' | 'agent' | 'person' | 'team' | 'project' | 'board' | 'model';
@@ -61,7 +61,8 @@ export function useRows() {
   const talk = (c: CaseJ): Row => ({
     pin: { kind: 'talk', id: c.id },
     name: as(c).name,
-    face: { talk: c },
+    // A mark is enough beside a name: what a channel is, is told by its shape.
+    face: c.channel ? { icon: CHANNEL[c.channel] } : c.project ? { icon: 'flag' } : { talk: c },
     to: `${at}/talks/${c.id}`,
     n: c.unread,
     waits: c.waiting > 0,
@@ -93,6 +94,7 @@ export function useRows() {
         name: found.definition.name,
         face: { icon: 'flag' },
         to: `${at}/projects/${id}`,
+        n: unread.with(id),
       }
     );
   };

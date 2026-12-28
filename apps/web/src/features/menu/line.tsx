@@ -100,3 +100,10 @@ export const Set = ({
     {children}
   </section>
 );
+
+/** Adds one of what is listed under this name. */
+export const Add = ({ name, onClick }: { name: string; onClick(): void }) => (
+  <button type="button" className="ib sm" aria-label={name} title={name} onClick={onClick}>
+    <Icon name="plus" size={14} />
+  </button>
+);

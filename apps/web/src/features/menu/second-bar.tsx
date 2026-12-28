@@ -1,4 +1,3 @@
-import { Icon } from '@kete/ui';
 import { t } from '../../i18n/index.ts';
 import { InAdministration } from './in-administration.tsx';
 import { InApps } from './in-apps.tsx';
@@ -45,10 +44,3 @@ export function SecondBar({ place }: { place: WithBar }) {
     </nav>
   );
 }
-
-/** Adds one of what is listed under this name. */
-export const Add = ({ name, onClick }: { name: string; onClick(): void }) => (
-  <button type="button" className="ib sm" aria-label={name} title={name} onClick={onClick}>
-    <Icon name="plus" size={14} />
-  </button>
-);

@@ -188,6 +188,33 @@ describe.skipIf(!url)('channels and threads', () => {
     ).rejects.toEqual(coded('nobody_publishes'));
   });
 
+  it('archived, it is read and found, and nobody writes in it until it opens again', async () => {
+    const id = await open({ kind: 'talk', name: 'Past', team });
+    const said = await say(id, 'An old measure');
+    const set = (state: 'open' | 'closed') =>
+      here((tx) => work.setCase(tx, id, { state }, person('ann')));
+    await set('closed');
+    await expect(say(id, 'More')).rejects.toEqual(coded('talk_closed'));
+    await expect(say(id, 'More', person('bob'), said.id)).rejects.toEqual(coded('talk_closed'));
+    expect((await story(id, 'bob')).messages).toHaveLength(1);
+    expect((await here((tx) => work.find(tx, { text: 'measure' }))).map((m) => m.id)).toEqual([
+      said.id,
+    ]);
+    await set('open');
+    await say(id, 'More');
+  });
+  it('all that a place keeps is listed, however old, and groups are not', async () => {
+    const id = await open({ kind: 'talk', name: 'Kept', team });
+    const { id: group } = await here((tx) =>
+      work.open(tx, { by: person('ann'), with: [person('bob')], group: true, title: 'Us' }),
+    );
+    const kept = (await here((tx) => work.cases(tx, { member: 'ann', kept: true }))).map(
+      (c) => c.id,
+    );
+    expect(kept).toContain(id);
+    expect(kept).not.toContain(group);
+  });
+
   it('4. a project has its talk, that follows its members', async () => {
     const definition = {
       name: 'Fair',

@@ -1,11 +1,11 @@
 import { Icon, type IconName } from '@kete/ui';
 import type { ReactNode } from 'react';
 import { t } from '../i18n/index.ts';
-import { type TalkJ, useCompany, useMyTalks } from './api.ts';
+import { type TalkJ, useCompany, useKeptTalks, useMyTalks } from './api.ts';
 import { Face, useTeam, type Who } from './team.tsx';
 
 export interface TalkAs {
-  kind: 'agent' | 'person' | 'group' | 'team' | 'record';
+  kind: 'agent' | 'person' | 'group' | 'team' | 'project' | 'channel' | 'record';
   /** What it is called, for who reads. */
   name: string;
   /** The others in it, those who are still there. */
@@ -15,7 +15,7 @@ export interface TalkAs {
 /** A conversation, as who reads would call it: a person by their name, a group by its own. */
 export function useTalkAs(): (talk: TalkJ) => TalkAs {
   const { me } = useCompany();
-  const { who, teams } = useTeam();
+  const { who, teams, work } = useTeam();
   return (talk) => {
     const others = talk.members.flatMap((m) => (m.id === me.id ? [] : (who(m.id) ?? [])));
     const all = others.map((o) => o.name).join(', ');
@@ -37,6 +37,20 @@ export function useTalkAs(): (talk: TalkJ) => TalkAs {
         face: (size) => <Badge size={size} />,
       };
     }
+    if (talk.project)
+      return {
+        kind: 'project',
+        name: work?.projects.find((p) => p.id === talk.project)?.definition.name ?? t('project'),
+        others,
+        face: (size) => <Badge size={size} icon="flag" />,
+      };
+    if (talk.channel)
+      return {
+        kind: 'channel',
+        name: talk.title,
+        others,
+        face: (size) => <Badge size={size} icon={CHANNEL[talk.channel!]} />,
+      };
     if (talk.record)
       return {
         kind: 'record',
@@ -60,6 +74,9 @@ export function useTalkAs(): (talk: TalkJ) => TalkAs {
   };
 }
 
+/** What stands before the name of each kind of channel. */
+export const CHANNEL = { talk: 'hash', news: 'horn', private: 'lock' } as const;
+
 export const Badge = ({ size, icon = 'users' }: { size: number; icon?: IconName }) => (
   <span className="bdg" style={{ width: size, height: size }}>
     <Icon name={icon} size={size * 0.52} />
@@ -80,19 +97,23 @@ function Several({ who, size }: { who: Who[]; size: number }) {
 /** How much is not read, conversation by conversation. */
 export function useUnread() {
   const { me } = useCompany();
-  const talks =
-    useMyTalks()
-      .data?.pages.flat()
-      .filter((c) => c.unread > 0) ?? [];
+  const { data: kept = [] } = useKeptTalks();
+  const others = useMyTalks().data?.pages.flat() ?? [];
+  const talks = [...kept, ...others.filter((c) => !kept.some((k) => k.id === c.id))].filter(
+    (c) => c.unread > 0 && !(c.channel && c.state === 'closed'),
+  );
   return {
     talks: talks.length,
     /** In the talk of a team, or alone with someone. */
     with: (id: string) =>
       talks
         .filter((c) =>
-          c.team || c.agent
-            ? c.team === id || c.agent === id
-            : !c.group && c.members.some((m) => m.id === id && id !== me.id),
+          c.team || c.agent || c.project
+            ? c.team === id || c.agent === id || c.project === id
+            : !c.group &&
+              !c.channel &&
+              !c.record &&
+              c.members.some((m) => m.id === id && id !== me.id),
         )
         .reduce((n, c) => n + c.unread, 0),
   };

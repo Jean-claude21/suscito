@@ -6,9 +6,19 @@ import { Face, useTeam, type Who } from '../../shared/team.tsx';
 const MANY = 12;
 
 /** One or several people and agents, oneself aside. */
-export function Choose({ value, onChange }: { value: string[]; onChange(next: string[]): void }) {
+export function Choose({
+  value,
+  onChange,
+  people: only = false,
+}: {
+  value: string[];
+  onChange(next: string[]): void;
+  /** Without the agents. */
+  people?: boolean;
+}) {
   const { me } = useCompany();
-  const { agents, people } = useTeam();
+  const { agents: every, people } = useTeam();
+  const agents = only ? [] : every;
   const [text, setText] = useState('');
   const others = people.filter((p) => p.id !== me.id);
   const fits = (w: Who) =>

@@ -35,6 +35,7 @@ export function createReading({
       tries,
       agents: of,
       member,
+      kept,
       pair,
       ids,
       before,
@@ -48,6 +49,8 @@ export function createReading({
       agents?: string[];
       /** Only talks this one is in. */
       member?: string;
+      /** Only those a team, a project or the company keeps, whatever their age. */
+      kept?: boolean;
       /** The talk of these two people. */
       pair?: [string, string];
       ids?: string[];
@@ -79,6 +82,7 @@ export function createReading({
            or exists (select 1 from talk_members t where t.case_id = cases.id and t.id = $6))
          and ($7::text is null or pair = $7) and ($8::uuid is null or tries = $8)
          and ($9::uuid[] is null or id = any($9))
+         and (not $10 or num_nonnulls(team_id, project_id, channel) > 0)
        order by moved_at desc, id limit $4`,
       [
         state ?? null,
@@ -90,6 +94,7 @@ export function createReading({
         pair ? pairOf(...pair) : null,
         tries ?? null,
         ids ?? null,
+        kept ?? false,
       ],
     );
     return rows;
