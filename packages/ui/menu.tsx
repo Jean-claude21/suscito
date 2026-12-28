@@ -71,10 +71,15 @@ export function Menu({
         aria-label={name}
         className="mnu"
         onBeforeToggle={(e) => {
-          if (e.newState === 'open') place();
-          setOpen(e.newState === 'open');
+          if (e.newState !== 'open') return;
+          place();
+          setOpen(true);
         }}
-        onToggle={(e) => e.newState === 'open' && list.current!.querySelector('button')?.focus()}
+        onToggle={(e) => {
+          if (e.newState === 'open') list.current!.querySelector('button')?.focus();
+          // Emptied once closed: the keyboard goes back to the button by itself.
+          else setOpen(false);
+        }}
         onKeyDown={key}
       >
         {open &&

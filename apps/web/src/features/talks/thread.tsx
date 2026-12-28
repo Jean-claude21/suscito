@@ -40,7 +40,7 @@ export function ThreadRoom({ story, id }: { story: Story; id: string }) {
   const dictate = useDictation();
   const joined = useJoined();
   const itemsOf = useItems((text) => say.mutateAsync({ text, files: [] }));
-  const working = useWorking(story, id);
+  const working = useWorking(story, id, data?.messages);
   const root = data?.messages[0];
   const seen = root?.replies?.seen;
   const last = root?.replies?.last ?? 0;

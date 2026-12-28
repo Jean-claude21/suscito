@@ -173,9 +173,11 @@ test('4 and 5. said better: seen at once, found, and who is named then is called
   await again.fill('@Nora la pose coûte 530 euros');
   await hers.keyboard.press('Enter');
   await said(his, '530').waitFor();
-  const { runs, messages } = await story();
+  await expect
+    .poll(async () => (await story()).runs.every((r: { state: string }) => r.state === 'done'))
+    .toBe(true);
+  const { messages } = await story();
   const at = messages.find((m: { text: string }) => m.text.includes('530')).id;
-  expect(runs.filter((r: { key?: string; state: string }) => r.state !== 'done')).toEqual([]);
   expect(await stored('select 1 from runs where starts_with(key, $1)', `talk|${at}|`)).toHaveLength(
     1,
   );

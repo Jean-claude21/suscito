@@ -31,23 +31,24 @@ supprimer ; réagir et répondre restent à un clic.
 
 ## Règles
 
-| Situation                                            | Ce qui se passe                                                                                  |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| La fiche jointe n'est pas ouverte à un présent       | Il lit « Fiche réservée », jamais son nom ; un agent apprend seulement qu'il ne peut pas la lire |
-| On joint une fiche que l'on ne voit pas              | Refusé                                                                                           |
-| On nomme quelqu'un en modifiant                      | S'il n'était pas nommé avant, il est appelé ; personne n'est appelé deux fois                    |
-| On modifie avant que l'agent commence                | Il lit le nouveau texte                                                                          |
-| On supprime avant que l'agent commence               | Il n'est pas réveillé, sauf si un autre message l'attend                                         |
-| Un vote                                              | Ne se modifie pas ; il se supprime                                                               |
-| Le message d'un autre, ou d'un agent                 | Ni modifié ni supprimé, même par qui administre                                                  |
-| Un canal archivé                                     | Rien ne se modifie ; supprimer le sien reste possible                                            |
-| On arrête un agent qui attend son ordinateur         | Il ne commencera pas                                                                             |
-| On arrête un agent pendant un geste vers l'extérieur | Ce qui est déjà parti est parti ; rien d'autre ne part                                           |
-| Un appel, un dossier                                 | Un appel se raccroche ; un dossier a ses propres gestes                                          |
+| Situation                                            | Ce qui se passe                                                                                               |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| La fiche jointe n'est pas ouverte à un présent       | Il lit « Fiche réservée ou supprimée », jamais son nom ; un agent apprend seulement qu'il ne peut pas la lire |
+| On joint une fiche que l'on ne voit pas              | Refusé                                                                                                        |
+| On nomme quelqu'un en modifiant                      | S'il n'était pas nommé avant, il est appelé ; personne n'est appelé deux fois                                 |
+| On modifie avant que l'agent commence                | Il lit le nouveau texte                                                                                       |
+| On supprime avant que l'agent commence               | Il n'est pas réveillé, sauf si un autre message l'attend                                                      |
+| Un vote                                              | Ne se modifie pas ; il se supprime                                                                            |
+| Le message d'un autre, ou d'un agent                 | Ni modifié ni supprimé, même par qui administre                                                               |
+| Un canal archivé                                     | Rien ne se modifie ; supprimer le sien reste possible                                                         |
+| On arrête un agent qui attend son ordinateur         | Il ne commencera pas                                                                                          |
+| On arrête un agent pendant un geste vers l'extérieur | Ce qui est déjà parti est parti ; rien d'autre ne part                                                        |
+| Un appel, un dossier                                 | Un appel se raccroche ; un dossier a ses propres gestes                                                       |
 
 ## Critères
 
-1. Une fiche jointe se voit chez l'autre personne, s'ouvre, et l'agent la reçoit avec son nom et son identifiant.
+1. Une fiche jointe se voit chez l'autre personne, s'ouvre, et l'agent reçoit son identifiant,
+   puis la lit avec ses propres droits.
 2. Qui n'a pas accès à la fiche ne lit pas son nom, à l'écran, par le serveur, ni par un agent.
 3. Un message de personne s'affiche mis en forme ; les noms appelés ressortent ; rien d'écrit ne peut s'exécuter ;
    les retours à la ligne sont gardés.

@@ -114,7 +114,7 @@ test('2, 4, 5 and 8. a group: the named one answers, alone', async () => {
   await hers.getByRole('log').getByText('You said: Dis-moi @Nora où en est le stand ?').waitFor();
 
   await toTalk(his, 'Groupes', /^Salon de printemps/);
-  await his.getByRole('log').locator('b', { hasText: '@Nora' }).waitFor();
+  await his.getByRole('log').locator('b', { hasText: '@Nora' }).first().waitFor();
   await his.getByRole('button', { name: 'Ouvrir le panneau' }).click();
   const beside = his.getByRole('complementary', { name: 'À côté' });
   await beside.getByRole('button', { name: 'Salon de printemps' }).click();

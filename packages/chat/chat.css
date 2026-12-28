@@ -162,6 +162,9 @@
   flex: 1;
   max-width: 620px;
 }
+.rw > .box {
+  width: 100%;
+}
 .rw .bt .btn:not(.ico) {
   min-height: 32px;
 }

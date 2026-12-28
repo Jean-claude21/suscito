@@ -1,7 +1,7 @@
 import { comesBack } from '../cases/index.ts';
 import type { Working } from '@kete/chat';
 import { useEffect } from 'react';
-import { type Story, useCompany } from '../../shared/api.ts';
+import { type SaidJ, type Story, useCompany } from '../../shared/api.ts';
 import { t, when } from '../../i18n/index.ts';
 import { stepText } from '../../shared/steps.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
@@ -9,7 +9,12 @@ import { useStop } from './mending.tsx';
 import { forget, useAtPen, useSteps, useWriting } from './steps.ts';
 
 /** The agent at work in a talk or in one of its threads, and what it does. One speaks at a time. */
-export function useWorking(story: Story | undefined, thread: string | null = null) {
+export function useWorking(
+  story: Story | undefined,
+  thread: string | null = null,
+  /** What is said already where it is shown. */
+  messages: SaidJ[] = story?.messages ?? [],
+) {
   const { who } = useTeam();
   const { mayWork } = useCompany();
   const id = story?.case.id ?? '';
@@ -52,6 +57,9 @@ export function useWorking(story: Story | undefined, thread: string | null = nul
         : t('is_working', { name }),
     before: (atPen ? steps : steps.slice(0, -1)).map(stepText),
     since: run.started ?? undefined,
-    said: writing,
+    // Said already, while the rest is still being read: never twice on the page.
+    said: messages.some((m) => m.run === run.id && m.text.trim() === writing?.trim())
+      ? undefined
+      : writing,
   } satisfies Working;
 }
