@@ -208,9 +208,9 @@ export function createMatters({
       return start(tx, run.case, attribution, run.woken, { suffix, note: kept });
     }
     await tx.query(
-      `insert into runs (space_id, case_id, agent_id, owner, state, note, key)
-       values (kete_space(), $1, $2, $3, 'ready', $4, $5) on conflict (case_id, key) do nothing`,
-      [run.case, run.agent, run.owner, kept ? json(kept) : null, `talk|${suffix}`],
+      `insert into runs (space_id, case_id, agent_id, owner, state, note, key, asker)
+       values (kete_space(), $1, $2, $3, 'ready', $4, $5, $6) on conflict (case_id, key) do nothing`,
+      [run.case, run.agent, run.owner, kept ? json(kept) : null, `talk|${suffix}`, run.asker],
     );
   }
   /** Goes on without it. What it had found before, if anything, stands. */

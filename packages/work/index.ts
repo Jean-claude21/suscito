@@ -30,6 +30,7 @@ export { isAloud } from './telling.ts';
 export type { Follows, Named, TalkMember } from './talks.ts';
 export type { Team } from './teams.ts';
 export {
+  ASIDE,
   createTools,
   type Tool,
   type ToolAnswer,
@@ -48,6 +49,7 @@ export {
   type Fact,
   type HeldAttribution,
   LEASE_MINUTES,
+  type Limit,
   type Listed,
   type Message,
   type RankedAgent,
@@ -57,6 +59,7 @@ export {
   type Signal,
   type WorkOptions,
 } from './model.ts';
+export { ownAccess, type Touched } from './reach.ts';
 export type { Lesson } from './lessons.ts';
 export { type Figures, type Period, type Review, Used } from './review.ts';
 export type { Tried } from './tried.ts';

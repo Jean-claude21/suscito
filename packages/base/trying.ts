@@ -14,19 +14,20 @@ export const WriteInput = z.object({
   once: z.string().min(1).max(200).optional(),
   /** Wait for a person even when the access would allow writing now. */
   propose: z.boolean().default(false),
+  /** Whom it is written for: what is made is theirs. Without it, whoever writes. */
+  owner: z.string().min(1).max(80).optional(),
   ops: z.array(Op).min(1).max(200),
 });
 
 const FRESH = { starts: undefined };
 /** Ids are chosen before anything is written: what is shown is what will be. */
-export const withIds = (ops: Op[]): Op[] =>
-  ops.map((op) =>
-    op.kind === 'model.create' || op.kind === 'record.create'
-      ? { ...op, id: op.id ?? randomUUID(), ...(op.kind === 'record.create' && FRESH) }
-      : op.kind === 'record.update'
-        ? { ...op, ...FRESH }
-        : op,
-  );
+export const withIds = ({ ops, owner, actor }: z.output<typeof WriteInput>): Op[] =>
+  ops.map((op) => {
+    if (op.kind === 'model.create') return { ...op, id: op.id ?? randomUUID() };
+    if (op.kind === 'record.create')
+      return { ...op, id: op.id ?? randomUUID(), ...FRESH, made: owner ?? actor.id };
+    return op.kind === 'record.update' ? { ...op, ...FRESH } : op;
+  });
 export const waitsFor = (access: Access, input: { propose: boolean }, ask: boolean) =>
   ask || input.propose || access.level === 'propose';
 
@@ -42,6 +43,7 @@ export interface WriteRequest {
   reason?: string;
   once?: string;
   propose?: boolean;
+  owner?: string | undefined;
   ops: OpInput[];
 }
 
@@ -57,7 +59,7 @@ export function createTrying(run: Run) {
   async function preview(tx: Scoped, access: Access, request: WriteRequest): Promise<Preview> {
     const input = parse(WriteInput, request);
     const { effects, ask, ops } = await asIf(tx, [], () =>
-      run(tx, access, input.actor, withIds(input.ops)),
+      run(tx, access, input.actor, withIds(input)),
     );
     return { ops, effects, asks: waitsFor(access, input, ask) };
   }

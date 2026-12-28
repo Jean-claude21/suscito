@@ -179,9 +179,16 @@ export async function apply(
         sources: sourcesOf(actor, {}, written(live, given), values, op.sources),
       };
       await tx.query(
-        `insert into records (id, space_id, model_id, title, values, sources)
-         values ($1, kete_space(), $2, $3, $4, $5)`,
-        [op.id, model.id, values[TITLE], JSON.stringify(values), JSON.stringify(after.sources)],
+        `insert into records (id, space_id, model_id, title, values, sources, made_by)
+         values ($1, kete_space(), $2, $3, $4, $5, $6)`,
+        [
+          op.id,
+          model.id,
+          values[TITLE],
+          JSON.stringify(values),
+          JSON.stringify(after.sources),
+          op.made ?? actor.id,
+        ],
       );
       return {
         effect: { on: 'record', id: op.id!, model: model.id, before: null, after },

@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { type Actor, KeteError, type Scoped } from '@kete/core';
-import { type Access, hiddenKeys, requireWrite, sees } from './access.ts';
+import { type Access, hiddenKeys, reachSql, requireWrite, sees } from './access.ts';
 import { apply, modelState, recordState } from './apply.ts';
 import { createBlocks } from './own-blocks.ts';
 import { type Column, type Field, linksIn } from './fields.ts';
@@ -13,6 +13,7 @@ import {
   parse,
   type ChangeRow,
   CHANGE,
+  outOfReach,
   view,
   publicPart,
   type EntryRow,
@@ -33,6 +34,7 @@ import {
 import { claimRules } from './rules.ts';
 import { unnumbered } from './serials.ts';
 import { mayHold } from './shape.ts';
+import { Params } from './query.ts';
 import type { Line } from './values.ts';
 import { holdUnique } from './unique.ts';
 import { named, saveEntry, saveModel } from './saving.ts';
@@ -76,17 +78,20 @@ export function createBase({ onChange, outside, day }: BaseOptions = {}) {
       for (const f of models.get(e.model)?.fields ?? []) {
         const now = e.after.values[f.key];
         if (now === undefined || isDeepStrictEqual(now, e.before?.values[f.key])) continue;
+        const past = e.before?.values[f.key];
+        // What was led to before stays: whoever writes the rest may not even see it.
+        const told = JSON.stringify(past ?? null);
         if (f.kind === 'link')
           for (const id of [now].flat() as string[])
-            wanted.push({ id, model: f.model, key: f.key });
+            if (!told.includes(id)) wanted.push({ id, model: f.model, key: f.key });
         if (f.kind === 'lines')
           for (const c of f.columns)
             if (c.kind === 'link')
               for (const line of now as Line[])
-                if (line[c.key])
+                if (line[c.key] && !told.includes(line[c.key] as string))
                   wanted.push({ id: line[c.key] as string, model: c.model, key: f.key });
         if (f.kind === 'file' || f.kind === 'who') {
-          const before = [e.before?.values[f.key] ?? []].flat() as string[];
+          const before = [past ?? []].flat() as string[];
           for (const id of [now].flat() as string[])
             // Who was there and left stays written: only what is new is checked.
             if (!before.includes(id))
@@ -106,14 +111,16 @@ export function createBase({ onChange, outside, day }: BaseOptions = {}) {
         throw new KeteError(`${unknown[0].kind}_unknown`, 422, { key: unknown[0].key });
     }
     if (!wanted.length) return;
+    const params = new Params();
     const found = await tx.query<{ id: string; model: string }>(
-      `select id, model_id as model from records where id = any($1::uuid[]) and deleted_at is null`,
-      [wanted.map((w) => w.id)],
+      `select id, model_id as model from records
+       where id = any(${params.add(wanted.map((w) => w.id))}::uuid[]) and deleted_at is null
+         and ${reachSql(access, params)}`,
+      params.list,
     );
     const live = new Map(found.rows.map((r) => [r.id, r.model]));
     for (const w of wanted)
-      if (live.get(w.id) !== w.model || !sees(access, w.model))
-        throw new KeteError('link_unknown', 422, { key: w.key });
+      if (live.get(w.id) !== w.model) throw new KeteError('link_unknown', 422, { key: w.key });
   }
 
   async function run(tx: Scoped, access: Access, actor: Actor, ops: Op[]) {
@@ -129,7 +136,7 @@ export function createBase({ onChange, outside, day }: BaseOptions = {}) {
     }
     const models = await alive(tx);
     await checkLinks(tx, access, models, effects);
-    await holdUnique(tx, models, effects);
+    await holdUnique(tx, access, models, effects);
     await claimRules(tx, access, models, effects);
     return { effects, ask, ops: filled, models };
   }
@@ -151,7 +158,7 @@ export function createBase({ onChange, outside, day }: BaseOptions = {}) {
       if (before.rows[0]) return view(before.rows[0], access)!;
     }
     await tx.query('savepoint attempt');
-    const done = await run(tx, access, input.actor, withIds(input.ops));
+    const done = await run(tx, access, input.actor, withIds(input));
     const { ask, ops } = done;
     let { effects } = done;
     const waits = waitsFor(access, input, ask) && effects.length > 0;
@@ -238,7 +245,7 @@ export function createBase({ onChange, outside, day }: BaseOptions = {}) {
     }
     // What comes back must still be the only one.
     const back = change.effects.map((e) => ({ ...e, before: e.after, after: e.before }) as Effect);
-    await holdUnique(tx, await alive(tx), back);
+    await holdUnique(tx, access, await alive(tx), back);
     const { rows } = await tx.query<ChangeRow>(
       `update changes set state = 'undone', undone_by = $2, undone_at = now()
        where id = $1 returning ${CHANGE}`,
@@ -322,7 +329,9 @@ const lockChange = async (tx: Scoped, access: Access, id: string) => {
     [id],
   );
   const change = rows[0];
-  if (!change || !view(change, access)) throw new KeteError('change_unknown', 404);
+  const far = change && (await outOfReach(tx, access, [change]));
+  // Deciding or undoing covers all of it: one record out of reach is enough to stop.
+  if (!change || far?.size || !view(change, access)) throw new KeteError('change_unknown', 404);
   // Deciding or undoing covers the whole change: nobody does it blind.
   for (const e of change.effects) {
     if (e.on === 'model') {

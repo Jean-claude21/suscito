@@ -1,6 +1,6 @@
 // What the engine keeps, and how it is read from the database.
 import { createHash } from 'node:crypto';
-import { applyValues, type Base, type Fields, type Values } from '@kete/base';
+import { type Access, applyValues, type Base, type Fields, type Values } from '@kete/base';
 import { type Actor, KeteError, type Scoped } from '@kete/core';
 import type { Piece } from '@kete/pieces';
 import type { z } from 'zod';
@@ -88,6 +88,10 @@ export interface Run {
   since: Date | null;
   /** Spoken aloud with a person. */
   call: boolean;
+  /** In a talk, whom it works for. */
+  asker: string | null;
+  /** The talk it was asked in, when its answer went to them alone. */
+  asideOf: string | null;
   /** Between two briefings: something moved, and it speaks only if it matters. */
   watching: boolean;
   problem: string | null;
@@ -144,6 +148,8 @@ export interface Message {
   useful: boolean | null;
   /** The program that wrote it in their name. */
   through: string | null;
+  /** The answer went to one person alone: some of those present may not see these models. */
+  aside: { talk: string; to: string; models: string[] } | null;
   position: number;
   at: Date;
 }
@@ -185,8 +191,15 @@ export type Signal =
   | { kind: 'case.moved'; case: string }
   /** Someone read a talk to the end. */
   | { kind: 'talk.seen'; case: string; who: string };
+/** How far someone goes, as the application worked it out. */
+export interface Limit {
+  access: Access;
+  cases: 'none' | 'read' | 'write';
+}
 export interface WorkOptions {
   base: Base;
+  /** What people and agents are allowed, by id. One that is not told of is not limited. */
+  limits?: (tx: Scoped, ids: string[]) => Promise<Map<string, Limit>>;
   actions?: ActionKind[];
   tell?: (tx: Scoped, signal: Signal) => void | Promise<void>;
   /** Who answers for a person today: their replacement when they are away. */
@@ -221,6 +234,7 @@ export const FACT =
 export const RUN = `id, case_id as "case", attribution_id as attribution,
   attribution_version as "attributionVersion", agent_id as agent, owner, state, woken, note, refusals,
   attempts, must, not_before as "notBefore", back, briefing_id as briefing, since, watching, call,
+  asker, aside_of as "asideOf",
   problem, created_at as created, started_at as started,
   ended_at as ended`;
 export const ACTION =
@@ -237,7 +251,7 @@ export const ASK = `id, case_id as "case", run_id as run, action_id as action, c
      on v.attribution_id = r.attribution_id and v.version = r.attribution_version
    where r.id = ${ASK_RUN}) as attribution`;
 export const MESSAGE =
-  'id, case_id as "case", actor, text, piece, run_id as run, useful, through, position::float8 as position, at';
+  'id, case_id as "case", actor, text, piece, run_id as run, useful, through, aside, position::float8 as position, at';
 export const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 export const json = (value: unknown) => JSON.stringify(value);
 export const sorted = (values: Values) =>
@@ -254,6 +268,7 @@ export interface Kit {
   kinds: Map<string, ActionKind>;
   signal(tx: Scoped, s: Signal): Promise<void>;
   answersFor: WorkOptions['answersFor'];
+  limits: NonNullable<WorkOptions['limits']>;
   zoneOf: NonNullable<WorkOptions['zoneOf']>;
   peopleNames: WorkOptions['peopleNames'];
   people: WorkOptions['people'];

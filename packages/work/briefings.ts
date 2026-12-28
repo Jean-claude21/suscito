@@ -122,7 +122,10 @@ export function createBriefings({
     return next;
   }
   /** Calls the agent, unless it is still about to come for the time before. */
-  async function look(tx: Scoped, { id, talk, agent: who, since }: Briefing): Promise<void> {
+  async function look(
+    tx: Scoped,
+    { id, talk, agent: who, person, since }: Briefing,
+  ): Promise<void> {
     const held = await lockCase(tx, talk);
     const { owner, gone } = await agent(tx, who);
     if (gone) return;
@@ -140,9 +143,9 @@ export function createBriefings({
     );
     if (!waits.rowCount)
       await tx.query(
-        `insert into runs (space_id, case_id, agent_id, owner, state, briefing_id, since, key)
-         values (kete_space(), $1, $2, $3, 'ready', $4, $5, 'briefing|' || gen_random_uuid())`,
-        [talk, who, owner, id, since],
+        `insert into runs (space_id, case_id, agent_id, owner, state, briefing_id, since, asker, key)
+         values (kete_space(), $1, $2, $3, 'ready', $4, $5, $6, 'briefing|' || gen_random_uuid())`,
+        [talk, who, owner, id, since, person],
       );
     await moved(tx, talk);
   }
@@ -178,9 +181,9 @@ export function createBriefings({
       `select c.id, c.title, c.state, f.name as what, f.at, f.actor ->> 'id' as by, f.outside,
          left(f.values::text, 600) as values
        from facts f join cases c on c.id = f.case_id
-       where f.at > $1 and c.kind = 'case' and not c.private
+       where f.at > $1 and c.kind = 'case' and not c.private and $3
        order by f.at desc, f.id limit $2`,
-      [since, FACTS],
+      [since, FACTS, now.cases !== 'none'],
     );
     const waits = await tx.query(
       `select q.id, q.kind, q.at, left(q.body ->> 'title', 300) as title, q.case_id as "case",
@@ -275,7 +278,7 @@ export async function looked(tx: Scoped, run: Run): Promise<boolean> {
 type OfRecord = Extract<Change['effects'][number], { on: 'record' }>;
 /** The records that moved, by model: how many, and the latest of them. */
 async function changedRecords(tx: Scoped, base: Base, now: Current, since: Date) {
-  const { access } = now.agent.definition;
+  const { access } = now;
   const models = await base.models(tx, access);
   const { changes } = await base.history(tx, access, { limit: CHANGES });
   const found = new Map<string, Map<string, object>>();

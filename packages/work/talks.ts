@@ -119,8 +119,14 @@ export async function openTalk(
   return id;
 }
 
-/** The talk of a team: one, that everyone may read, and whose members are those of the team. */
+/** The talk of a team: one, whose members are those of the team, and that nobody else reads. */
 export async function teamTalk(tx: Scoped, team: string, by: Actor): Promise<string> {
+  const { rowCount: inIt } = await tx.query(
+    `select 1 from teams where id = $1
+       and ($2 = 'system' or definition -> 'members' @> jsonb_build_array(jsonb_build_object('id', $3::text)))`,
+    [team, by.kind, by.id],
+  );
+  if (!inIt) throw new KeteError('not_in_team', 403);
   const { rows } = await tx.query<{ id: string }>(
     `insert into cases (space_id, kind, title, team_id, created_by)
      select kete_space(), 'talk', '', id, $2 from teams where id = $1
@@ -130,6 +136,8 @@ export async function teamTalk(tx: Scoped, team: string, by: Actor): Promise<str
   );
   if (!rows[0]) throw new KeteError('team_unknown', 404);
   await followTeams(tx);
+  // Closed once its members are there, as any other.
+  await tx.query('update cases set private = true where id = $1 and not private', [rows[0].id]);
   return rows[0].id;
 }
 

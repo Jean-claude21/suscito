@@ -50,6 +50,8 @@ export const Op = z.discriminatedUnion('kind', [
     values,
     sources,
     starts,
+    /** Whose it is. Never taken from outside. */
+    made: z.string().max(80).optional(),
   }),
   z.object({
     kind: z.literal('record.update'),

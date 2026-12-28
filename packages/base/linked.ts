@@ -1,6 +1,6 @@
 // The records that lead to one: the quotes of a customer, the orders of an article.
 import type { Scoped } from '@kete/core';
-import type { Access } from './access.ts';
+import { type Access, reachSql } from './access.ts';
 import { linksIn } from './fields.ts';
 import { Params } from './query.ts';
 import { get, models } from './reading.ts';
@@ -30,6 +30,7 @@ export async function linked(tx: Scoped, access: Access, id: string): Promise<Li
       const { rows } = await tx.query<{ id: string; title: string; n: number }>(
         `select id, title, (count(*) over ())::int as n from records
          where model_id = ${params.add(model.id)}::uuid and deleted_at is null and ${leads}
+           and ${reachSql(access, params)}
          order by created_at desc, id limit 5`,
         params.list,
       );

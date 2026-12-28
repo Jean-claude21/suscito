@@ -27,10 +27,10 @@ export function createCalls({ agent, lockCase, moved, signal }: Kit & Holders & 
     else if (now.rows[0]) throw new KeteError('busy', 409);
     const { rows } = await tx.query<Run>(
       `insert into runs (space_id, case_id, agent_id, owner, state, call, attempts, started_at,
-         lease_until, key)
+         lease_until, asker, key)
        values (kete_space(), $1, $2, $3, 'running', true, 1, now(), now() + make_interval(mins => $4),
-         'call|' || gen_random_uuid()) returning ${RUN}`,
-      [talk, called.id, called.owner, LEASE_MINUTES],
+         $5, 'call|' || gen_random_uuid()) returning ${RUN}`,
+      [talk, called.id, called.owner, LEASE_MINUTES, person],
     );
     await tx.query(
       'insert into voice_uses (space_id, person, run_id) values (kete_space(), $1, $2)',
