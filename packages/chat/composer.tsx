@@ -37,6 +37,8 @@ export interface ComposerProps {
   dictate?: (() => Promise<Dictation>) | undefined;
   /** Files at most, and the bytes of each. */
   limits?: { files: number; bytes: number };
+  /** Below what is written: what sending it will do. */
+  hint?: ((text: string) => ReactNode) | undefined;
   /** Between the box and the button. */
   children?: ReactNode;
   /** Takes files from elsewhere, as when they are dropped on the conversation. */
@@ -56,6 +58,7 @@ export function Composer({
   upload,
   dictate,
   limits = { files: 10, bytes: 20 * 2 ** 20 },
+  hint,
   children,
   hand,
   autoFocus,
@@ -294,7 +297,7 @@ export function Composer({
             }}
           />
         )}
-        <span className="gr" />
+        <span className="gr">{hint?.(text)}</span>
         <button
           type="submit"
           className="btn pri ico"

@@ -14,7 +14,15 @@ export const whoIs = async (accounts: Accounts, c: Context) => {
 
 export function accountRoutes(
   app: App,
-  { accounts, companies, places, publicUrl, voice, log }: Services & { voice: boolean },
+  {
+    accounts,
+    companies,
+    places,
+    publicUrl,
+    voice,
+    sorts,
+    log,
+  }: Services & { voice: boolean; sorts: boolean },
 ) {
   const cookie = {
     path: '/',
@@ -72,6 +80,7 @@ export function accountRoutes(
     sandbox: places.may(me.email),
     /** Whether one may speak here. */
     voice,
+    sorts,
   });
   // A visitor is nobody, which is not an error: the public pages ask it too.
   app.get('/auth/me', async (c) => {

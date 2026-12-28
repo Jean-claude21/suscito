@@ -27,7 +27,7 @@
   color: var(--text);
   font-weight: 600;
 }
-.nv span:not(.hu) {
+.nv > span:not(.hu, .sev, .bdg) {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -27,3 +27,8 @@ suivait tout devient `none`.
 ## Mesure
 
 `apps/server/bench/who-answers.ts` : les 50 questions, avec le vrai service et le même code que l'application.
+
+Mesuré le 28 décembre 2026 : **47 bonnes sur 50**, et 29 sur 30 pour des questions écrites après le réglage de la
+consigne (`unseen`). Aucune erreur ne réveille un mauvais agent : ce sont des demandes que personne ne sait traiter,
+prises pour une conversation ; « Demander à … » les rattrape d'un geste. Une lecture prend 0,5 s la moitié du temps,
+0,6 s neuf fois sur dix, et lit environ 830 jetons pour en écrire 30.

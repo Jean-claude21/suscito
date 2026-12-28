@@ -14,7 +14,7 @@ export function fakeReader() {
       const said = read.split('# The message to sort')[1]!.toLowerCase();
       const [here, elsewhere] = read.split('# People of')[0]!.split('# Agents elsewhere');
       const codes = (part: string) =>
-        [...part.matchAll(/^ {2}(A\d+\.\d+) [^:]+: (.+)$/gm)]
+        [...part.matchAll(/^ {2}(A\d+\.\d+) [^:\n]+: (.+)$/gm)]
           .filter(([, , given]) =>
             said
               .split('for:')

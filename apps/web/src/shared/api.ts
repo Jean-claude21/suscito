@@ -72,6 +72,8 @@ export interface Me {
   sandbox: boolean;
   /** Whether one can speak instead of writing. */
   voice: boolean;
+  /** Whether a message that names no one finds its agent by itself. */
+  sorts: boolean;
 }
 export interface Member {
   id: string;

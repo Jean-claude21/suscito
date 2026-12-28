@@ -41,9 +41,9 @@ est un agent, sinon le premier agent entré.
 | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
 | En écrivant             | Sous le champ : qui répondra. Un nom donné : « Basile seul répondra ». Sinon : « L'agent qui sait répond » |
 | Juste après l'envoi     | « Suscito cherche qui peut répondre »                                                                      |
-| Un agent répond         | Au-dessus de sa réponse : « A répondu grâce à son rôle « Devis » », ou « Répond comme agent du groupe »    |
+| Un agent répond         | Sous sa réponse : « A répondu grâce à son rôle « Devis » », ou « Répond comme agent du groupe »            |
 | Il faut choisir         | Sous le message : les agents possibles, chacun avec sa raison                                              |
-| Personne n'est réveillé | Sous mon dernier message : « Aucun agent réveillé. @ pour en appeler un »                                  |
+| Personne n'est réveillé | Sous mon dernier message : « Aucun agent réveillé », et « Demander à Nora »                                |
 | Dans les détails        | L'agent du groupe, et ce que chacun peut répondre                                                          |
 
 ## Règles

@@ -20,6 +20,7 @@ import { BriefingAwaited, Judge } from '../briefings/index.ts';
 import { Called, sayInCall, useCall, useDictation } from '../calls/index.ts';
 import { Aside } from '../rights/index.ts';
 import { PieceShown, RequestCard } from '../requests/index.ts';
+import { Hint, isSorted, Sorted, Why } from './route.tsx';
 import { forget, useAtPen, useSteps, useWriting } from './steps.ts';
 import { Face, moodText, useTeam, type Who } from '../../shared/team.tsx';
 import { useTalkAs } from '../../shared/talks.tsx';
@@ -175,6 +176,10 @@ export function TalkRoom({ id }: { id: string }) {
                 : t('write_to', { name: title }),
               present,
               busy: say.isPending,
+              ...(!alone &&
+                !inCall && {
+                  hint: (text) => <Hint talk={story.case} text={text} others={talk.others} />,
+                }),
               onSend: inCall ? async ({ text }) => sayInCall(text) : say.mutateAsync,
               ...(!inCall && { upload: send, dictate }),
             }
@@ -192,6 +197,13 @@ export function TalkRoom({ id }: { id: string }) {
           ? (messages.findLast((m) => m.run === r.id)?.id ?? [])
           : [],
       ),
+    );
+    /** What a pass said last: below it, why it was this agent. */
+    const why = new Map(
+      runs.flatMap((r) => {
+        const said = r.because && messages.findLast((m) => m.run === r.id && !m.aside);
+        return said ? [[said.id, r.because!] as const] : [];
+      }),
     );
     const ask = mayWork
       ? {
@@ -225,9 +237,16 @@ export function TalkRoom({ id }: { id: string }) {
         ) : (
           m.piece && <PieceShown piece={m.piece} ask={ask} />
         ),
+        why: why.has(m.id) && <Why because={why.get(m.id)!} />,
         foot: brought.has(m.id) && <Judge talk={id} message={m.id} useful={m.useful} />,
         plain: m.actor.kind === 'person',
         files: [...filesOn('message', m.id), ...(m.run ? filesOn('run', m.run) : [])],
+      })),
+      ...messages.filter(isSorted).map((m): Item => ({
+        kind: 'placed',
+        id: `to-${m.id}`,
+        at: m.at,
+        node: <Sorted talk={story!.case} said={m} last={m === messages.at(-1)} />,
       })),
       ...requests.map((ask): Item => ({
         kind: 'placed',

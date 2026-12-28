@@ -74,7 +74,7 @@ test('1 and 7. two people talk; what is not read shows, then goes', async () => 
   expect(new URL(hers.url()).pathname).toContain('/people/');
 });
 
-test('2, 4, 5 and 8. a group: agents listen, the named one answers', async () => {
+test('2, 4, 5 and 8. a group: the named one answers, alone', async () => {
   await hers.goto(`${s.world.url}${c.at}/talks/new`);
   const main = hers.getByRole('main');
   for (const name of ['bob', 'Nora', 'Basile'])
@@ -84,9 +84,9 @@ test('2, 4, 5 and 8. a group: agents listen, the named one answers', async () =>
   await write(hers, 'Salon de printemps', 'On se retrouve ici pour le salon.');
   await hers.getByRole('heading', { level: 1, name: 'Salon de printemps' }).waitFor();
   await hers.getByText('4 participants, eux seuls peuvent lire').waitFor();
-  // Both agents read, and have nothing to say.
+  // Named by no one, it goes to the agent of the group, that has nothing to say. The other sleeps.
   await hers.getByText(/Lu par .*Nora/).waitFor();
-  await hers.getByText(/Lu par .*Basile/).waitFor();
+  expect(await hers.getByText(/Lu par .*Basile/).count()).toBe(0);
   expect(await hers.getByRole('log').getByText('I have nothing to add').count()).toBe(0);
 
   const box = hers.getByRole('textbox', { name: 'Écrire à Salon de printemps' });
@@ -118,18 +118,9 @@ test('2, 4, 5 and 8. a group: agents listen, the named one answers', async () =>
   await his.getByRole('button', { name: 'Ouvrir le panneau' }).click();
   const beside = his.getByRole('complementary', { name: 'À côté' });
   await beside.getByRole('button', { name: 'Salon de printemps' }).click();
-  await beside
-    .getByRole('group', { name: 'Ce qui réveille Basile' })
-    .getByRole('button', { name: 'Son nom' })
-    .click();
-  await expect
-    .poll(() =>
-      beside
-        .getByRole('group', { name: 'Ce qui réveille Basile' })
-        .getByRole('button', { name: 'Son nom' })
-        .getAttribute('aria-pressed'),
-    )
-    .toBe('true');
+  const lead = beside.getByLabel('Agent du groupe');
+  await lead.selectOption({ label: 'Personne, sauf si on le nomme' });
+  await his.getByText('Les agents ne lisent que si on les nomme.').waitFor();
   await shot(his, 'group');
 
   // Renamed, someone out; then he leaves and it is gone for him.
