@@ -10,8 +10,10 @@ export {
   type Start,
   type Right,
   rightOf,
+  Objective,
   Someone,
   TeamDefinition,
+  TeamRole,
 } from './domain.ts';
 export {
   type BaseTools,

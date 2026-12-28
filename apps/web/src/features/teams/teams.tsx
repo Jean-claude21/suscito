@@ -14,6 +14,7 @@ export function Teams() {
   const go = useNavigate();
   const [making, make] = useState(false);
   if (!team.loaded) return <Loading />;
+  const nameOf = (id: string | null) => team.teams.find((g) => g.id === id)?.definition.name;
   return (
     <>
       <PageHead title={t('nav_teams')}>
@@ -42,6 +43,17 @@ export function Teams() {
                 >
                   <b>{g.definition.name}</b>
                   {g.definition.purpose && <p>{g.definition.purpose}</p>}
+                  {(g.parent || g.definition.lead) && (
+                    <i>
+                      {[
+                        team.who(g.definition.lead) &&
+                          t('led_by', { name: team.who(g.definition.lead)!.name }),
+                        nameOf(g.parent) && `${t('depends_on')} ${nameOf(g.parent)}`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </i>
+                  )}
                   <span className="hus">
                     {team.all
                       .filter((w) => team.isIn(g, w.id))

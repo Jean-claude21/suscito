@@ -52,18 +52,23 @@ function Recalled({ ask }: { ask: AskJ }) {
 }
 
 /** Those one may name where one writes. */
-export const named = (who: Who[]) =>
+export const named = (who: Who[], placeText: (id: string) => string) =>
   who.map((w) => ({
     id: w.id,
     name: w.name,
-    note: (w.kind === 'agent' && w.agent.definition.role) || moodText(w),
+    note: placeText(w.id) || (w.kind === 'agent' && w.agent.definition.role) || moodText(w),
     face: <Face who={w} size={26} />,
   }));
 
 /** One conversation, whole: used wherever one is opened. */
 export function TalkRoom({ id }: { id: string }) {
   const { path, mayWork, me } = useCompany();
-  const { who, nameOf, all } = useTeam();
+  const { who, nameOf, all, placesOf, placeText } = useTeam();
+  /** With several, what each does is said beside their name. */
+  const roleOf = (id: string) =>
+    placesOf(id)
+      .flatMap((p) => p.roles)
+      .join(', ');
   const as = useTalkAs();
   const { data: story, error, refetch } = useStory(id);
   const steps = useSteps(id);
@@ -115,7 +120,7 @@ export function TalkRoom({ id }: { id: string }) {
   // On a record, whoever is named comes in: anyone may be.
   const present = alone
     ? []
-    : named(story.case.record ? all.filter((w) => w.id !== me.id) : talk.others);
+    : named(story.case.record ? all.filter((w) => w.id !== me.id) : talk.others, placeText);
   const last = story.messages.at(-1);
   const readBy = last
     ? story.case.members.flatMap((m) => {
@@ -205,7 +210,11 @@ export function TalkRoom({ id }: { id: string }) {
         by: {
           id: m.actor.id,
           name: nameOf(m.actor),
-          ...(m.through && { note: t('through', { name: m.through }) }),
+          ...(m.through
+            ? { note: t('through', { name: m.through }) }
+            : m.actor.id !== me.id &&
+              story!.case.members.length > 2 &&
+              roleOf(m.actor.id) && { note: roleOf(m.actor.id) }),
           face: <Face who={who(m.actor.id)} size={28} awake />,
         },
         mine: m.actor.id === me.id,

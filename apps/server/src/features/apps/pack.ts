@@ -89,6 +89,9 @@ export async function pack(
     known.models.has(model) ? live(known.models.get(model)!) : [];
   const facts = new Set([...EVERYWHERE, ...[...held].map((a) => a.definition.result.fact)]);
   const shown = known.views.filter((v) => models.has(v.view.model));
+  // Nothing in it leads back to the company it comes from.
+  const names = new Map<string, string>();
+  const other = (_: string, id: string) => names.get(id) ?? names.set(id, randomUUID()).get(id)!;
   const file: AppFile = {
     suscito: 1,
     name: picked.name,
@@ -129,9 +132,23 @@ export async function pack(
     teams: [...teams].map((id) => {
       const d = known.teams.get(id)!.definition;
       const members = d.members.filter((m) => m.kind === 'agent' && agents.has(m.id));
-      return { id, definition: { ...d, members } };
+      const isPerson = (who: string) => d.members.some((m) => m.kind === 'person' && m.id === who);
+      // Who installs it takes the place of the people.
+      const travel = (who: string | null) =>
+        !who ? null : isPerson(who) ? INSTALLER : agents.has(who) ? who : null;
+      const above = known.teams.get(id)!.parent;
+      return {
+        id,
+        ...(above && teams.has(above) && { parent: above }),
+        definition: {
+          ...d,
+          members,
+          lead: travel(d.lead),
+          roles: d.roles.map((r) => ({ ...r, id: other('role', r.id), who: travel(r.who) })),
+        },
+      };
     }),
-    attributions: [...held].flatMap(({ definition: d, enabled }) => {
+    attributions: [...held].flatMap(({ definition: d, enabled, team, role }) => {
       const { start } = d.wake;
       const where = start?.on === 'record' ? start.where : [];
       const kept = where.filter(
@@ -144,6 +161,7 @@ export async function pack(
         {
           // Without one of its conditions it would start too often: someone completes it first.
           enabled: enabled && kept.length === where.length,
+          ...(team && teams.has(team) && { team, ...(role && { role: other('role', role) }) }),
           definition: {
             ...d,
             holder: d.holder.kind === 'person' ? { ...d.holder, id: INSTALLER } : d.holder,
@@ -169,8 +187,5 @@ export async function pack(
       };
     }),
   };
-  // Nothing in it leads back to the company it comes from.
-  const names = new Map<string, string>();
-  const other = (_: string, id: string) => names.get(id) ?? names.set(id, randomUUID()).get(id)!;
   return readApp(renamed(file, other));
 }

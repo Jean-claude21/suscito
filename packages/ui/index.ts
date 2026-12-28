@@ -13,7 +13,7 @@ export {
   isPicture,
   rowsOf,
 } from './files.tsx';
-export { clock, dayName, fullDate, lasted, money, number, size, when } from './format.ts';
+export { clock, dayName, fullDate, lasted, longDay, money, number, size, when } from './format.ts';
 export { Icon, type IconName } from './icons.tsx';
 export {
   Button,

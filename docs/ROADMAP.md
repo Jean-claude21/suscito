@@ -7,8 +7,10 @@
 
 ✅ dans `staging` · 🔨 en cours · ⏳ à faire. Rien n'est encore en production.
 
-Le 26 décembre 2026, l'ordre a changé : les modules génériques et la refonte passent devant. L'ordre
-à suivre est celui de la dernière partie.
+Le 26 décembre 2026, l'ordre a changé : les modules génériques et la refonte sont passés devant.
+
+Le 28 décembre 2026, une maquette cliquable de tout le produit a été acceptée. Elle donne les phases 1 à 6
+ci-dessous. Les phases 1 et 2 sont lancées ; les suivantes attendent l'accord de l'auteur.
 
 ## P0 · Le moteur
 
@@ -70,15 +72,71 @@ Le 26 décembre 2026, l'ordre a changé : les modules génériques et la refonte
 | [029 apps](../specs/029-apps/spec.md)                 | Une application : des modèles, des vues, un tableau de bord et les agents qui la tiennent ; elle s'exporte et s'installe                                                                                                      | ✅   |
 | [030 rich-records](../specs/030-rich-records/spec.md) | Des fiches complètes : lignes et totaux, numéro, valeurs de départ, sections et champs selon la réponse, fiche figée, pièces jointes, fiches liées, discussion ; des blocs prêts à poser                                      | ✅   |
 
-## L'ordre à suivre
+## Phase 1 · La structure et les droits
 
-1. 013 rich-talk, 025 agent-first, 017 groups, 022 views : les modules génériques, la refonte et le
-   fil de l'entreprise.
-2. 008 volume, avec la vitesse d'une réponse. La production (`staging` → `main`) vient après, avec
-   l'accord de l'auteur.
-3. 014 intelligent-ui, puis 015 wakes et 012 tools ensemble (chaque personne relie ses outils : lire
-   d'abord, écrire demande un accord).
-4. 026 briefing, 027 initiative, 028 phone.
-5. 029 apps, puis le reste.
+Tout le reste s'appuie dessus : qui est là, dans quelle équipe, avec quel rôle, et ce que chacun voit.
 
-Le premier cas réel : une équipe qui prépare et publie des contenus.
+| Spec                                    | Ce que cela apporte                                                                                                                                                                                 | État |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| [031 teams](../specs/031-teams/spec.md) | Une équipe a un responsable, des rôles, une équipe au-dessus, un objectif et ses attributions ; le rôle et l'équipe de chacun se lisent partout                                                     | ✅   |
+| 032 rights                              | Droits par équipe, par personne, par page et « ses fiches seulement » ; un agent ne donne jamais plus que ce que voit la personne qui demande ; refus clair, demande d'accès, « vérifier un droit » | ⏳   |
+| 033 menu                                | Deux barres et le moins d'entrées possible, épinglés, menu selon la personne, Administration à part                                                                                                 | ⏳   |
+| 034 organisation                        | L'organigramme dessiné depuis la structure réelle ; des projets avec objectif, étapes et membres de plusieurs équipes                                                                               | ⏳   |
+
+## Phase 2 · La discussion complète
+
+| Spec                     | Ce que cela apporte                                                                                                                                                                                                                                            | État |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| 035 who-answers          | Un agent nommé est le seul réveillé ; sinon celui qui a reçu de quoi répondre, sinon un choix, sinon l'agent du groupe ; la raison est montrée ; réponse en privé quand un présent n'a pas le droit. Seuil : 9 bonnes réponses sur 10, sur 50 vraies questions | ⏳   |
+| 036 channels-and-threads | Canaux de discussion, d'annonces et privés ; fils, réactions, épingles, votes, recherche, nouveaux messages                                                                                                                                                    | ⏳   |
+| 037 complete-messages    | Fichiers par bouton, glisser et coller, fiches jointes, message mis en forme ; modifier, copier, supprimer le sien ; arrêter un agent                                                                                                                          | ⏳   |
+| 038 voice-messages       | Des vocaux gardés avec leur texte, une réponse que l'on écoute, le résumé d'un appel dans la discussion                                                                                                                                                        | ⏳   |
+
+À la fin de la phase 2, l'auteur essaie en staging avant de lancer la suite.
+
+## Phase 3 · Des agents que l'on configure bien
+
+| Spec                       | Ce que cela apporte                                                                                                                         | État |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| 039 markdown-field         | Un seul éditeur mis en forme pour tous les longs textes : compétences, consignes, messages, pages                                           | ⏳   |
+| 040 skills                 | Importer une compétence par fichier, dossier ou lien, la relire avant de la donner ; l'agent en voit le nom et l'ouvre quand il en a besoin | ⏳   |
+| 041 agent-sheet            | La fiche d'un agent : outils, compétences, documents, consignes par parties, limites, activité                                              | ⏳   |
+| 042 approve-correct-refuse | Trois réponses à un accord : oui, non, ou « change ceci » ; l'agent rend une nouvelle version et montre ce qui a changé                     | ⏳   |
+
+## Phase 4 · Des applications solides
+
+| Spec               | Ce que cela apporte                                                                                               | État |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------- | ---- |
+| 043 pages          | Une application faite de pages qui ont un but : accueil, liste avec la fiche à côté, étapes, calendrier, planning | ⏳   |
+| 044 lists          | Filtres rapides avec leur nombre, tri, colonnes de chacun, chiffres qui ouvrent la liste qu'ils comptent          | ⏳   |
+| 045 in-and-out     | Importer un tableau sans doublon, exporter ce qui est montré, imprimer, selon les droits                          | ⏳   |
+| 046 documents      | Des documents PDF depuis une fiche : modèle, logo, couleur, taxes, envoi                                          | ⏳   |
+| 047 agent-in-pages | Un agent posé sur un bloc avec des tâches prêtes ; montrer un élément du doigt et demander                        | ⏳   |
+
+## Phase 5 · Une entreprise complète
+
+Des modèles à installer et à modifier, faits de données. Jamais du code propre à un métier.
+
+| Spec                      | Ce que cela apporte                                                                         | État |
+| ------------------------- | ------------------------------------------------------------------------------------------- | ---- |
+| 048 sales                 | Clients, contacts, affaires, suivi, catalogue, devis, factures, paiements en plusieurs fois | ⏳   |
+| 049 making-and-publishing | Commandes, planning, stock, contenus                                                        | ⏳   |
+| 050 mail                  | Les messages reçus, triés par les agents, la réponse préparée, l'envoi après accord         | ⏳   |
+| 051 relay-and-history     | Remplacer une personne absente, le journal de l'entreprise, revenir en arrière              | ⏳   |
+
+## Phase 6 · Ouvrir
+
+| Spec           | Ce que cela apporte                                                                                                             | État |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| 052 real-trial | Une vraie équipe pendant deux semaines, puis les corrections                                                                    | ⏳   |
+| 053 opening    | Comptes, pages légales, français et anglais, sécurité, sauvegardes et coûts vérifiés ; la production, avec l'accord de l'auteur | ⏳   |
+
+## Plus tard
+
+Plusieurs entrées sur les mêmes données (portail d'un client, poste d'atelier), grandes entreprises, partage de
+modèles, terminer un groupe par une décision votée si le vote de 036 ne suffit pas.
+
+## Tenir cette feuille
+
+Chaque spec passe à 🔨 quand sa branche s'ouvre et à ✅ dans la fusion qui la termine, avec ce qui a été laissé
+de côté et pourquoi.

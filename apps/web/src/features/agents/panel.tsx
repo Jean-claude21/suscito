@@ -1,11 +1,12 @@
 import { Icon, type IconName, Part, Sure } from '@kete/ui';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { call, useCompany, useDo } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { actionName, useTeam } from '../../shared/team.tsx';
 import { BriefingPart } from '../briefings/index.ts';
 import { MemoryPart } from '../memory/index.ts';
+import { Places } from './places.tsx';
 import { ReviewPart } from '../review/index.ts';
 import { PROGRAMS } from '../machines/index.ts';
 import {
@@ -26,35 +27,18 @@ export function AgentAbout({
   /** The conversation it stands beside. */
   talk?: string | undefined;
 }) {
-  const { id: company } = useCompany();
   const { work } = useTeam();
   const save = useAgentSave(agent);
   const { definition: d } = agent.agent;
   const teams = work!.teams.filter((x) => x.definition.members.some((m) => m.id === agent.id));
   return (
     <>
-      {(d.role || teams.length > 0) && (
+      {d.role && (
         <div className="who">
-          {d.role && <p>{d.role}</p>}
-          {teams.length > 0 && (
-            <p className="tx">
-              {t('in_teams', { n: teams.length })}{' '}
-              {teams.map((x, i) => (
-                <span key={x.id}>
-                  {i > 0 && ', '}
-                  <Link
-                    className="lnk"
-                    to="/c/$company/teams/$team"
-                    params={{ company, team: x.id }}
-                  >
-                    {x.definition.name}
-                  </Link>
-                </span>
-              ))}
-            </p>
-          )}
+          <p>{d.role}</p>
         </div>
       )}
+      <Places id={agent.id} />
       <Now agents={[agent.id]} talk={talk} />
       <BriefingPart agent={agent} />
       <Documents
@@ -69,7 +53,7 @@ export function AgentAbout({
         onSave={(skills) => save({ skills })}
       />
       <MemoryPart agent={agent} />
-      <Held holders={[agent.id]} />
+      <Held of={work!.attributions.filter((a) => a.definition.holder.id === agent.id)} />
       <ReviewPart agent={agent} />
       <Made agents={[agent.id]} />
       <Lately agents={[agent.id]} kind="talk" />

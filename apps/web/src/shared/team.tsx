@@ -70,12 +70,28 @@ export function useTeam() {
   const nameOf = (actor: { kind: string; id: string }) =>
     actor.kind === 'system' ? 'Suscito' : (who(actor.id)?.name ?? t('someone_gone'));
 
+  /** Where someone is, and what they do there. */
+  const placesOf = (id: string) =>
+    (work?.teams ?? [])
+      .filter((g) => isIn(g, id))
+      .map((team) => ({
+        team,
+        roles: team.definition.roles.filter((r) => r.who === id).map((r) => r.name),
+        leads: team.definition.lead === id,
+      }));
+  /** The same in a few words: `Proofreads, Contents`. */
+  const placeText = (id: string) =>
+    placesOf(id)
+      .map(({ team, roles }) => [...roles, team.definition.name].join(', '))
+      .join(' · ');
   const isIn = (team: TeamJ, id: string) => team.definition.members.some((m) => m.id === id);
 
   return {
     agents,
     teams: work?.teams ?? [],
     isIn,
+    placesOf,
+    placeText,
     people,
     all,
     who,

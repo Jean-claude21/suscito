@@ -6,13 +6,17 @@ import { t } from '../../i18n/index.ts';
 import { Face, useTeam, type Who } from '../../shared/team.tsx';
 import { Editing } from '../agents/index.ts';
 
+/** Whether a team is this one, or depends on it from near or far. */
+const isUnder = (teams: TeamJ[], id: string | null, top: string): boolean =>
+  !!id && (id === top || isUnder(teams, teams.find((g) => g.id === id)?.parent ?? null, top));
+
 export const useTeamSave = () =>
-  useDo<{ id?: string; definition: Partial<TeamDefinition> }, TeamJ>(
+  useDo<{ id?: string; definition: Partial<TeamDefinition>; parent?: string | null }, TeamJ>(
     (path, input) => call('POST', `${path}/teams`, input),
     { then: ['work', 'files'], quiet: true },
   );
 
-/** Its name, what it is for, and who is in it. */
+/** Its name, what it is for, the team above it, who is in it and who leads. */
 export function TeamForm({
   team,
   onClose,
@@ -22,13 +26,16 @@ export function TeamForm({
   onClose(): void;
   onSaved?(team: TeamJ): void;
 }) {
-  const { all } = useTeam();
+  const { all, teams } = useTeam();
   const was = team?.definition;
   const [name, setName] = useState(was?.name ?? '');
   const [purpose, setPurpose] = useState(was?.purpose ?? '');
   const [members, setMembers] = useState(was?.members ?? []);
+  const [parent, setParent] = useState(team?.parent ?? '');
+  const [lead, setLead] = useState(was?.lead ?? '');
+  const above = team ? teams.filter((g) => !isUnder(teams, g.id, team.id)) : teams;
   const save = useTeamSave();
-  const isIn = (w: Who) => members.some((m) => m.id === w.id);
+  const isIn = (w: { id: string }) => members.some((m) => m.id === w.id);
   const toggle = (w: Who) =>
     setMembers(
       isIn(w) ? members.filter((m) => m.id !== w.id) : [...members, { kind: w.kind, id: w.id }],
@@ -41,7 +48,18 @@ export function TeamForm({
         save
           .mutateAsync({
             ...(team ? { id: team.id } : {}),
-            definition: { ...was, name, purpose, members },
+            parent: parent || null,
+            definition: {
+              ...was,
+              name,
+              purpose,
+              members,
+              lead: isIn({ id: lead }) ? lead : null,
+              // Who goes leaves their roles, which wait for someone else.
+              roles: (was?.roles ?? []).map((r) =>
+                r.who && isIn({ id: r.who }) ? r : { ...r, who: null },
+              ),
+            },
           })
           .then((saved) => onSaved?.(saved))
       }
@@ -65,6 +83,18 @@ export function TeamForm({
           onChange={(e) => setPurpose(e.target.value)}
         />
       </Field>
+      {above.length > 0 && (
+        <Field label={t('team_above')} help={t('team_above_tip')}>
+          <select className="inp" value={parent} onChange={(e) => setParent(e.target.value)}>
+            <option value="">{t('no_team_above')}</option>
+            {above.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.definition.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
       <fieldset className="in">
         <legend>{t('members')}</legend>
         <div className="lines">
@@ -80,6 +110,22 @@ export function TeamForm({
           ))}
         </div>
       </fieldset>
+      {members.length > 0 && (
+        <Field label={t('leads')}>
+          <select
+            className="inp"
+            value={isIn({ id: lead }) ? lead : ''}
+            onChange={(e) => setLead(e.target.value)}
+          >
+            <option value="">{t('no_lead')}</option>
+            {all.filter(isIn).map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
     </Editing>
   );
 }

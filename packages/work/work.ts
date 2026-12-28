@@ -12,7 +12,7 @@ import { createRequests } from './requests.ts';
 import { review } from './review.ts';
 import { createStarts } from './starts.ts';
 import { leaveTalk, talkOn, membersOf, setFollows, setMembers, type TalkMember } from './talks.ts';
-import { leaveTeams, removeTeam, saveTeam, teams } from './teams.ts';
+import { leaveTeams, removeTeam, teams } from './teams.ts';
 import { createTrials } from './trials.ts';
 import { createWatches } from './watches.ts';
 import { createWords } from './words.ts';
@@ -75,7 +75,7 @@ export function createWork({
     forget: lessons.forget,
     learned: lessons.learned,
     teams,
-    saveTeam,
+    saveTeam: holders.saveTeam,
     removeTeam,
     leaveTeams,
     attributions: holders.attributions,
@@ -89,6 +89,8 @@ export function createWork({
       words.inTalk(tx, id, () => setFollows(tx, id, who, follows)),
     leaveTalk: (tx: Scoped, id: string, who: string) =>
       words.inTalk(tx, id, () => leaveTalk(tx, id, who)),
+    peopleNames: async (tx: Scoped, ids: string[]) =>
+      (await peopleNames?.(tx, ids)) ?? new Map<string, string>(),
     membersOf,
     present: words.present,
     seen: words.seen,

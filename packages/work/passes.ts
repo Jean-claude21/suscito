@@ -124,7 +124,7 @@ export function createPasses({
       attribution: run.attribution
         ? await definitionOf(tx, run.attribution, run.attributionVersion!)
         : null,
-      teams: await teamsOf(tx, run.agent!),
+      teams: await teamsOf(tx, { kind: 'agent', id: run.agent! }),
       colleagues: await agents(tx),
       /** In a talk: who is there. */
       present: await present(tx, held.members),
