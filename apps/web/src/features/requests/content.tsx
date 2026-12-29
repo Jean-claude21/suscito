@@ -45,7 +45,7 @@ const Mail = ({ values }: { values: Values }) => (
     <p>
       <b>{String(values.subject ?? '')}</b>
     </p>
-    <p className="said">{String(values.text ?? '')}</p>
+    <p className="asis">{String(values.text ?? '')}</p>
   </div>
 );
 

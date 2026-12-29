@@ -87,7 +87,7 @@ export function LessonDialog({
             {agent && <Whose name={agent.name} value={whose} onChange={setWhose} />}
           </>
         ) : (
-          <p className="said">{text}</p>
+          <p className="asis">{text}</p>
         )}
         {lesson && (
           <div className="tx">

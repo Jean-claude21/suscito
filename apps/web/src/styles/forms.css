@@ -101,7 +101,7 @@ label:has(> input[type='radio']),
   overflow-wrap: anywhere;
 }
 /* Words shown as they were written, or as they will leave: with their lines. */
-.said {
+.asis {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

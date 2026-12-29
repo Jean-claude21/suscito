@@ -139,7 +139,7 @@ export function Shown({
           {value as string}
         </a>
       ) : (
-        <span className="said">{value as string}</span>
+        <span className="asis">{value as string}</span>
       );
   }
 }

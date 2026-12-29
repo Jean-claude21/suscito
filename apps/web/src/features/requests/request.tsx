@@ -130,7 +130,7 @@ function Answered({ ask }: { ask: AskJ }) {
     return (
       <>
         <p className="tx">{t('change_asked')}</p>
-        <p className="said">{text}</p>
+        <p className="asis">{text}</p>
         {next && (
           <Link
             className="lnk"
@@ -144,7 +144,7 @@ function Answered({ ask }: { ask: AskJ }) {
     );
   return (
     <>
-      {text && <p className="said">{text}</p>}
+      {text && <p className="asis">{text}</p>}
       {piece && given !== undefined && <PieceShown piece={piece} value={given} />}
     </>
   );

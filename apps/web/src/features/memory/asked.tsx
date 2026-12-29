@@ -38,7 +38,7 @@ export function LessonContent({ ask }: { ask: AskJ }) {
   const body = ask.body as unknown as Body;
   return (
     <>
-      <p className="said">{body.title}</p>
+      <p className="asis">{body.title}</p>
       <Around body={body} />
     </>
   );

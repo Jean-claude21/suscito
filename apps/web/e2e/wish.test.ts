@@ -76,7 +76,7 @@ test('1 to 5. three answers; each version says what moved; one may write it ones
     'Ne pas envoyer',
   ]);
   // As it will leave: with its lines.
-  expect(await it.locator('.said').innerText()).toBe(TEXT);
+  expect(await it.locator('.asis').innerText()).toBe(TEXT);
   await shot(page, 'wish-three');
 
   // Nothing but the keyboard: asked, left, and back where one was.
