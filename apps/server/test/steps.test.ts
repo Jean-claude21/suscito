@@ -101,7 +101,8 @@ describe.skipIf(!url)('steps nobody holds, from one company to another', () => {
     expect(world?.errors).toEqual([]);
   });
 
-  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  const day = (n: number) =>
+    new Date(Date.now() + n * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
 
   test('11 and 13. they work where they are installed, and a record says what comes next', async () => {
     const { status, body } = await ada.post(`${at}/apps/pack`, { name: 'Visits', models });

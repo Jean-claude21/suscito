@@ -8,7 +8,8 @@ import { fakeReader } from './reader.ts';
 import { createWorld, type Person, until, type World } from './world.ts';
 
 const url = testDatabaseUrl();
-const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const day = (n: number) =>
+  new Date(Date.now() + n * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
 
 /** Ada manages, Bea leads the team, Cyd is in one below it, Dan in none, Eve only reads. */
 describe.skipIf(!url)('goals', () => {
