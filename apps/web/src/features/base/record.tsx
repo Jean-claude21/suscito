@@ -21,6 +21,7 @@ import { RecordTalk } from '../talks/index.ts';
 import { isFrozen, isShown } from '@kete/base/form';
 import { Face, useTeam } from '../../shared/team.tsx';
 import { Shown } from './values.tsx';
+import { PaperLink } from '../papers/index.ts';
 import { useMay } from '../../shared/rights.ts';
 import { Closed } from '../rights/index.ts';
 import { live } from './live.ts';
@@ -122,9 +123,11 @@ function RecordActs({ record, model, onGone }: { record: EntryJ; model: ModelJ; 
   const unsure = live(model).filter(
     (f) => record.values[f.key] !== undefined && UNSURE.includes(record.sources[f.key]?.how ?? ''),
   );
-  if (!mayWork) return null;
+  const paper = <PaperLink model={model.id} record={record.id} />;
+  if (!mayWork) return paper;
   return (
     <>
+      {paper}
       {unsure.length > 1 && (
         <Button busy={confirm.busy} onClick={() => confirm.go(unsure.map((f) => f.key))}>
           {t('confirm_all')}

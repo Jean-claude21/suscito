@@ -13,6 +13,7 @@
     "@kete/base": "workspace:*",
     "@kete/core": "workspace:*",
     "@kete/files": "workspace:*",
+    "@kete/paper": "workspace:*",
     "@kete/pieces": "workspace:*",
     "@kete/push": "workspace:*",
     "@kete/tools": "workspace:*",

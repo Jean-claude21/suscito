@@ -1,0 +1,106 @@
+/* A document, and what is said or set beside it. */
+.paper2 {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  min-height: 0;
+}
+.paper2-p {
+  overflow: auto;
+  padding: 30px;
+  background: var(--bg);
+}
+.paper2 > aside {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  overflow: auto;
+  border-left: 1px solid var(--b1);
+  padding: 20px;
+}
+.paper2 > aside h2 {
+  margin: 0;
+  font-size: 14px;
+}
+.paper2 > aside > .btn {
+  align-self: flex-start;
+}
+.sheets2 {
+  display: grid;
+  gap: 22px;
+  max-width: 760px;
+  margin: 0 auto;
+}
+/* Paper is white, whatever the light of the screen. */
+.sheets2 svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #fff;
+  box-shadow: 0 1px 3px #0003;
+  font-family: Inter, sans-serif;
+}
+.sent2 {
+  display: grid;
+  gap: 16px;
+}
+.sent2 li {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  overflow-wrap: anywhere;
+}
+.sent2 li > span {
+  color: var(--t2);
+  font-size: 13px;
+}
+.with2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.shows2 {
+  display: grid;
+  margin-top: 4px;
+}
+.shows2 li {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+}
+.shows2 .yes {
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+}
+.clr2 {
+  width: 84px;
+  height: 38px;
+  padding: 4px;
+}
+.narrow2 {
+  max-width: 380px;
+}
+@media (max-width: 860px) {
+  .paper2 {
+    display: block;
+    overflow: auto;
+  }
+  .paper2-p {
+    overflow: visible;
+    padding: 14px;
+  }
+  .paper2 > aside {
+    overflow: visible;
+    border-top: 1px solid var(--b1);
+    border-left: 0;
+  }
+  .shows2 li {
+    min-height: 44px;
+  }
+  .shows2 .ib {
+    width: 40px;
+    height: 40px;
+  }
+}

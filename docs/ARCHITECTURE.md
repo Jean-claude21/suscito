@@ -19,6 +19,7 @@ flowchart BT
   agents[agents, ACP] --> core
   server[apps/server] --> work
   server --> files
+  server --> paper
   server --> tools
   server --> push
   server --> views
@@ -49,6 +50,7 @@ chaque module n'expose que `index.ts` et ce qu'il ouvre au navigateur (`IN_BROWS
 | `base`           | un espace, un accès (niveau, champs cachés)                  | modèles, fiches, historique, annonce des changements                           |
 | `work`           | une base, une façon de prévenir                              | dossiers, travaux à faire, demandes, faits                                     |
 | `files`          | un espace, un rangement (écrire, lire, retirer)              | des fichiers, leurs endroits, leur texte                                       |
+| `paper`          | un document décrit                                           | des pages dessinées, et le même document en PDF                                |
 | `tools`          | une base, une clé pour chiffrer, le nom de l'application     | les services reliés, ce qui y est permis, leurs réponses                       |
 | `push`           | une base, un secret, une façon d'atteindre le monde          | les appareils d'une personne, prévenus par un message chiffré                  |
 | `agents`         | une commande d'agent, une porte MCP, une consigne            | le déroulé et la fin d'un passage                                              |

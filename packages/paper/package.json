@@ -1,0 +1,20 @@
+{
+  "name": "@kete/paper",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Lays a document out on pages, and writes it as a PDF.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "pdfkit": "^0.21.0"
+  },
+  "devDependencies": {
+    "@types/pdfkit": "^0.17.0",
+    "unpdf": "^3.1.0"
+  }
+}

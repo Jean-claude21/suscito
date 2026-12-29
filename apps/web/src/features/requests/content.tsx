@@ -1,10 +1,10 @@
 // What is asked, as one reads it before deciding.
 import { Markdown } from '@kete/ui';
-import type { Values } from '@kete/base';
+import type { Field, Values } from '@kete/base';
 import type { AskJ } from '../../shared/api.ts';
 import { has, t } from '../../i18n/index.ts';
 import { ToolInput } from '../tools/index.ts';
-import { ValueList } from '../base/index.ts';
+import { Shown, ValueList } from '../base/index.ts';
 import { AccessContent } from '../rights/index.ts';
 import { LessonContent } from '../memory/index.ts';
 import { type Body, isTool } from './body.ts';
@@ -29,7 +29,7 @@ function Whole({ ask }: { ask: AskJ }) {
   if (ask.kind === 'action' && isTool(body)) return <ToolInput values={body.values ?? {}} />;
   if (ask.kind === 'trouble') return <Trouble body={body} />;
   if (ask.kind === 'action' && body.action === 'send_message')
-    return <Mail values={body.values ?? {}} />;
+    return <Mail values={body.values ?? {}} fields={body.fields} />;
   return (
     <>
       {body.purpose && <Markdown text={body.purpose} hand />}
@@ -40,12 +40,19 @@ function Whole({ ask }: { ask: AskJ }) {
   );
 }
 
-const Mail = ({ values }: { values: Values }) => (
+/** What goes with it, to be opened before one says yes. */
+export const With = ({ values, fields = [] }: { values: Values; fields?: Field[] | undefined }) =>
+  fields.map(
+    (f) =>
+      f.kind === 'file' && values[f.key] && <Shown key={f.key} field={f} value={values[f.key]} />,
+  );
+const Mail = ({ values, fields }: { values: Values; fields?: Field[] | undefined }) => (
   <div className="mail">
     <p>
       <b>{String(values.subject ?? '')}</b>
     </p>
     <p className="asis">{String(values.text ?? '')}</p>
+    <With values={values} fields={fields} />
   </div>
 );
 
@@ -56,7 +63,12 @@ function Trouble({ body }: { body: Body }) {
   return (
     <>
       <p>{t(has(key) ? key : 'problem_agent_error')}</p>
-      {body.values && (tool ? <ToolInput values={body.values} /> : <Mail values={body.values} />)}
+      {body.values &&
+        (tool ? (
+          <ToolInput values={body.values} />
+        ) : (
+          <Mail values={body.values} fields={body.fields} />
+        ))}
       {body.detail && (
         <details>
           <summary>{t('technical_detail')}</summary>

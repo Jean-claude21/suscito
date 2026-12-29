@@ -11,6 +11,7 @@ import { limitContext, limitsOf, reachFor } from './features/rights/index.ts';
 import { serviceTools, USE_TOOL, useTool } from './features/tools/index.ts';
 import { createNews, createNotices } from './features/notices/index.ts';
 import { fileTools, joinedFiles } from './features/files/index.ts';
+import { PAPER_SEEN, paperTools } from './features/papers/index.ts';
 import { skillDocuments } from './features/skills/index.ts';
 import { createSorting } from './features/work/index.ts';
 import type { Reader } from './platform/reader.ts';
@@ -26,11 +27,15 @@ const ACTIONS = [
       { kind: 'text', key: 'to', label: 'To', format: 'email', required: true },
       { kind: 'text', key: 'subject', label: 'Subject', required: true },
       { kind: 'text', key: 'text', label: 'Text', long: true, required: true },
+      { kind: 'file', key: 'files', label: 'Files', multiple: true },
     ]),
     others: [{ name: 'draft', told: 'kept as a draft by a person: it was not sent' }],
   },
   USE_TOOL,
 ];
+
+/** What a service takes in one e-mail, once written in letters. */
+const JOINED_SIZE = 25 * 2 ** 20;
 
 const dayIn = (timeZone: string) =>
   new Date().toLocaleDateString('sv', { timeZone, dateStyle: 'short' });
@@ -99,7 +104,8 @@ export function createEngine(options: EngineOptions) {
     store,
     visible: `case p.on_kind when 'case' then exists (select 1 from cases c where c.id::text = p.on_id)
       when 'message' then false when 'run' then false
-      when 'record' then ${IN_REACH} when 'joined' then ${IN_REACH} else true end`,
+      when 'record' then ${IN_REACH} when 'joined' then ${IN_REACH}
+      when 'paper' then ${PAPER_SEEN} else true end`,
   });
   const joined = joinedFiles(files);
   const tools = createTools(
@@ -107,6 +113,7 @@ export function createEngine(options: EngineOptions) {
     base,
     [
       fileTools(files, base, work),
+      paperTools(base, files, work),
       recordContext(base, joined),
       limitContext(base, work, options.publicUrl),
       peopleTools,
@@ -289,12 +296,14 @@ export function createEngine(options: EngineOptions) {
     const replyTo = await mailOf(space);
     let end: Parameters<typeof work.ended>[2];
     try {
+      const joined = await inSpace(db, space, (tx) => joinedTo(tx, action));
       await mailer.send({
         to: to!,
         subject: subject!.includes(mark) ? subject! : `${subject} ${mark}`,
         text: text!,
         ...(replyTo ? { replyTo } : {}),
         key: `action:${id}`,
+        ...(joined.length && { files: joined }),
       });
       end = { state: 'done' };
     } catch (error) {
@@ -304,6 +313,21 @@ export function createEngine(options: EngineOptions) {
       };
     }
     await inSpace(db, space, (tx) => work.ended(tx, id, end));
+  }
+
+  /** The files that leave with an e-mail. One that is gone stops it: it would say what is not there. */
+  async function joinedTo(tx: Scoped, action: Action) {
+    const ids = [(action.input as { files?: string[] }).files ?? []].flat();
+    const all = [];
+    let size = 0;
+    for (const id of ids) {
+      const file = await files.get(tx, id).catch(() => undefined);
+      if (!file) throw new NotSent('a file to join is gone');
+      size += file.size;
+      if (size > JOINED_SIZE) throw new NotSent('the files to join are too heavy');
+      all.push({ name: file.name, bytes: await files.bytes(tx, id) });
+    }
+    return all;
   }
 
   /** Nothing leaves: the text is a document of the matter, to be sent by hand or never. */

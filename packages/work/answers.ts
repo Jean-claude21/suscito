@@ -106,6 +106,13 @@ export function createAnswers({
           if (way !== null && !kind.others?.some((o) => o.name === way))
             throw new KeteError('bad_answer', 400);
           if (given.values && kind.inner) throw new KeteError('bad_answer', 400);
+          // Files are taken off by hand, never added: nobody checked that this person may give them.
+          for (const f of kind.fields) {
+            const held = [action.input[f.key] ?? []].flat() as unknown[];
+            const kept = [given.values?.[f.key] ?? []].flat() as unknown[];
+            if (f.kind === 'file' && kept.some((id) => !held.includes(id)))
+              throw new KeteError('bad_answer', 400);
+          }
           const input = given.values
             ? checked(kind.fields, { ...action.input, ...given.values })
             : action.input;

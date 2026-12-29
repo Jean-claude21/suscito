@@ -333,10 +333,8 @@ describe.skipIf(!url)('a company from before pages', () => {
         `insert into apps (space_id, name, made, installed_by) values ($1, 'Content', $2, $3)`,
         [works, JSON.stringify(made), ada],
       );
-      expect(await runMigrations(db, MIGRATIONS)).toEqual([
-        'app/0013_pages.sql',
-        'app/0014_looks.sql',
-      ]);
+      const since = (await readdir(mine.dir)).filter((f) => f >= '0013').map((f) => `app/${f}`);
+      expect(await runMigrations(db, MIGRATIONS)).toEqual(since.sort());
       const { rows } = await db.query<any>(
         'select name, icon, made, pages from apps order by name',
       );
