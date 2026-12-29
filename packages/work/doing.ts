@@ -18,7 +18,8 @@ import {
 } from '@kete/base';
 import { KeteError, type Scoped } from '@kete/core';
 import type { z } from 'zod';
-import { type Attribution, type Does, type FactRef, type From, MADE } from './domain.ts';
+import { type Attribution, type Does, type FactRef, type From } from './domain.ts';
+import { MADE, modelBefore } from './path.ts';
 import type { ActionKind, Fact, HeldAttribution, Kit, Run } from './model.ts';
 
 const ALL: Access = { level: 'manage' };
@@ -82,25 +83,6 @@ export function createDoing({ base, kinds, zoneOf }: Kit) {
   const alive = async (tx: Scoped) =>
     new Map((await base.models(tx, ALL)).map((m) => [m.id, m] as const));
   const live = (m: Model | undefined) => (m?.fields ?? []).filter((f) => !f.archived) as Field[];
-
-  /** The model of the record a step starts from. Undefined when there is none, or several. */
-  function modelBefore(
-    { wake }: Attribution,
-    held: HeldAttribution[],
-    passed: string[] = [],
-  ): string | undefined {
-    const from = new Set<string | undefined>();
-    if (wake.start) from.add(wake.start.on === 'record' ? wake.start.model : undefined);
-    for (const name of wake.facts) {
-      if (passed.includes(name)) continue;
-      const before = held.find((a) => a.definition.result.fact === name)?.definition;
-      const link = before?.does && before.result.fields.find((f) => f.key === MADE);
-      if (link) from.add(link.kind === 'link' && !link.multiple ? link.model : undefined);
-      // Someone did it about a record: it is still about this one.
-      else from.add(before && modelBefore(before, held, [...passed, name]));
-    }
-    return from.size === 1 ? [...from][0] : undefined;
-  }
 
   /** Refuses what could never work, and says what the step will give. */
   async function check(

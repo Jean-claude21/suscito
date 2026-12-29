@@ -12,3 +12,5 @@ create index runs_waiting on runs (not_before) where state = 'waiting';
 create index runs_source on runs (attribution_id, source) where source is not null;
 -- The steps nobody holds that led to it, one after the other, without anyone in between.
 alter table cases add column chain uuid[] not null default '{}';
+-- What goes on about one record.
+create index facts_record on facts (space_id, (values ->> 'record')) where values ? 'record';

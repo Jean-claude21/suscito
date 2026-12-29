@@ -34,6 +34,15 @@ export function baseRoutes(co: App, services: Services) {
   co.get('/records/:id', async (c) =>
     c.json(await here(c, (tx) => base.get(tx, access(c), id(c)))),
   );
+  /** What is asked about it, and what is to come of it. */
+  co.get('/records/:id/next', async (c) =>
+    c.json(
+      await here(c, async (tx) => {
+        await base.get(tx, access(c), id(c));
+        return work.around(tx, id(c));
+      }),
+    ),
+  );
   co.get('/records/:id/linked', async (c) =>
     c.json(await here(c, (tx) => base.linked(tx, access(c), id(c)))),
   );

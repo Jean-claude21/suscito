@@ -49,9 +49,6 @@ export const AgentDefinition = z.object({
 });
 export type AgentDefinition = z.infer<typeof AgentDefinition>;
 
-/** What a step that nobody holds gives: the record it made or changed. */
-export const MADE = 'record';
-
 /** What the engine itself publishes when it is not a message that starts the work. */
 export const RECORD_MOVED = 'record_moved';
 export const HOUR_CAME = 'hour_came';
@@ -72,6 +69,7 @@ export type Start = z.infer<typeof Start>;
 /** Nobody: the engine does it as soon as it is woken. */
 const Auto = z.object({ kind: z.literal('auto'), id: z.literal('auto').default('auto') });
 export const Holder = z.discriminatedUnion('kind', [...Someone.options, Auto]);
+export type Holder = z.infer<typeof Holder>;
 
 const Key = z.string().max(40);
 /** Where a value comes from. A field is read on the record the step starts from. */

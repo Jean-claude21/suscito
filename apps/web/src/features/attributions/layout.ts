@@ -5,6 +5,8 @@ export interface Node {
   holder: string;
   wakes: string[];
   gives: string;
+  /** Those it wakes by what it writes in a table. */
+  through?: string[];
 }
 export interface Place {
   x: number;
@@ -20,8 +22,10 @@ export interface Wire {
 export const BOX = { height: 90, fact: 24, pitch: 156, top: 14 };
 
 export const takers = (nodes: Node[], fact: string) => nodes.filter((n) => n.wakes.includes(fact));
-const before = (nodes: Node[], n: Node) =>
-  nodes.filter((o) => o !== n && n.wakes.includes(o.gives));
+const leads = (a: Node, b: Node) => b.wakes.includes(a.gives) || !!a.through?.includes(b.id);
+/** What comes after one: woken by what it gives, or by what it writes. */
+export const after = (nodes: Node[], n: Node) => nodes.filter((o) => leads(n, o));
+const before = (nodes: Node[], n: Node) => nodes.filter((o) => o !== n && leads(o, n));
 
 /** How far down each one is: after what wakes it, and never two on the same place of a lane. */
 export function rowsOf(nodes: Node[]): Map<string, number> {
@@ -50,7 +54,7 @@ export function rowsOf(nodes: Node[]): Map<string, number> {
   }
   // A source sits just above what it wakes, so its wire stays short.
   for (const n of nodes.filter((o) => !before(nodes, o).length)) {
-    const next = takers(nodes, n.gives).map((b) => rows.get(b.id)!);
+    const next = after(nodes, n).map((b) => rows.get(b.id)!);
     const at = rows.get(n.id)!;
     let row = next.length ? Math.min(...next) - 1 : at;
     while (row > at && taken.has(place(n, row))) row--;
@@ -93,7 +97,7 @@ export function layout(nodes: Node[], lanes: string[], width: number) {
   const tracks = new Map<number, string[]>();
   const channels = new Map<number, number>();
   for (const a of nodes)
-    for (const b of takers(nodes, a.gives)) {
+    for (const b of after(nodes, a)) {
       if (a === b) continue;
       const s = places.get(a.id)!;
       const e = places.get(b.id)!;
@@ -142,16 +146,20 @@ export function layout(nodes: Node[], lanes: string[], width: number) {
   return { lane, box: lane - 30, places, wires, width: lane * lanes.length, height };
 }
 
-/** Follows one event, step by step, each attribution once. */
-export function trail(nodes: Node[], fact: string): { id: string; from: string | null }[] {
+/** Follows one event, or what comes `first`, step by step, each attribution once. */
+export function trail(
+  nodes: Node[],
+  fact: string,
+  first = takers(nodes, fact),
+): { id: string; from: string | null }[] {
   const out: { id: string; from: string | null }[] = [];
-  const queue = takers(nodes, fact).map((n) => ({ id: n.id, from: null as string | null }));
+  const queue = first.map((n) => ({ id: n.id, from: null as string | null }));
   while (queue.length) {
     const step = queue.shift()!;
     if (out.some((o) => o.id === step.id)) continue;
     out.push(step);
-    const gives = nodes.find((n) => n.id === step.id)!.gives;
-    queue.push(...takers(nodes, gives).map((n) => ({ id: n.id, from: step.id })));
+    const own = nodes.find((n) => n.id === step.id)!;
+    queue.push(...after(nodes, own).map((n) => ({ id: n.id, from: step.id })));
   }
   return out;
 }
@@ -164,8 +172,7 @@ export function doubts(nodes: Node[], outside: string[]): Doubt[] {
   for (const n of nodes)
     for (const fact of n.wakes) if (!given.has(fact)) found.push({ id: n.id, kind: 'dead', fact });
   const loop = nodes.find((n) => {
-    const after = trail(nodes, n.gives);
-    return after.some((s) => s.id === n.id);
+    return trail(nodes, n.gives, after(nodes, n)).some((s) => s.id === n.id);
   });
   if (loop) found.push({ id: loop.id, kind: 'loop' });
   return found;

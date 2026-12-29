@@ -2,7 +2,8 @@
 import type { Base, Values } from '@kete/base';
 import { KeteError, type Scoped } from '@kete/core';
 import { createDoing, fieldsOfFact, within } from './doing.ts';
-import { type Attribution, type FactRef, latest, MADE, RECORD_MOVED } from './domain.ts';
+import { type Attribution, type FactRef, latest, RECORD_MOVED } from './domain.ts';
+import { MADE } from './path.ts';
 import { dueAt } from './due.ts';
 import type { Holders } from './holders.ts';
 import { type Case, type Fact, type Kit, type Run, TURNS } from './model.ts';

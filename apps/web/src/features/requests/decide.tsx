@@ -24,7 +24,7 @@ const proseOf = (body: Body) => hasProse(isTool(body) ? toolValues(body.values) 
 export function Decide({ ask }: { ask: AskJ }) {
   const body = ask.body as Body;
   // Someone who holds the work fills it at once; what an agent prepared is read first.
-  const byHand = ask.kind === 'result' && !ask.agent;
+  const byHand = ask.kind === 'result' && !ask.agent && !body.step;
   const [values, setValues] = useState<Values>(body.values ?? {});
   const [editing, edit] = useState(byHand);
   const [wishing, wish] = useState(false);
@@ -198,7 +198,7 @@ export function Decide({ ask }: { ask: AskJ }) {
               <Button kind="pri" busy={busy} onClick={() => send('retry')}>
                 {t('try_again')}
               </Button>
-              <Button onClick={() => wish(true)}>{t('retry_with')}</Button>
+              {!!agent && <Button onClick={() => wish(true)}>{t('retry_with')}</Button>}
               {!!body.fields?.length && (
                 <Button onClick={() => edit(true)}>{t('do_it_myself')}</Button>
               )}
@@ -215,7 +215,7 @@ export function Decide({ ask }: { ask: AskJ }) {
               </Button>
             ) : (
               <Button kind="pri" busy={busy} onClick={() => accept()}>
-                {mail ? t('send') : t('accept')}
+                {t(mail ? 'send' : body.step ? 'do_it' : 'accept')}
               </Button>
             )}
             {again && !editing && (
@@ -232,7 +232,7 @@ export function Decide({ ask }: { ask: AskJ }) {
                 {otherName(other)}
               </Button>
             ))}
-            {!again && byMe && !byHand && !editing && (
+            {!again && byMe && !byHand && !editing && !!body.fields?.length && (
               <Button onClick={() => edit(true)}>{t('correct_myself')}</Button>
             )}
             {editing && !byHand && (
@@ -240,9 +240,9 @@ export function Decide({ ask }: { ask: AskJ }) {
                 {t('cancel')}
               </Button>
             )}
-            {['action', 'change'].includes(ask.kind) && !editing && (
+            {(['action', 'change'].includes(ask.kind) || body.step) && !editing && (
               <Button kind="gh" busy={busy} onClick={() => send('refuse')}>
-                {mail ? t('do_not_send') : t('refuse')}
+                {t(mail ? 'do_not_send' : body.step ? 'do_not_do' : 'refuse')}
               </Button>
             )}
           </>

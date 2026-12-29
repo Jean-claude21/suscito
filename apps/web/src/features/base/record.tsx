@@ -21,7 +21,7 @@ import { fullDate, t, when } from '../../i18n/index.ts';
 import { Effects } from '../requests/index.ts';
 import { RecordTalk } from '../talks/index.ts';
 import { isFrozen, isShown } from '@kete/base/form';
-import { Face, useTeam } from '../../shared/team.tsx';
+import { AUTO, Face, useTeam } from '../../shared/team.tsx';
 import { Shown } from './values.tsx';
 import { PaperLink } from '../papers/index.ts';
 import { useMay } from '../../shared/rights.ts';
@@ -29,6 +29,7 @@ import { Closed } from '../rights/index.ts';
 import { live } from './live.ts';
 import { Joined, LinkedRecords } from './around-record.tsx';
 import { sectioned } from './drafts.ts';
+import { NextSteps } from './next-steps.tsx';
 import { RecordForm } from './record-form.tsx';
 
 /** Each value of a record, and where it comes from. */
@@ -250,6 +251,7 @@ export function RecordSheet({
         </div>
       </header>
       <Frozen record={record} model={model} />
+      <NextSteps record={id} />
       <RecordValues record={record} model={model} brief numbered />
       <Joined record={record} model={model} />
       <LinkedRecords record={record} />
@@ -355,6 +357,7 @@ export function Record() {
           <div className="col w">
             <Marks record={record} model={model} />
             <Frozen record={record} model={model} />
+            <NextSteps record={id} />
             <RecordValues record={record} model={model} numbered />
             <Joined record={record} model={model} />
             <LinkedRecords record={record} />
@@ -407,7 +410,7 @@ export function History({ record }: { record?: string }) {
     <ul className="hist">
       {changes.map((c) => (
         <li key={c.id}>
-          <Face who={who(c.actor.id)} size={22} awake />
+          <Face who={c.via === 'step' ? AUTO : who(c.actor.id)} size={22} awake />
           <details>
             <summary>
               <b>{nameOf(c.actor)}</b>

@@ -1,4 +1,5 @@
-export { Input } from './inputs.tsx';
+export { Control, Input } from './inputs.tsx';
+export { takes } from './kinds.ts';
 export { fieldLabel, RecordLink, RecordName, Shown, TriedRecords, ValueList } from './values.tsx';
 export { begin, complete, Filter } from './filter.tsx';
 export { inWords } from './in-words.ts';

@@ -18,6 +18,11 @@ export interface Body {
   values?: Values;
   effects?: Json<Effect>[];
   piece?: Piece;
+  /** What a step would do by itself, once agreed. */
+  step?: { does: 'make' | 'change'; model: string; record?: string; titles: string[] };
+  /** Why a step could not write. */
+  code?: string;
+  details?: Record<string, unknown>;
   /** What may be done instead of the action. */
   others?: string[];
   /** Theirs alone to decide: it is done in their name. */

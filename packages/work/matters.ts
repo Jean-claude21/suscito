@@ -1,17 +1,8 @@
 // A case and what is known in it: a fact wakes whoever waits for it, and takes back what rested on the old one.
 import { isDeepStrictEqual } from 'node:util';
-import type { Base, Values } from '@kete/base';
+import type { Values } from '@kete/base';
 import { type Actor, KeteError, type Scoped } from '@kete/core';
-import {
-  Attribution,
-  type FactRef,
-  latest,
-  MADE,
-  RECORD_MOVED,
-  standing,
-  wakeKey,
-  wakeUp,
-} from './domain.ts';
+import { type FactRef, latest, standing, wakeKey, wakeUp } from './domain.ts';
 import { createSteps, type Happened, type Held, type Taken } from './steps.ts';
 import { note } from './tried.ts';
 import type { Holders } from './holders.ts';
@@ -19,19 +10,7 @@ import type { Requests } from './requests.ts';
 import { type Case, type Fact, type Run, TURNS, CASE, FACT, RUN, json, type Kit } from './model.ts';
 
 export function createMatters(kit: Kit & Holders & Requests) {
-  const {
-    base,
-    kinds,
-    zoneOf,
-    attributions,
-    signal,
-    presentPlan,
-    definitionOf,
-    agent,
-    ask,
-    trouble,
-    withdraw,
-  } = kit;
+  const { signal, presentPlan, definitionOf, agent, ask, trouble, withdraw } = kit;
   /** Holds the case until the transaction ends: what happens in one case happens in order. */
   async function lockCase(tx: Scoped, id: string): Promise<Held> {
     const { rows } = await tx.query<Held>(

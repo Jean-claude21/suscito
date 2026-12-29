@@ -52,7 +52,7 @@ export function Steps({ story }: { story: Story }) {
             <span className="kd" />
             <div>
               <div className="kh">
-                <Face who={team.who(a.definition.holder.id)} size={24} />
+                <Face who={team.holding(a.definition.holder.id)} size={24} />
                 <span>
                   <b>{a.definition.name}</b>
                   <i>
@@ -158,7 +158,8 @@ function RunStep({ run, story }: { run: RunJ; story: Story }) {
   const given = story.facts.filter((f) => f.run === run.id);
   const acted = story.actions.filter((a) => a.run === run.id);
   const old = run.standing === 'stale' || run.state === 'dropped';
-  const holder = team.who(run.agent ?? given[0]?.actor.id ?? attribution?.definition.holder.id);
+  const by = attribution?.definition.does ? 'auto' : attribution?.definition.holder.id;
+  const holder = team.holding(run.agent ?? (by === 'auto' ? by : (given[0]?.actor.id ?? by)));
   const state = old ? 'old' : run.state;
   const waits = comesBack(run);
   const problem = run.problem && `problem_${run.problem}`;
@@ -233,7 +234,7 @@ function RunStep({ run, story }: { run: RunJ; story: Story }) {
             )}
           </dl>
         </details>
-        {waits && <Return run={run} talk={story.case.id} />}
+        {(waits || run.state === 'waiting') && <Return run={run} talk={story.case.id} />}
         {!old && problem && run.state !== 'done' && (
           <p className="warn">{t(has(problem) ? problem : 'problem_agent_error')}</p>
         )}
