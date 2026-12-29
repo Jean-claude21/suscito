@@ -5,7 +5,7 @@ import { call, type Member, type Role, useCompany, useDo, useMembers } from '../
 import { t } from '../../i18n/index.ts';
 import { PersonFace } from '../../shared/face.tsx';
 import { PersonRights, Rights } from '../rights/index.ts';
-import { Apps } from '../apps/index.ts';
+import { AllTables } from '../setup/index.ts';
 import { ReviewAll } from '../review/index.ts';
 import { History } from '../base/index.ts';
 import { ADMIN_PAGES } from './pages.ts';
@@ -30,8 +30,8 @@ export function Administration() {
             <Rights />
           ) : show === 'agents' ? (
             <ReviewAll />
-          ) : show === 'apps' ? (
-            <Apps />
+          ) : show === 'tables' ? (
+            <AllTables />
           ) : (
             <>
               <p className="lead">{t('journal_tip')}</p>

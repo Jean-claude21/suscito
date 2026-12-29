@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useCompany } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
+import { useMay } from '../../shared/rights.ts';
 import { useTeam } from '../../shared/team.tsx';
 import { ProjectForm } from '../projects/index.ts';
 import { TeamForm } from '../teams/index.ts';
@@ -15,6 +16,7 @@ import { Add } from './line.tsx';
 export function InCompany() {
   const { id: company, mayManage } = useCompany();
   const { teams, work } = useTeam();
+  const { seesCases } = useMay();
   const going = (work?.projects ?? []).filter((p) => !p.definition.ended);
   const rows = useRows();
   const go = useNavigate();
@@ -28,6 +30,7 @@ export function InCompany() {
       <Set>
         {line('map', t('nav_organisation'), 'diagram')}
         {line('users', t('people_and_agents'), 'teams', page === 'teams' && !which)}
+        {seesCases && line('folder', t('nav_cases'), 'cases')}
       </Set>
       {(teams.length > 0 || mayManage) && (
         <Set

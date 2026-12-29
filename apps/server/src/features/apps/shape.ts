@@ -1,7 +1,7 @@
 // The file of an application: what it holds, and how its parts name one another.
 import { type Condition, type Field, Freeze, ModelFields, Rules } from '@kete/base';
 import { KeteError } from '@kete/core';
-import { View } from '@kete/views';
+import { onBoard, Page, View } from '@kete/views';
 import { AgentDefinition, Attribution, read, SkillInput, TeamDefinition } from '@kete/work';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -12,11 +12,16 @@ export const INSTALLER = 'installer';
 /** What happens in any company, whoever does the work. */
 export const EVERYWHERE = ['message'];
 
+export const Icon = z.string().regex(/^[a-z]{1,30}$/);
+
 export const AppFile = z.object({
   /** The version of this format. */
   suscito: z.literal(1),
   name: z.string().trim().min(1).max(60),
   about: z.string().trim().max(1000).default(''),
+  icon: Icon.default('box'),
+  /** The agent one asks about it. */
+  holder: Id.optional(),
   models: z
     .array(
       z.object({
@@ -61,6 +66,8 @@ export const AppFile = z.object({
   boards: z
     .array(
       z.object({
+        /** Files made before pages do not name their boards. */
+        id: Id.optional(),
         name: z.string().trim().min(1).max(60),
         team: Id.optional(),
         tiles: z.array(z.object({ view: Id, width: z.number().int().min(1).max(4) })).max(40),
@@ -68,10 +75,23 @@ export const AppFile = z.object({
     )
     .max(40)
     .default([]),
+  /** What one sees of it, in the order of its menu. None: one for each board and each model. */
+  pages: z.array(Page).max(60).default([]),
+  /** What its teams and its agents may do with its models. Nobody else is spoken of. */
+  rights: z
+    .array(
+      z.object({
+        who: z.object({ kind: z.enum(['team', 'agent']), id: Id }),
+        model: Id,
+        level: z.enum(['none', 'read', 'mine', 'write']),
+      }),
+    )
+    .max(400)
+    .default([]),
 });
 export type AppFile = z.infer<typeof AppFile>;
 export type AppFileInput = z.input<typeof AppFile>;
-export type Named = 'model' | 'skill' | 'agent' | 'team' | 'view';
+export type Named = 'model' | 'skill' | 'agent' | 'team' | 'view' | 'board';
 
 /** The same application, each thing named otherwise, everywhere it is named. */
 export function renamed(file: AppFile, to: (kind: Named, id: string) => string): AppFile {
@@ -89,6 +109,7 @@ export function renamed(file: AppFile, to: (kind: Named, id: string) => string):
     });
   return {
     ...file,
+    ...(file.holder && { holder: to('agent', file.holder) }),
     models: file.models.map((m) => ({ ...m, id: model(m.id), fields: fields(m.fields) })),
     skills: file.skills.map((s) => ({ ...s, id: skill(s.id) })),
     agents: file.agents.map(({ id, definition: d }) => ({
@@ -139,10 +160,22 @@ export function renamed(file: AppFile, to: (kind: Named, id: string) => string):
       id: to('view', id),
       view: { ...view, model: model(view.model) },
     })),
-    boards: file.boards.map(({ team, ...b }) => ({
+    boards: file.boards.map(({ id, team, ...b }) => ({
       ...b,
+      ...(id && { id: to('board', id) }),
       ...(team && { team: to('team', team) }),
       tiles: b.tiles.map((t) => ({ ...t, view: to('view', t.view) })),
+    })),
+    pages: file.pages.map(({ model: shown, board, ...p }) => ({
+      ...p,
+      views: p.views.map((v) => to('view', v)),
+      ...(shown && { model: model(shown) }),
+      ...(board && { board: to('board', board) }),
+    })),
+    rights: file.rights.map(({ who, ...r }) => ({
+      ...r,
+      who: { ...who, id: to(who.kind, who.id) },
+      model: model(r.model),
     })),
   };
 }
@@ -194,24 +227,53 @@ function lifted(raw: object): object {
   return skills.length ? { ...next, skills: [...(there as object[]), ...skills] } : next;
 }
 
+/** The pages of a file that names none: where one arrives, then the rest. */
+function paged(file: AppFile): AppFile {
+  const boards = file.boards.map((b) => ({ ...b, id: b.id ?? randomUUID() }));
+  if (file.pages.length) return { ...file, boards };
+  const page = (p: Pick<Page, 'name' | 'aim'> & Partial<Page>): Page => ({
+    id: randomUUID(),
+    out: false,
+    views: [],
+    ...p,
+  });
+  const pages = [
+    ...boards.map((b, i) => page({ name: b.name, aim: i ? 'results' : 'home', board: b.id })),
+    ...file.models.map((m) =>
+      page({
+        name: m.name,
+        aim: 'list',
+        model: m.id,
+        views: file.views.flatMap((v) => (v.view.model === m.id ? [v.id] : [])),
+      }),
+    ),
+  ];
+  return { ...file, boards, pages };
+}
+
 /** Reads a file. One that names what it does not hold is refused whole. */
 export function readApp(raw: unknown): AppFile {
   if (!raw || typeof raw !== 'object' || !('suscito' in raw)) throw broken('not_an_app');
   if (raw.suscito !== 1) throw broken('format');
-  const file = read(AppFile, lifted(raw));
+  const file = paged(read(AppFile, lifted(raw)));
   const held: Record<Named, Set<string>> = {
     model: new Set(file.models.map((m) => m.id)),
     skill: new Set(file.skills.map((s) => s.id)),
     agent: new Set(file.agents.map((a) => a.id)),
     team: new Set(file.teams.map((t) => t.id)),
     view: new Set(file.views.map((v) => v.id)),
+    board: new Set(file.boards.map((b) => b.id!)),
   };
-  const lists = [file.models, file.skills, file.agents, file.teams, file.views];
+  const lists = [file.models, file.skills, file.agents, file.teams, file.views, file.boards];
   if (Object.values(held).some((ids, i) => ids.size !== lists[i]!.length)) throw broken('twice');
   renamed(file, (kind, id) => {
     if (!held[kind].has(id)) throw broken(kind);
     return id;
   });
+  // A page looks at one thing, and its views at the same.
+  const modelOf = new Map(file.views.map((v) => [v.id, v.view.model]));
+  if (file.pages.some((p) => !onBoard(p.aim) && p.views.some((v) => modelOf.get(v) !== p.model)))
+    throw broken('page');
   const people = [
     ...file.attributions.map((a) => a.definition.holder),
     ...file.teams.flatMap((t) => t.definition.members),

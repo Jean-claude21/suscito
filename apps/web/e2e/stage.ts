@@ -18,6 +18,12 @@ export const written = (box: Locator) =>
     return String((cmTile ?? cmView)!.view.state.doc);
   });
 
+/** What one does more rarely with a list stands behind one button. */
+export async function gesture(page: Page, name: string) {
+  await page.getByRole('button', { name: /^(Autres gestes sur|More on)/ }).click();
+  await page.getByRole('menuitem', { name }).click();
+}
+
 /** What a failure is understood by: what the machines did, what the server said, what each page shows. */
 let tale: (() => Promise<string>) | undefined;
 afterEach(async ({ task }) => {

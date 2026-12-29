@@ -47,6 +47,7 @@ beforeAll(async () => {
     })
   ).body;
   const [record] = await get(`/search?q=example`);
+  const [app] = (await get('/menu')).apps;
   const c = await content(s, anne, api, anne.id, work.agents[0].id);
   inside.push(
     ...[
@@ -71,7 +72,12 @@ beforeAll(async () => {
       'connections',
       'administration',
       'account',
-      'boards',
+      'apps',
+      'apps/new',
+      `apps/${app.id}`,
+      ...app.pages.map((p: { id: string }) => `apps/${app.id}/${p.id}`),
+      ...['pages', 'page', 'tables', 'access', 'about'].map((what) => `setup/${app.id}/${what}`),
+      'administration?show=tables',
       `boards/${c.board}`,
       ...Object.values(c.views).map((v) => `base/${c.posts}?view=${v}`),
       `base/${c.posts}?view=${c.views['Par canal']}&part=Blog`,

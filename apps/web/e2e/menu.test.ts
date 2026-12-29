@@ -29,16 +29,11 @@ beforeAll(async () => {
   bea = await s.world.person('Bea', 'fr');
   const { body } = await ada.post('/v1/companies', { name: 'Maison Colibri' });
   c = { id: body.id, api: `/v1/c/${body.id}`, at: `/c/${body.id}` };
-  const { body: file } = await ada.get(`${c.api}/apps/ready/content-team`);
-  await ada.post(`${c.api}/apps`, { file });
+  for (const key of ['content-team', 'events']) {
+    const { body: file } = await ada.get(`${c.api}/apps/ready/${key}`);
+    await ada.post(`${c.api}/apps`, { file, open: true });
+  }
   await s.world.join(c.api, ada, bea, 'member');
-  await ada.post(`${c.api}/changes`, {
-    ops: ['Clients', 'Commandes'].map((name) => ({
-      kind: 'model.create',
-      name,
-      fields: [{ kind: 'text', key: 'title', label: 'Nom' }],
-    })),
-  });
   models = (await ada.get(`${c.api}/models`)).body;
   await s.world.machine(ada);
   await ada.post(`${c.api}/talks`, {
@@ -74,13 +69,12 @@ test('1. four places, what one pinned, and the settings apart', async () => {
 
 test('2 and 3. every page is two gestures away, and a place opens where it was left', async () => {
   for (const [where, names] of Object.entries({
-    Applications: ['Clients', 'Commandes', 'Diagramme', 'Dossiers'],
-    Entreprise: ['Organigramme', 'Personnes et agents', 'Fichiers', 'Mémoire'],
+    Entreprise: ['Organigramme', 'Personnes et agents', 'Dossiers', 'Fichiers', 'Mémoire'],
     Administration: [
       'Personnes',
       'Droits',
       'Travail des agents',
-      'Applications',
+      'Toutes les tables',
       'Connexions',
       'Journal',
     ],
@@ -95,8 +89,11 @@ test('2 and 3. every page is two gestures away, and a place opens where it was l
     await shot(page, where);
     await nothingOver(page);
   }
+  // An application is a list, then its pages: the place always begins by the list.
   await place(page, 'Applications').click();
-  await page.waitForURL(/\/cases$/);
+  await page.locator('.sha-a', { hasText: 'Événements' }).click();
+  await second(page).getByRole('link', { name: 'Préparatifs', exact: true }).click();
+  await page.getByRole('heading', { level: 1, name: 'Préparatifs' }).waitFor();
   await place(page, 'Entreprise').click();
   await page.waitForURL(/\/memory$/);
   await place(page, 'Administration').click();
@@ -129,9 +126,12 @@ test('4. what is not read is counted on the place, the list and the line', async
 test('5 and 6. pinned: in the first bar, on every screen, until it is closed', async () => {
   const other = await s.open(`${c.at}/today`, { as: bea });
   await place(hers, 'Applications').click();
-  await second(hers).getByRole('button', { name: 'Épingler « Clients »' }).click();
+  await hers.getByRole('button', { name: 'Épingler « Événements »' }).click();
   const pinned = side(other).getByRole('navigation', { name: 'Épinglés' });
-  await pinned.getByRole('link', { name: 'Clients' }).waitFor();
+  await pinned.getByRole('link', { name: 'Événements' }).waitFor();
+  await hers.locator('.sha-a', { hasText: 'Événements' }).click();
+  await second(hers).getByRole('button', { name: 'Épingler « Préparatifs »' }).click();
+  await pinned.getByRole('link', { name: 'Préparatifs' }).waitFor();
   await shot(hers, 'pinned');
   await place(hers, /^Discussions/).click();
   await second(hers)
@@ -139,38 +139,34 @@ test('5 and 6. pinned: in the first bar, on every screen, until it is closed', a
     .click();
   await second(hers).getByRole('button', { name: 'Épingler « Salon de mars »' }).click();
   await pinned.getByRole('link', { name: 'Salon de mars' }).waitFor();
-  await ada.put(`${c.api}/rights`, {
-    who: { kind: 'one', id: bea.id },
-    page: models.find((m) => m.name === 'Clients')!.id,
-    level: 'none',
-  });
-  await pinned.getByRole('link', { name: 'Clients' }).waitFor({ state: 'detached' });
-  await ada.put(`${c.api}/rights`, {
-    who: { kind: 'one', id: bea.id },
-    page: models.find((m) => m.name === 'Clients')!.id,
-    level: null,
-  });
-  await pinned.getByRole('link', { name: 'Clients' }).click();
-  await other.getByRole('heading', { level: 1, name: 'Clients' }).waitFor();
+  const closes = (level: string | null) =>
+    ada.put(`${c.api}/rights`, {
+      who: { kind: 'one', id: bea.id },
+      page: models.find((m) => m.name === 'Préparatifs')!.id,
+      level,
+    });
+  await closes('none');
+  await pinned.getByRole('link', { name: 'Préparatifs' }).waitFor({ state: 'detached' });
+  await closes(null);
+  await pinned.getByRole('link', { name: 'Préparatifs' }).click();
+  await other.getByRole('heading', { level: 1, name: 'Préparatifs' }).waitFor();
   await second(hers).getByRole('button', { name: 'Ne plus épingler « Salon de mars »' }).click();
   await pinned.getByRole('link', { name: 'Salon de mars' }).waitFor({ state: 'detached' });
   await other.context().close();
 });
 
-test('7 and 8. an application shows its pages; an empty place is not there', async () => {
+test('7 and 8. an application shows its pages; closed, it is not there', async () => {
   await place(page, 'Applications').click();
-  const app = second(page).locator('.set').first();
-  const name = (await app.getByRole('link').first().textContent())!;
-  await app.getByRole('link', { name }).first().click();
-  await app.locator('.under a[aria-current=page]').waitFor();
+  await page.locator('.sha-a').first().click();
+  await second(page).locator('a[aria-current=page]').waitFor();
   await shot(page, 'app');
   const everyone = { kind: 'everyone', id: '' };
+  await place(hers, 'Applications').click();
+  await hers.locator('.sha-a').first().waitFor();
   await ada.put(`${c.api}/rights`, { who: everyone, page: '*', level: 'none' });
-  await ada.put(`${c.api}/rights`, { who: everyone, page: 'cases', level: 'none' });
-  await place(hers, 'Applications').waitFor({ state: 'detached' });
+  await hers.getByText('Aucune application ne vous est encore ouverte').waitFor();
   await ada.put(`${c.api}/rights`, { who: everyone, page: '*', level: null });
-  await ada.put(`${c.api}/rights`, { who: everyone, page: 'cases', level: null });
-  await place(hers, 'Applications').waitFor();
+  await hers.locator('.sha-a').first().waitFor();
 });
 
 test('11. folded, it stays folded; the keyboard opens it again', async () => {
@@ -190,11 +186,10 @@ test('what one adds is one gesture away, where it will be', async () => {
   await page.getByRole('dialog').getByLabel('Son nom').fill('Atelier');
   await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).click();
   await second(page).locator('a[aria-current=page]', { hasText: 'Atelier' }).waitFor();
-  await place(page, 'Applications').click();
-  await second(page).getByRole('button', { name: 'Nouveau tableau de bord' }).click();
+  await page.goto(`${s.world.url}${c.at}/administration?show=tables`);
+  await page.getByRole('button', { name: 'Nouveau tableau de bord' }).click();
   await page.getByRole('dialog').getByLabel('Nom').first().fill('La semaine');
   await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).click();
-  await second(page).locator('a[aria-current=page]', { hasText: 'La semaine' }).waitFor();
   await page.getByRole('heading', { level: 1, name: 'La semaine' }).waitFor();
   await shot(page, 'board');
 });
@@ -205,7 +200,7 @@ test('10 and 12. on a phone, in the dark; on a tablet, in English', async () => 
   await shot(phone, 'phone-today');
   for (const name of ['Discussions', 'Applications', 'Entreprise']) {
     await dock.getByRole('link', { name: new RegExp(`^${name}`) }).tap();
-    await second(phone).waitFor();
+    await (name === 'Applications' ? phone.locator('.shelf') : second(phone)).waitFor();
     await nothingOver(phone);
     await shot(phone, `phone-${name}`);
   }
@@ -222,8 +217,8 @@ test('10 and 12. on a phone, in the dark; on a tablet, in English', async () => 
     lang: 'en',
     theme: 'dark',
   });
-  await second(tablet).getByRole('link', { name: 'Clients' }).click();
-  await tablet.getByRole('heading', { level: 1, name: 'Clients' }).waitFor();
+  await tablet.locator('.sha-a', { hasText: 'Événements' }).click();
+  await tablet.getByRole('heading', { level: 1, name: 'Calendrier' }).waitFor();
   await nothingOver(tablet);
   await shot(tablet, 'tablet');
   await place(tablet, /^Conversations/).click();

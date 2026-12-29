@@ -1,5 +1,5 @@
 import type { AppFileInput } from '../shape.ts';
-import { part } from './part.ts';
+import { part } from '../part.ts';
 
 /** A first loop any company can use: a message is understood and filed, then answered with an accord. */
 const TEXT = {
@@ -7,6 +7,9 @@ const TEXT = {
     app: 'Première boucle',
     aboutApp:
       'Un message arrive : un agent le comprend et range le contact, un autre prépare la réponse, que vous acceptez avant qu’elle parte.',
+    home: 'Accueil',
+    count: 'Contacts, au total',
+    last: 'Derniers contacts',
     model: 'Contacts',
     about: 'Les personnes qui vous écrivent.',
     name: 'Nom',
@@ -36,6 +39,9 @@ const TEXT = {
     app: 'First loop',
     aboutApp:
       'A message arrives: one agent understands it and files the contact, another prepares the reply, which you accept before it leaves.',
+    home: 'Home',
+    count: 'Contacts, in total',
+    last: 'Latest contacts',
     model: 'Contacts',
     about: 'The people who write to you.',
     name: 'Name',
@@ -64,6 +70,7 @@ const TEXT = {
 };
 
 const [CONTACTS, READER, WRITER] = [part(1), part(2), part(3)];
+const [HOME, COUNT, LAST] = [part(31), part(11), part(12)];
 
 export function firstLoop(locale: 'fr' | 'en'): AppFileInput {
   const t = TEXT[locale];
@@ -71,6 +78,8 @@ export function firstLoop(locale: 'fr' | 'en'): AppFileInput {
     suscito: 1,
     name: t.app,
     about: t.aboutApp,
+    icon: 'mail',
+    holder: WRITER,
     models: [
       {
         id: CONTACTS,
@@ -120,6 +129,24 @@ export function firstLoop(locale: 'fr' | 'en'): AppFileInput {
             ],
           },
         },
+      },
+    ],
+    pages: [
+      { id: part(41), name: t.home, aim: 'home', board: HOME },
+      { id: part(42), name: t.model, aim: 'list', model: CONTACTS },
+    ],
+    views: [
+      { id: COUNT, view: { name: t.count, model: CONTACTS, shape: 'number' } },
+      { id: LAST, view: { name: t.last, model: CONTACTS, fields: ['email', 'phone'] } },
+    ],
+    boards: [
+      {
+        id: HOME,
+        name: t.home,
+        tiles: [
+          { view: COUNT, width: 1 },
+          { view: LAST, width: 4 },
+        ],
       },
     ],
   };

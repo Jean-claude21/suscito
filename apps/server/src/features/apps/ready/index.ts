@@ -1,12 +1,26 @@
 import { KeteError } from '@kete/core';
 import { type AppFile, readApp } from '../shape.ts';
 import { contentTeam } from './content-team.ts';
+import { equipment } from './equipment.ts';
+import { events } from './events.ts';
 import { firstLoop } from './first-loop.ts';
+import { hiring } from './hiring.ts';
 import { meetings } from './meetings.ts';
+import { projects } from './projects.ts';
+import { spending } from './spending.ts';
 
 type Locale = 'fr' | 'en';
 /** Files like any other, in both languages. Checked like one that comes from outside. */
-const READY = { 'first-loop': firstLoop, 'content-team': contentTeam, meetings };
+const READY = {
+  'first-loop': firstLoop,
+  projects,
+  'content-team': contentTeam,
+  meetings,
+  spending,
+  hiring,
+  events,
+  equipment,
+};
 
 export const readyApps = (locale: Locale): { key: string; file: AppFile }[] =>
   Object.entries(READY).map(([key, of]) => ({ key, file: readApp(of(locale)) }));

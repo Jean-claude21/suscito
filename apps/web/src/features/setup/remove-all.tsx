@@ -1,18 +1,26 @@
 import { Button, Dialog, FormError, Loading } from '@kete/ui';
+import { useNavigate } from '@tanstack/react-router';
 import { t } from '../../i18n/index.ts';
-import { call, useDo } from '../../shared/api.ts';
-import { type InstalledApp, type Kind, type Removal, useRemoval } from './api.ts';
+import { call, useCompany, useDo } from '../../shared/api.ts';
+import { type Kind, type Removal, useRemoval, type WholeApp } from './api.ts';
 
 const KINDS: Kind[] = ['agent', 'team', 'attribution', 'model', 'board', 'view'];
 const WHY = new Set(['model_in_use', 'shows_kept']);
 
-/** What goes and what stays, said before it is done. */
-export function Removing({ app, onClose }: { app: InstalledApp; onClose(): void }) {
+/** With all it brought that nobody uses: this one is not taken back. */
+export function RemovingAll({ app, onClose }: { app: WholeApp; onClose(): void }) {
+  const { id: company } = useCompany();
+  const go = useNavigate();
   const { data, error } = useRemoval(app.id);
   const remove = useDo<void>((path) => call('DELETE', `${path}/apps/${app.id}`), {
-    then: ['apps', 'work', 'models', 'views', 'boards'],
-    quiet: true,
+    then: ['apps', 'menu', 'work', 'models', 'views', 'boards'],
   });
+  // One leaves first: what is taken away is no longer there to be read. Why it failed is told there.
+  const away = async () => {
+    onClose();
+    await go({ to: '/c/$company/apps', params: { company } });
+    remove.mutate();
+  };
   const lines = (list: Removal['stay'] | Removal['gone']) =>
     KINDS.map((kind) => ({ kind, names: list.filter((x) => x.kind === kind).map((x) => x.name) }))
       .filter(({ names }) => names.length > 0)
@@ -22,7 +30,7 @@ export function Removing({ app, onClose }: { app: InstalledApp; onClose(): void 
         </p>
       ));
   return (
-    <Dialog title={t('app_remove', { name: app.name })} onClose={onClose}>
+    <Dialog title={t('app_away_all')} onClose={onClose}>
       {!data && (error ? <FormError error={error} /> : <Loading />)}
       {data && (
         <>
@@ -43,14 +51,9 @@ export function Removing({ app, onClose }: { app: InstalledApp; onClose(): void 
               </div>
             )}
           </dl>
-          <FormError error={remove.error} />
           <div className="row">
-            <Button
-              kind="pri"
-              busy={remove.isPending}
-              onClick={() => remove.mutate(undefined, { onSuccess: onClose })}
-            >
-              {t('remove')}
+            <Button kind="pri" onClick={() => void away()}>
+              {t('app_away_all')}
             </Button>
             <Button onClick={onClose}>{t('cancel')}</Button>
           </div>

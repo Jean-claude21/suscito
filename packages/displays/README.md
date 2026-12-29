@@ -1,6 +1,6 @@
 # @kete/displays
 
-The **shapes** of a list of records: table, columns, calendar, timeline, gallery, chart and number.
+The **shapes** of a list of records: lines, table, columns, calendar, timeline, gallery, chart and number.
 
 - It is given records, fields and gestures (`onOpen`, `onMove`). It asks for nothing, and knows no
   address: how a value, a face or a picture is drawn comes from the application (`Draw`).

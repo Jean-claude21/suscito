@@ -87,6 +87,52 @@ export function Table({
     </div>
   );
 }
+/** One under the other, to look for and open. What counts most of each stands at its end. */
+export function Lines({
+  name,
+  under,
+  end,
+  rows,
+  draw,
+  onOpen,
+  opened,
+}: {
+  name: string;
+  /** What says a little more, under the title. */
+  under: Field[];
+  /** An amount, a step: at the end of the line. */
+  end: Field[];
+  rows: Row[];
+  draw: Draw;
+  onOpen(id: string): void;
+  opened?: string | undefined;
+}) {
+  const said = (r: Row, fields: Field[]) =>
+    fields.flatMap((f) => {
+      const value = held(r, f);
+      return value === undefined ? [] : <span key={f.key}>{draw.value(f, value)}</span>;
+    });
+  return (
+    <ul className="vw-lines" aria-label={name}>
+      {rows.map((r) => (
+        <li key={r.id} className={r.id === opened ? 'on' : ''}>
+          <span>
+            <button
+              type="button"
+              aria-current={r.id === opened ? 'true' : undefined}
+              onClick={() => onOpen(r.id)}
+            >
+              {r.title}
+            </button>
+            <span className="vw-under">{said(r, under)}</span>
+          </span>
+          <span className="vw-end">{said(r, end)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 const isNumber = (f: Field) => f.kind === 'number' || f.kind === 'money';
 
 /** The pictures of the records; one without any still has its place. */

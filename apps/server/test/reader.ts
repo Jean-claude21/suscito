@@ -23,6 +23,26 @@ export function fakeReader() {
           examples: '',
         };
       }
+      if (asked.includes('tables'))
+        return {
+          language: 'en',
+          name: last.split(':')[0]!,
+          about: last,
+          icon: 'box',
+          tables: [
+            {
+              name: `${last.split(':')[0]}, orders`,
+              fields: [
+                { name: 'State', kind: 'steps', options: ['To order', 'Ordered', 'Received'] },
+                { name: 'Expected', kind: 'date' },
+              ],
+            },
+          ],
+          pages: [
+            { name: 'Home', aim: 'home', table: '' },
+            { name: 'Orders', aim: 'steps', table: '' },
+          ],
+        };
       if (asked.includes('about'))
         return { name: last.slice(0, 40), about: `When: ${last}`, text: `1. ${last}` };
       const said = read.split('# The message to sort')[1]!.toLowerCase();

@@ -9,6 +9,7 @@ import {
   Link,
   Navigate,
   Outlet,
+  redirect,
   useLocation,
 } from '@tanstack/react-router';
 import { call, type Me, useMe } from './shared/api.ts';
@@ -30,15 +31,24 @@ import { SHOWN, type Shown } from './features/agents/index.ts';
 import { Attribution } from './features/attributions/index.ts';
 import { Organisation, type View } from './features/organisation/index.ts';
 import { Project } from './features/projects/index.ts';
-import { Base, Record, BaseDiagram } from './features/base/index.ts';
+import { BaseDiagram, Record } from './features/base/index.ts';
 import { Case, Cases } from './features/cases/index.ts';
 import { Files } from './features/files/index.ts';
 import { Connections } from './features/machines/index.ts';
-import { Apps, Company } from './features/menu/index.ts';
+import {
+  Alone,
+  AppPage,
+  AppStart,
+  BoardAddress,
+  ModelAddress,
+  Shelf,
+} from './features/apps/index.ts';
+import { Company } from './features/menu/index.ts';
+import { NewApp, Setup } from './features/setup/index.ts';
 import { OneRequest } from './features/requests/index.ts';
 import { AgentTalk, type Beside, NoTalk, PersonTalk, Talk } from './features/talks/index.ts';
 import { Team, Teams } from './features/teams/index.ts';
-import { Boards, ModelPage } from './features/views/index.ts';
+import type { InBase } from './features/views/index.ts';
 import { Today } from './features/today/index.ts';
 import { Shell } from './shell.tsx';
 
@@ -88,6 +98,19 @@ const inTalk = (search: { [key: string]: unknown }): InTalk => {
   };
 };
 
+/** Which records one looks at, in a table or on the page of an application. */
+const inBase = (search: { [key: string]: unknown }): InBase => {
+  const [view, record] = [text(search.view), text(search.record)];
+  // A part named `true` or `2026` is read by the address as something else than a text.
+  const { part } = search;
+  return {
+    ...(view ? { view } : {}),
+    ...(record ? { record } : {}),
+    ...(part === undefined ? {} : { part: part === null ? null : String(part) }),
+    ...(search.as === 'table' ? { as: 'table' as const } : {}),
+  };
+};
+
 /** Reminders and hours follow the clock of the place one is in. */
 function useClock(me: Me | null | undefined) {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -131,7 +154,6 @@ const inside = createRoute({
   component: InCompany,
 });
 const talks = createRoute({ getParentRoute: () => inside, path: 'talks', component: Outlet });
-const base = createRoute({ getParentRoute: () => inside, path: 'base', component: Base });
 const under = () => inside;
 
 const tree = root.addChildren([
@@ -247,25 +269,26 @@ const tree = root.addChildren([
         }),
       }),
       createRoute({ getParentRoute: under, path: 'base/diagram', component: BaseDiagram }),
-      base.addChildren([
-        createRoute({
-          getParentRoute: () => base,
-          path: '$model',
-          component: ModelPage,
-          validateSearch: (search): { view?: string; record?: string; part?: string | null } => {
-            const [view, record] = [text(search.view), text(search.record)];
-            // A part named `true` or `2026` is read by the address as something else than a text.
-            const part = search.part;
-            return {
-              ...(view ? { view } : {}),
-              ...(record ? { record } : {}),
-              ...(part === undefined ? {} : { part: part === null ? null : String(part) }),
-            };
-          },
+      createRoute({
+        getParentRoute: under,
+        path: 'base',
+        component: () => <Navigate from="/c/$company" to="/c/$company/apps" replace />,
+      }),
+      createRoute({
+        getParentRoute: under,
+        path: 'base/$model',
+        component: ModelAddress,
+        validateSearch: (search): InBase & { raw?: true } => ({
+          ...inBase(search),
+          ...(search.raw === true ? { raw: true as const } : {}),
         }),
-      ]),
-      createRoute({ getParentRoute: under, path: 'boards', component: Boards }),
-      createRoute({ getParentRoute: under, path: 'boards/$board', component: Boards }),
+      }),
+      createRoute({
+        getParentRoute: under,
+        path: 'boards',
+        component: () => <Navigate from="/c/$company" to="/c/$company/apps" replace />,
+      }),
+      createRoute({ getParentRoute: under, path: 'boards/$board', component: BoardAddress }),
       createRoute({
         getParentRoute: under,
         path: 'base/$model/$record',
@@ -291,12 +314,26 @@ const tree = root.addChildren([
         }),
       }),
       createRoute({ getParentRoute: under, path: 'memory', component: Memory }),
-      createRoute({ getParentRoute: under, path: 'apps', component: Apps }),
+      createRoute({ getParentRoute: under, path: 'apps', component: Shelf }),
+      createRoute({ getParentRoute: under, path: 'apps/new', component: NewApp }),
+      createRoute({ getParentRoute: under, path: 'apps/$app', component: AppStart }),
+      createRoute({
+        getParentRoute: under,
+        path: 'apps/$app/$page',
+        component: AppPage,
+        validateSearch: inBase,
+      }),
+      createRoute({ getParentRoute: under, path: 'setup/$app/$what', component: Setup }),
+      createRoute({ getParentRoute: under, path: 'alone/$app', component: Alone }),
       createRoute({ getParentRoute: under, path: 'company', component: Company }),
       createRoute({
         getParentRoute: under,
         path: 'administration',
         component: Administration,
+        // Where applications were installed before they had a place of their own.
+        beforeLoad: ({ search, params }) => {
+          if (search.show === 'apps') throw redirect({ to: '/c/$company/apps', params });
+        },
         validateSearch: (search): { show?: string } => {
           const show = text(search.show);
           return show ? { show } : {};

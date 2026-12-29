@@ -15,7 +15,7 @@ export {
   rowsOf,
 } from './files.tsx';
 export { clock, dayName, fullDate, lasted, longDay, money, number, size, when } from './format.ts';
-export { Icon, type IconName } from './icons.tsx';
+export { Icon, type IconName, isIcon } from './icons.tsx';
 export {
   Button,
   CopyButton,

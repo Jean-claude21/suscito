@@ -171,13 +171,14 @@ test('5. seen as someone: their screen, nothing to change, and the way back', as
   await side.getByRole('link', { name: 'Administration' }).waitFor({ state: 'detached' });
   await shot(page, 'seen-as');
   await side.getByRole('link', { name: 'Applications' }).click();
+  // The only application open to them: they are in it at once.
   await page.locator('#second').getByRole('link', { name: 'Contacts' }).waitFor();
   expect(await page.getByRole('link', { name: 'Factures' }).count()).toBe(0);
   await page.reload();
   await page.getByText('Vu comme Bea').waitFor();
   await page.getByRole('button', { name: 'Revenir à mon compte' }).click();
   await page.getByRole('heading', { level: 1, name: 'Personnes' }).waitFor();
-  await side.getByRole('link', { name: 'Applications' }).click();
+  await page.locator('#second').getByRole('link', { name: 'Toutes les tables' }).click();
   await page.getByRole('link', { name: 'Factures' }).waitFor();
 });
 
@@ -205,7 +206,7 @@ test('6. who leads a team shapes it, without touching who is in it', async () =>
 
 test('7. the cases are a page too', async () => {
   await right('everyone', '', 'cases', 'none');
-  await hers.locator('#side').getByRole('link', { name: 'Applications' }).click();
+  await hers.goto(`${s.world.url}${c.at}/diagram`);
   await hers.locator('#second').waitFor();
   await hers
     .locator('#second')

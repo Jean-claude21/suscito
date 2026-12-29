@@ -24,7 +24,9 @@ export function InAdministration() {
               on={
                 joined
                   ? page === show
-                  : page !== 'connections' && (search.show ?? 'members') === show
+                  : page === 'base'
+                    ? show === 'tables'
+                    : page !== 'connections' && (search.show ?? 'members') === show
               }
             />
           );

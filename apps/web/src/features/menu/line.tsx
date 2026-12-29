@@ -5,7 +5,8 @@ import { useCompany } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { useTalkAs } from '../../shared/talks.tsx';
 import { Face } from '../../shared/team.tsx';
-import { type Row, useMenu, usePin } from './pins.ts';
+import { useMenu } from '../../shared/apps.ts';
+import { type Row, usePin } from './pins.ts';
 
 function RowFace({ face, size }: { face: Row['face']; size: number }) {
   const as = useTalkAs();
@@ -59,7 +60,7 @@ export function Line({
   );
 }
 
-function Star({ row }: { row: Row }) {
+export function Star({ row }: { row: Row }) {
   const pins = useMenu()?.pins ?? [];
   const pin = usePin();
   const { kind, id } = row.pin!;

@@ -190,7 +190,7 @@ export function Input({
   const label = (
     <>
       {title}
-      {!field.required && field.kind !== 'checkbox' && <i className="opt"> {t('optional')}</i>}
+      {!field.required && field.kind !== 'checkbox' && <i> {t('optional')}</i>}
     </>
   );
   if (field.kind === 'text' && field.long && !plain)

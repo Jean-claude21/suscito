@@ -76,6 +76,7 @@ const PATHS = {
   more: 'M5 9.300a.7.7 0 1 0 0 1.400a.7.7 0 0 0 0-1.400M10 9.300a.7.7 0 1 0 0 1.400a.7.7 0 0 0 0-1.400M15 9.300a.7.7 0 1 0 0 1.400a.7.7 0 0 0 0-1.400',
   mail: 'M3 5h14v10.500H3zM3 5.500l7 5.500 7-5.500',
   eye: 'M2.500 10S5.500 5 10 5s7.500 5 7.500 5-3 5-7.500 5-7.500-5-7.500-5M10 8a2 2 0 1 0 0 4a2 2 0 0 0 0-4',
+  newtab: 'M8 4H4v12h12v-4M11 4h5v5M16 4l-7.500 7.500',
   out: 'M12 4H4v12h8M8 10h9M14 7l3 3-3 3',
   table: 'M3 4h14v12H3zM3 8h14M8 8v8',
   chart: 'M3.500 3.500v13h13M7 13.500V10M10.500 13.500V6M14 13.500V8.500',
@@ -96,6 +97,8 @@ const PATHS = {
     'M6 15.500a3.300 3.300 0 0 1-.4-6.600A4.500 4.500 0 0 1 14.200 8a3.800 3.800 0 0 1-.2 7.500z',
 };
 export type IconName = keyof typeof PATHS;
+/** One that comes from what someone chose, or from a file. */
+export const isIcon = (name: string): name is IconName => Object.hasOwn(PATHS, name);
 
 export const Icon = ({ name, size = 16 }: { name: IconName; size?: number }) => (
   <svg className="ic" width={size} height={size} viewBox="0 0 20 20" aria-hidden="true">

@@ -1,38 +1,115 @@
 /* Views of the base, and the boards that gather them */
-.vtabs {
-  flex: none;
-  padding: 8px 14px;
-  border-bottom: 1px solid var(--b1);
-}
-.vtabs a,
-.vtabs button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  flex: none;
-  min-height: 32px;
-  padding: 5px 11px;
-  border-radius: var(--r2);
-  font-weight: 550;
-  color: var(--t2);
-  white-space: nowrap;
-}
-.vtabs button {
-  /* However many views there are, another can be made. */
-  position: sticky;
-  right: -14px;
-  background: var(--panel);
-}
-.vtabs button:hover {
-  background: var(--sec);
-}
 .vbar {
   display: flex;
+  flex: none;
   align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--b1);
+}
+.vbar > * {
+  flex: none;
+}
+/* What a card leads to, closed to the reader: nothing is left of it. */
+.vw-facts > div:has(.links:empty) {
+  display: none;
+}
+.vtabs {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.vtabs a {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 5px 10px;
+  border-radius: var(--r2);
+  color: var(--t2);
+  font-weight: 550;
+  white-space: nowrap;
+}
+/* What is to be known before the records. */
+.vsaid {
+  display: grid;
+  gap: 14px;
+}
+.lst1 > .vsaid {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--b1);
+}
+/* A list and the record open in it */
+.split1 {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(250px, 0.62fr) minmax(0, 1fr);
+  min-height: 0;
+}
+.lst1 {
+  overflow: auto;
+  border-right: 1px solid var(--b1);
+}
+.lst1 > :is(.empty, .btn) {
+  margin: 14px 16px;
+}
+.lst1-n {
+  padding: 13px 16px;
+}
+.det1 {
+  min-width: 0;
+  overflow: auto;
+}
+.sheet1 {
+  display: grid;
+  gap: 22px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 18px 22px 60px;
+}
+.sheet1 > header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.sheet1 > header > div:not(.acts) {
+  display: grid;
+  flex: 1;
   gap: 8px;
+  min-width: 0;
+}
+.sheet1 > header h2 {
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.sheet1 .back1 {
+  display: none;
+}
+@media (max-width: 1179px) {
+  .split1 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lst1 {
+    border: 0;
+  }
+  .split1:not(.has) .det1,
+  .split1.has .lst1 {
+    display: none;
+  }
+  .sheet1 .back1 {
+    display: grid;
+    margin-left: -8px;
+  }
 }
 .vbar .inp {
-  flex: 0 1 280px;
+  flex: 0 1 210px;
+  width: auto;
+  margin-right: auto;
+  min-width: 120px;
 }
 .intime {
   display: grid;
@@ -177,13 +254,22 @@
   .vbar {
     flex-wrap: wrap;
   }
-  /* Searching and adding come first, the rest under them. */
+  /* Searching comes first, the views under it. */
   .vbar .inp {
-    order: -2;
-    flex: 1 0 calc(100% - 130px);
+    flex: 1 1 130px;
   }
-  .vbar .pri {
-    order: -1;
+  .vtabs {
+    order: 1;
+    flex: 1 0 100%;
+  }
+  .vtabs:empty {
+    display: none;
+  }
+  .sheet1 {
+    padding: 14px 14px 48px;
+  }
+  .sheet1 > header {
+    flex-wrap: wrap;
   }
   .bviews,
   .tm .bviews {

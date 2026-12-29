@@ -1,5 +1,5 @@
 import type { AppFileInput } from '../shape.ts';
-import { part } from './part.ts';
+import { part } from '../part.ts';
 
 const TEXT = {
   fr: {
@@ -28,6 +28,7 @@ const TEXT = {
       result: 'Suites tirées',
       summary: 'Les décisions et les tâches créées, et ce qui reste flou',
     },
+    home: 'Accueil',
     byState: 'Par état',
     mine: 'Mes tâches',
     calendar: 'Échéances',
@@ -59,6 +60,7 @@ const TEXT = {
       result: 'Follow-up drawn',
       summary: 'The decisions and tasks created, and what remains unclear',
     },
+    home: 'Home',
     byState: 'By state',
     mine: 'My tasks',
     calendar: 'Due dates',
@@ -67,6 +69,7 @@ const TEXT = {
 };
 
 const [MEETINGS, TASKS, AGENT] = [part(1), part(2), part(3)];
+const HOME = part(31);
 const [BY_STATE, MINE, CALENDAR] = [part(11), part(12), part(13)];
 
 export function meetings(locale: 'fr' | 'en'): AppFileInput {
@@ -75,6 +78,8 @@ export function meetings(locale: 'fr' | 'en'): AppFileInput {
     suscito: 1,
     name: t.app,
     about: t.about,
+    icon: 'check',
+    holder: AGENT,
     models: [
       {
         id: MEETINGS,
@@ -159,6 +164,7 @@ export function meetings(locale: 'fr' | 'en'): AppFileInput {
     ],
     boards: [
       {
+        id: HOME,
         name: t.board,
         tiles: [
           { view: MINE, width: 4 },
@@ -166,6 +172,12 @@ export function meetings(locale: 'fr' | 'en'): AppFileInput {
           { view: CALENDAR, width: 4 },
         ],
       },
+    ],
+    pages: [
+      { id: part(41), name: t.home, aim: 'home', board: HOME },
+      { id: part(42), name: t.tasks, aim: 'steps', model: TASKS, views: [BY_STATE, MINE] },
+      { id: part(43), name: t.calendar, aim: 'calendar', model: TASKS, views: [CALENDAR] },
+      { id: part(44), name: t.meetings, aim: 'list', model: MEETINGS },
     ],
   };
 }

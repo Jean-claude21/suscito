@@ -1,6 +1,6 @@
 import type { Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { createStage, type Person, PHONE, type Stage } from './stage.ts';
+import { createStage, gesture, type Person, PHONE, type Stage } from './stage.ts';
 
 const shots = process.env.SHOTS;
 let s: Stage;
@@ -51,7 +51,7 @@ beforeAll(async () => {
   });
   expect(nora.id).toBeTruthy();
   await s.world.machine(awa);
-  page = await s.open(`${at}/base`, { as: awa });
+  page = await s.open(`${at}/administration?show=tables`, { as: awa });
 }, 60_000);
 afterAll(async () => {
   if (shots) await s.see(shots, 'records');
@@ -61,7 +61,7 @@ afterAll(async () => {
 });
 
 test('4 and 9. ready sections make a quote, whose fields then lean on one another', async () => {
-  await page.locator('#second').getByRole('button', { name: 'Nouvelle table' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Nouvelle table' }).click();
   const form = page.getByRole('dialog', { name: 'Nouvelle table' });
   await form.getByLabel('Nom de la table').fill('Devis');
   await shot('01-new-model');
@@ -120,7 +120,7 @@ test('4 and 9. ready sections make a quote, whose fields then lean on one anothe
 
 test('9. a section is kept, then placed in another model', async () => {
   await page.goto(`${s.world.url}${at}/base/${quotes}`);
-  await page.getByRole('button', { name: 'Champs et règles' }).click();
+  await gesture(page, 'Champs et règles');
   const form = page.getByRole('dialog', { name: /Devis/ });
   const section = form.getByRole('region', { name: 'Paiement' });
   await section.getByRole('button', { name: 'Garder comme bloc' }).click();
@@ -132,7 +132,7 @@ test('9. a section is kept, then placed in another model', async () => {
   await form.getByRole('button', { name: 'Annuler' }).click();
 
   await page.goto(`${s.world.url}${at}/base/${customers}`);
-  await page.getByRole('button', { name: 'Champs et règles' }).click();
+  await gesture(page, 'Champs et règles');
   const other = page.getByRole('dialog', { name: /Clients/ });
   await other.getByRole('button', { name: 'Ajouter un bloc' }).click();
   await page.getByRole('button', { name: /^Notre paiement/ }).click();

@@ -5,7 +5,7 @@ import type { Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fits, SHAPES } from '../src/features/views/fits.ts';
 import { content, day } from './content.ts';
-import { createStage, type Person, PHONE, type Stage } from './stage.ts';
+import { createStage, gesture, type Person, PHONE, type Stage } from './stage.ts';
 
 let s: Stage;
 let anne: Person;
@@ -103,7 +103,7 @@ describe('views', () => {
     await again.getByText('Cette vue a changé.').waitFor();
     await again.getByRole('button', { name: 'Annuler' }).click();
     await again.getByText('Cette vue a changé.').waitFor({ state: 'detached' });
-    await again.getByRole('button', { name: 'Réglages de la vue' }).click();
+    await gesture(again, 'Réglages de la vue');
     await again.getByRole('button', { name: 'Supprimer' }).click();
     await again.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).click();
     await again.getByRole('link', { name: 'Pour moi' }).waitFor({ state: 'detached' });
@@ -296,8 +296,8 @@ describe('views', () => {
   });
 
   it('8. a board gathers views, is arranged, and follows without a reload', async () => {
-    const page = await s.open(`${at}/boards`, { as: anne });
-    await page.locator('#second').getByRole('button', { name: 'Nouveau tableau de bord' }).click();
+    const page = await s.open(`${at}/administration?show=tables`, { as: anne });
+    await page.getByRole('button', { name: 'Nouveau tableau de bord' }).click();
     await page.getByLabel('Nom', { exact: true }).fill('Essai');
     await page.getByRole('button', { name: 'Enregistrer' }).click();
     await page.waitForURL('**/boards/*');

@@ -5,7 +5,7 @@ import { Button, Dialog, FormError, tell } from '@kete/ui';
 import { type FormEvent, useState } from 'react';
 import { ApiError, type EntryJ, type ModelJ, useCompany, useWrite } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
-import { live } from './base.tsx';
+import { live } from './live.ts';
 import { heldBy } from './cells.ts';
 import { sectioned } from './drafts.ts';
 import { Input } from './inputs.tsx';
@@ -39,14 +39,17 @@ export function RecordForm({
   model,
   record,
   given = {},
-  onClose,
+  onPage,
+  onClose = () => {},
   onDone,
 }: {
   model: ModelJ;
   record?: EntryJ;
   /** What is already known of a new one: the customer whose page it is made from. */
   given?: Values;
-  onClose(): void;
+  /** By itself on a page, with nothing around: there is nowhere to go back to. */
+  onPage?: boolean;
+  onClose?(): void;
   onDone?(id: string): void;
 }) {
   const { me } = useCompany();
@@ -111,59 +114,63 @@ export function RecordForm({
       !(f.kind === 'serial' && !record) &&
       (!frozen || open.has(f.key) || (isCalculated(f) && now[f.key] !== undefined)),
   );
+  const form = (
+    <form className="ed" onSubmit={submit}>
+      {frozen && (
+        <p className="note" role="status">
+          {t('frozen_form', { step: String(record.values[model.freeze!.field]) })}
+        </p>
+      )}
+      {sectioned(asked).map(({ name, fields: inside }) => (
+        <section key={name} className="rsec" aria-label={name || undefined}>
+          {name && <h3>{name}</h3>}
+          {inside.map((f) =>
+            isCalculated(f) || f.kind === 'serial' ? (
+              <div key={f.key} className="fd worked">
+                <span>{f.label}</span>
+                <output aria-label={f.label}>
+                  {now[f.key] === undefined ? (
+                    <span className="tx">–</span>
+                  ) : (
+                    <Shown field={f} value={now[f.key]} />
+                  )}
+                </output>
+              </div>
+            ) : (
+              <Input
+                key={f.key}
+                field={f}
+                value={now[f.key]}
+                onChange={(v) => setOwn({ ...own, [f.key]: v ?? null })}
+              />
+            ),
+          )}
+        </section>
+      ))}
+      <FormError error={write.error} />
+      {refused && (
+        <p className="bad">
+          {refused.map((p) => fields.find((f) => f.key === p.key)?.label ?? p.key).join(', ')}
+        </p>
+      )}
+      <div className="row">
+        <Button type="submit" kind="pri" busy={write.isPending}>
+          {t(onPage ? 'send' : 'save')}
+        </Button>
+        <Button kind="gh" onClick={onClose}>
+          {t('cancel')}
+        </Button>
+      </div>
+    </form>
+  );
+  if (onPage) return form;
   return (
     <Dialog
       title={record ? record.title : t('new_record', { model: model.name })}
       wide={asked.some((f) => f.kind === 'lines')}
       onClose={onClose}
     >
-      <form className="ed" onSubmit={submit}>
-        {frozen && (
-          <p className="note" role="status">
-            {t('frozen_form', { step: String(record.values[model.freeze!.field]) })}
-          </p>
-        )}
-        {sectioned(asked).map(({ name, fields: inside }) => (
-          <section key={name} className="rsec" aria-label={name || undefined}>
-            {name && <h3>{name}</h3>}
-            {inside.map((f) =>
-              isCalculated(f) || f.kind === 'serial' ? (
-                <div key={f.key} className="fd worked">
-                  <span>{f.label}</span>
-                  <output aria-label={f.label}>
-                    {now[f.key] === undefined ? (
-                      <span className="tx">–</span>
-                    ) : (
-                      <Shown field={f} value={now[f.key]} />
-                    )}
-                  </output>
-                </div>
-              ) : (
-                <Input
-                  key={f.key}
-                  field={f}
-                  value={now[f.key]}
-                  onChange={(v) => setOwn({ ...own, [f.key]: v ?? null })}
-                />
-              ),
-            )}
-          </section>
-        ))}
-        <FormError error={write.error} />
-        {refused && (
-          <p className="bad">
-            {refused.map((p) => fields.find((f) => f.key === p.key)?.label ?? p.key).join(', ')}
-          </p>
-        )}
-        <div className="row">
-          <Button type="submit" kind="pri" busy={write.isPending}>
-            {t('save')}
-          </Button>
-          <Button kind="gh" onClick={onClose}>
-            {t('cancel')}
-          </Button>
-        </div>
-      </form>
+      {form}
     </Dialog>
   );
 }

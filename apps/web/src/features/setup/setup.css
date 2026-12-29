@@ -1,0 +1,247 @@
+.app-in dd {
+  display: grid;
+  gap: 6px;
+}
+.app-in b {
+  font-weight: 600;
+  margin-right: 4px;
+}
+.app-in i {
+  color: var(--t3);
+}
+.reu {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+}
+.dlg-f {
+  display: grid;
+  gap: 16px;
+}
+.dlg-f .opts {
+  border: 0;
+  padding: 0;
+}
+.dlg-f legend {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+/* What builds an application */
+.drw {
+  flex: none;
+  width: 92px;
+  height: 58px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--card);
+}
+.drw rect {
+  fill: var(--b2);
+  opacity: 0.6;
+}
+.drw .lit {
+  fill: var(--acc-ink);
+  opacity: 1;
+}
+.pgs1 {
+  display: grid;
+  margin-top: 14px;
+}
+.pgs1 > li,
+.pgs1 label {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.pgs1 > li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--b1);
+}
+.pgs1 label {
+  width: 100%;
+  cursor: pointer;
+}
+.pg-n {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+.pg-n i {
+  color: var(--t3);
+  font-size: 12.5px;
+}
+.pg-n .gone1 {
+  color: var(--bad);
+}
+.pg-n b {
+  font-weight: 600;
+}
+/* A name that is only read, until one goes over it. */
+.pg-n .inp {
+  max-width: 260px;
+  margin-left: -11px;
+  border-color: transparent;
+  background: none;
+  font-weight: 600;
+}
+.pg-n .inp:is(:hover, :focus) {
+  border-color: var(--b2);
+  background: var(--card);
+}
+.pg-a {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pgs1 .offr .drw {
+  opacity: 0.45;
+}
+.aims {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0 22px;
+}
+.aims button {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 12px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  text-align: left;
+}
+.aims .drw {
+  width: 100%;
+  height: auto;
+  margin-bottom: 6px;
+  border: 0;
+  background: var(--bg);
+}
+.aims b {
+  font-weight: 600;
+}
+.aims i {
+  color: var(--t2);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.aims button:hover:not([aria-disabled='true']) {
+  border-color: var(--b2);
+}
+.aims button.on,
+.aims button.on:hover {
+  border-color: var(--acc-ink);
+  background: var(--soft);
+}
+.aims [aria-disabled='true'] {
+  cursor: not-allowed;
+}
+.aims [aria-disabled='true'] .drw {
+  opacity: 0.3;
+}
+.aims [aria-disabled='true'] b {
+  color: var(--t3);
+}
+.tmap {
+  display: flex;
+  max-height: 460px;
+  margin: 16px 0;
+  overflow: hidden;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--bg);
+}
+.tmap .sv {
+  flex: 1;
+  min-width: 0;
+}
+.two1 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.two1 .seg {
+  justify-self: start;
+}
+.looks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.looks button {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  color: var(--t2);
+}
+.looks .on {
+  border-color: var(--acc-ink);
+  background: var(--soft);
+  color: var(--acc-ink);
+}
+.goes1 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+.goes1 ul {
+  display: grid;
+  gap: 5px;
+  margin-top: 6px;
+  color: var(--t2);
+}
+.new1 .ed h2 {
+  font-size: 21px;
+}
+.pick1 {
+  cursor: pointer;
+}
+.pick1:focus-within {
+  outline: 2px solid var(--acc-ink);
+}
+.whole1 {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.do1 {
+  margin-bottom: 14px;
+}
+@media (max-width: 860px) {
+  .pgs1 > li {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .pg-n {
+    flex: 1 1 60%;
+  }
+  .pg-n .inp {
+    min-height: 40px;
+  }
+  .pg-a {
+    justify-content: flex-end;
+    width: 100%;
+  }
+  .pg-a .ib {
+    width: 40px;
+    height: 40px;
+  }
+  .aims {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .two1,
+  .goes1 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .looks button {
+    width: 44px;
+    height: 44px;
+  }
+}

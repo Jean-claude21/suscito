@@ -6,7 +6,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
 import { type ChangeJ, type ModelJ, useCompany, useWrite } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
-import { live } from './base.tsx';
+import { live } from './live.ts';
 import { BlockPicker, KeepBlock } from './blocks.tsx';
 import { type Draft, fromDrafts, fromFreeze, keysOf, newDraft, toDrafts } from './drafts.ts';
 import { FieldsEditor } from './fields-editor.tsx';
@@ -48,7 +48,7 @@ export function ModelForm({
   const keys = keysOf(fields);
   const kept = { fields: fromDrafts(fields), rules: fromRules(rules, (id) => keys.get(id) ?? id) };
   const said = useBreaches(model?.id, kept.fields, kept.rules);
-  const write = useWrite({ quiet: true });
+  const write = useWrite({ quiet: true, then: ['models', 'records', 'record', 'menu', 'app'] });
   const send = (op: OpInput, then: (change: ChangeJ) => void) =>
     write.mutate({ ops: [op] }, { onSuccess: (change) => (onClose(), then(change)) });
   const submit = (e: FormEvent) => {
@@ -172,7 +172,7 @@ export function ModelForm({
           onClose={close}
           onYes={() =>
             send({ kind: 'model.delete', model: model!.id }, () =>
-              onDone ? onDone('') : void go({ to: '/c/$company/base', params: { company } }),
+              onDone ? onDone('') : void go({ to: '/c/$company/apps', params: { company } }),
             )
           }
         />

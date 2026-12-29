@@ -12,6 +12,7 @@ import {
   type Services,
 } from '../../platform/http.ts';
 
+import { hangView } from '../apps/index.ts';
 import { openBoards } from './open.ts';
 
 const Kept = z.object({
@@ -20,7 +21,11 @@ const Kept = z.object({
   /** The version read before writing. */
   expect: z.number().int().positive().optional(),
 });
-const SavedView = Kept.extend({ view: z.record(z.string(), z.unknown()) });
+const SavedView = Kept.extend({
+  view: z.record(z.string(), z.unknown()),
+  /** The page it was made on: it stays there. */
+  on: z.object({ app: z.uuid(), page: z.uuid() }).optional(),
+});
 const SavedBoard = Kept.extend({
   board: z.record(z.string(), z.unknown()),
   about: z
@@ -43,9 +48,13 @@ export function viewRoutes(co: App, { db, engine }: Services) {
 
   co.get('/views', async (c) => c.json(await here(c, (tx) => views.list(tx, access(c)))));
   co.post('/views', may('work'), async (c) => {
-    const { view, ...kept } = given(read(SavedView, await json(c)));
+    const { view, on, ...kept } = given(read(SavedView, await json(c)));
     return c.json(
-      await here(c, (tx) => views.save(tx, access(c), by(c), { ...kept, view: view as never })),
+      await here(c, async (tx) => {
+        const saved = await views.save(tx, access(c), by(c), { ...kept, view: view as never });
+        if (on) await hangView(tx, on.app, on.page, saved.id);
+        return saved;
+      }),
     );
   });
   co.post('/views/arrange', may('work'), async (c) => {

@@ -13,6 +13,8 @@ import {
   useWrite,
   call,
 } from '../../shared/api.ts';
+import { useLeft } from '../../shared/apps.ts';
+import { BackToApp } from '../../shared/back.tsx';
 import { fullDate, t, when } from '../../i18n/index.ts';
 import { Effects } from '../requests/index.ts';
 import { RecordTalk } from '../talks/index.ts';
@@ -21,7 +23,7 @@ import { Face, useTeam } from '../../shared/team.tsx';
 import { Shown } from './values.tsx';
 import { useMay } from '../../shared/rights.ts';
 import { Closed } from '../rights/index.ts';
-import { live } from './base.tsx';
+import { live } from './live.ts';
 import { Joined, LinkedRecords } from './around-record.tsx';
 import { sectioned } from './drafts.ts';
 import { RecordForm } from './record-form.tsx';
@@ -194,6 +196,54 @@ export function RecordPanel({
   );
 }
 
+/** A record beside the list it was chosen in: all of it, without leaving the list. */
+export function RecordSheet({
+  id,
+  model,
+  onClose,
+}: {
+  id: string;
+  model: ModelJ;
+  onClose(): void;
+}) {
+  const { id: company } = useCompany();
+  const { data: record, error, refetch } = useRecord(id);
+  if (error) return <Problem error={error} retry={() => void refetch()} />;
+  if (!record) return <Loading />;
+  return (
+    <article className="sheet1" aria-label={record.title}>
+      <header>
+        <button type="button" className="ib back1" aria-label={t('back')} onClick={onClose}>
+          <Icon name="left" />
+        </button>
+        <div>
+          <Marks record={record} model={model} />
+          <h2>{record.title}</h2>
+        </div>
+        <div className="acts">
+          <Link
+            className="ib"
+            to="/c/$company/base/$model/$record"
+            params={{ company, model: model.id, record: id }}
+            aria-label={t('whole_record')}
+            title={t('whole_record')}
+          >
+            <Icon name="chat" />
+          </Link>
+          <RecordActs record={record} model={model} onGone={onClose} />
+        </div>
+      </header>
+      <Frozen record={record} model={model} />
+      <RecordValues record={record} model={model} brief numbered />
+      <Joined record={record} model={model} />
+      <LinkedRecords record={record} />
+      <Part title={t('history')}>
+        <History record={id} />
+      </Part>
+    </article>
+  );
+}
+
 /** Its number and its step: what one says it by, before all the rest. */
 function Marks({ record, model }: { record: EntryJ; model: ModelJ }) {
   const fields = live(model).filter(
@@ -236,16 +286,20 @@ export function Record() {
       // On a small screen it covers the page: going back closes it.
       replace: wide || beside !== 'no',
     });
-  const back = (
-    <Link
-      className="ib"
-      to="/c/$company/base/$model"
-      params={{ company, model: modelId }}
-      aria-label={model?.name ?? t('nav_base')}
-    >
-      <Icon name="left" />
-    </Link>
-  );
+  const left = useLeft();
+  const back =
+    left && !left.app.models.includes(modelId) ? (
+      <BackToApp left={left} />
+    ) : (
+      <Link
+        className="ib"
+        to="/c/$company/base/$model"
+        params={{ company, model: modelId }}
+        aria-label={model?.name ?? t('nav_base')}
+      >
+        <Icon name="left" />
+      </Link>
+    );
   if (error)
     return (
       <>
