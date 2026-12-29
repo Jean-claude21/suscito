@@ -26,6 +26,7 @@ import {
 } from './features/accounts/index.ts';
 import { PublicFrame, Landing, Legal } from './features/site/index.ts';
 import { Administration } from './features/administration/index.ts';
+import { SHOWN, type Shown } from './features/agents/index.ts';
 import { Attribution } from './features/attributions/index.ts';
 import { Organisation, type View } from './features/organisation/index.ts';
 import { Project } from './features/projects/index.ts';
@@ -223,9 +224,10 @@ const tree = root.addChildren([
         getParentRoute: under,
         path: 'agents/$agent',
         component: AgentTalk,
-        validateSearch: (search): InTalk & { talk?: string } => {
+        validateSearch: (search): InTalk & { talk?: string; show?: Shown } => {
           const talk = text(search.talk);
-          return { ...(talk ? { talk } : {}), ...inTalk(search) };
+          const show = SHOWN.find((s) => s === search.show);
+          return { ...(talk ? { talk } : {}), ...(show ? { show } : {}), ...inTalk(search) };
         },
       }),
       createRoute({ getParentRoute: under, path: 'teams', component: Teams }),

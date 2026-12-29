@@ -1,5 +1,4 @@
 import { Field, Icon, Seg } from '@kete/ui';
-import { Writing } from '@kete/writing';
 import type { AgentDefinition } from '@kete/work';
 import { useState } from 'react';
 import { call, useDo } from '../../shared/api.ts';
@@ -21,7 +20,7 @@ export function useAgentSave(agent: AgentWho) {
     save.mutateAsync({ ...agent.agent.definition, ...patch });
 }
 
-export type Setting = 'identity' | 'way' | 'rights' | 'thinks';
+export type Setting = 'identity' | 'rights' | 'thinks';
 /** One of the settings of an agent, in its window. */
 export function AgentSetting({
   agent,
@@ -35,20 +34,14 @@ export function AgentSetting({
   const [d, setD] = useState<AgentDefinition>(agent.agent.definition);
   const set = (patch: Partial<AgentDefinition>) => setD({ ...d, ...patch });
   const save = useAgentSave(agent);
-  const { name, role, instructions, rights, access, thinks } = d;
+  const { name, role, rights, access, thinks } = d;
   const patch = {
     identity: { name, role },
-    way: { instructions },
     rights: { rights, access },
     thinks: { thinks },
   }[which];
   return (
-    <Editing
-      wide={which === 'way'}
-      title={t(SETTING_TITLE[which])}
-      onClose={onClose}
-      onSave={() => save(patch)}
-    >
+    <Editing title={t(SETTING_TITLE[which])} onClose={onClose} onSave={() => save(patch)}>
       {which === 'identity' && (
         <>
           <Field label={t('its_name')}>
@@ -69,16 +62,6 @@ export function AgentSetting({
             />
           </Field>
         </>
-      )}
-      {which === 'way' && (
-        <Writing
-          label={t('how_it_works')}
-          help={t('how_it_works_tip')}
-          rows={12}
-          max={20_000}
-          value={instructions}
-          onChange={(text) => set({ instructions: text })}
-        />
       )}
       {which === 'rights' && (
         <div>
@@ -108,9 +91,8 @@ export function AgentSetting({
     </Editing>
   );
 }
-export const SETTING_TITLE = {
+const SETTING_TITLE = {
   identity: 'name_and_role',
-  way: 'how_it_works',
   rights: 'its_rights',
   thinks: 'where_it_thinks',
 } as const;

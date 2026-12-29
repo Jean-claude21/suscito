@@ -47,7 +47,7 @@ export function ReviewDialog({
   );
 }
 
-function Read({ review: r }: { review: ReviewJ }) {
+export function Read({ review: r }: { review: ReviewJ }) {
   const { id: company } = useCompany();
   const { work } = useTeam();
   const decided = r.accepted + r.refused;

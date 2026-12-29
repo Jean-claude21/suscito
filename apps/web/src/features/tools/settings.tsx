@@ -1,5 +1,6 @@
-import { Button, Dialog, Seg, when } from '@kete/ui';
-import { call, type ServiceJ, useDo, useServiceUses } from '../../shared/api.ts';
+import { Button, Dialog, Icon, Seg, when } from '@kete/ui';
+import { call, useDo } from '../../shared/api.ts';
+import { type ServiceJ, useServiceUses } from './api.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
 import { t } from '../../i18n/index.ts';
 
@@ -21,7 +22,7 @@ export function Settings({
   onRemove(): void;
   onClose(): void;
 }) {
-  const { agents, who } = useTeam();
+  const { agents, teams, who } = useTeam();
   const { data: uses = [] } = useServiceUses(service.id);
   const change = useDo<Changed>(
     (path, given) => call('PATCH', `${path}/tools/${service.id}`, given),
@@ -29,6 +30,14 @@ export function Settings({
   );
   const renew = useDo<void, { go?: string }>(
     (path) => call('POST', `${path}/tools/${service.id}/renew`),
+    { then: ['tools'] },
+  );
+  const give = useDo<string>(
+    (path, team) =>
+      call(
+        service.teams.includes(team) ? 'DELETE' : 'PUT',
+        `${path}/tools/${service.id}/on/team:${team}`,
+      ),
     { then: ['tools'] },
   );
   const chosen = service.agents;
@@ -84,6 +93,18 @@ export function Settings({
             >
               <Face who={a} size={20} />
               {a.name}
+            </button>
+          ))}
+          {teams.map((x) => (
+            <button
+              key={x.id}
+              type="button"
+              className="svc"
+              aria-pressed={service.teams.includes(x.id)}
+              onClick={() => give.mutate(x.id)}
+            >
+              <Icon name="users" />
+              {t('team_named', { name: x.definition.name })}
             </button>
           ))}
         </div>

@@ -10,7 +10,9 @@ export function Kept({
   lessons,
   agent,
   help,
+  page,
 }: {
+  page?: boolean;
   title: string;
   lessons: LessonJ[];
   agent: { id: string; name: string } | null;
@@ -22,6 +24,7 @@ export function Kept({
     <Part
       title={title}
       count={lessons.length}
+      level={page ? 'h2' : 'h3'}
       action={
         mayManage && (
           <IconButton small icon="plus" name={t('new_lesson')} onClick={() => setOpen('new')} />
@@ -49,11 +52,18 @@ export function Kept({
 }
 
 /** What an agent keeps in mind for itself. */
-export function MemoryPart({ agent }: { agent: { id: string; name: string } }) {
+export function MemoryPart({
+  agent,
+  page,
+}: {
+  agent: { id: string; name: string };
+  page?: boolean;
+}) {
   const { data } = useLessons();
   if (!data) return null;
   return (
     <Kept
+      page={!!page}
       title={t('memory')}
       lessons={data.filter((l) => l.agent === agent.id)}
       agent={agent}

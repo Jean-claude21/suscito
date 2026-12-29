@@ -25,7 +25,6 @@ import type {
   Listed,
   RankedAgent,
   Review,
-  Right,
   Project,
   Team,
   Work,
@@ -88,25 +87,6 @@ export type TeamJ = Json<Team>;
 export type ProjectJ = Json<Project>;
 export type AttributionJ = Json<HeldAttribution>;
 export type AskJ = Json<Ask>;
-/** A service someone connected, and what may be done with it. */
-export interface ServiceJ {
-  id: string;
-  owner: string;
-  name: string;
-  host: string;
-  state: 'ready' | 'lost';
-  shared: boolean;
-  /** The agents that may use it. Null: all of them. */
-  agents: string[] | null;
-  tools: { name: string; title: string; description: string; reads: boolean; right: Right }[];
-}
-export interface ServiceUseJ {
-  id: string;
-  agent: string;
-  tool: string;
-  outcome: 'done' | 'refused' | 'failed';
-  at: string;
-}
 /** What one asked an agent to bring, and what it brought last. */
 export type BriefingJ = Json<Briefing> & { last: Json<Brought>[] };
 export type CaseJ = Json<Listed>;
@@ -244,9 +224,6 @@ export function useRead<T>(key: unknown[], path: string, enabled = true) {
 export const useWork = () => useRead<WorkNow>(['work'], '/work');
 export const useRequests = () => useRead<AskJ[]>(['requests'], '/requests');
 export const useRequest = (id: string) => useRead<AskJ>(['request', id], `/requests/${id}`);
-export const useServices = () => useRead<ServiceJ[]>(['tools'], '/tools');
-export const useServiceUses = (id: string) =>
-  useRead<ServiceUseJ[]>(['tools', id, 'uses'], `/tools/${id}/uses`);
 /** Nobody else's: they are not there when one looks as someone. */
 export const useBriefings = () =>
   useRead<BriefingJ[]>(['briefings'], '/briefings', !useCompany().seeing);

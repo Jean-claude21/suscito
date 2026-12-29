@@ -7,6 +7,10 @@ import type { Seal } from './seal.ts';
 
 const Right = z.enum(['alone', 'ask', 'never']);
 export type ToolRight = z.infer<typeof Right>;
+/** How far one agent goes in a service, whatever the tool. */
+const Mode = z.object({ reads: z.enum(['alone', 'ask']), writes: Right });
+export type ToolMode = z.infer<typeof Mode>;
+export type ToolHolder = { kind: 'agent' | 'team'; id: string };
 export interface Connection {
   id: string;
   owner: string;
@@ -16,8 +20,13 @@ export interface Connection {
   shared: boolean;
   /** The agents that may use it. Null: all of them. */
   agents: string[] | null;
+  /** The teams whose agents have it too. */
+  teams: string[];
   tools: RemoteTool[];
+  /** What was chosen for one tool: a limit for every agent. */
   rights: Record<string, ToolRight>;
+  /** What was chosen for one agent. */
+  modes: Record<string, ToolMode>;
   at: Date;
 }
 export interface ToolUse {
@@ -65,12 +74,25 @@ const read = <T>(shape: z.ZodType<T>, raw: unknown): T => {
   return found.data;
 };
 
-const CONNECTION = 'id, owner, name, url, state, shared, agents, tools, rights, at';
+const CONNECTION = 'id, owner, name, url, state, shared, agents, teams, tools, rights, modes, at';
 const USES = 200;
 
-/** Reading is free, writing is asked for, unless its owner chose otherwise. */
-export const rightOn = (of: Pick<Connection, 'rights'>, tool: RemoteTool): ToolRight =>
-  of.rights[tool.name] ?? (tool.reads ? 'alone' : 'ask');
+const CLOSER: ToolRight[] = ['alone', 'ask', 'never'];
+/**
+ * Reading is free, writing is asked for, unless its owner chose otherwise. For an agent, what was chosen
+ * for it may close a tool further, never open what was limited tool by tool.
+ */
+export function rightOn(
+  of: Pick<Connection, 'rights' | 'modes'>,
+  tool: Pick<RemoteTool, 'name' | 'reads'>,
+  agent?: string,
+): ToolRight {
+  const limit = of.rights[tool.name];
+  const mode = agent === undefined ? undefined : of.modes[agent];
+  const own = mode && (tool.reads ? mode.reads : mode.writes);
+  if (limit && own) return CLOSER[Math.max(CLOSER.indexOf(limit), CLOSER.indexOf(own))]!;
+  return limit ?? own ?? (tool.reads ? 'alone' : 'ask');
+}
 
 /** The space and the connection a person comes back for, as `state` says it. `finish` checks it. */
 export function backFor(params: URLSearchParams): { space: string; id: string } | null {
@@ -128,12 +150,16 @@ export function createConnections({ db, seal, remote, anywhere = false }: Connec
    * What an agent may use now. `only`: the one person it speaks with, if there is nobody else; what
    * someone kept for themselves is there for them alone.
    */
-  const usable = async (tx: Scoped, agent: string, only: string | null): Promise<Connection[]> =>
+  const usable = async (
+    tx: Scoped,
+    { id, teams }: { id: string; teams: string[] },
+    only: string | null,
+  ): Promise<Connection[]> =>
     (await list(tx)).filter(
       (c) =>
         c.state === 'ready' &&
         (c.shared || c.owner === only) &&
-        (c.agents === null || c.agents.includes(agent)),
+        (c.agents === null || c.agents.includes(id) || c.teams.some((t) => teams.includes(t))),
     );
 
   const secretOf = async (tx: Scoped, id: string): Promise<Secret> => {
@@ -270,6 +296,46 @@ export function createConnections({ db, seal, remote, anywhere = false }: Connec
     return rows[0]!;
   }
 
+  /** Gives it to an agent or a team, or takes it back. What every agent has is not taken from one. */
+  async function give(
+    tx: Scoped,
+    id: string,
+    owner: string,
+    to: ToolHolder,
+    given: boolean,
+  ): Promise<Connection> {
+    const held = await own(tx, id, owner);
+    if (to.kind === 'agent' && held.agents === null) {
+      if (!given) throw new KeteError('for_every_agent', 409);
+      return held;
+    }
+    const column = to.kind === 'agent' ? 'agents' : 'teams';
+    const { rows } = await tx.query<Connection>(
+      `update connections set ${column} = array_remove(${column}, $2::uuid)
+         ${given ? '|| array[$2::uuid]' : ''} where id = $1 returning ${CONNECTION}`,
+      [id, to.id],
+    );
+    return rows[0]!;
+  }
+  /** Chooses how far an agent goes there. Null: as usual. */
+  async function settle(
+    tx: Scoped,
+    id: string,
+    owner: string,
+    agent: string,
+    raw: unknown,
+  ): Promise<Connection> {
+    await own(tx, id, owner);
+    const mode = read(Mode.nullable(), raw);
+    const { rows } = await tx.query<Connection>(
+      `update connections set modes = (modes - $2::text)
+         || case when $3::jsonb is null then '{}'::jsonb else jsonb_build_object($2::text, $3::jsonb) end
+       where id = $1 returning ${CONNECTION}`,
+      [id, agent, mode && JSON.stringify(mode)],
+    );
+    return rows[0]!;
+  }
+
   /** `anyone`: who manages the place may end what is shared there. */
   async function remove(tx: Scoped, id: string, owner: string, anyone = false): Promise<void> {
     const held = await get(tx, id);
@@ -333,6 +399,6 @@ export function createConnections({ db, seal, remote, anywhere = false }: Connec
       }
     });
 
-  return { get, list, usable, connect, finish, renew, change, remove, uses, call };
+  return { get, list, usable, connect, finish, renew, change, give, settle, remove, uses, call };
 }
 export type Connections = ReturnType<typeof createConnections>;

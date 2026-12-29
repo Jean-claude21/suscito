@@ -5,7 +5,7 @@ import { ApiError, useCases, useCompany, useStory } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
 import { CallButton } from '../calls/index.ts';
-import { Hire } from '../agents/index.ts';
+import { AgentPage, Hire, type Shown, useAgentTabs } from '../agents/index.ts';
 import { type AgentWho, type Around, aroundAgent, aroundPerson, useAround } from './around.tsx';
 import { Badge } from '../../shared/talks.tsx';
 import { excerpt, Find, Messages } from './find.tsx';
@@ -159,18 +159,24 @@ export function Room({
 /** An agent: the last conversation one had with it, or the first one to have. */
 export function AgentTalk() {
   const { agent: id } = useParams({ strict: false }) as { agent: string };
+  const { show } = useSearch({ strict: false }) as { show?: Shown };
   const { agents, loaded } = useTeam();
   if (!loaded) return <Loading />;
   if (id === 'new') return <Hire look={(agents.at(-1)?.look ?? -1) + 1} />;
   const agent = agents.find((a) => a.id === id);
   if (!agent) return <Problem error={new ApiError('agent_unknown', 404)} />;
-  return <WithAgent key={id} agent={agent} />;
+  return show ? (
+    <AgentPage key={id} agent={agent} show={show} />
+  ) : (
+    <WithAgent key={id} agent={agent} />
+  );
 }
 
 function WithAgent({ agent }: { agent: AgentWho }) {
   const { id: company, me, mayWork } = useCompany();
   const go = useNavigate();
   const { talk } = useSearch({ strict: false }) as { talk?: string };
+  const tabs = useAgentTabs(agent);
   const talks = useCases('talk', [agent.id]);
   const settled = !!talks.data && !talks.isFetching;
   // Alone with it: a group it is in is another conversation.
@@ -193,6 +199,7 @@ function WithAgent({ agent }: { agent: AgentWho }) {
       around={aroundAgent(agent, talk)}
       agent={agent}
       talk={talk}
+      head={tabs}
       open
       onNew={mayWork && talk !== 'new' ? () => open('new') : undefined}
     >

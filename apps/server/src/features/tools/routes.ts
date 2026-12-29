@@ -1,8 +1,11 @@
 import { KeteError } from '@kete/core';
 import { backFor, type Connection, rightOn } from '@kete/tools';
+import { read } from '@kete/work';
 import type { Hono } from 'hono';
+import { z } from 'zod';
 import {
   type App,
+  type Asked,
   type Env,
   id,
   inCompany,
@@ -11,6 +14,8 @@ import {
   type Services,
 } from '../../platform/http.ts';
 import { whoIs } from '../accounts/index.ts';
+
+const Holder = z.templateLiteral([z.enum(['agent', 'team']), ':', z.uuid()]);
 
 /** As a screen shows it: never what opens it, nor the shapes only an agent reads. */
 const shown = (c: Connection) => ({
@@ -21,6 +26,8 @@ const shown = (c: Connection) => ({
   state: c.state,
   shared: c.shared,
   agents: c.agents,
+  teams: c.teams,
+  modes: c.modes,
   at: c.at,
   tools: c.tools.map((t) => ({
     name: t.name,
@@ -28,6 +35,7 @@ const shown = (c: Connection) => ({
     description: t.description,
     reads: t.reads,
     right: rightOn(c, t),
+    limit: c.rights[t.name],
   })),
 });
 
@@ -41,6 +49,29 @@ export function toolRoutes(co: Hono<Env>, { db, connections }: Services) {
     const given = await json(c);
     return c.json(
       shown(await here(c, (tx) => connections.change(tx, id(c), c.get('account').id, given))),
+    );
+  });
+  const give = (given: boolean) => async (c: Asked) => {
+    const [kind, to] = read(Holder, c.req.param('holder')).split(':') as ['agent' | 'team', string];
+    return c.json(
+      shown(
+        await here(c, (tx) =>
+          connections.give(tx, id(c), c.get('account').id, { kind, id: to }, given),
+        ),
+      ),
+    );
+  };
+  co.put('/tools/:id/on/:holder', may('work'), give(true));
+  co.delete('/tools/:id/on/:holder', may('work'), give(false));
+  co.put('/tools/:id/modes/:agent', may('work'), async (c) => {
+    const { mode } = await json(c);
+    const agent = read(z.uuid(), c.req.param('agent'));
+    return c.json(
+      shown(
+        await here(c, (tx) =>
+          connections.settle(tx, id(c), c.get('account').id, agent, mode ?? null),
+        ),
+      ),
     );
   });
   co.post('/tools/:id/renew', may('work'), async (c) =>

@@ -1,2 +1,2 @@
 export { ReviewAll } from './all.tsx';
-export { ReviewPart } from './part.tsx';
+export { ReviewOf } from './inline.tsx';

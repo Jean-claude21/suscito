@@ -1,7 +1,8 @@
 import { Button, Dialog, Field, FormError, Icon, Sure } from '@kete/ui';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
-import { ApiError, call, type ServiceJ, useCompany, useDo, useServices } from '../../shared/api.ts';
+import { ApiError, call, useCompany, useDo } from '../../shared/api.ts';
+import { type ServiceJ, useServices } from './api.ts';
 import { useTeam } from '../../shared/team.tsx';
 import { has, t } from '../../i18n/index.ts';
 import { KNOWN, type Known, logoOf } from './known.ts';

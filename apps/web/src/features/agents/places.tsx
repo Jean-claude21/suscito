@@ -5,13 +5,13 @@ import { t } from '../../i18n/index.ts';
 import { useTeam } from '../../shared/team.tsx';
 
 /** The teams someone is in, and what they do in each. */
-export function Places({ id }: { id: string }) {
+export function Places({ id, page }: { id: string; page?: boolean }) {
   const { id: company } = useCompany();
   const { placesOf } = useTeam();
   const places = placesOf(id);
   if (!places.length) return null;
   return (
-    <Part title={t('nav_teams')}>
+    <Part title={t('nav_teams')} level={page ? 'h2' : 'h3'}>
       <div className="lines">
         {places.map(({ team, roles, leads }) => (
           <Link

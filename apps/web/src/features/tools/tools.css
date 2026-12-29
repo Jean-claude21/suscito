@@ -65,3 +65,76 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* The services of an agent or of a team */
+.tls {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tls > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 52px;
+  padding: 8px 0;
+}
+.tls > li + li {
+  border-top: 1px solid var(--b1);
+}
+.tls > li > :is(.logo, .ic) {
+  flex: none;
+  color: var(--t3);
+}
+.tls > li > span:not(.tls-ok) {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+.tls :is(b, i) {
+  line-height: 1.4;
+}
+.tls > li > span > :is(b, i) {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.tls b {
+  font-weight: 550;
+}
+.tls i {
+  font-size: 12.5px;
+  color: var(--t3);
+}
+.tls-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ok);
+}
+.far {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.far label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--t2);
+}
+.far .inp {
+  width: auto;
+  min-height: 34px;
+  padding-block: 4px;
+}
+.far small {
+  flex-basis: 100%;
+}
+@media (max-width: 860px) {
+  .far {
+    order: 3;
+    flex-basis: 100%;
+    padding-left: 32px;
+  }
+}
