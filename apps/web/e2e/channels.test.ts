@@ -274,14 +274,13 @@ test('9. finds what was said, however far back', async () => {
 test('10. what is new is below a line, until one comes back', async () => {
   await second(his).getByRole('link', { name: 'Atelier', exact: true }).click();
   await write(his, 'Atelier', 'Bonjour à tous');
+  // She leaves once it is kept that she read it: else all of it would still be new.
+  const kept = hers.waitForResponse((r) => r.url().endsWith('/seen') && r.ok());
   await second(hers)
     .getByRole('link', { name: /^Atelier/ })
     .click();
   await log(hers).getByText('Bonjour à tous').waitFor();
-  await hers
-    .getByText(/Lu par|Écrire/)
-    .first()
-    .waitFor();
+  await kept;
   await second(hers).getByRole('link', { name: 'Salon de printemps' }).click();
   await hers.getByRole('heading', { level: 1, name: 'Salon de printemps' }).waitFor();
   await write(his, 'Atelier', 'La scie est réparée.');

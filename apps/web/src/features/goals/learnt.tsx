@@ -45,7 +45,7 @@ export function Learnt() {
                       <b>{b.closed!.lesson}</b>
                       <i>
                         {[
-                          b.definition.text,
+                          b.definition.text.replace(/\.$/, ''),
                           against(b),
                           t('bet_ended_on', { day: longDay(b.closed!.on) }),
                         ]
