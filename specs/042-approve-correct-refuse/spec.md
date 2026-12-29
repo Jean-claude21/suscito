@@ -40,7 +40,7 @@ la proposition d'un service relié.
 3. La nouvelle demande dit « Version 2 », la remarque et les phrases retirées et ajoutées ; une troisième compare à la
    deuxième.
 4. Une proposition touchée (« Plus court ») demande à l'agent en un geste.
-5. « L'écrire moi-même » envoie exactement ce qui a été écrit.
+5. « Corriger moi-même » envoie exactement ce qui a été écrit.
 6. Refuser tout court ne relance personne.
 7. Un changement de la base et un résultat relu suivent le même chemin, avec l'ancienne et la nouvelle valeur.
 8. Un service relié aussi, sans correction à la main.

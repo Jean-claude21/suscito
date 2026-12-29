@@ -23,6 +23,18 @@ const tool = async (name, args = {}) =>
 /** The address alone, out of « Name <address> ». */
 const address = (from) => /[^\s<>]+@[^\s<>]+/.exec(from)[0];
 
+/** What a person sent back, with their words in it. `SAME`: as it was. */
+function reworded(made, wish) {
+  if (wish === 'SAME') return made;
+  const key =
+    'text' in made
+      ? 'text'
+      : Object.keys(made)
+          .filter((k) => typeof made[k] === 'string')
+          .at(-1);
+  return { ...made, [key]: `${made[key]}${key === 'text' ? '\n' : ' '}${wish}` };
+}
+
 async function work(prompt) {
   await mcp('initialize', { protocolVersion: '2025-06-18', capabilities: {} });
   const { tools } = await mcp('tools/list', {});
@@ -37,8 +49,13 @@ async function work(prompt) {
   // An attribution that says what to do: a tool a line, until it comes back.
   const todo = [...prompt.matchAll(/^DO (\w+) (.+)$/gm)];
   if (todo.length) {
-    for (const [, name, input] of todo)
-      if (!(back && name === 'come_back')) await tool(name, JSON.parse(input));
+    const made = read.what_you_had_made;
+    for (const [, name, input] of todo) {
+      const given = JSON.parse(input);
+      const mine = made && Object.keys(given).every((k) => k in made);
+      if (!(back && name === 'come_back'))
+        await tool(name, mine ? reworded(made, read.answer_from_a_person.answer) : given);
+    }
     return '';
   }
   const fact = (name) => read.facts.find((f) => f.name === name)?.values;
@@ -117,6 +134,17 @@ async function work(prompt) {
   }
   // Called again with what a person answered.
   const answer = read.answer_from_a_person?.answer;
+  const made = read.what_you_had_made;
+  if (made && Array.isArray(made)) {
+    const [{ values, ...of }] = made;
+    await tool('save_record', { ...of, values: reworded(values, answer) });
+    return 'Another version.';
+  }
+  if (made?.input) {
+    const input = reworded(JSON.parse(made.input), answer);
+    return tool('use_tool', { connection: made.connection, tool: made.tool, input });
+  }
+  if (made) return tool('act_send_message', reworded(made, answer));
   if (answer) return `I received: ${answer}`;
   // Asked for a tool by its name: used, and its answer said as it is.
   const use = /^(?:@\w+ )?USE (\w+) (.+)$/.exec(read.conversation?.at(-1)?.text ?? '');

@@ -5,6 +5,7 @@ import { type Actor, KeteError, type Scoped } from '@kete/core';
 import type { Piece } from '@kete/pieces';
 import type { z } from 'zod';
 import { AgentDefinition, Attribution, type FactRef } from './domain.ts';
+import type { Redo } from './redo.ts';
 import type { TalkMember } from './talks.ts';
 import type { Channel } from './channels.ts';
 import type { Mark, Vote } from './marks.ts';
@@ -90,7 +91,8 @@ export interface Run {
   owner: string | null;
   state: RunState;
   woken: FactRef[];
-  note: { question: string; answer: string } | null;
+  /** What a person answered. `redo`: they asked for another version of what it had made. */
+  note: { question: string; answer: string; redo?: Redo } | null;
   refusals: number;
   attempts: number;
   /** Whether it has to answer. In a group, an agent that is not named may stay silent. */

@@ -298,7 +298,7 @@ describe.skipIf(!url)('work', () => {
     await publish(run, { summary: 's' });
     await answer((await asks())[0]!, { do: 'refuse', text: 'More polite' });
     const again = await take();
-    expect(again.note).toEqual({ question: 'Refused: send', answer: 'More polite' });
+    expect(again.note).toMatchObject({ question: 'Refused: send', answer: 'More polite' });
     expect((await call(again, 'act_send', { to: 'a@b.c', body: 'Dear' })).text).toMatch(/person/);
     const told = await here(async (tx) =>
       tools.instructions(tx, await work.current(tx, again.id), '2027-01-01', 'French'),

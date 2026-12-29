@@ -7,4 +7,4 @@
 - [x] T005 · L'écran des consignes : parties, aperçu, import, rédaction
 - [x] T006 · Les outils sur la fiche d'un agent et d'une équipe
 - [x] T007 · Essais navigateur, captures relues
-- [ ] T008 · Roadmap, décisions, preuve en ligne
+- [x] T008 · Roadmap, décisions, preuve en ligne

@@ -45,3 +45,37 @@
 .fx1 .pics.one img {
   max-height: 64px;
 }
+/* What moved since the version before */
+.ver {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  max-width: 68ch;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--b1);
+}
+.ver > p,
+.ver p:not(.bit) {
+  color: var(--t2);
+  overflow-wrap: anywhere;
+}
+.bit {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.bit + .bit {
+  margin-top: 4px;
+}
+.bit i {
+  color: var(--t3);
+  font-style: normal;
+}
+.bit ins {
+  text-decoration: none;
+}
+.wish .ready .btn {
+  min-height: 30px;
+  font-weight: 400;
+}

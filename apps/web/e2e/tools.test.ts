@@ -117,7 +117,10 @@ test('3. a writing is read, accepted, and its answer told', async () => {
   const card = page.getByRole('article', { name: 'Carnet : Add a note ?' });
   await card.getByText('Voici ce qui part vers Carnet').waitFor();
   await card.getByText('Rappeler l’imprimeur lundi').waitFor();
-  expect(await card.getByRole('button', { name: 'Corriger' }).count()).toBe(0);
+  await card.getByRole('button', { name: 'Changer ceci' }).click();
+  await card.getByLabel('Que doit changer Nora ?').waitFor();
+  expect(await card.getByRole('button', { name: 'Corriger moi-même' }).count()).toBe(0);
+  await page.keyboard.press('Escape');
   await shot(page, 'asked');
   await phone.getByText('Voici ce qui part vers Carnet').first().waitFor();
   await shot(phone, 'asked-phone');

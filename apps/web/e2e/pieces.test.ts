@@ -275,7 +275,8 @@ test('6. an e-mail is kept as a draft, corrected: nothing leaves', async () => {
   const mail = { to: 'lea@example.com', subject: 'Votre question', text: 'Bonjour Léa' };
   await say(`USE act_send_message ${JSON.stringify(mail)}`);
   const it = card(/Envoyer cet e-mail à lea@example.com/);
-  await it.getByRole('button', { name: 'Corriger' }).click();
+  await it.getByRole('button', { name: 'Changer ceci' }).click();
+  await it.getByRole('button', { name: 'Corriger moi-même' }).click();
   await it.getByLabel('Texte').fill('Chère Léa');
   await shot(page, 'draft');
   await it.getByRole('button', { name: 'Garder en brouillon' }).click();

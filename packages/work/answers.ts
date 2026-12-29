@@ -3,6 +3,7 @@ import type { Access, Values } from '@kete/base';
 import { type Piece, settle } from '@kete/pieces';
 import { type Actor, KeteError, type Scoped } from '@kete/core';
 import { standing } from './domain.ts';
+import { redoOf } from './redo.ts';
 import type { Requests } from './requests.ts';
 import type { Lessons } from './lessons.ts';
 import type { Matters } from './matters.ts';
@@ -84,7 +85,14 @@ export function createAnswers({
     const text = given.text?.trim().slice(0, 4000) ?? '';
     let settled: ReturnType<typeof settle> | undefined;
     const again = async (question: string, answer = text) => {
-      if (run) await restart(tx, run, asked.id, { question, answer });
+      // What it was changing, it still is, once it has the answer it needed.
+      const redo = run?.note?.redo;
+      if (run) await restart(tx, run, asked.id, { question, answer, ...(redo ? { redo } : {}) });
+    };
+    /** It is called again to change what it had made, knowing what that was. */
+    const redone = async (question: string) => {
+      const note = { question, answer: text, redo: redoOf(asked, text) };
+      if (run) await restart(tx, run, asked.id, note);
     };
 
     switch (asked.kind) {
@@ -112,13 +120,13 @@ export function createAnswers({
             `update actions set state = 'refused', ended_at = now(), problem = $2 where id = $1`,
             [action.id, text || null],
           );
-          if (text) await again(`Refused: ${action.name}`);
+          if (text) await redone(`Refused: ${action.name}`);
         }
         break;
       }
       case 'change':
         await base.decide(tx, access, asked.change!, { by, accept: given.do === 'accept' });
-        if (given.do === 'refuse' && text) await again('Your change was refused');
+        if (given.do === 'refuse' && text) await redone('Your change was refused');
         break;
       case 'access':
         break;
@@ -173,7 +181,7 @@ export function createAnswers({
         if (given.do === 'refuse') {
           // Someone who holds an attribution does it; only an agent's work can be sent back.
           if (!run?.agent || !text) throw new KeteError('bad_answer', 400);
-          await again('Your result was sent back');
+          await redone('Your result was sent back');
         } else if (given.do === 'retry') await again(text ? 'Try again' : '');
         else if (run) await skip(tx, run);
         break;

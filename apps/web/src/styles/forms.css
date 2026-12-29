@@ -100,6 +100,11 @@ label:has(> input[type='radio']),
 .mail p {
   overflow-wrap: anywhere;
 }
+/* Words shown as they were written, or as they will leave: with their lines. */
+.said {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .vals {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
