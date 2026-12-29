@@ -177,13 +177,14 @@ de la valeur d'une personne : aucun classement.
 
 Des modèles à installer et à modifier, faits de données. Jamais du code propre à un métier.
 
-| Spec                      | Ce que cela apporte                                                                                                                                                              | État |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| 048 sales                 | Clients, contacts, affaires, suivi, catalogue, devis, factures, paiements en plusieurs fois                                                                                      | ⏳   |
-| 049 making-and-publishing | Commandes, planning, stock, contenus                                                                                                                                             | ⏳   |
-| 050 mail                  | Les messages reçus, triés par les agents, la réponse préparée, l'envoi après accord                                                                                              | ⏳   |
-| 051 relay-and-history     | Remplacer une personne absente, le journal de l'entreprise, revenir en arrière                                                                                                   | ⏳   |
-| 056 company-models        | Partir d'une forme d'entreprise : quelques questions, tout relire, installer, modifier. Travailler seul d'abord, puis un métier très différent, sans changer une ligne du moteur | ⏳   |
+| Spec                                              | Ce que cela apporte                                                                                                                                                              | État |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| [058 one-engine](../specs/058-one-engine/spec.md) | Un seul moteur pour ce qui se suit : étapes automatiques, conditions, attentes, accord avant ; la même suite se lit sur le dessin, dans l'application et sur la fiche            | ✅   |
+| 048 sales                                         | Clients, contacts, affaires, suivi, catalogue, devis, factures, paiements en plusieurs fois                                                                                      | ⏳   |
+| 049 making-and-publishing                         | Commandes, planning, stock, contenus                                                                                                                                             | ⏳   |
+| 050 mail                                          | Les messages reçus, triés par les agents, la réponse préparée, l'envoi après accord                                                                                              | ⏳   |
+| 051 relay-and-history                             | Remplacer une personne absente, le journal de l'entreprise, revenir en arrière                                                                                                   | ⏳   |
+| 056 company-models                                | Partir d'une forme d'entreprise : quelques questions, tout relire, installer, modifier. Travailler seul d'abord, puis un métier très différent, sans changer une ligne du moteur | ⏳   |
 
 ## Phase 7 · Ouvrir
 
