@@ -2,6 +2,7 @@
 import type { Change } from '@kete/base';
 import { KeteError, type Scoped } from '@kete/core';
 import type { Holders } from './holders.ts';
+import { follow, versionBefore } from './redo.ts';
 import { type Run, type RequestKind, type Ask, ASK, json, type Kit } from './model.ts';
 
 export function createRequests({ signal, answersFor, definitionOf }: Kit & Holders) {
@@ -30,6 +31,8 @@ export function createRequests({ signal, answersFor, definitionOf }: Kit & Holde
       trial.rows[0]?.id ??
       (input.only || input.direct ? undefined : await answersFor?.(tx, input.person)) ??
       input.person;
+    const before = await versionBefore(tx, input);
+    const body = { ...input.body, ...(before ? { before } : {}) };
     const { rows } = await tx.query<Ask>(
       `insert into requests (space_id, case_id, run_id, action_id, change_id, kind, person, body)
        values (kete_space(), $1, $2, $3, $4, $5, $6, $7) returning ${ASK}`,
@@ -40,9 +43,10 @@ export function createRequests({ signal, answersFor, definitionOf }: Kit & Holde
         input.change ?? null,
         input.kind,
         person,
-        json(input.only ? { ...input.body, only: true } : input.body),
+        json(input.only ? { ...body, only: true } : body),
       ],
     );
+    if (before) await follow(tx, before, rows[0]!.id);
     await signal(tx, { kind: 'request.opened', request: rows[0]! });
     return rows[0]!;
   }

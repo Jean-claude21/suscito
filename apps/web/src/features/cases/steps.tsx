@@ -108,12 +108,12 @@ function FactStep({ fact, story }: { fact: Story['facts'][number]; story: Story 
         {fact.name === 'message' ? (
           <details open={(v.text?.length ?? 0) < 600}>
             <summary>{v.subject || t('see_message')}</summary>
-            <p className="said">{v.text}</p>
+            <p className="asis">{v.text}</p>
           </details>
         ) : fact.name === 'use_tool_done' ? (
           <details>
             <summary>{t('what_it_answered')}</summary>
-            <p className="said">{v.answer}</p>
+            <p className="asis">{v.answer}</p>
           </details>
         ) : (
           action && <ValueList fields={action.fields} values={fact.values} own />
@@ -202,7 +202,7 @@ function RunStep({ run, story }: { run: RunJ; story: Story }) {
             {run.note?.answer && (
               <>
                 <dt>{t('with_remark')}</dt>
-                <dd className="said">{run.note.answer}</dd>
+                <dd className="asis">{run.note.answer}</dd>
               </>
             )}
             {run.notBefore && run.state === 'ready' && !waits && (

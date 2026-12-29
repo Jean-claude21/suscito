@@ -239,20 +239,26 @@ export function createPasses({
     const cause = now.run.attribution
       ? wakeKey(now.run.attribution, now.run.woken)
       : `talk|${now.run.id}`;
-    const { rows } = await tx.query<Action & { fresh: boolean }>(
-      `insert into actions (space_id, case_id, run_id, name, input, key, state)
-       values (kete_space(), $1, $2, $3, $4, $5, $6)
-       on conflict (space_id, key) do nothing returning ${ACTION}`,
-      [
-        now.run.case,
-        now.run.id,
-        name,
-        json(input),
-        hash([now.run.case, name, cause, reason].join('|')),
-        right === 'alone' ? 'ready' : 'asked',
-      ],
-    );
-    const action = rows[0];
+    const put = async (key: string) =>
+      (
+        await tx.query<Action>(
+          `insert into actions (space_id, case_id, run_id, name, input, key, state)
+           values (kete_space(), $1, $2, $3, $4, $5, $6)
+           on conflict (space_id, key) do nothing returning ${ACTION}`,
+          [now.run.case, now.run.id, name, json(input), key, right === 'alone' ? 'ready' : 'asked'],
+        )
+      ).rows[0];
+    const key = hash([now.run.case, name, cause, reason].join('|'));
+    let action = await put(key);
+    // Sent back with a wish, it is asked for again even when nothing of it moved.
+    const redo = now.run.note?.redo;
+    if (!action && redo) {
+      const { rows } = await tx.query(
+        `select 1 from actions where key = $1 and state = 'refused' and problem is not null`,
+        [key],
+      );
+      if (rows[0]) action = await put(hash(`${key}|${redo.request}`));
+    }
     if (!action) return { state: 'already' as const };
     if (right === 'alone') await signal(tx, { kind: 'action.ready', action: action.id });
     else

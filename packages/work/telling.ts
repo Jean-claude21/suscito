@@ -162,7 +162,12 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
           ? [run.watching ? 'something moved' : 'the hour of the briefing is here']
           : run.woken.map((f) => `${f.name}, version ${f.version}`),
       ...(waits.length ? { you_come_back_later: waits } : {}),
-      ...(run.note ? { answer_from_a_person: run.note } : {}),
+      ...(run.note
+        ? {
+            answer_from_a_person: { question: run.note.question, answer: run.note.answer },
+            ...(run.note.redo ? { what_you_had_made: run.note.redo.made } : {}),
+          }
+        : {}),
       facts: [...latest(story.facts).values()].map((f) => ({
         name: f.name,
         version: f.version,
@@ -294,6 +299,16 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
         .join('\n'),
       run.note
         ? `# You are called again\nA person answered you.\nAbout: ${run.note.question}\nAnswer: ${run.note.answer}`
+        : '',
+      run.note?.redo
+        ? [
+            '# Change what you had made',
+            'A person read what you had made, and asks for another version before they accept.',
+            `What they want changed: ${run.note.redo.wish}`,
+            `What you had made: ${JSON.stringify(run.note.redo.made)}`,
+            'Change only that. Keep all the rest word for word, and do not do again what was not sent back.',
+            'Then ask for it again with the same tool: they are shown what moved, so do not tell it.',
+          ].join('\n')
         : '',
       run.back
         ? `# You come back\nYou had chosen to come back now, for this: ${run.back}\nDo it now. Nobody has written to you since for that.`

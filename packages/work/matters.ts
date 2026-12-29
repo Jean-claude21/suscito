@@ -195,12 +195,7 @@ export function createMatters({
     );
     await withdraw(tx, 'run_id = any($1::uuid[])', [stale]);
   }
-  async function restart(
-    tx: Scoped,
-    run: Run,
-    suffix: string,
-    note: { question: string; answer: string },
-  ) {
+  async function restart(tx: Scoped, run: Run, suffix: string, note: NonNullable<Run['note']>) {
     const kept = note.question || note.answer ? note : null;
     if (run.attribution) {
       const definition = await definitionOf(tx, run.attribution, run.attributionVersion!);

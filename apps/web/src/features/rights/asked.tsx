@@ -21,7 +21,7 @@ export const accessTitle = (ask: AskJ) => {
 
 export const AccessContent = ({ ask }: { ask: AskJ }) => {
   const { note } = bodyOf(ask);
-  return note ? <p className="said">{note}</p> : <p className="tx">{t('access_no_note')}</p>;
+  return note ? <p className="asis">{note}</p> : <p className="tx">{t('access_no_note')}</p>;
 };
 
 /** Someone would see a page: who manages says how far, or no. */

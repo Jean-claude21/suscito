@@ -21,7 +21,7 @@ export function ToolInput({ values }: { values: Record<string, unknown> }) {
           {parts.map(([name, value]) => (
             <div key={name}>
               <dt>{name.replaceAll('_', ' ')}</dt>
-              <dd className="said">{readable(value)}</dd>
+              <dd className="asis">{readable(value)}</dd>
             </div>
           ))}
         </dl>

@@ -15,7 +15,23 @@ export const Asked = z.discriminatedUnion('what', [
 ]);
 export type Asked = z.infer<typeof Asked>;
 
-const text = z.string().max(LONG).default('');
+/** A list written in one breath gets its lines back: `1. This. 2. That.` */
+export function lined(text: string): string {
+  return text
+    .split('\n')
+    .map((line) => {
+      if (/^- /.test(line)) return line.replace(/(?<=[.;!?…\])]) - (?=\S)/g, '\n- ');
+      if (!/^\d+\. /.test(line)) return line;
+      let next = Number(/^\d+/.exec(line)![0]);
+      return line.replace(/(?<=\S) (\d+)\. (?=\S)/g, (all, n) => {
+        if (Number(n) !== next + 1) return all;
+        next++;
+        return `\n${n}. `;
+      });
+    })
+    .join('\n');
+}
+const text = z.string().max(LONG).default('').transform(lined);
 export const Way = z.object({
   mission: text,
   steps: text,
@@ -30,19 +46,22 @@ export const Skill = z.object({
     .min(1)
     .transform((s) => s.slice(0, 60)),
   about: z.string().transform((s) => s.slice(0, 1000)),
-  text: z.string().trim().min(1).max(LONG),
+  text: z.string().trim().min(1).max(LONG).transform(lined),
 });
 
-const RULES = `- Write in the language of the person's sentence, simply, as one would to a colleague. Short sentences.
+const RULES = `- Write every part, name and moment included, in the language of the person's sentence, whatever the language of these rules. Simply, as one would to a colleague. Short sentences.
 - Say only what the sentence says or plainly needs. Never invent a price, a date, a name, a rule or a tool: what is missing and matters is left as a few words between square brackets, for the person to fill in.
-- Markdown: short lists, no heading, no bold for decoration.
+- Markdown: short lists, each item on its own line, no heading, no bold for decoration.
 - The person reads it, corrects it and keeps it, or not. Do not speak to them, do not explain what you did.`;
 const strings = (keys: Record<string, string>) => ({
   type: 'object',
   properties: Object.fromEntries(
-    Object.entries(keys).map(([k, description]) => [k, { type: 'string', description }]),
+    // Said first, it holds all that follows to it.
+    Object.entries({ language: "The language of the person's sentence.", ...keys }).map(
+      ([k, description]) => [k, { type: 'string', description }],
+    ),
   ),
-  required: Object.keys(keys),
+  required: ['language', ...Object.keys(keys)],
 });
 /** Someone waits for it, but knows that it is being written. */
 const WITHIN = 30_000;

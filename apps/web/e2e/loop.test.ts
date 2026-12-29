@@ -40,14 +40,16 @@ describe('the loop', () => {
     await ask.waitFor();
 
     // 5. sent back with a remark: the agent starts again with it
-    await ask.getByRole('button', { name: 'Renvoyer avec une remarque' }).click();
-    await ask.getByRole('textbox').fill('Demande aussi les dimensions.');
-    await ask.getByRole('button', { name: 'Renvoyer avec une remarque' }).click();
-    await ask.getByText('Demande aussi les dimensions.').waitFor();
+    await ask.getByRole('button', { name: 'Changer ceci' }).click();
+    await ask.getByLabel('Que doit changer Basile ?').fill('Demande aussi les dimensions.');
+    await ask.getByRole('button', { name: 'Demander' }).click();
+    await ask.getByRole('region', { name: 'Version 2' }).waitFor();
+    await ask.getByRole('insertion').getByText('Demande aussi les dimensions.').waitFor();
     expect(s.world.sent.filter((m) => m.to === 'claire@example.com')).toEqual([]);
 
     // 3. corrected, then accepted
-    await ask.getByRole('button', { name: 'Corriger' }).click();
+    await ask.getByRole('button', { name: 'Changer ceci' }).click();
+    await ask.getByRole('button', { name: 'Corriger moi-même' }).click();
     await ask.getByLabel('Texte').fill('Bonjour Claire, oui. Quelles dimensions ?');
     await ask.getByRole('button', { name: 'Envoyer ainsi' }).click();
     await ask.waitFor({ state: 'detached' });

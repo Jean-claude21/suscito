@@ -111,7 +111,7 @@ function Example() {
               </div>
               <div className="row" aria-hidden="true">
                 <span className="btn pri">{t('send')}</span>
-                <span className="btn">{t('correct')}</span>
+                <span className="btn">{t('change_this')}</span>
               </div>
             </div>
           </div>
