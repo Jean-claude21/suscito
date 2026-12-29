@@ -73,6 +73,30 @@ export function pageShowing(app: OpenApp, model: string, view?: string): PageJ |
   );
 }
 
+/** The address of a table: the page that shows it, in the application one is in when it has one. */
+export function useModelAddress() {
+  const { id: company } = useCompany();
+  const all = useOpenApps();
+  const alone = useAlone(company);
+  if (!all) return undefined;
+  const apps = alone ? all.filter((a) => a.id === alone) : all;
+  return (model: string, view?: string) => {
+    const app = holding(
+      apps.filter((a) => pageShowing(a, model)),
+      model,
+      lastApp(company),
+    );
+    const page = app && pageShowing(app, model, view);
+    if (!page) return undefined;
+    return {
+      to: '/c/$company/apps/$app/$page' as const,
+      params: { company, app: app.id, page: page.id },
+      // What it opens on by itself has no need of being named.
+      view: page.aim !== 'list' && view === page.views[0] ? undefined : view,
+    };
+  };
+}
+
 /** The application of this address, and its page. A record belongs to the one that shows its table. */
 export function useAppHere(): { app?: OpenApp; page?: PageJ; setting: boolean } {
   const { id: company, mayManage } = useCompany();

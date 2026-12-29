@@ -85,7 +85,7 @@ export function ListAndRecord(
               onOpen={onOpen}
               opened={at}
             />
-            <Foot view={view} model={model} amount={end.find(isAmount)} />
+            <Foot view={view} model={model} />
             {list.hasNextPage && (
               <Button busy={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
                 {t('more_rows')}
@@ -104,7 +104,8 @@ export function ListAndRecord(
 }
 
 /** How many there are, and what they come to. */
-function Foot({ view, model, amount }: { view: View; model: ModelJ; amount: Field | undefined }) {
+export function Foot({ view, model }: { view: View; model: ModelJ }) {
+  const amount = lineFields(view, live(model)).end.find(isAmount);
   const { data } = useSummary({
     model: model.id,
     where: view.where,

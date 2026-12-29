@@ -3,7 +3,7 @@ import { Loading } from '@kete/ui';
 import { Navigate, useParams, useSearch } from '@tanstack/react-router';
 import { useCompany } from '../../shared/api.ts';
 import { useAlone } from '../../shared/alone.ts';
-import { holding, pageShowing, useOpenApps } from '../../shared/apps.ts';
+import { useModelAddress, useOpenApps } from '../../shared/apps.ts';
 import { lastApp } from '../../shared/trail.ts';
 import { BoardPage, type InBase, ModelPage } from '../views/index.ts';
 
@@ -16,29 +16,16 @@ function useApps() {
 
 /** `raw`: the table itself, for whoever looks after them all. */
 export function ModelAddress() {
-  const { id: company } = useCompany();
   const { model } = useParams({ strict: false }) as { model: string };
   const { raw, ...search } = useSearch({ strict: false }) as InBase & { raw?: boolean };
-  const apps = useApps();
+  const find = useModelAddress();
   if (raw) return <ModelPage />;
-  if (!apps) return <Loading />;
-  const app = holding(
-    apps.filter((a) => pageShowing(a, model)),
-    model,
-    lastApp(company),
-  );
-  const page = app && pageShowing(app, model, search.view);
-  if (!page) return <ModelPage />;
-  // What it opens on by itself has no need of being named.
-  if (page.aim !== 'list' && search.view === page.views[0]) delete search.view;
-  return (
-    <Navigate
-      to="/c/$company/apps/$app/$page"
-      params={{ company, app: app.id, page: page.id }}
-      search={search}
-      replace
-    />
-  );
+  if (!find) return <Loading />;
+  const address = find(model, search.view);
+  if (!address) return <ModelPage />;
+  const { to, params, view } = address;
+  if (!view) delete search.view;
+  return <Navigate to={to} params={params} search={search} replace />;
 }
 
 export function BoardAddress() {

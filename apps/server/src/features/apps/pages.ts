@@ -1,7 +1,7 @@
 // The pages of an application: who sees which, and how whoever manages changes them.
 import type { Access, Model } from '@kete/base';
 import { KeteError, type Scoped } from '@kete/core';
-import { AIMS, missingFor, onBoard, type Page } from '@kete/views';
+import { AIMS, missingFor, onBoard, type Page, Quick } from '@kete/views';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { Engine } from '../../engine.ts';
@@ -50,7 +50,9 @@ export async function holdApp(tx: Scoped, id: string): Promise<AppRow> {
 
 /** What there is to look at, for who asks. */
 async function sight(tx: Scoped, { base, views }: Engine, access: Access) {
-  const models = new Set((await base.models(tx, access)).map((m) => m.id));
+  const models = new Map(
+    (await base.models(tx, access)).map((m) => [m.id, new Set(live(m).map((f) => f.key))]),
+  );
   const boards = new Map((await openBoards(tx, views, access)).map((b) => [b.id, b]));
   const kept = new Map((await views.list(tx, access)).map((v) => [v.id, v.view.model]));
   const shown = (p: Page): string[] =>
@@ -60,7 +62,16 @@ async function sight(tx: Scoped, { base, views }: Engine, access: Access) {
   const open = (p: Page) => (p.model ? models.has(p.model) : boards.has(p.board ?? ''));
   return {
     open,
-    page: (p: Page): Page => ({ ...p, views: p.views.filter((v) => kept.has(v)) }),
+    page: (p: Page): Page => ({
+      ...p,
+      views: p.views.filter((v) => kept.has(v)),
+      // One that reads a field that is gone, or that is not for them, is not offered.
+      ...(p.quick && {
+        quick: p.quick.filter((q) =>
+          q.where.every((c) => [c.field, c.than].every((f) => !f || models.get(p.model!)?.has(f))),
+        ),
+      }),
+    }),
     modelsOf: (pages: Page[]) => [...new Set(pages.filter(open).flatMap(shown))],
   };
 }
@@ -117,6 +128,8 @@ export const Change = z.discriminatedUnion('do', [
     page: Id,
     name: Name.optional(),
     out: z.boolean().optional(),
+    /** All of those it keeps at hand. */
+    quick: z.array(Quick).max(12).optional(),
   }),
   z.object({ do: z.literal('page.add'), name: Name, aim: z.enum(AIMS), model: Id.optional() }),
   z.object({ do: z.literal('page.order'), pages: z.array(Id).max(MOST) }),
@@ -165,13 +178,20 @@ export async function changeApp(
     }
     case 'page.set': {
       const n = at(change.page);
-      const { name, out } = change;
+      const { name, out, quick } = change;
       // Otherwise one would open it on nothing.
       if (out && !pages[n]!.out && inMenu() < 2) throw new KeteError('last_page', 409);
+      if (quick?.length) {
+        const { model } = pages[n]!;
+        if (!model) throw new KeteError('page_unfit', 422);
+        // Counted once: what means nothing for this model is refused here.
+        await engine.base.counts(tx, { level: 'manage' }, { model, of: quick.map((q) => q.where) });
+      }
       pages = pages.with(n, {
         ...pages[n]!,
         ...(name && { name }),
         ...(out !== undefined && { out }),
+        ...(quick && { quick }),
       });
       break;
     }

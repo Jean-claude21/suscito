@@ -48,6 +48,30 @@ describe.skipIf(!url)('views', () => {
     expect(world?.errors).toEqual([]);
   });
 
+  test('how one reads a list is theirs alone, in this company alone, and one gesture undoes it', async () => {
+    const place = `model:${model}`;
+    const look = { order: { by: 'day', down: true }, fields: ['step', 'day'] };
+    const set = (what: object | null, who = ada, path = home.path, at = place) =>
+      who.put(`${path}/looks`, { place: at, look: what });
+    const of = async (who: Person, path = home.path) => (await who.get(`${path}/looks`)).body;
+    expect((await set(look)).status).toBe(204);
+    expect(await of(ada)).toEqual({ [place]: look });
+    expect(await of(bob)).toEqual({});
+    expect((await eve.get(`${home.path}/looks`)).status).toBe(404);
+    const elsewhere = `/v1/c/${(await ada.post('/v1/companies', { name: 'Else' })).body.id}`;
+    expect(await of(ada, elsewhere)).toEqual({});
+    // One replaces the other; what says nothing is not kept.
+    await set({ fields: ['cost'] });
+    expect(await of(ada)).toEqual({ [place]: { fields: ['cost'] } });
+    for (const nothing of [null, {}]) {
+      await set(look);
+      expect((await set(nothing)).status).toBe(204);
+      expect(await of(ada)).toEqual({});
+    }
+    expect((await set({ fields: [] })).status).toBe(400);
+    expect((await set(look, ada, home.path, 'model:x')).status).toBe(400);
+  });
+
   test('a person or an agent of the company is named, nobody else; « me » is who asks', async () => {
     expect((await post({ title: 'By Bob', who: bob.id })).status).toBe(200);
     expect((await post({ title: 'By Nora', who: home.nora.id })).status).toBe(200);

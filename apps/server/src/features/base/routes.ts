@@ -32,6 +32,10 @@ export function baseRoutes(co: App, { db, engine, hub }: Services) {
     const query = asked(c, await json(c)) as unknown as Parameters<typeof base.summary>[2];
     return c.json(await here(c, (tx) => base.summary(tx, access(c), query)));
   });
+  co.post('/records/counts', async (c) => {
+    const query = asked(c, await json(c)) as unknown as Parameters<typeof base.counts>[2];
+    return c.json(await here(c, (tx) => base.counts(tx, access(c), query)));
+  });
   co.get('/records/:id', async (c) =>
     c.json(await here(c, (tx) => base.get(tx, access(c), id(c)))),
   );

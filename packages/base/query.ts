@@ -36,7 +36,7 @@ export type Asker = z.infer<typeof Asker>;
 const asked = {
   model: z.uuid(),
   /** All of them hold. */
-  where: z.array(Condition).max(20).default([]),
+  where: z.array(Condition).max(60).default([]),
   asker: Asker.default({}),
 };
 export const Query = z.object({
@@ -66,6 +66,13 @@ export const Summary = z.object({
   parts: z.array(Part).max(2).default([]),
 });
 export type Summary = z.input<typeof Summary>;
+
+/** Several filters counted at once, each one added to what is common to all. */
+export const Counts = z.object({
+  ...asked,
+  of: z.array(z.array(Condition).max(20)).min(1).max(40),
+});
+export type Counts = z.input<typeof Counts>;
 
 /** The parameters of a statement being written: a value never enters the text of the SQL. */
 export class Params {

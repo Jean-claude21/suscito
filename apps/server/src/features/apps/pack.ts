@@ -126,6 +126,9 @@ export async function pack(
     pages: paged.map((p): Page => ({
       ...p,
       views: p.views.filter((v) => shown.some((s) => s.id === v)),
+      ...(p.quick && {
+        quick: p.quick.filter((q) => !q.where.some((c) => isPersonal(c, fieldsOf(p.model!)))),
+      }),
     })),
     rights: await rightsOf(tx, { models, teams, agents }),
     models: [...models].map((id) => {
@@ -224,5 +227,12 @@ export async function pack(
     }),
   };
   const sent = renamed(file, other);
-  return readApp({ ...sent, pages: sent.pages.map((p) => ({ ...p, id: other('page', p.id) })) });
+  return readApp({
+    ...sent,
+    pages: sent.pages.map((p) => ({
+      ...p,
+      id: other('page', p.id),
+      ...(p.quick && { quick: p.quick.map((q) => ({ ...q, id: other('quick', q.id) })) }),
+    })),
+  });
 }

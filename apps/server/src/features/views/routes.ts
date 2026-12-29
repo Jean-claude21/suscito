@@ -13,6 +13,7 @@ import {
 } from '../../platform/http.ts';
 
 import { hangView } from '../apps/index.ts';
+import { Looked, looksOf, setLook } from './looks.ts';
 import { openBoards } from './open.ts';
 
 const Kept = z.object({
@@ -41,7 +42,7 @@ const given = <T extends { id?: string | undefined; expect?: number | undefined 
 }: T) => ({ ...rest, ...(id ? { id } : {}), ...(expect ? { expect } : {}) });
 
 /** Views and boards. Whoever works makes theirs; everyone's is changed by its author or who manages. */
-export function viewRoutes(co: App, { db, engine }: Services) {
+export function viewRoutes(co: App, { db, engine, hub }: Services) {
   const { views } = engine;
   const here = inCompany(db);
   const by = (c: Asked) => ({ id: c.get('account').id, manage: allowed(c, 'manage') });
@@ -64,6 +65,16 @@ export function viewRoutes(co: App, { db, engine }: Services) {
   });
   co.delete('/views/:id', may('work'), async (c) => {
     await here(c, (tx) => views.remove(tx, by(c), id(c)));
+    return c.body(null, 204);
+  });
+
+  /** Theirs alone, whatever their role: it writes nothing anybody else reads. */
+  co.get('/looks', async (c) => c.json(await here(c, (tx) => looksOf(tx, c.get('account').id))));
+  co.put('/looks', async (c) => {
+    const looked = read(Looked, await json(c));
+    const who = c.get('account').id;
+    await here(c, (tx) => setLook(tx, who, looked));
+    hub.tell(`person:${who}`, 'looks');
     return c.body(null, 204);
   });
 

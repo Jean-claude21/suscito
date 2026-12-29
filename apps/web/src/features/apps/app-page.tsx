@@ -180,6 +180,7 @@ function OnModel({ app, page, head }: Shown) {
       views={page.views}
       {...(bare && { start: shaped(everyRecord(model.id), shape, live(model)) })}
       on={{ app: app.id, page: page.id }}
+      quick={page.quick}
       head={head}
     />
   );

@@ -2,6 +2,7 @@ import { type FileCard, tell } from '@kete/ui';
 import type {
   Block,
   Change,
+  Counts,
   Entry,
   Linked,
   Model,
@@ -395,6 +396,18 @@ export function useSummary(query: Summary, enabled = true) {
   return useQuery({
     queryKey: [id, 'records', 'summary', asked],
     queryFn: () => call<SummaryResult>('POST', `${path}/records/summary`, asked),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+}
+
+/** How many each of these filters would show. */
+export function useCounts(query: Counts, enabled = true) {
+  const { id, path } = useCompany();
+  const asked = { ...query, asker: { day: dayHere() } };
+  return useQuery({
+    queryKey: [id, 'records', 'counts', asked],
+    queryFn: () => call<number[]>('POST', `${path}/records/counts`, asked),
     placeholderData: keepPreviousData,
     enabled,
   });

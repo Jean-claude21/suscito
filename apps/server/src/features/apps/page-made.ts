@@ -1,6 +1,6 @@
 // What a page shows on its first day, worked out from the fields of its model.
 import { type Field, type Model } from '@kete/base';
-import { type Aim, everyRecord, fits, SHAPE_OF, shaped, type View } from '@kete/views';
+import { type Aim, everyRecord, fits, SHAPE_OF, shaped, type View, stepOf } from '@kete/views';
 import { type Locale, WORDS } from './words.ts';
 
 export const live = (m: Pick<Model, 'fields'>) => m.fields.filter((f) => !f.archived) as Field[];
@@ -22,7 +22,7 @@ export function tilesFor(aim: Aim, model: Of, locale: Locale): { view: View; wid
     name: name.slice(0, 60),
     ...more,
   });
-  const step = fields.find((f) => f.kind === 'choice' && f.step && !f.multiple);
+  const step = stepOf(fields);
   const by = step ?? fields.find((f) => fits.by(f) && f.kind !== 'who');
   const who = fields.find((f) => f.kind === 'who' && fits.by(f));
   const day = fields.find(fits.date);

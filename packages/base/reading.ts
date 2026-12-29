@@ -8,6 +8,7 @@ import { type Breaches, breaches, checkRules, Rules, seenRules } from './rules.t
 import { doubles } from './unique.ts';
 import {
   conditionSql,
+  Counts,
   measureSql,
   pageSql,
   Params,
@@ -111,7 +112,7 @@ export async function get(tx: Scoped, access: Access, id: string): Promise<Entry
   return entry;
 }
 
-async function filtered<Q extends z.infer<typeof Query> | z.infer<typeof Summary>>(
+async function filtered<Q extends z.infer<typeof Query | typeof Summary | typeof Counts>>(
   tx: Scoped,
   access: Access,
   query: Q,
@@ -153,6 +154,20 @@ export async function count(tx: Scoped, access: Access, request: Query): Promise
     params.list,
   );
   return rows[0]!.n;
+}
+
+/** How many each of these filters would show, by one reading. */
+export async function counts(tx: Scoped, access: Access, request: Counts): Promise<number[]> {
+  const { query, fields, params, where } = await filtered(tx, access, parse(Counts, request));
+  const each = query.of.map((all) => {
+    const own = all.map((c) => `(${conditionSql(fields, c, params, query.asker)})`);
+    return `count(*) filter (where ${own.join(' and ') || 'true'})::int`;
+  });
+  const { rows } = await tx.query<{ all: number[] }>(
+    `select array[${each.join(', ')}] as all from records where ${where}`,
+    params.list,
+  );
+  return rows[0]!.all;
 }
 
 /** Whether this record meets these conditions, read by the same rules as a list. */
