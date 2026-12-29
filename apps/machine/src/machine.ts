@@ -174,7 +174,7 @@ export function startMachine(options: MachineOptions): {
         void getReady(agent).catch(() => {});
       return end;
     } finally {
-      voice?.end();
+      await voice?.end();
       await drop(cwd);
     }
   }
@@ -183,11 +183,12 @@ export function startMachine(options: MachineOptions): {
     let text = '';
     let sent = '';
     let going: Promise<void> | undefined;
+    let sending: Promise<unknown> | undefined;
     let over = false;
     const send = async () => {
       while (!over && sent !== text) {
         sent = text;
-        await post(`runs/${run}/said`, { space, text }).catch(() => {});
+        await (sending = post(`runs/${run}/said`, { space, text }).catch(() => {}));
         await pause(BREATH);
       }
       going = undefined;
@@ -197,7 +198,11 @@ export function startMachine(options: MachineOptions): {
         text += part;
         going ??= send();
       },
-      end: () => void (over = true),
+      /** What is on its way arrives before the end is said: after it, nobody would hear it. */
+      async end() {
+        over = true;
+        await sending;
+      },
     };
   }
   /** Tried a few times; if it never arrives, the server takes the work back by itself. */
