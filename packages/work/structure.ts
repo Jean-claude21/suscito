@@ -37,6 +37,9 @@ const aim = ({ text, now, target, unit, by }: Objective) =>
     target === undefined ? '' : ` (${now} of ${target}${unit ? ` ${unit}` : ''} now)`,
     by ? `, by ${by}` : '',
   ].join('');
+/** What is followed there, each on its line. */
+const wanted = (aims: string[] | undefined) =>
+  aims?.length ? ['What is to be reached:', ...aims.map((a) => `- ${a}`)] : [];
 
 /** What a member reads of its own team, before its skills. */
 export async function tellTeams(
@@ -47,6 +50,7 @@ export async function tellTeams(
 ): Promise<string[]> {
   if (!mine.length) return [];
   const all = await work.teams(tx);
+  const aims = await work.aims(tx);
   const held = (await work.attributions(tx)).filter(
     (a) => a.enabled && mine.some((g) => g.id === a.team),
   );
@@ -72,6 +76,7 @@ export async function tellTeams(
       team.purpose,
       above ? `It is part of: ${above}.` : '',
       team.objective ? `What it aims at: ${aim(team.objective)}.` : '',
+      ...wanted(aims.get(id)),
       ...theirs.map((r) => `Your role in it: ${r.name}.${r.does ? ` ${r.does}` : ''}`),
       team.lead && nameOf(team.lead) ? `Led by: ${nameOf(team.lead)}.` : '',
       others.length ? `With you: ${others.join(', ')}.` : '',
@@ -94,11 +99,13 @@ export async function tellProjects(tx: Scoped, work: Work, me: string): Promise<
   if (!mine.length) return [];
   const names = await projectNames(tx, work, mine);
   const nameOf = (id: string | null) => (id === me ? 'you' : ((id && names.get(id)) ?? 'no one'));
-  return mine.map(({ definition: d }) => {
+  const aims = await work.aims(tx);
+  return mine.map(({ id, definition: d }) => {
     const part = d.members.find((m) => m.id === me)!.part;
     return [
       `# A project you are in: ${d.name}`,
       `What it aims at: ${aim(d.objective)}.`,
+      ...wanted(aims.get(id)),
       d.why,
       part ? `Your role in it: ${part}.` : '',
       d.lead ? `Led by: ${nameOf(d.lead)}.` : '',
@@ -164,6 +171,7 @@ export const structureTools = (work: Work): ToolExtras => ({
         text: `${d.name}: ${d.steps.filter((s) => s.done).length} of ${d.steps.length} done.`,
       };
     }
+    const aims = await work.aims(tx);
     if (name === 'list_projects') {
       const projects = await work.projects(tx);
       const names = await projectNames(tx, work, projects);
@@ -173,6 +181,7 @@ export const structureTools = (work: Work): ToolExtras => ({
         name: d.name,
         why: d.why,
         aims_at: aim(d.objective),
+        to_reach: aims.get(id) ?? [],
         over: d.ended,
         led_by: nameOf(d.lead),
         members: d.members.flatMap((m) =>
@@ -199,6 +208,7 @@ export const structureTools = (work: Work): ToolExtras => ({
       part_of: teams.find((g) => g.id === parent)?.definition.name ?? null,
       led_by: nameOf(d.lead),
       aims_at: d.objective && aim(d.objective),
+      to_reach: aims.get(id) ?? [],
       roles: d.roles.map((r) => ({ name: r.name, does: r.does, held_by: nameOf(r.who) })),
       members: d.members.flatMap((m) => nameOf(m.id) ?? []),
       answers_for: held

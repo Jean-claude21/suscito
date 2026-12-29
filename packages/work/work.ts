@@ -41,6 +41,7 @@ export function createWork({
   reads = false,
   zoneOf = async () => 'UTC',
   briefingTitle = async () => '…',
+  aims = async () => new Map(),
 }: WorkOptions) {
   const kit: Kit = {
     base,
@@ -107,6 +108,7 @@ export function createWork({
     saveTeam: holders.saveTeam,
     removeTeam,
     projects,
+    aims,
     saveProject,
     tickStep: async (tx: Scoped, ...step: Tail<Parameters<typeof tickStep>>) => {
       const moved = await tickStep(tx, ...step);

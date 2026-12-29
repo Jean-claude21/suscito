@@ -25,6 +25,7 @@
     "@kete/base": "workspace:*",
     "@kete/core": "workspace:*",
     "@kete/files": "workspace:*",
+    "@kete/goals": "workspace:*",
     "@kete/paper": "workspace:*",
     "@kete/pieces": "workspace:*",
     "@kete/sums": "workspace:*",

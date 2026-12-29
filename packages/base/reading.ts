@@ -170,6 +170,28 @@ export async function counts(tx: Scoped, access: Access, request: Counts): Promi
   return rows[0]!.all;
 }
 
+/** For each of these records, which of these conditions it meets, one by one. */
+export async function which(
+  tx: Scoped,
+  access: Access,
+  { ids, of, ...asked }: Pick<Query, 'model' | 'asker'> & { ids: string[]; of: Query['where'] },
+): Promise<Map<string, boolean[]>> {
+  const { query, fields, params, where } = await filtered(
+    tx,
+    access,
+    parse(Counts, { ...asked, of: [of ?? []] }),
+  );
+  const each = query.of[0]!.map(
+    (c) => `coalesce(${conditionSql(fields, c, params, query.asker)}, false)`,
+  );
+  const { rows } = await tx.query<{ id: string; met: boolean[] }>(
+    `select id, array[${each.join(', ')}]::boolean[] as met from records
+     where ${where} and id = any(${params.add(ids)}::uuid[])`,
+    params.list,
+  );
+  return new Map(rows.map((r) => [r.id, r.met]));
+}
+
 /** Whether this record meets these conditions, read by the same rules as a list. */
 export async function matches(
   tx: Scoped,
