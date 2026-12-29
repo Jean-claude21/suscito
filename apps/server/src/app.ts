@@ -11,6 +11,7 @@ import { fileRoutes, fileSending } from './features/files/index.ts';
 import { paperRoutes } from './features/papers/index.ts';
 import { viewRoutes } from './features/views/index.ts';
 import { appRoutes } from './features/apps/index.ts';
+import { answerRoutes, formRoutes } from './features/forms/index.ts';
 import { allowRoutes, assistantRoutes, oauthRoutes } from './features/assistants/index.ts';
 import { noticeRoutes } from './features/notices/index.ts';
 import { deviceRoutes } from './features/devices/index.ts';
@@ -150,12 +151,14 @@ export function createApp(options: AppOptions) {
   toolRoutes(co, options);
   briefingRoutes(co, options);
   appRoutes(co, options);
+  formRoutes(co, options);
   assistantRoutes(co, options);
   // Mounting copies the routes: only once they are all there.
   app.route('/v1/c/:company', co);
 
   oauthRoutes(app, options);
   doorRoutes(app, options);
+  answerRoutes(app, options);
   toolBack(app, options);
   machineRoutes(app, options);
 

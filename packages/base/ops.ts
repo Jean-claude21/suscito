@@ -4,9 +4,12 @@ import { Freeze } from './freeze.ts';
 import type { Value, Values } from './values.ts';
 import { type Rule, Rules } from './rules.ts';
 
-/** Where a value comes from. `confirmed`: a person checked what was read or deduced. */
+/**
+ * Where a value comes from. `sent`: written by someone outside, that nobody here checked. `confirmed`: a
+ * person checked what was read, deduced or sent.
+ */
 export const Source = z.object({
-  how: z.enum(['said', 'read', 'deduced', 'confirmed']),
+  how: z.enum(['said', 'read', 'deduced', 'sent', 'confirmed']),
   from: z.string().max(200).optional(),
   excerpt: z.string().max(400).optional(),
 });

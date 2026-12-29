@@ -206,6 +206,11 @@ legend {
   font-weight: 550;
   color: var(--t2);
 }
+.fd > span i {
+  margin-left: 4px;
+  font-weight: 400;
+  color: var(--t3);
+}
 .seg {
   display: inline-flex;
   gap: 2px;

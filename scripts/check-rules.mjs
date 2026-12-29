@@ -8,7 +8,8 @@
 //  5. a feature of an application is reached by another only through its index.ts;
 //  6. a module lacks its README.md or exposes more than index.ts and what it opens to a browser;
 //  7. an application gives its own meaning to a class name a module already uses;
-//  8. a file grew too long to be read at once: it holds several things, each worth its own file.
+//  8. a file grew too long to be read at once: it holds several things, each worth its own file;
+//  9. a screen asks for a hook only in some cases: it breaks the day the case changes.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -74,6 +75,9 @@ export const PROVIDER = [
 
 /** Tests tell a story and texts are a list: only what is read to be changed counts. */
 export const LONGEST = 500;
+
+/** After « and », « or » or a question, a hook is not always called. */
+const HOOK_SOMETIMES = /(&&|\|\||\?\??)\s*[!(]*use[A-Z]\w*\(/;
 
 const CODE = /\.(ts|tsx|mjs)$/;
 const walk = (dir) =>
@@ -176,6 +180,11 @@ export function checkRules(root) {
           problems.push(`${path}: enters the feature ${to} by ${inside}, not by its index.ts`);
       }
     }
+  for (const file of [...walk(join(root, 'packages')), ...walk(join(root, 'apps/web/src'))])
+    if (/\.tsx?$/.test(file) && HOOK_SOMETIMES.test(bare(readFileSync(file, 'utf8'))))
+      problems.push(
+        `${relative(root, file).split(sep).join('/')}: asks for a hook in some cases only`,
+      );
   const styles = (dir) => walk(join(root, dir)).filter((f) => f.endsWith('.css'));
   const taken = new Map(
     styles('packages').flatMap((f) =>

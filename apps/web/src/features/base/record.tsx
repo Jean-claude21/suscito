@@ -116,7 +116,7 @@ const recordPointed = ({ title, model, id }: EntryJ) => ({
   label: title.slice(0, 120) || '…',
   holds: [{ model, record: id }],
 });
-const UNSURE = ['read', 'deduced'];
+const UNSURE = ['read', 'deduced', 'sent'];
 
 function useConfirm(record: string) {
   const write = useWrite();
@@ -416,6 +416,7 @@ export function History({ record }: { record?: string }) {
               </time>
               <span>
                 {t(`change_${c.state}`)}
+                {c.via === 'form' && ` ${t('by_form')}`}
                 {c.via.startsWith(ASSISTANT) &&
                   ` ${t('through', { name: c.via.slice(ASSISTANT.length) })}`}
                 {!record &&

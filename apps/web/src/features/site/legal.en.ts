@@ -90,6 +90,7 @@ export const legalEn: LegalTexts = {
       [
         'What is kept in a company',
         'Messages received and sent, cases, conversations, attached files, records and their history, agents and their settings. All its members can read them.',
+        'When a company opens a form to the public, what you answer there, without an account, becomes a record of that company: it decides of its use, and the page says how to reach it. To prevent mass sending, the address of your connection is counted in memory for one hour. It is neither recorded nor shown to the company.',
       ],
       [
         'Who it is entrusted to',
@@ -144,7 +145,7 @@ export const legalEn: LegalTexts = {
       ],
       [
         'Data and people',
-        'Those you choose: most often name, address, phone and content of your contacts’ messages. Do not put sensitive data in it unless necessary.',
+        'Those you choose: most often name, address, phone and content of your contacts’ messages, and what they answer to your public forms. You say on each form what the answers are for. Do not put sensitive data in it unless necessary.',
       ],
       [
         'What Kete commits to',

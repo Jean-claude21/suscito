@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { t } from '../../i18n/index.ts';
 import { call, useCompany, useDo } from '../../shared/api.ts';
+import { OpenForms } from '../forms/index.ts';
 import './ways-in.css';
 
 /** How what people outside say comes in: by e-mail, or from any tool. */
@@ -18,6 +19,7 @@ export function WaysIn() {
       <p className="lead">{t('ways_in_tip')}</p>
       {mail.isPending ? <Loading /> : mail.data?.offered && <ByMail address={mail.data.address} />}
       <ByTool />
+      <OpenForms />
     </section>
   );
 }

@@ -53,3 +53,17 @@ it('lets a browser reach only what a module opens to it, as long as no engine fo
   ]);
   rmSync(root, { recursive: true });
 });
+
+it('refuses a hook asked for in some cases only', () => {
+  const root = mkdtempSync(join(tmpdir(), 'rules-'));
+  mkdirSync(join(root, 'apps/web/src'), { recursive: true });
+  const holds = (code) => {
+    writeFileSync(join(root, 'apps/web/src/page.tsx'), code);
+    return checkRules(root).length === 0;
+  };
+  expect(holds('const a = useAsking(id);\nconst b = wide && !a;')).toBe(true);
+  expect(holds('const b = wide && !useAsking(id);')).toBe(false);
+  expect(holds('const b = given ?? useAsking(id);')).toBe(false);
+  expect(holds('const b = id ? useAsking(id) : null;')).toBe(false);
+  rmSync(root, { recursive: true });
+});

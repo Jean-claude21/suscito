@@ -45,6 +45,7 @@ export function createStarts({
       values: Values;
       by: Actor;
       once: string;
+      outside?: boolean;
       tired?: boolean;
     },
   ): Promise<string> {
@@ -54,6 +55,7 @@ export function createStarts({
       name: input.fact,
       values: input.values,
       by: input.by,
+      outside: !!input.outside,
       once: input.once,
     });
     await start(tx, id, held, [{ name: fact.name, version: fact.version }], {
@@ -132,6 +134,8 @@ export function createStarts({
           },
           by: change.actor,
           once: `${change.id}:${held.id}:${id}`,
+          // Written by someone who is nobody here: what it says is information.
+          outside: Object.values(after!.sources).some((s) => s.how === 'sent'),
           tired: turns === TURNS,
         });
       }
