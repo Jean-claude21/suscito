@@ -276,6 +276,8 @@ export interface WorkOptions {
   reads?: boolean;
   /** Every person here, by name: on a record, one calls whoever is needed. */
   people?: (tx: Scoped) => Promise<{ id: string; name: string }[]>;
+  /** What each team and project wants to reach, by its id, in words: they are kept elsewhere. */
+  aims?: (tx: Scoped) => Promise<Map<string, string[]>>;
 }
 /** Without news from a machine for this long, its run is taken back. */
 export const LEASE_MINUTES = 5;

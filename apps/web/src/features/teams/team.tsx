@@ -17,13 +17,14 @@ import { t } from '../../i18n/index.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
 import { Held, Lately, Made, Now } from '../agents/index.ts';
 import { Documents } from '../files/index.ts';
+import { GoalsIn, SetGoal, useGoalsIn } from '../goals/index.ts';
 import { Skills } from '../skills/index.ts';
 import { Tools } from '../tools/index.ts';
 import { PlaceTalk } from '../talks/index.ts';
 import { TeamBoards } from '../views/index.ts';
 import { TeamForm, useTeamSave } from './form.tsx';
 import { MemberCard, WhoLink } from './member.tsx';
-import { Aim, AimForm, NoAim } from './objective.tsx';
+import { Aim, AimForm } from './objective.tsx';
 import { GiveLink, Roles, type SaveTeam } from './roles.tsx';
 
 export function Team() {
@@ -76,6 +77,9 @@ function One({ team, which }: { team: TeamJ; which: ReactNode }) {
   /** Who leads it shapes it. Who is in it, and where it stands, is for who manages. */
   const mayShape = mayManage || (mayWork && team.definition.lead === me.id);
   const { all, isIn, who, teams, work } = useTeam();
+  const inIt = isIn(team, me.id);
+  const place = { kind: 'team', id: team.id } as const;
+  const goals = useGoalsIn(place);
   const go = useNavigate();
   const [editing, edit] = useState(false);
   const [aiming, aim] = useState(false);
@@ -145,27 +149,31 @@ function One({ team, which }: { team: TeamJ; which: ReactNode }) {
                 </p>
               )}
             </div>
-            <Part
-              level="h2"
-              title={t('objective')}
-              action={
-                objective &&
-                mayShape && (
-                  <IconButton
-                    small
-                    icon="pen"
-                    name={t('change_objective')}
-                    onClick={() => aim(true)}
-                  />
-                )
-              }
-            >
-              {objective ? (
-                <Aim of={objective} />
-              ) : (
-                <NoAim may={mayShape} onSet={() => aim(true)} />
-              )}
-            </Part>
+            {(objective || (goals?.length === 0 && (mayShape || inIt))) && (
+              <Part
+                level="h2"
+                title={t('objective')}
+                action={
+                  objective &&
+                  mayShape && (
+                    <IconButton
+                      small
+                      icon="pen"
+                      name={t('change_objective')}
+                      onClick={() => aim(true)}
+                    />
+                  )
+                }
+              >
+                {objective ? <Aim of={objective} /> : <p className="tx">{t('no_objective')}</p>}
+                <SetGoal of={place} old={!!objective} may={mayShape} />
+              </Part>
+            )}
+            {!!goals?.length && (
+              <div className="gl-wide">
+                <GoalsIn of={place} may={mayShape} title={t('nav_goals')} />
+              </div>
+            )}
           </header>
           <div className="tm-main">
             <Roles team={team} held={held} save={change} may={mayShape} />

@@ -52,7 +52,12 @@ test('1. a team above, one below it, who leads, what it aims at', async () => {
   }
   const main = page.getByRole('main');
   await main.getByText('Pas encore d’objectif.').waitFor();
-  await main.getByRole('button', { name: 'Fixer un objectif' }).click();
+  await main.getByRole('link', { name: 'Fixer un objectif' }).waitFor();
+  // One written as a sentence, before goals counted records: it is still corrected in place.
+  const { id, definition } = await team('Ventes');
+  const old = { text: 'Garder des clients', now: 0, unit: '' };
+  await ada.post(`${c.api}/teams`, { id, definition: { ...definition, objective: old } });
+  await main.getByRole('button', { name: 'Modifier l’objectif' }).click();
   await box.getByLabel('Ce que l’équipe veut atteindre').fill('Garder 60 clients qui reviennent');
   await box.getByLabel('À atteindre').fill('soixante');
   await box.getByText('Écrivez des nombres').waitFor();

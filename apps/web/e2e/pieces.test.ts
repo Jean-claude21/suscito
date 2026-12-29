@@ -246,6 +246,16 @@ test('1. a text, marks on a picture, and an answer in words from a phone', async
   await small.getByRole('textbox', { name: 'Votre réponse' }).fill('Aucun des deux');
   await small.getByRole('button', { name: 'Répondre', exact: true }).tap();
   await log().getByText('I received: Aucun des deux').waitFor();
+  // Read as it is written: what one says next would otherwise join this same work.
+  await expect
+    .poll(async () => {
+      const { messages, runs } = (await ada.get(`${c.api}/cases/${talk}`)).body;
+      return (
+        messages.at(-1).text === 'I received: Aucun des deux' &&
+        runs.every((r: any) => !['ready', 'running'].includes(r.state))
+      );
+    })
+    .toBe(true);
 });
 
 test('1 and 2. a chart and a table are shown; what is badly described never appears', async () => {

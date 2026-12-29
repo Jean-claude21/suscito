@@ -21,6 +21,7 @@ import { briefingRoutes } from './features/briefings/index.ts';
 import { talkRoutes } from './features/talks/index.ts';
 import { type FetchSkill, skillRoutes } from './features/skills/index.ts';
 import { draftRoutes } from './features/drafts/index.ts';
+import { goalRoutes } from './features/goals/index.ts';
 import { workRoutes } from './features/work/index.ts';
 import { toolBack, toolRoutes } from './features/tools/index.ts';
 import { type Calling, callRoutes } from './features/calls/index.ts';
@@ -143,6 +144,7 @@ export function createApp(options: AppOptions) {
   fileRoutes(co, options);
   paperRoutes(co, options);
   workRoutes(co, options);
+  goalRoutes(co, options);
   skillRoutes(co, options);
   draftRoutes(co, options);
   talkRoutes(co, options);

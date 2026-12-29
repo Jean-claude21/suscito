@@ -4,6 +4,7 @@ import { t } from '../../i18n/index.ts';
 import { useTeam } from '../../shared/team.tsx';
 import { BriefingPart } from '../briefings/index.ts';
 import { Documents } from '../files/index.ts';
+import { GoalsOf } from '../goals/index.ts';
 import { MemoryPart } from '../memory/index.ts';
 import { Places } from './places.tsx';
 import { Skills } from '../skills/index.ts';
@@ -37,6 +38,7 @@ export function AgentAbout({
         </Link>
       </div>
       <Places id={agent.id} />
+      <GoalsOf id={agent.id} />
       <Now agents={[agent.id]} talk={talk} />
       <BriefingPart agent={agent} />
       <Documents

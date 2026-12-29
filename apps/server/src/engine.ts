@@ -1,6 +1,7 @@
 import { type Base, createBase, Fields, type Named } from '@kete/base';
 import { type Actor, afterCommit, type Database, inSpace, inSystem, type Scoped } from '@kete/core';
 import { createFiles, type FileStore } from '@kete/files';
+import { createGoals } from '@kete/goals';
 import type { Push } from '@kete/push';
 import type { Connections, Reach, Seal } from '@kete/tools';
 import { createViews } from '@kete/views';
@@ -10,6 +11,7 @@ import { peopleTools } from './features/companies/index.ts';
 import { limitContext, limitsOf, reachFor } from './features/rights/index.ts';
 import { serviceTools, USE_TOOL, useTool } from './features/tools/index.ts';
 import { createNews, createNotices } from './features/notices/index.ts';
+import { aimsOf } from './features/goals/index.ts';
 import { fileTools, joinedFiles } from './features/files/index.ts';
 import { PAPER_SEEN, paperTools } from './features/papers/index.ts';
 import { skillDocuments } from './features/skills/index.ts';
@@ -74,12 +76,18 @@ export function createEngine(options: EngineOptions) {
     async onChange(tx, change) {
       await heard('base')(tx);
       await work.recordsMoved(tx, change);
-      if (change.state === 'applied') await tell(tx, { kind: 'news', by: change.actor });
+      if (change.state !== 'applied') return;
+      await tell(tx, { kind: 'news', by: change.actor });
+      const models = goals.touched(change);
+      const space = await spaceOf(tx);
+      const day = dayIn(await zoneOf(tx, await personOf(tx, change.actor)));
+      if (space && models.length) afterCommit(tx, () => note(space, models, day));
     },
     outside,
     day: async (tx, actor) => dayIn(await zoneOf(tx, await personOf(tx, actor))),
   });
   const views = createViews({ base, onChange: heard('views') });
+  const goals = createGoals({ base });
   const work: Work = createWork({
     base,
     limits: limitsOf,
@@ -88,6 +96,7 @@ export function createEngine(options: EngineOptions) {
     answersFor,
     peopleNames,
     people,
+    aims: (tx) => aimsOf(goals, tx),
     reads: !!options.reader,
     zoneOf: (tx, person) => zoneOf(tx, person),
     briefingTitle: async (tx, person) => {
@@ -145,6 +154,28 @@ export function createEngine(options: EngineOptions) {
       .catch((error: unknown) => log(`${what} failed`, error))
       .finally(() => busy.delete(p));
     busy.add(p);
+  }
+
+  /** Which tables moved in a company, while its goals are being counted again. */
+  const moved = new Map<string, Set<string>>();
+  /** One at a time in a company: an older figure never lands on a newer one. */
+  function note(space: string, models: string[], day: string) {
+    const waiting = moved.get(space);
+    if (waiting) return models.forEach((m) => waiting.add(m));
+    const all = new Set(models);
+    moved.set(space, all);
+    aside('goals', async () => {
+      try {
+        while (all.size) {
+          const these = [...all];
+          all.clear();
+          if (await inSpace(db, space, (tx) => goals.noted(tx, these, day)))
+            hub.tell(`company:${space}`, 'goals');
+        }
+      } finally {
+        moved.delete(space);
+      }
+    });
   }
 
   async function tell(tx: Scoped, signal: Signal) {
@@ -411,6 +442,7 @@ export function createEngine(options: EngineOptions) {
     base,
     files,
     views,
+    goals,
     work,
     tools,
     notices,

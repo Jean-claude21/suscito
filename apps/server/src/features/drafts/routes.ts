@@ -1,8 +1,19 @@
+import { ownOnly } from '@kete/base';
 import { KeteError } from '@kete/core';
-import { read } from '@kete/work';
-import { allowed, type App, inCompany, json, may, type Services } from '../../platform/http.ts';
+import { type Question, read } from '@kete/work';
+import {
+  access,
+  allowed,
+  type App,
+  type Asked as AskedBy,
+  inCompany,
+  json,
+  may,
+  type Services,
+} from '../../platform/http.ts';
 import type { Reader } from '../../platform/reader.ts';
 import { appFrom, askApp } from '../apps/index.ts';
+import { askGoal, dayOf, goalFrom } from '../goals/index.ts';
 import { Asked, askSkill, askWay, Skill, Way } from './ask.ts';
 
 /** By person and hour: enough to look for one's words, not to have a book written. */
@@ -28,27 +39,51 @@ export function draftRoutes(
     return () => void (mine.busy = false);
   };
 
+  /** What to ask, and what is made of the answer. */
+  async function asks(
+    c: AskedBy,
+    asked: Asked,
+  ): Promise<{ question: Question; made: (raw: unknown) => object }> {
+    switch (asked.what) {
+      case 'skill':
+        return { question: askSkill(asked.said), made: (raw) => Skill.parse(raw) };
+      case 'app':
+        return {
+          question: askApp(asked.said),
+          made: (raw) => appFrom(raw, c.get('account').locale),
+        };
+      case 'goal': {
+        // Only the tables they see: a proposal never tells of another one.
+        const [models, today] = await here(c, async (tx) => [
+          (await engine.base.models(tx, access(c))).filter((m) => !ownOnly(access(c), m.id)),
+          await dayOf(tx, work, c.get('account').id),
+        ]);
+        return {
+          question: askGoal(asked.said, models, today),
+          made: (raw) => goalFrom(raw, models),
+        };
+      }
+      case 'way': {
+        const of = await here(c, async (tx) => {
+          const { id, definition } = await work.agent(tx, asked.agent);
+          const teams = (await work.teams(tx)).filter((t) =>
+            t.definition.members.some((m) => m.id === id),
+          );
+          return { ...definition, teams: teams.map((t) => t.definition) };
+        });
+        return { question: askWay(of, asked), made: (raw) => Way.parse(raw) };
+      }
+    }
+  }
+
   co.post('/drafts', may('work'), async (c) => {
     if (!reader) throw new KeteError('draft_off', 409);
     const asked = read(Asked, await json(c));
     if (asked.what === 'app' && !allowed(c, 'manage')) throw new KeteError('not_allowed', 403);
-    const question =
-      asked.what === 'skill'
-        ? askSkill(asked.said)
-        : asked.what === 'app'
-          ? askApp(asked.said)
-          : await here(c, async (tx) => {
-              const { id, definition } = await work.agent(tx, asked.agent);
-              const teams = (await work.teams(tx)).filter((t) =>
-                t.definition.members.some((m) => m.id === id),
-              );
-              return askWay({ ...definition, teams: teams.map((t) => t.definition) }, asked);
-            });
+    const { question, made } = await asks(c, asked);
     const over = turn(c.get('account').id);
     try {
-      const raw = await reader.read(question);
-      if (asked.what === 'app') return c.json(appFrom(raw, c.get('account').locale));
-      return c.json(asked.what === 'skill' ? Skill.parse(raw) : Way.parse(raw));
+      return c.json(made(await reader.read(question)));
     } catch (error) {
       log('a draft was not written', error);
       throw new KeteError('draft_failed', 502);

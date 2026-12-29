@@ -15,8 +15,10 @@ import { ApiError, call, type ProjectJ, useCompany, useDo } from '../../shared/a
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
 import { PlaceTalk } from '../talks/index.ts';
+import { GoalsIn, SetGoal, useGoalsIn } from '../goals/index.ts';
 import { Aim, WhoLink } from '../teams/index.ts';
 import { ProjectForm, useProjectSave } from './form.tsx';
+import { ProjectPages } from './pages.tsx';
 import { type SaveProject, Steps } from './steps.tsx';
 
 export function Project() {
@@ -62,6 +64,8 @@ function One({ project, which }: { project: ProjectJ; which: ReactNode }) {
   const [editing, edit] = useState(false);
   const [removing, remove] = useState(false);
   const saving = useProjectSave();
+  const place = { kind: 'project', id: project.id } as const;
+  const goals = useGoalsIn(place);
   const d = project.definition;
   const may = mayManage || (mayWork && d.lead === me.id);
   const save: SaveProject = (next) =>
@@ -96,14 +100,20 @@ function One({ project, which }: { project: ProjectJ; which: ReactNode }) {
         <div className="tm">
           <header className="tm-top">
             <Part level="h2" title={t('objective')}>
-              <Aim of={d.objective} />
+              {/* What is measured says where one is: the figure of the sentence would say otherwise. */}
+              <Aim
+                of={goals?.length ? { text: d.objective.text, now: 0, unit: '' } : d.objective}
+              />
+              {goals?.length === 0 && <SetGoal of={place} old may={may && !d.ended} />}
             </Part>
             {d.why && <Markdown text={d.why} hand />}
           </header>
           <div className="tm-main">
+            <GoalsIn of={place} may={may && !d.ended} title={t('goals_of_project')} />
             <Steps project={project} may={may} save={save} />
           </div>
           <div className="tm-side">
+            <ProjectPages project={project} may={may} save={save} />
             <Part level="h2" title={t('project_who')} count={d.members.length}>
               {d.members.length ? (
                 <ul className="org-rs">

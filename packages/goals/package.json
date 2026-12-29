@@ -1,0 +1,22 @@
+{
+  "name": "@kete/goals",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "What one wants to reach, counted from the records of a base, and where one stands.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kete/base": "workspace:*",
+    "@kete/core": "workspace:*",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@kete/testing": "workspace:*",
+    "@types/pg": "^8.23.1"
+  }
+}

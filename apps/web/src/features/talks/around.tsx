@@ -5,6 +5,7 @@ import { t } from '../../i18n/index.ts';
 import { Face, moodText, useTeam, type Who } from '../../shared/team.tsx';
 import { useTalkAs } from '../../shared/talks.tsx';
 import { AgentAbout, Held, Places } from '../agents/index.ts';
+import { GoalsOf } from '../goals/index.ts';
 import { RecordLink } from '../base/index.ts';
 import { InTalk } from './members.tsx';
 
@@ -82,6 +83,7 @@ function About({ person }: { person: Who }) {
         <p>{moodText(person)}</p>
       </div>
       <Places id={person.id} />
+      <GoalsOf id={person.id} />
       {held.length > 0 && <Held of={held} />}
     </>
   );

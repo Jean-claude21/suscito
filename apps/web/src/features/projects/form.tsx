@@ -50,6 +50,7 @@ export function ProjectForm({
         lead: isIn(lead) ? lead : null,
         // Who goes leaves their steps, which wait for someone else.
         steps: (was?.steps ?? []).map((s) => (isIn(s.who) ? s : { ...s, who: null })),
+        pages: was?.pages ?? [],
         ended: was?.ended ?? false,
       },
     });

@@ -1,4 +1,4 @@
-import { Button, Field, longDay, number } from '@kete/ui';
+import { Field, longDay, number } from '@kete/ui';
 import type { Objective } from '@kete/work';
 import { useState } from 'react';
 import { t } from '../../i18n/index.ts';
@@ -153,11 +153,3 @@ export function AimForm({
     </Editing>
   );
 }
-
-/** Nothing aimed at yet: a way to say it, for who may. */
-export const NoAim = ({ onSet, may }: { onSet(): void; may: boolean }) => (
-  <div className="aim">
-    <p className="tx">{t('no_objective')}</p>
-    {may && <Button onClick={onSet}>{t('set_objective')}</Button>}
-  </div>
-);

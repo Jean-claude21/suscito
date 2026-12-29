@@ -35,6 +35,8 @@ export const ProjectDefinition = z.object({
     .default([]),
   lead: z.string().max(80).nullable().default(null),
   steps: z.array(Step).max(60).default([]),
+  /** Pages of applications that serve it, by id. Each one sees those open to them. */
+  pages: z.array(z.uuid()).max(20).default([]),
   /** Over: it is kept, and no longer in the way. */
   ended: z.boolean().default(false),
 });

@@ -43,6 +43,28 @@ export function fakeReader() {
             { name: 'Orders', aim: 'steps', table: '' },
           ],
         };
+      if (asked.includes('measure')) {
+        // `Sales: ten sold by 2030-06-30`: the table first, when there is one.
+        const [table, wanted] = last.includes(': ') ? last.split(': ') : ['', last];
+        // It counts what reached the last choice of its first field with choices.
+        const known = read
+          .split('\n')
+          .find((l) => table && l.toLowerCase().startsWith(`${table.toLowerCase()}: `));
+        const [, field, choices] = /([^;:]+) \(choices: ([^)]+)\)/.exec(known ?? '') ?? [];
+        return {
+          language: 'en',
+          text: wanted,
+          kind: 'commitment',
+          side: 'at_least',
+          target: Number(/\d+/.exec(wanted!)?.[0] ?? NaN) || null,
+          unit: 'done',
+          by: /\d{4}-\d\d-\d\d/.exec(last)?.[0] ?? null,
+          table,
+          measure: 'count',
+          only: field ? [{ field: field.trim(), values: [choices!.split(' / ').at(-1)!] }] : [],
+          lever: 'Call three people a week',
+        };
+      }
       if (asked.includes('about'))
         return { name: last.slice(0, 40), about: `When: ${last}`, text: `1. ${last}` };
       const said = read.split('# The message to sort')[1]!.toLowerCase();

@@ -21,7 +21,7 @@ import { forgetRights, setRight } from '../rights/index.ts';
 
 /** Agents and attributions, cases and talks, and what is asked to people. */
 export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
-  const { files, work } = engine;
+  const { files, goals, work } = engine;
   const here = inCompany(db);
   /** Once it is known that someone may do it: what follows from it may reach further than they see. */
   const beyond = <T>(c: Asked, job: (tx: Scoped) => Promise<T>) =>
@@ -140,6 +140,7 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
   co.delete('/teams/:id', may('manage'), async (c) => {
     await here(c, async (tx) => {
       await work.removeTeam(tx, id(c));
+      await goals.clear(tx, { kind: 'team', id: id(c) });
       await forgetRights(tx, id(c));
       await files.clear(tx, { kind: 'team', id: id(c) });
     });
@@ -171,7 +172,10 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
     return c.json(await here(c, (tx) => work.tickStep(tx, id(c), step, done, by)));
   });
   co.delete('/projects/:id', may('manage'), async (c) => {
-    await here(c, (tx) => work.removeProject(tx, id(c)));
+    await here(c, async (tx) => {
+      await work.removeProject(tx, id(c));
+      await goals.clear(tx, { kind: 'project', id: id(c) });
+    });
     changed(c);
     return c.body(null, 204);
   });

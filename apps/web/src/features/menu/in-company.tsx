@@ -29,6 +29,7 @@ export function InCompany() {
     <div className="in2">
       <Set>
         {line('map', t('nav_organisation'), 'diagram')}
+        {line('flag', t('nav_goals'), 'objectives')}
         {line('users', t('people_and_agents'), 'teams', page === 'teams' && !which)}
         {seesCases && line('folder', t('nav_cases'), 'cases')}
       </Set>
