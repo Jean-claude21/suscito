@@ -233,6 +233,10 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-182 | 2026-12-29 | Trier et choisir ses colonnes est à soi, gardé par lieu et par personne, jamais dans la vue. L'ordre pour tous se choisit dans les réglages de la vue                                                                                                               |
 | D-183 | 2026-12-29 | Chaque nombre est compté par la base, selon les droits de qui regarde, en une lecture ; l'écran ne compte jamais ce qu'il a reçu                                                                                                                                    |
 | D-184 | 2026-12-29 | Un chiffre ouvre les fiches qu'il compte, avec le même filtre, et dit d'où l'on vient                                                                                                                                                                               |
+| D-185 | 2026-12-29 | Un tableau est lu dans le navigateur, sans dépendance : le serveur ne reçoit que des cases, le fichier n'est ni envoyé ni gardé                                                                                                                                     |
+| D-186 | 2026-12-29 | Un seul calcul dit ce qu'un import fera, et le fait. Une case illisible est dite, jamais devinée ; un import n'éveille aucun agent                                                                                                                                  |
+| D-187 | 2026-12-29 | L'export suit la langue : `;` et `1,5` en français, `,` et `1.5` en anglais, la monnaie dans le titre. Réimporté, il ne change rien                                                                                                                                 |
+| D-188 | 2026-12-29 | Imprimer passe par le navigateur, avec une feuille à part : toutes les fiches montrées, sans l'écran autour                                                                                                                                                         |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 

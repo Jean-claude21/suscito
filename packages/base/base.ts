@@ -39,6 +39,7 @@ import { Params } from './query.ts';
 import type { Line } from './values.ts';
 import { holdUnique } from './unique.ts';
 import { named, saveEntry, saveModel } from './saving.ts';
+import { createImporting } from './importing.ts';
 import { createTrying, waitsFor, withIds, WriteInput, type WriteRequest } from './trying.ts';
 
 export interface BaseOptions {
@@ -275,6 +276,7 @@ export function createBase({ onChange, outside, day }: BaseOptions = {}) {
     history,
     tryRules,
     linked,
+    importing: createImporting({ write, preview }),
     ...createBlocks(),
   };
 }

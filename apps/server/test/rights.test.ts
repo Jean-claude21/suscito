@@ -138,7 +138,6 @@ describe.skipIf(!url)('rights', () => {
       '/files',
       '/requests',
       `/files?on=joined:${secret}`,
-      `/export/${jobs}`,
     ])
       expect(await raw(path), path).not.toMatch(/wage|87654321/i);
     for (const path of [
@@ -148,13 +147,16 @@ describe.skipIf(!url)('rights', () => {
       `/files/${file}`,
       `/files/${file}/about`,
       `/cases/${talk.body.id}`,
-      `/export/${pay}`,
       `/changes?record=${secret}`,
     ]) {
       const { status, body } = await bea.get(`${c}${path}`);
       expect([200, 404], path).toContain(status);
       expect(JSON.stringify(body), path).not.toMatch(/wage|87654321|amount/i);
     }
+    expect((await bea.post(`${c}/export/${pay}`, {})).status).toBe(404);
+    const out = await bea.post(`${c}/export/${jobs}`, {});
+    expect(out.status).toBe(200);
+    expect(out.body.csv).not.toMatch(/wage|87654321/i);
     for (const path of ['list', 'summary']) {
       const asked = { model: pay, count: true, measures: [{ kind: 'count' }] };
       expect((await bea.post(`${c}/records/${path}`, asked)).status, path).toBeGreaterThan(399);

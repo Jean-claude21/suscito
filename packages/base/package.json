@@ -7,7 +7,8 @@
   "exports": {
     ".": "./index.ts",
     "./form": "./form.ts",
-    "./blocks": "./blocks.ts"
+    "./blocks": "./blocks.ts",
+    "./sheet": "./sheet.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

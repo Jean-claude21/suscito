@@ -347,7 +347,8 @@ describe.skipIf(!url)('base', () => {
         refused('bad_cursor'),
       );
       let total = 0;
-      for await (const page of everyRecord(base, tx, manage, people.id)) total += page.length;
+      for await (const page of everyRecord(base, tx, manage, { model: people.id }))
+        total += page.length;
       expect(total).toBe(53);
     });
   });

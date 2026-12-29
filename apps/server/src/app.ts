@@ -3,7 +3,7 @@ import { Hono, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { streamSSE } from 'hono/streaming';
 import { accountRoutes, whoIs } from './features/accounts/index.ts';
-import { baseRoutes } from './features/base/index.ts';
+import { baseRoutes, tableSending } from './features/base/index.ts';
 import { menuRoutes } from './features/menu/index.ts';
 import { enter, rightRoutes } from './features/rights/index.ts';
 import { companyRoutes, joinRoutes } from './features/companies/index.ts';
@@ -59,7 +59,10 @@ export function createApp(options: AppOptions) {
     maxSize: 2 ** 20,
     onError: (c) => c.json({ error: { code: 'too_large' } }, 413),
   });
-  app.use((c, next) => (fileSending.is(c) ? fileSending.limit : small)(c, next));
+  app.use((c, next) => {
+    const limit = [fileSending, tableSending].find((heavy) => heavy.is(c))?.limit ?? small;
+    return limit(c, next);
+  });
   app.use(async (c, next) => {
     await next();
     c.header('x-content-type-options', 'nosniff');

@@ -108,7 +108,6 @@ describe.skipIf(!url)('server', () => {
       'work',
       'changes',
       'search?q=a',
-      `export/${model}`,
       'events',
     ])
       expect([path, (await stranger.get(`${c.path}/${path}`)).status]).toEqual([path, 404]);
@@ -121,6 +120,9 @@ describe.skipIf(!url)('server', () => {
       'members',
       'door',
       `cases/${body.case}/say`,
+      `export/${model}`,
+      `import/${model}`,
+      `import/${model}/look`,
     ])
       expect([path, (await stranger.post(`${c.path}/${path}`, { text: 'x' })).status]).toEqual([
         path,
@@ -128,7 +130,7 @@ describe.skipIf(!url)('server', () => {
       ]);
     // Nor by naming its things from their own company.
     expect((await stranger.get(`${own.path}/cases/${body.case}`)).status).toBe(404);
-    expect((await stranger.get(`${own.path}/export/${model}`)).status).toBe(404);
+    expect((await stranger.post(`${own.path}/export/${model}`, {})).status).toBe(404);
     const talk = { with: [{ kind: 'agent', id: c.nora.id }], text: 'Hi' };
     expect((await stranger.post(`${own.path}/talks`, talk)).status).toBe(404);
     expect((await w.call('', 'GET', `${c.path}/models`)).status).toBe(401);
@@ -426,7 +428,7 @@ describe.skipIf(!url)('server', () => {
     await p.post(`${c.path}/changes`, {
       ops: [{ kind: 'record.create', model, values: { title: 'Éloïse' } }],
     });
-    expect((await p.get(`${c.path}/export/${model}`)).body).toContain('Éloïse');
+    expect((await p.post(`${c.path}/export/${model}`, {})).body.csv).toContain('Éloïse');
   });
 
   it('asks nothing of the database at rest, nor for its health', async () => {

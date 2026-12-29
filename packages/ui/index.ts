@@ -37,4 +37,4 @@ export { bare, Markdown } from './markdown.tsx';
 export { type Choice, Menu } from './menu.tsx';
 export { Panel, Part } from './panel.tsx';
 export { type Locale, locale, texts } from './texts.ts';
-export { describeErrors, tell, Toaster } from './toast.tsx';
+export { describeErrors, errorText, tell, Toaster } from './toast.tsx';

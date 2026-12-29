@@ -165,7 +165,7 @@ describe.skipIf(!url)('rich records', () => {
       values: { total: euro('1.00') },
     });
     expect(forced.status).toBe(422);
-    const csv = (await ada.get(`${at}/export/${quotes}`)).body as string;
+    const csv = (await ada.post(`${at}/export/${quotes}`, {})).body.csv as string;
     expect(csv).toContain('Table');
   });
 

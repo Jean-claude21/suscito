@@ -1,0 +1,192 @@
+/* A table brought in, what is taken out, and paper */
+.dropin {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 34px 20px;
+  border: 1.5px dashed var(--b2);
+  border-radius: var(--r3);
+  text-align: center;
+}
+.dropin:hover {
+  border-color: var(--acc);
+  background: var(--soft);
+}
+.dropin .ic {
+  color: var(--acc-ink);
+}
+.maps1 {
+  display: grid;
+  border-block: 1px solid var(--b1);
+}
+.maps1 li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.3fr);
+  align-items: center;
+  gap: 14px;
+  padding: 6px 2px;
+}
+.maps1 li + li {
+  border-top: 1px solid var(--b1);
+}
+/* What stands in the file, then where it goes and how it is read there. */
+.maps1 li > span {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+.maps1 b,
+.maps1 i {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.maps1 b {
+  font-weight: 550;
+}
+.maps1 i {
+  color: var(--t3);
+  font-size: 12.5px;
+}
+/* What it will do is always at hand, however many columns there are. */
+.bring1 > .row:last-child {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding-block: 12px;
+  background: var(--panel);
+  box-shadow: 0 -1px var(--b1);
+}
+.maps1 .ic {
+  color: var(--t3);
+}
+.maps1 .off b {
+  color: var(--t3);
+}
+.ways1 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+}
+.count1 {
+  display: grid;
+  gap: 14px;
+}
+.count1 dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+}
+.count1 dl > div {
+  display: grid;
+  gap: 2px;
+}
+.count1 dt {
+  color: var(--t2);
+  font-size: 13px;
+}
+.count1 dd {
+  order: -1;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.count1 .yes i {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.wrongs1 summary {
+  font-weight: 550;
+  cursor: pointer;
+}
+.wrongs1 ul {
+  display: grid;
+  gap: 6px;
+  max-height: 180px;
+  margin-top: 8px;
+  overflow-y: auto;
+  color: var(--t2);
+}
+.wrongs1 li {
+  overflow-wrap: anywhere;
+}
+.wrongs1 b {
+  color: var(--text);
+  font-weight: 550;
+}
+.bring-n {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bring-n progress {
+  flex: 1;
+  height: 6px;
+  accent-color: var(--acc);
+}
+@media (max-width: 620px) {
+  .maps1 li {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 10px;
+  }
+  .maps1 li > .ic {
+    display: none;
+  }
+  .maps1 li > span {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
+
+.paper1 {
+  display: none;
+}
+@media print {
+  body:has(> .paper1) > :not(.paper1) {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #fff;
+  }
+  .paper1 {
+    display: block;
+    color: #000;
+    font-size: 9.5pt;
+  }
+  .paper1 header {
+    margin-bottom: 12pt;
+  }
+  .paper1 h1 {
+    font-size: 17pt;
+  }
+  .paper1 table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .paper1 :is(th, td) {
+    padding: 4pt 6pt;
+    border-bottom: 0.5pt solid #bbb;
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+  .paper1 a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .paper1 .vw-n {
+    text-align: right;
+    white-space: nowrap;
+  }
+  /* Its head comes back on each page, and a record is never cut in two. */
+  .paper1 thead {
+    display: table-header-group;
+  }
+  .paper1 tr {
+    break-inside: avoid;
+  }
+}

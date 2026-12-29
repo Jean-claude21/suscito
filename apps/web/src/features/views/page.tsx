@@ -15,6 +15,7 @@ import {
 } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { complete, Filter, live, ModelForm, RecordForm, RecordPanel } from '../base/index.ts';
+import { useInOut } from '../in-out/index.ts';
 import { Closed } from '../rights/index.ts';
 import { useMay } from '../../shared/rights.ts';
 import { PartName } from './part-name.tsx';
@@ -24,7 +25,7 @@ import { MyLook, seenWith, turned, useLook } from './my-look.tsx';
 import { KeepQuick, type On, QuickBar, type QuickJ, useKeep, useQuick } from './quick.tsx';
 import { Cut, Said } from './said.tsx';
 import { Settings } from './settings.tsx';
-import { Shape } from './shape.tsx';
+import { Shape, shownFields } from './shape.tsx';
 
 /** What the address says of this page. */
 export interface InBase {
@@ -98,7 +99,7 @@ function Shown({
   quick: atHand = [],
   head,
 }: Omit<Seen, 'views'> & { tabs: KeptViewJ[]; kept: KeptViewJ | undefined }) {
-  const { path, me, mayWork, mayManage } = useCompany();
+  const { me, mayWork, mayManage } = useCompany();
   const may = useMay();
   const { view: asked, record, part, as, step, quick } = useSearch({ strict: false }) as InBase;
   const go = useNavigate();
@@ -167,6 +168,17 @@ function Shown({
   const sifted = useQuick(base, model, fields, atHand, { step, quick } as InBase);
   const liked = setting ? base : seenWith(base, my.look, fields);
   const looked: View = { ...liked, where: [...base.where, ...sifted.where] };
+  const inOut = useInOut({
+    model,
+    name: view.name || model.name,
+    where: looked.where,
+    order: looked.order,
+    // As a table shows them, whatever the shape: a name and what counts.
+    fields: [
+      ...fields.filter((f) => f.key === 'title'),
+      ...shownFields({ ...looked, shape: 'table' }, fields).filter((f) => f.key !== 'title'),
+    ],
+  });
   const conditions = view.where.length;
   const already = JSON.stringify((kept?.view ?? start)?.where ?? []);
   const added = view.where.filter((c) => complete(c) && !already.includes(JSON.stringify(c)));
@@ -338,11 +350,7 @@ function Shown({
                       },
                     ]
                   : []),
-                {
-                  icon: 'download',
-                  text: t('export'),
-                  onClick: () => location.assign(`${path}/export/${model.id}`),
-                },
+                ...inOut.gestures,
               ]}
             />
           </div>
@@ -410,6 +418,7 @@ function Shown({
           )
         )}
       </div>
+      {inOut.window}
       {adding && (
         <RecordForm
           model={model}

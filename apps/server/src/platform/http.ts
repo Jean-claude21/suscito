@@ -54,6 +54,12 @@ export type Asked = Context<Env>;
 export const json = async (c: Context) =>
   ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
 
+/** Who asks is known here; the day it is where they are, they say. */
+export const asked = (c: Asked, { asker, ...query }: Record<string, unknown>) => ({
+  ...query,
+  asker: { ...(asker as object | undefined), me: c.get('account').id },
+});
+
 export const id = (c: Context) => {
   const read = z.uuid().safeParse(c.req.param('id'));
   if (!read.success) throw new KeteError('not_found', 404);

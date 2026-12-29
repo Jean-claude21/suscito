@@ -81,9 +81,11 @@ describe('designing the company', () => {
     // The new record is open beside its table.
     const [file] = await Promise.all([
       page.waitForEvent('download'),
-      gesture(page, 'Exporter en CSV'),
+      gesture(page, 'Exporter').then(() =>
+        page.getByRole('dialog').getByRole('button', { name: 'Télécharger' }).click(),
+      ),
     ]);
-    expect(await readFile(await file.path(), 'utf8')).toMatch(/Table.*1200\.5/s);
+    expect(await readFile(await file.path(), 'utf8')).toMatch(/Table.*1200,50/s);
 
     // Beside its table first, then on a page of its own.
     await page.getByRole('cell').getByText('Table', { exact: true }).click();
