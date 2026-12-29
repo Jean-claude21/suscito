@@ -4,6 +4,7 @@ import { type Order, sorts } from '@kete/displays';
 import type { View } from '@kete/views';
 import { Button, Dialog, IconButton, Seg, tell } from '@kete/ui';
 import { useMutation } from '@tanstack/react-query';
+import { useState } from 'react';
 import { call, client, useCompany, useRead } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { shownFields } from './shape.tsx';
@@ -28,16 +29,19 @@ export function useLook(place: string) {
       void client.invalidateQueries({ queryKey: key });
     },
   });
+  // At once, before what was read is told: a box that waits looks as if it had refused.
+  const [said, say] = useState<Look | null>();
   const set = (look: Look | null) => {
+    say(look);
     void client.cancelQueries({ queryKey: key });
-    // At once: a box that waits looks as if it had refused.
     client.setQueryData<Looks>(key, (all = {}) => {
       const rest = Object.fromEntries(Object.entries(all).filter(([k]) => k !== place));
       return look ? { ...rest, [place]: look } : rest;
     });
-    put.mutate(look);
+    put.mutate(look, { onSettled: () => say(undefined) });
   };
-  return { look: data?.[place] ?? {}, waiting: isPending, set };
+  const look = said === undefined ? data?.[place] : said;
+  return { look: look ?? {}, waiting: isPending, set };
 }
 
 /** The view as they like it. What is gone since is left out. */
