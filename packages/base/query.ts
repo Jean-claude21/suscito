@@ -67,6 +67,13 @@ export const Summary = z.object({
 });
 export type Summary = z.input<typeof Summary>;
 
+/** Several filters counted at once, each one added to what is common to all. */
+export const Counts = z.object({
+  ...asked,
+  of: z.array(z.array(Condition).max(20)).min(1).max(40),
+});
+export type Counts = z.input<typeof Counts>;
+
 /** The parameters of a statement being written: a value never enters the text of the SQL. */
 export class Params {
   readonly list: unknown[] = [];

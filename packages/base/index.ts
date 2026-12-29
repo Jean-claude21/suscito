@@ -60,7 +60,7 @@ export {
 } from './ops.ts';
 export { type Breaches, Rule, Rules } from './rules.ts';
 export { type DayRange, dayRange } from './days.ts';
-export { Asker, Condition, Measure, Part, Query, Step, Summary } from './query.ts';
+export { Asker, Condition, Counts, Measure, Part, Query, Step, Summary } from './query.ts';
 
 export const BASE_MIGRATIONS: MigrationSource = {
   scope: 'base',

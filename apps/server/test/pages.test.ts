@@ -182,6 +182,32 @@ describe.skipIf(!url)('pages', () => {
     expect(await seen(bea)).toEqual([all, own]);
   });
 
+  test('filters are kept at hand on a page for everyone, by who manages; they travel with it', async () => {
+    const page = (await app()).pages.find((p: any) => p.name === 'Every event');
+    const where = [{ field: 'step', is: 'any', value: ['Planned'] }];
+    const mine = [{ field: 'who', is: 'equal', value: bea.id }];
+    const one = { id: crypto.randomUUID(), name: 'To hold', where };
+    const set = (quick: object[], who = ada, at = page.id) =>
+      change({ do: 'page.set', page: at, quick }, who);
+    expect((await set([one], bea)).status).toBe(403);
+    expect((await set([{ ...one, where: [{ field: 'gone', is: 'filled' }] }])).status).toBe(400);
+    expect((await set([{ ...one, name: ' ' }])).status).toBe(400);
+    const { pages } = await app();
+    const board = pages.find((p: any) => p.board);
+    if (board) expect(code(await set([one], ada, board.id))).toEqual([422, 'page_unfit']);
+    expect((await set([one, { ...one, id: crypto.randomUUID(), where: mine }])).status).toBe(200);
+    const seen = (await menu(bea)).apps[0].pages.find((p: any) => p.id === page.id);
+    expect(seen.quick.map((q: any) => q.name)).toEqual(['To hold', 'To hold']);
+    // Another change of the page leaves them; a file never carries the one that names somebody.
+    await change({ do: 'page.set', page: page.id, name: 'Every event' });
+    const { file } = (await ada.post(`${c}/apps/pack`, { name: 'G', app: id })).body;
+    const packed = file.pages.find((p: any) => p.name === 'Every event');
+    expect(packed.quick).toMatchObject([{ name: 'To hold', where }]);
+    expect(packed.quick[0].id).not.toBe(one.id);
+    await set([]);
+    expect((await app()).pages.find((p: any) => p.id === page.id).quick).toEqual([]);
+  });
+
   test('what it is: a name, a sentence, an icon, who holds it; only for who manages', async () => {
     const zoe = (await ada.get(`${c}/work`)).body.agents[0].id;
     await change({ do: 'app.set', name: 'Gatherings', icon: 'flag', holder: zoe });
@@ -307,7 +333,10 @@ describe.skipIf(!url)('a company from before pages', () => {
         `insert into apps (space_id, name, made, installed_by) values ($1, 'Content', $2, $3)`,
         [works, JSON.stringify(made), ada],
       );
-      expect(await runMigrations(db, MIGRATIONS)).toEqual(['app/0013_pages.sql']);
+      expect(await runMigrations(db, MIGRATIONS)).toEqual([
+        'app/0013_pages.sql',
+        'app/0014_looks.sql',
+      ]);
       const { rows } = await db.query<any>(
         'select name, icon, made, pages from apps order by name',
       );

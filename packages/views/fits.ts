@@ -1,5 +1,5 @@
 // Which field can play which part, and what a page needs. The same in a browser and on the server.
-import type { Field, Measure } from '@kete/base';
+import type { Condition, Field, Measure } from '@kete/base';
 import type { Shape, View } from './view.ts';
 
 const one = (f: Field) => !('multiple' in f && f.multiple);
@@ -16,6 +16,51 @@ export const fits = {
     f.kind === 'money' ||
     (f.kind === 'date' && (of === 'min' || of === 'max')),
 };
+
+/** The field whose values are the steps a record goes through, when there is one. */
+export const stepOf = (fields: Field[]) =>
+  fields.find((f) => f.kind === 'choice' && !!f.step && one(f));
+
+/** What one looks for every day, whatever the model: what is mine, and what comes soon. */
+export interface Usual {
+  id: string;
+  what: 'mine' | 'soon';
+  /** Named when there are several of its kind: « Start » and « End » are not the same question. */
+  field: Field;
+  alone: boolean;
+  where: Condition[];
+}
+export function quickOf(fields: Field[]): Usual[] {
+  const each = (
+    what: Usual['what'],
+    may: (f: Field) => boolean,
+    where: (f: Field) => Condition[],
+  ) => {
+    const all = fields.filter(may).slice(0, 2);
+    return all.map((field) => ({
+      id: `${what}-${field.key}`,
+      what,
+      field,
+      alone: all.length === 1,
+      where: where(field),
+    }));
+  };
+  return [
+    ...each(
+      'mine',
+      (f) => f.kind === 'who',
+      (f) => [
+        one(f)
+          ? { field: f.key, is: 'equal', value: 'me' }
+          : { field: f.key, is: 'contains', value: 'me' },
+      ],
+    ),
+    ...each('soon', fits.date, (f) => [
+      { field: f.key, is: 'from', value: 'today' },
+      { field: f.key, is: 'until', value: 'today+7' },
+    ]),
+  ];
+}
 
 /** What a page is for. Two of them gather views on a board; the others show one model. */
 export const AIMS = [

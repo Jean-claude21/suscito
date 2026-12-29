@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   type Access,
   BASE_MIGRATIONS,
+  type Condition,
   covers,
   createBase,
   narrow,
@@ -151,6 +152,31 @@ describe.skipIf(!url)('reach', () => {
     await expect(as((tx) => base.list(tx, own, { model: pay }))).rejects.toEqual(
       no('model_unknown'),
     );
+  });
+
+  it('counts several filters at once, each within what they see', async () => {
+    const of = [
+      [],
+      [{ field: 'by', is: 'equal', value: 'me' }],
+      [{ field: 'team', is: 'contains', value: 'me' }],
+      [
+        { field: 'size', is: 'over', value: 1 },
+        { field: 'size', is: 'under', value: 4 },
+      ],
+    ] as Condition[][];
+    const ask = (access: Access, more: object = {}) =>
+      as((tx) => base.counts(tx, access, { model: deals, of, asker: { me: PAUL }, ...more }));
+    expect(await ask(own)).toEqual([3, 0, 1, 1]);
+    expect((await ask(all))[0]).toBe(4);
+    // What is common to all narrows each of them.
+    expect(await ask(own, { where: [{ field: 'title', is: 'contains', value: 'bench' }] })).toEqual(
+      [1, 0, 1, 1],
+    );
+    const hidden = { ...own, models: { [deals]: { own: true, hidden: ['size'] } } };
+    const gone = { of: [[{ field: 'gone', is: 'filled' }]] };
+    await expect(ask(hidden)).rejects.toEqual(no('unknown_field'));
+    await expect(ask(all, gone)).rejects.toEqual(no('unknown_field'));
+    await expect(ask(own, { model: pay })).rejects.toEqual(no('model_unknown'));
   });
 
   it('writes in their own records only, and undoes only there', async () => {

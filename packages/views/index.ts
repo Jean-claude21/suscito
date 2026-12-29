@@ -8,10 +8,13 @@ export {
   fits,
   missingFor,
   onBoard,
+  quickOf,
   SHAPE_OF,
   shaped,
+  stepOf,
+  type Usual,
 } from './fits.ts';
-export { Page, type PageInput } from './page.ts';
+export { Page, type PageInput, Quick } from './page.ts';
 export { SHAPES, type Shape, usable, View, type ViewInput } from './view.ts';
 export {
   Board,
