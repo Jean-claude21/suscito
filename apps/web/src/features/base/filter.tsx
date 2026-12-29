@@ -24,7 +24,7 @@ const PAIRS: Partial<Record<Field['kind'], Is[]>> = {
   money: ['over', 'under'],
   date: ['over', 'under'],
 };
-const DAYS = [
+export const DAYS = [
   ['today', 'day_today'],
   ['week', 'day_week'],
   ['month', 'day_month'],
@@ -36,7 +36,7 @@ const DAYS = [
 ] as const;
 
 /** How a condition compares, in the words of its kind: « from » a day is not « from » a price. */
-const how = (field: Field, is: Is) => {
+export const how = (field: Field, is: Is) => {
   const own = `is_${is}_${field.kind}`;
   return t(has(own) ? own : `is_${is}`);
 };

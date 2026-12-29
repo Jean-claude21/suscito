@@ -1,6 +1,7 @@
 export { Input } from './inputs.tsx';
 export { fieldLabel, RecordLink, RecordName, Shown, TriedRecords, ValueList } from './values.tsx';
 export { begin, complete, Filter } from './filter.tsx';
+export { inWords } from './in-words.ts';
 export { live } from './live.ts';
 export { ModelForm } from './model-form.tsx';
 export { RecordForm } from './record-form.tsx';

@@ -32,10 +32,16 @@ it('lets a browser reach only what a module opens to it, as long as no engine fo
     mkdirSync(join(root, path, '..'), { recursive: true });
     writeFileSync(join(root, path), text);
   };
-  const exports = { '.': './index.ts', './form': './form.ts', './blocks': './blocks.ts' };
+  const exports = {
+    '.': './index.ts',
+    './form': './form.ts',
+    './blocks': './blocks.ts',
+    './sheet': './sheet.ts',
+  };
   write('packages/base/package.json', JSON.stringify({ exports }));
   write('packages/base/README.md', '');
   write('packages/base/blocks.ts', "import type { Rule } from './rules.ts';");
+  write('packages/base/sheet.ts', '');
   write('packages/base/form.ts', "import { worked } from '@kete/sums';");
   write('apps/web/src/form.tsx', "import { derived } from '@kete/base/form';");
   expect(checkRules(root)).toEqual([]);

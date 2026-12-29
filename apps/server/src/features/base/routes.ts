@@ -1,24 +1,19 @@
-import { type Entry, everyRecord, type Line, toCsv } from '@kete/base';
-import { KeteError } from '@kete/core';
 import {
   access,
   type App,
-  type Asked,
+  asked,
   id,
   inCompany,
   json,
   me,
   type Services,
 } from '../../platform/http.ts';
+import { inOutRoutes } from './in-out.ts';
 
-export function baseRoutes(co: App, { db, engine, hub }: Services) {
+export function baseRoutes(co: App, services: Services) {
+  const { db, engine, hub } = services;
   const { base, work } = engine;
   const here = inCompany(db);
-  /** Who asks is known here; the day it is where they are, they say. */
-  const asked = (c: Asked, { asker, ...query }: Record<string, unknown>) => ({
-    ...query,
-    asker: { ...(asker as object | undefined), me: c.get('account').id },
-  });
   co.get('/models', async (c) => c.json(await here(c, (tx) => base.models(tx, access(c)))));
   co.post('/models/:id/check', async (c) => {
     const shape = (await json(c)) as unknown as Parameters<typeof base.tryRules>[3];
@@ -94,36 +89,5 @@ export function baseRoutes(co: App, { db, engine, hub }: Services) {
   co.post('/changes/:id/undo', async (c) =>
     c.json(await here(c, (tx) => base.undo(tx, access(c), id(c), me(c)))),
   );
-  co.get('/export/:id', async (c) => {
-    const { model, csv } = await here(c, async (tx) => {
-      const model = (await base.models(tx, access(c))).find((m) => m.id === id(c));
-      if (!model) throw new KeteError('model_unknown', 404);
-      const records: Entry[] = [];
-      for await (const page of everyRecord(base, tx, access(c), model.id)) records.push(...page);
-      const links = model.fields.flatMap((f) =>
-        f.kind === 'link'
-          ? records.flatMap((r) => (r.values[f.key] ?? []) as string | string[])
-          : f.kind === 'lines'
-            ? records.flatMap((r) =>
-                ((r.values[f.key] ?? []) as Line[]).flatMap((line) =>
-                  f.columns.flatMap((k) =>
-                    k.kind === 'link' && line[k.key] ? [line[k.key] as string] : [],
-                  ),
-                ),
-              )
-            : [],
-      );
-      const { rows } = await tx.query<{ id: string; title: string }>(
-        `select id, title from records where id = any($1::uuid[])
-           and kete_reaches(kete_reach(), model_id, values, made_by)`,
-        [links],
-      );
-      return { model, csv: toCsv(model, records, new Map(rows.map((r) => [r.id, r.title]))) };
-    });
-    const name = encodeURIComponent(`${model.name}.csv`);
-    return c.body(csv, 200, {
-      'content-type': 'text/csv; charset=utf-8',
-      'content-disposition': `attachment; filename*=UTF-8''${name}`,
-    });
-  });
+  inOutRoutes(co, services);
 }

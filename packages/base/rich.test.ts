@@ -470,8 +470,8 @@ describe.skipIf(!url)('rich records', () => {
     ]);
     const list = await inside((tx) => base.list(tx, manage, { model: quotes }));
     const model = (await inside((tx) => base.models(tx, manage))).find((m) => m.id === quotes)!;
-    expect(toCsv(model, list.records, new Map([[chair, 'Chair']]))).toContain(
-      'Chair | 2 | 40.00 EUR | 80.00 EUR',
+    expect(toCsv(model.fields, list.records, new Map([[chair, 'Chair']]))).toContain(
+      'Chair | 2 | 40.00 | 80.00',
     );
     // The name of a column is not a word of the record.
     expect(await inside((tx) => base.search(tx, manage, 'quantity'))).toEqual([]);

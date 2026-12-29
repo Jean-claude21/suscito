@@ -40,7 +40,7 @@ export const MAY_READ = {
 };
 
 /** What a module opens to a browser too: worked out the same on both sides, with no engine behind. */
-export const IN_BROWSER = { base: ['form', 'blocks'], views: ['fits'] };
+export const IN_BROWSER = { base: ['form', 'blocks', 'sheet'], views: ['fits'] };
 const REACHED = [
   'sums',
   ...Object.entries(IN_BROWSER).flatMap(([m, all]) => all.map((f) => `${m}/${f}`)),
