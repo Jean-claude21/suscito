@@ -23,19 +23,21 @@ export function useLook(place: string) {
     mutationFn: (look: Look | null) => call('PUT', `${path}/looks`, { place, look }),
     // One after the other: the last said is the one that stays.
     scope: { id: `looks:${id}` },
-    onMutate: async (look) => {
-      await client.cancelQueries({ queryKey: key });
-      client.setQueryData<Looks>(key, (all = {}) => {
-        const rest = Object.fromEntries(Object.entries(all).filter(([k]) => k !== place));
-        return look ? { ...rest, [place]: look } : rest;
-      });
-    },
     onError: (error) => {
       tell(error);
       void client.invalidateQueries({ queryKey: key });
     },
   });
-  return { look: data?.[place] ?? {}, waiting: isPending, set: put.mutate };
+  const set = (look: Look | null) => {
+    void client.cancelQueries({ queryKey: key });
+    // At once: a box that waits looks as if it had refused.
+    client.setQueryData<Looks>(key, (all = {}) => {
+      const rest = Object.fromEntries(Object.entries(all).filter(([k]) => k !== place));
+      return look ? { ...rest, [place]: look } : rest;
+    });
+    put.mutate(look);
+  };
+  return { look: data?.[place] ?? {}, waiting: isPending, set };
 }
 
 /** The view as they like it. What is gone since is left out. */

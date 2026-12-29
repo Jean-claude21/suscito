@@ -1,5 +1,5 @@
 import { Conversation, type Leaving, type Present } from '@kete/chat';
-import { Button, Empty } from '@kete/ui';
+import { Button, Empty, Loading } from '@kete/ui';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
 import { call, type CaseJ, useCompany, useDo, useSend } from '../../shared/api.ts';
@@ -88,7 +88,7 @@ export function NewRoom({
 /** To whom? One: a talk of two. Several: a group. */
 export function NewTalk() {
   const { id: company, mayManage, me } = useCompany();
-  const { agents, people, who } = useTeam();
+  const { agents, people, who, loaded } = useTeam();
   const [choice, choose] = useState<string[]>();
   const [title, setTitle] = useState('');
   const [opening, channel] = useState(false);
@@ -97,6 +97,8 @@ export function NewTalk() {
   // Only one to talk to: there is nothing to choose.
   const chosen = choice ?? (others.length === 1 ? [others[0]!.id] : []);
   const them = chosen.flatMap((id) => who(id) ?? []);
+  // Known by halves, the only one there would look chosen.
+  if (!loaded) return <Loading />;
   if (!others.length)
     return (
       <div className="cm">

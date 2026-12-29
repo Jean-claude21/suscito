@@ -51,6 +51,9 @@
   color: var(--t2);
   white-space: nowrap;
 }
+.sift button:focus-visible {
+  outline-offset: -2px;
+}
 .sift button:hover {
   background: var(--sec);
 }
@@ -112,6 +115,9 @@
 }
 .lst1-n {
   padding: 13px 16px;
+}
+.base > .lst1-n {
+  padding-inline: 0;
 }
 .det1 {
   min-width: 0;
