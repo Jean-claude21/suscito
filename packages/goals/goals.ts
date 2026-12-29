@@ -3,6 +3,7 @@ import { type Access, type Base, type Change, ownOnly } from '@kete/base';
 import { KeteError, type Scoped } from '@kete/core';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { createBets } from './bets.ts';
 import { type Counted, type Counting, createCounting, type Figure } from './counting.ts';
 import {
   Count,
@@ -15,6 +16,8 @@ import {
   type Point,
   type Word,
 } from './goal.ts';
+import { check } from './read.ts';
+import { createReviews } from './reviews.ts';
 import { type Standing, standing } from './standing.ts';
 
 /** Followed at once in one place. Beyond, nothing is really followed. */
@@ -46,13 +49,6 @@ export const SaveGoal = z.object({
   /** One that is paused to make room for it. */
   instead: z.uuid().optional(),
 });
-const check = <S extends z.ZodType>(of: S, raw: unknown): z.output<S> => {
-  const done = of.safeParse(raw);
-  if (done.success) return done.data;
-  throw new KeteError('bad_request', 400, {
-    issues: done.error.issues.slice(0, 10).map((i) => ({ at: i.path.join('.'), what: i.message })),
-  });
-};
 /** What each of the three figures counts, or nothing when a hand writes it. */
 const countOf = (d: GoalDefinition, part: PartOf): Count | null =>
   part === 'goal' ? d.count : (d[part]?.count ?? null);
@@ -113,6 +109,9 @@ export function createGoals({ base }: GoalsOptions) {
       }),
     };
   }
+
+  const bets = createBets({ counting, goal, show });
+  const reviews = createReviews();
 
   /** One figure a day. */
   const point = (tx: Scoped, id: string, day: string, value: number) =>
@@ -234,6 +233,7 @@ export function createGoals({ base }: GoalsOptions) {
        where definition ->> 'serves' = $1`,
       [id],
     );
+    await bets.leave(tx, id);
     await tx.query('delete from goals where id = $1', [id]);
   }
   /** A place is gone, and what one wanted there with it. */
@@ -316,10 +316,15 @@ export function createGoals({ base }: GoalsOptions) {
       await point(tx, g.id, today, now.value);
       moved++;
     }
+    if (await bets.touches(tx, models)) moved++;
     return moved;
   }
 
   return {
+    /** What is tried for a goal. */
+    bets,
+    /** What is looked at together. */
+    reviews,
     goals,
     goal,
     show,
