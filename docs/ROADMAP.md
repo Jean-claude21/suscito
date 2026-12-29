@@ -12,7 +12,7 @@ Le 26 décembre 2026, l'ordre a changé : les modules génériques et la refonte
 Le 28 décembre 2026, une maquette cliquable de tout le produit a été acceptée. Elle donne les phases
 ci-dessous. Le 29 décembre 2026, une phase « Objectifs et apprentissage » a été ajoutée avant l'entreprise complète, et
 les modèles d'entreprise à la fin de celle-ci ; rien n'a été retiré. Les specs déjà prévues gardent leur numéro.
-Les phases 1 à 3 sont en ligne ; la phase 4 est lancée, en commençant par sa maquette.
+Les phases 1 à 3 sont en ligne ; la phase 4 est en cours.
 
 ## P0 · Le moteur
 
@@ -144,15 +144,16 @@ pages et les projets de la suite.
 ## Phase 4 · Des applications solides
 
 On ouvre une application comme on en ouvre une sur son téléphone : elle ne montre que ses pages. Ses tables et ses
-réglages sont derrière « Configurer ». La maquette vient d'abord ; le code attend qu'elle soit acceptée.
+réglages sont derrière « Configurer ». La maquette a été acceptée le 29 décembre 2026 : les écrans la suivent.
 
-| Spec               | Ce que cela apporte                                                                                                                                                       | État |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| 043 pages          | La liste des applications, que l'on ouvre une par une ; une application faite de pages qui ont un but : accueil, liste avec la fiche à côté, étapes, calendrier, planning | ⏳   |
-| 044 lists          | Filtres rapides avec leur nombre, tri, colonnes de chacun, chiffres qui ouvrent la liste qu'ils comptent                                                                  | ⏳   |
-| 045 in-and-out     | Importer un tableau sans doublon, exporter ce qui est montré, imprimer, selon les droits                                                                                  | ⏳   |
-| 046 documents      | Des documents PDF depuis une fiche : modèle, logo, couleur, taxes, envoi                                                                                                  | ⏳   |
-| 047 agent-in-pages | Un agent posé sur un bloc avec des tâches prêtes ; montrer un élément du doigt et demander                                                                                | ⏳   |
+| Spec                                    | Ce que cela apporte                                                                                                                                                                                       | État |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| [043 pages](../specs/043-pages/spec.md) | La liste des applications, que l'on ouvre une par une ; une application faite de pages qui ont un but : accueil, liste avec la fiche à côté, étapes, calendrier, planning, galerie, résultats, formulaire | 🔨   |
+| 044 lists                               | Filtres rapides avec leur nombre, tri, colonnes de chacun, chiffres qui ouvrent la liste qu'ils comptent                                                                                                  | ⏳   |
+| 045 in-and-out                          | Importer un tableau sans doublon, exporter ce qui est montré, imprimer, selon les droits                                                                                                                  | ⏳   |
+| 046 documents                           | Des documents PDF depuis une fiche : modèle, logo, couleur, taxes, envoi                                                                                                                                  | ⏳   |
+| 047 agent-in-pages                      | Un agent posé sur un bloc avec des tâches prêtes ; montrer un élément du doigt et demander                                                                                                                | ⏳   |
+| 057 public-form                         | Un formulaire rempli sans compte, par un lien ; ce qui arrive est une information, jamais un ordre                                                                                                        | ⏳   |
 
 À la fin de la phase 4, l'auteur commence à s'en servir pour sa propre activité, un peu chaque jour.
 

@@ -12,6 +12,7 @@ export const Asked = z.discriminatedUnion('what', [
     now: z.string().max(LONG).default(''),
   }),
   z.object({ what: z.literal('skill'), said: z.string().trim().min(3).max(2000) }),
+  z.object({ what: z.literal('app'), said: z.string().trim().min(3).max(2000) }),
 ]);
 export type Asked = z.infer<typeof Asked>;
 

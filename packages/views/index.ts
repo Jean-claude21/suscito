@@ -1,7 +1,18 @@
 import { join } from 'node:path';
 import type { MigrationSource } from '@kete/core';
 
-export { fits, SHAPES, type Shape, usable, View, type ViewInput } from './view.ts';
+export {
+  type Aim,
+  AIMS,
+  everyRecord,
+  fits,
+  missingFor,
+  onBoard,
+  SHAPE_OF,
+  shaped,
+} from './fits.ts';
+export { Page, type PageInput } from './page.ts';
+export { SHAPES, type Shape, usable, View, type ViewInput } from './view.ts';
 export {
   Board,
   type BoardInput,

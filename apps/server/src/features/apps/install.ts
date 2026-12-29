@@ -4,6 +4,8 @@ import { KeteError, type Scoped } from '@kete/core';
 import { randomUUID } from 'node:crypto';
 import type { Account } from '../accounts/index.ts';
 import type { Engine } from '../../engine.ts';
+import type { Page } from '@kete/views';
+import { bringRights, closeTo } from './access.ts';
 import { type AppFile, EVERYWHERE, INSTALLER, renamed } from './shape.ts';
 
 /** Each model of the file that one already here replaces. */
@@ -17,6 +19,8 @@ export interface Made {
 export interface Look {
   name: string;
   about: string;
+  icon: string;
+  holder: string | null;
   models: {
     id: string;
     name: string;
@@ -31,6 +35,7 @@ export interface Look {
   attributions: { name: string; holder: string | null; paused: boolean }[];
   views: { name: string; model: string }[];
   boards: string[];
+  pages: { id: string; name: string; aim: Page['aim']; model: string | null }[];
 }
 
 const live = (m: Model) => m.fields.filter((f) => !f.archived) as Field[];
@@ -196,6 +201,14 @@ export function told(file: AppFile, models: Look['models']): Look {
       model: models.find((m) => m.id === view.model)!.name,
     })),
     boards: file.boards.map((b) => b.name),
+    icon: file.icon,
+    holder: file.agents.find((a) => a.id === file.holder)?.definition.name ?? null,
+    pages: file.pages.map(({ id, name, aim, model }) => ({
+      id,
+      name,
+      aim,
+      model: models.find((m) => m.id === model)?.name ?? null,
+    })),
   };
 }
 export const asIs = (file: AppFile): Look =>
@@ -237,7 +250,16 @@ export async function install(
   tx: Scoped,
   engine: Engine,
   file: AppFile,
-  { reused = {}, by }: { reused?: Reused; by: Pick<Account, 'id' | 'zone'> },
+  {
+    reused = {},
+    by,
+    open = true,
+  }: {
+    reused?: Reused;
+    by: Pick<Account, 'id' | 'zone'>;
+    /** Otherwise what it brings is seen by those who manage, and by its own agents and teams. */
+    open?: boolean;
+  },
 ): Promise<string> {
   const { base, work, views } = engine;
   await alone(tx);
@@ -329,12 +351,40 @@ export async function install(
       board: { name: b.name, tiles: b.tiles.map((t) => ({ ...t, view: ids.get(t.view)! })) },
       about: b.team ? `team:${ids.get(b.team)!}` : null,
     });
+    ids.set(b.id!, id);
     made.push({ kind: 'board', id });
   }
+  const models = app.models.map((m) => m.id);
+  if (!open) {
+    await closeTo(tx, models);
+    const own = app.agents.flatMap(({ id }) =>
+      models.map((model) => ({
+        who: { kind: 'agent' as const, id },
+        model,
+        level: 'write' as const,
+      })),
+    );
+    await bringRights(tx, own, { models, idOf: (id) => ids.get(id)! });
+  }
+  await bringRights(tx, app.rights, { models, idOf: (id) => ids.get(id)! });
+  const pages: Page[] = app.pages.map(({ views, board, ...p }) => ({
+    ...p,
+    id: randomUUID(),
+    views: views.map((v) => ids.get(v)!),
+    ...(board && { board: ids.get(board)! }),
+  }));
   const { rows } = await tx.query<{ id: string }>(
-    `insert into apps (space_id, name, about, made, installed_by)
-     values (kete_space(), $1, $2, $3, $4) returning id`,
-    [app.name, app.about, JSON.stringify(made), by.id],
+    `insert into apps (space_id, name, about, icon, holder, made, pages, installed_by)
+     values (kete_space(), $1, $2, $3, $4, $5, $6, $7) returning id`,
+    [
+      app.name,
+      app.about,
+      app.icon,
+      app.holder ? ids.get(app.holder)! : null,
+      JSON.stringify(made),
+      JSON.stringify(pages),
+      by.id,
+    ],
   );
   return rows[0]!.id;
 }

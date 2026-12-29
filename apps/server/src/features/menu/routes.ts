@@ -1,18 +1,25 @@
 import { read } from '@kete/work';
 import { z } from 'zod';
-import { access, type App, type Asked, inCompany, type Services } from '../../platform/http.ts';
+import {
+  access,
+  allowed,
+  type App,
+  type Asked,
+  inCompany,
+  type Services,
+} from '../../platform/http.ts';
 import { appsOpenTo } from '../apps/index.ts';
 import { KINDS, pinsOf, setPin } from './pins.ts';
 
 const Pinned = z.object({ kind: z.enum(KINDS), id: z.uuid() });
 
-/** What the menu shows that no other address says: applications by what they hold, and pins. */
+/** What the menu shows that no other address says: applications by their open pages, and pins. */
 export function menuRoutes(co: App, { db, engine, hub }: Services) {
   const here = inCompany(db);
   co.get('/menu', async (c) =>
     c.json(
       await here(c, async (tx) => ({
-        apps: await appsOpenTo(tx, engine, access(c)),
+        apps: await appsOpenTo(tx, engine, access(c), allowed(c, 'manage')),
         ...(await pinsOf(tx, engine, c.get('account').id, access(c))),
       })),
     ),

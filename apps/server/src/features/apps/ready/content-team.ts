@@ -1,5 +1,5 @@
 import type { AppFileInput } from '../shape.ts';
-import { part } from './part.ts';
+import { part } from '../part.ts';
 
 const TEXT = {
   fr: {
@@ -49,6 +49,7 @@ const TEXT = {
       result: 'Idées proposées',
       summary: 'Les trois idées, en une ligne chacune',
     },
+    home: 'Accueil',
     byState: 'Par état',
     calendar: 'Calendrier',
     toRead: 'Prêts à publier',
@@ -101,6 +102,7 @@ const TEXT = {
       result: 'Ideas proposed',
       summary: 'The three ideas, one line each',
     },
+    home: 'Home',
     byState: 'By state',
     calendar: 'Calendar',
     toRead: 'Ready to publish',
@@ -111,6 +113,7 @@ const TEXT = {
 const [CONTENTS, MARKS, WRITER, READER, TEAM] = [part(1), part(2), part(3), part(4), part(5)];
 const [WRITES, CHECKS] = [part(21), part(22)];
 const [BY_STATE, CALENDAR, READY, TO_FIX] = [part(11), part(12), part(13), part(14)];
+const HOME = part(31);
 
 export function contentTeam(locale: 'fr' | 'en'): AppFileInput {
   const t = TEXT[locale];
@@ -122,6 +125,8 @@ export function contentTeam(locale: 'fr' | 'en'): AppFileInput {
     suscito: 1,
     name: t.app,
     about: t.about,
+    icon: 'columns',
+    holder: WRITER,
     models: [
       {
         id: CONTENTS,
@@ -260,6 +265,7 @@ export function contentTeam(locale: 'fr' | 'en'): AppFileInput {
     ],
     boards: [
       {
+        id: HOME,
         name: t.contents,
         team: TEAM,
         tiles: [
@@ -269,6 +275,12 @@ export function contentTeam(locale: 'fr' | 'en'): AppFileInput {
           { view: CALENDAR, width: 4 },
         ],
       },
+    ],
+    pages: [
+      { id: part(41), name: t.home, aim: 'home', board: HOME },
+      { id: part(42), name: t.contents, aim: 'steps', model: CONTENTS, views: [BY_STATE] },
+      { id: part(43), name: t.calendar, aim: 'calendar', model: CONTENTS, views: [CALENDAR] },
+      { id: part(44), name: t.marks, aim: 'list', model: MARKS },
     ],
   };
 }

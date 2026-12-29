@@ -1,7 +1,9 @@
 import { Condition, type Field, Measure, Part } from '@kete/base';
 import { z } from 'zod';
+import { fits } from './fits.ts';
 
 export const SHAPES = [
+  'list',
   'table',
   'columns',
   'calendar',
@@ -36,21 +38,6 @@ export const View = z.object({
 });
 export type View = z.infer<typeof View>;
 export type ViewInput = z.input<typeof View>;
-
-const one = (f: Field) => !('multiple' in f && f.multiple);
-/** Whether a field can play this part in a shape: what a form proposes, and what is checked. */
-export const fits = {
-  by: (f: Field) => f.kind === 'checkbox' || ((f.kind === 'choice' || f.kind === 'who') && one(f)),
-  date: (f: Field) => f.kind === 'date',
-  cover: (f: Field) => f.kind === 'file',
-  part: (f: Field) =>
-    ['date', 'checkbox', 'choice', 'link', 'who'].includes(f.kind) ||
-    (f.kind === 'text' && !f.long),
-  measure: (f: Field, of: Measure['of']) =>
-    f.kind === 'number' ||
-    f.kind === 'money' ||
-    (f.kind === 'date' && (of === 'min' || of === 'max')),
-};
 
 /**
  * What a view can still ask of these fields. `lost`: something it relied on is gone, or is not for who
@@ -87,6 +74,7 @@ export function usable(view: View, fields: Field[]): { view: View; lost: boolean
     ...(order && (order.by === 'created' || field(order.by)) ? { order } : {}),
   };
   const holds = {
+    list: true,
     table: true,
     gallery: true,
     columns: !!next.by,

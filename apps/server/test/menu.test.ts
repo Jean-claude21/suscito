@@ -39,7 +39,8 @@ describe.skipIf(!url)('menu', () => {
   test('an application shows what is open of it, and is not named when nothing is', async () => {
     const [app] = (await menu(bea)).apps;
     expect(app.models.sort()).toEqual(models.map((m) => m.id).sort());
-    expect(app.boards).toEqual(boards.map((b) => b.id));
+    const shown = app.pages.flatMap((p: any) => p.board ?? []);
+    expect(shown).toEqual(boards.map((b) => b.id));
     for (const m of models) await right(m.id, 'none');
     expect((await menu(bea)).apps).toEqual([]);
     expect((await bea.get(`${c}/boards`)).body).toEqual([]);

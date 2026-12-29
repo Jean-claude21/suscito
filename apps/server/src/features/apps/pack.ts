@@ -1,10 +1,13 @@
 // Makes the file of an application from what a company has: only how it works, nothing of what it holds.
 import { type Field, linksIn, type Model } from '@kete/base';
 import { KeteError, type Scoped } from '@kete/core';
+import type { Page } from '@kete/views';
 import type { HeldAttribution, Skill } from '@kete/work';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { Engine } from '../../engine.ts';
+import { rightsOf } from './access.ts';
+import { type AppRow, holdApp } from './pages.ts';
 import {
   type AppFile,
   EVERYWHERE,
@@ -23,8 +26,12 @@ export const Picked = z.object({
   agents: Ids,
   teams: Ids,
   boards: Ids,
+  /** The application it is made from: its pages, its icon and who holds it go with it. */
+  app: z.uuid().optional(),
 });
 export type Picked = z.infer<typeof Picked>;
+
+const none = { icon: 'box', holder: null, pages: [] };
 
 const live = (m: Model) => m.fields.filter((f) => !f.archived) as Field[];
 const modelsOf = ({ definition: { wake, result } }: HeldAttribution) => [
@@ -50,13 +57,22 @@ export async function pack(
   };
   for (const kind of ['models', 'agents', 'teams'] as const)
     if (picked[kind].some((id) => !known[kind].has(id))) throw new KeteError('not_found', 404);
-  const boards = known.boards.filter((b) => picked.boards.includes(b.id));
-  if (boards.length !== new Set(picked.boards).size) throw new KeteError('not_found', 404);
+  const from: Pick<AppRow, 'icon' | 'holder' | 'pages'> = picked.app
+    ? await holdApp(tx, picked.app)
+    : none;
+  // Only what is still there, and is everyone's.
+  const paged = from.pages.filter((p) =>
+    p.model ? known.models.has(p.model) : known.boards.some((b) => b.id === p.board),
+  );
+  const wanted = new Set([...picked.boards, ...paged.flatMap((p) => p.board ?? [])]);
+  const boards = known.boards.filter((b) => wanted.has(b.id));
+  if (boards.length !== wanted.size) throw new KeteError('not_found', 404);
 
   // What was picked, then what it cannot work without, until nothing more is needed.
   const agents = new Set(picked.agents);
+  if (from.holder && known.agents.has(from.holder)) agents.add(from.holder);
   const teams = new Set(picked.teams);
-  const models = new Set(picked.models);
+  const models = new Set([...picked.models, ...paged.flatMap((p) => p.model ?? [])]);
   const held = new Set<HeldAttribution>();
   for (const b of boards) {
     const team = b.about?.replace(/^team:/, '');
@@ -105,6 +121,13 @@ export async function pack(
     suscito: 1,
     name: picked.name,
     about: picked.about,
+    icon: from.icon,
+    ...(from.holder && agents.has(from.holder) && { holder: from.holder }),
+    pages: paged.map((p): Page => ({
+      ...p,
+      views: p.views.filter((v) => shown.some((s) => s.id === v)),
+    })),
+    rights: await rightsOf(tx, { models, teams, agents }),
     models: [...models].map((id) => {
       const m = known.models.get(id)!;
       const fields = live(m);
@@ -193,11 +216,13 @@ export async function pack(
     boards: boards.map((b) => {
       const team = b.about?.replace(/^team:/, '');
       return {
+        id: b.id,
         name: b.name,
         ...(team && teams.has(team) && { team }),
         tiles: b.tiles.filter((t) => shown.some((v) => v.id === t.view)),
       };
     }),
   };
-  return readApp(renamed(file, other));
+  const sent = renamed(file, other);
+  return readApp({ ...sent, pages: sent.pages.map((p) => ({ ...p, id: other('page', p.id) })) });
 }

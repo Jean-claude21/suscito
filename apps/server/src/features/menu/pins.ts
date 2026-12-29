@@ -1,9 +1,20 @@
 import type { Access } from '@kete/base';
 import { KeteError, type Scoped } from '@kete/core';
 import type { Engine } from '../../engine.ts';
+import { appsOpenTo } from '../apps/index.ts';
 import { openBoards } from '../views/index.ts';
 
-export const KINDS = ['talk', 'agent', 'person', 'team', 'project', 'board', 'model'] as const;
+export const KINDS = [
+  'talk',
+  'agent',
+  'person',
+  'team',
+  'project',
+  'board',
+  'model',
+  'app',
+  'page',
+] as const;
 export interface Pin {
   kind: (typeof KINDS)[number];
   id: string;
@@ -29,14 +40,18 @@ export async function pinsOf(tx: Scoped, engine: Engine, who: string, access: Ac
 }
 
 /** Which of these are there for them, talks aside. */
-async function openTo(tx: Scoped, { base, work, views }: Engine, access: Access, asked: Pin[]) {
+async function openTo(tx: Scoped, engine: Engine, access: Access, asked: Pin[]) {
+  const { base, work, views } = engine;
   const has = (kind: Pin['kind']) => asked.some((p) => p.kind === kind);
+  const apps = has('app') || has('page') ? await appsOpenTo(tx, engine, access) : [];
   const lists: [Pin['kind'], { id: string }[]][] = [
     ['agent', has('agent') ? await work.agents(tx) : []],
     ['team', has('team') ? await work.teams(tx) : []],
     ['project', has('project') ? await work.projects(tx) : []],
     ['board', has('board') ? await openBoards(tx, views, access) : []],
     ['model', has('model') ? await base.models(tx, access) : []],
+    ['app', apps],
+    ['page', apps.flatMap((a) => a.pages)],
     ['person', has('person') ? await membersIn(tx) : []],
   ];
   return new Set(lists.flatMap(([kind, all]) => all.map((one) => `${kind}:${one.id}`)));
