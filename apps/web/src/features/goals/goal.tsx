@@ -6,6 +6,7 @@ import { ApiError, call, useCompany } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
 import { Answer, AnswerBack } from './answers.tsx';
+import { BetsFor } from './bets.tsx';
 import { Chart } from './chart.tsx';
 import { CountedDialog } from './counted.tsx';
 import {
@@ -135,6 +136,7 @@ function One({ goal: g, all, today }: { goal: GoalJ; all: GoalJ[]; today: string
           </section>
           <div className="tm-main">
             {story && <Chart of={g} points={story.points} today={today} />}
+            <BetsFor goal={g.id} open={!g.paused} />
             {!!story?.words.length && (
               <Part level="h2" title={t('goal_words')}>
                 <ul className="gl-say">

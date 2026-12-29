@@ -13,6 +13,7 @@ const BROUGHT = {
   briefing: { fr: 'votre point est prêt', en: 'your briefing is ready' },
   alert: { fr: 'un problème à regarder', en: 'a problem to look at' },
 } satisfies Record<string, Words>;
+const REVIEWED: Words = { fr: 'ce que la revue décide', en: 'what the review decides' };
 
 /** What a small screen holds, without the marks of a document. */
 const brief = (text: string) =>
@@ -87,6 +88,17 @@ export function createNews({ db, work, notices, names }: NewsOptions) {
           path: `talks/${talk}${thread ? `?thread=${thread}` : ''}`,
           // A channel is of one subject: which one is part of the news.
           title: [name ?? 'Suscito', held?.channel && held.title].filter(Boolean).join(' · '),
+          text: brief(text),
+        });
+    },
+    /** What was decided when all was looked at together, for those it concerns. */
+    async reviewed(space: string, review: string, people: string[], text: string) {
+      for (const person of people)
+        await notices.tell(space, person, {
+          about: 'briefing',
+          key: `review:${review}:${person}`,
+          path: 'objectives/review',
+          title: await headed(space, person, REVIEWED),
           text: brief(text),
         });
     },

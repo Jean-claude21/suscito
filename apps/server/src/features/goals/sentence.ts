@@ -49,11 +49,11 @@ const told = (f: Field) =>
 export const askGoal = (said: string, models: Model[], today: string): Question => ({
   told: `You turn a sentence into a goal an organisation can follow. A person says what they want to reach, and by when. You also look among the tables of the organisation for what would count it.
 - Write "text", "unit", "lever" and "guard" in the language of the person's sentence. Short, plain words. "text" says the goal with its number, without what must not be harmed.
-- Say only what the sentence says. No number in it: "target" is null. No date and no moment in it: "by" is null. Today is ${today}; "by June" is the last day of the next June.
-- "table": the one whose records are exactly what the sentence counts, named exactly. When no table keeps that, leave it empty: a person will write the figure. Never take a table that only comes near.
+- Say only what the sentence says. A number in words is a number: "five" is 5. No number in it: "target" is null. No date and no moment in it: "by" is null. Today is ${today}; "by June" is the last day of the next June.
+- "table": the one whose records are exactly what the sentence counts, named exactly. When no table keeps that, leave it empty: a person will write the figure. Never take a table that only comes near. A wish with nothing to count in it, such as to be better at something, has no table.
 - "measure": "count" for a number of things, "sum" for an amount or a quantity added up, "average", or "share" for so many out of a hundred, or out of ten. A share is given out of a hundred.
-- "field": for a sum or an average only, the field added up. "day": the date field that says when it happened, when what happens from now on is what counts; otherwise empty.
-- "only": what limits the records looked at. "good": for a share only, what makes one of them good. Use choices that exist, exactly.
+- "field": for a sum or an average only, the field added up. "day": the date field that says when the thing counted happened, when only what happens from now on counts; otherwise empty. A day on which something is due, planned or expected is never that one.
+- "only": what limits the records looked at. When the sentence speaks of things finished, won, paid or in any other state, and a field has a choice that says so, that choice is always there, whatever the languages: without it, all the records would be counted. "good": for a share only, what makes one of them good. Use choices that exist, exactly.
 - "at_most" when less is better: a delay, a cost, complaints.
 - "ambition" only when the sentence aims far beyond what is usual or says so.
 - "guard": what the sentence says must not be harmed; otherwise empty. "lever": one thing these people do themselves, each week, that leads there; it does not depend on others.`,
@@ -75,13 +75,16 @@ export const askGoal = (said: string, models: Model[], today: string): Question 
       text: text('The goal, in one sentence.'),
       kind: { type: 'string', enum: ['commitment', 'ambition'] },
       side: { type: 'string', enum: ['at_least', 'at_most'] },
-      target: { type: ['number', 'null'], description: 'The number to reach.' },
+      target: {
+        type: ['number', 'null'],
+        description: 'The number to reach, also when the sentence writes it in words.',
+      },
       unit: text('What the number counts, in one or two words. Empty for a share.'),
       by: { type: ['string', 'null'], description: 'The day, as 2027-06-30.' },
       table: text('The table that keeps what is counted, or nothing.'),
       measure: { type: 'string', enum: ['count', 'sum', 'average', 'share'] },
       field: text('The field added up, or nothing.'),
-      day: text('The date field, or nothing.'),
+      day: text('The date field that says when it happened, never when it is due; or nothing.'),
       only: only('What limits the records looked at.'),
       good: only('For a share: what makes a good one.'),
       lever: text('What they can do themselves.'),

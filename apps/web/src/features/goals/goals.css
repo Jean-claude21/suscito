@@ -373,6 +373,6 @@
 .tm-top > .gl-wide {
   grid-column: 1 / -1;
 }
-.gl > section > h2 {
+.gl > section > h2:first-child {
   margin: 0 0 6px;
 }

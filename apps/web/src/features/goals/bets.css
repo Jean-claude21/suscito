@@ -1,0 +1,223 @@
+/* Bets, what is concluded of them, and the review */
+.bt-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 6px;
+}
+.bt-row:hover {
+  background: var(--sec);
+}
+.bt-row > .gl-n {
+  flex: 1;
+}
+.bt-learnt b {
+  font-size: 15px;
+}
+.bt-mv {
+  min-width: 52px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.bt-add {
+  margin-top: 12px;
+}
+.bt-main {
+  display: grid;
+  gap: 26px;
+  align-content: start;
+}
+.bt-3 {
+  display: grid;
+  gap: 24px;
+}
+.bt-3 > section {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding-top: 20px;
+  border-top: 1px solid var(--b1);
+}
+.bt-3 > section > h2:first-child {
+  margin: 0;
+}
+.bt-3 .gl-r {
+  width: 100%;
+  max-width: 420px;
+}
+.bt-bars {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  margin: 6px 0;
+}
+.bt-bars > div {
+  display: grid;
+  grid-template-columns: 64px minmax(80px, 1fr) 150px;
+  gap: 14px;
+  align-items: center;
+}
+.bt-bars > div > :first-child,
+.bt-bars i {
+  color: var(--t3);
+  font-size: 12.5px;
+}
+.bt-ask,
+.bt-end {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--card);
+}
+.bt-ask h2,
+.bt-end :is(h2, h3) {
+  margin: 0;
+}
+.bt-end h3 {
+  margin-top: 6px;
+}
+.bt-ask ul {
+  display: grid;
+  gap: 8px;
+}
+.bt-ask li {
+  display: flex;
+  gap: 10px;
+  line-height: 1.5;
+}
+.bt-ask li .ic {
+  flex: none;
+  margin-top: 3px;
+  color: var(--t3);
+}
+.bt-les {
+  font-size: 17px;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  max-width: 60ch;
+}
+.bt-w {
+  display: flex;
+  gap: 8px;
+}
+.bt-w .ic {
+  flex: none;
+  margin-top: 2px;
+}
+.bt-day {
+  max-width: 200px;
+}
+.bt-to {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.bt-to legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-weight: 550;
+}
+.bt-to label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  cursor: pointer;
+}
+.bt-who {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.bt-in {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.bt-out > li {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 13px 6px;
+  border-bottom: 1px solid var(--b1);
+}
+.bt-out .gl-n {
+  flex: 1;
+}
+.bt-do {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.bt-fin {
+  display: grid;
+  gap: 12px;
+  max-width: 660px;
+}
+.bt-past {
+  display: flex;
+  gap: 14px;
+  padding: 14px 6px;
+}
+.bt-past p {
+  margin: 3px 0;
+  line-height: 1.55;
+  max-width: 68ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bt-past i {
+  color: var(--t3);
+  font-size: 12.5px;
+}
+.gl-ch button:disabled {
+  opacity: 0.55;
+  cursor: default;
+  background: none;
+}
+@media (max-width: 860px) {
+  .bt-row,
+  .bt-out > li {
+    flex-wrap: wrap;
+    padding: 14px 0;
+  }
+  .bt-row > .gl-n {
+    flex-basis: calc(100% - 66px);
+  }
+  .bt-row:has(.bt-mv) > .gl-s {
+    margin-left: 66px;
+  }
+  .ph .acts:has(> .seg + .btn) {
+    flex-wrap: wrap;
+  }
+  .bt-learnt > .gl-n {
+    flex-basis: 100%;
+  }
+  .bt-row > .gl-s {
+    margin-left: 40px;
+  }
+  .bt-learnt > .gl-s {
+    margin-left: 0;
+  }
+  .bt-out .gl-n {
+    flex-basis: calc(100% - 46px);
+  }
+  .bt-do {
+    margin-left: 46px;
+  }
+  .bt-bars > div {
+    grid-template-columns: 1fr auto;
+    gap: 6px 12px;
+  }
+  .bt-bars > div > .gl-t {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}

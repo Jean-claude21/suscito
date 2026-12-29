@@ -1,5 +1,5 @@
 // What the company wants to reach, as far as whoever looks is concerned.
-import { Button, Icon, Loading, PageHead, Problem } from '@kete/ui';
+import { Button, Icon, Loading, Problem } from '@kete/ui';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useCompany } from '../../shared/api.ts';
@@ -16,7 +16,9 @@ import {
   type Waiting,
   waiting,
 } from './data.ts';
+import { BetsToDecide, useBetsWaiting } from './bets.tsx';
 import { GoalLink, GoalList } from './kit.tsx';
+import { GoalsHead } from './tabs.tsx';
 
 export function Goals() {
   const { id: company } = useCompany();
@@ -45,7 +47,7 @@ export function Goals() {
   );
   return (
     <>
-      <PageHead title={t('nav_goals')}>{goals.length > 0 && make}</PageHead>
+      <GoalsHead tab="now">{goals.length > 0 && make}</GoalsHead>
       <div className="sc">
         {goals.length ? (
           <div className="col w gl">
@@ -223,11 +225,13 @@ export function GoalLine({ of }: { of: GoalJ }) {
 export function TodayGoals() {
   const { data } = useGoals();
   const wait = waiting(data?.goals ?? []);
-  if (!wait.length) return null;
+  const bets = useBetsWaiting();
+  if (!wait.length && !bets.length) return null;
   return (
     <>
       <h2>{t('nav_goals')}</h2>
-      <WaitingList of={wait} />
+      {wait.length > 0 && <WaitingList of={wait} />}
+      {bets.length > 0 && <BetsToDecide of={bets} />}
     </>
   );
 }

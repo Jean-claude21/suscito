@@ -11,7 +11,7 @@ import { peopleTools } from './features/companies/index.ts';
 import { limitContext, limitsOf, reachFor } from './features/rights/index.ts';
 import { serviceTools, USE_TOOL, useTool } from './features/tools/index.ts';
 import { createNews, createNotices } from './features/notices/index.ts';
-import { aimsOf } from './features/goals/index.ts';
+import { aimsOf, goalTools } from './features/goals/index.ts';
 import { fileTools, joinedFiles } from './features/files/index.ts';
 import { PAPER_SEEN, paperTools } from './features/papers/index.ts';
 import { skillDocuments } from './features/skills/index.ts';
@@ -126,6 +126,7 @@ export function createEngine(options: EngineOptions) {
       recordContext(base, joined),
       limitContext(base, work, options.publicUrl),
       peopleTools,
+      goalTools(goals, work),
       serviceTools(connections, (...given) => work.act(...given)),
     ],
     joined,

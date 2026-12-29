@@ -19,7 +19,11 @@ const inWords = ({ definition: d, known, hands }: Goal) => {
 /** By place, those followed now. The last known figures: nothing is counted again here. */
 export async function aimsOf(goals: Goals, tx: Scoped): Promise<Map<string, string[]>> {
   const told = new Map<string, string[]>();
-  for (const g of await goals.goals(tx))
-    if (!g.paused) told.set(g.place.id, [...(told.get(g.place.id) ?? []), inWords(g)]);
+  const tell = (place: string, words: string) =>
+    told.set(place, [...(told.get(place) ?? []), words]);
+  for (const g of await goals.goals(tx)) if (!g.paused) tell(g.place.id, inWords(g));
+  for (const { state, place, goalText, definition: d } of await goals.bets.bets(tx))
+    if (state === 'running')
+      tell(place.id, `being tried for "${goalText}": ${d.act} One believes: ${d.text}`);
   return told;
 }

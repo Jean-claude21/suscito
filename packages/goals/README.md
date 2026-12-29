@@ -12,5 +12,14 @@ share), or written by hand with who wrote it and when.
 - `counted` tells which records are counted and which are not, with the condition that left each out.
 - `say` keeps what people answer to it: agreed, on a condition, not possible; and what is decided then.
 
+A **bet** is what one believes will help a goal: what is done, by whom, how one will know, and the day it is judged.
+
+- Once begun, what would prove it no longer changes: neither the criterion, nor what is counted, nor where it started. Only the
+  day may be put off, and the first one stays written.
+- `judge` says, without a database, what may be concluded: `yes`, `no`, `early` or `cant`. Under eight cases, neither of the
+  first two. It proposes; whoever calls has a person choose.
+- What happened before is counted over as many days as what happens since, in the same way.
+- `reviews` keeps what was seen outside, always with its source, and what was decided together.
+
 The totals are counted in full: whoever calls opens a transaction that is not held to one person's reach. The records
 themselves are read with the access given.

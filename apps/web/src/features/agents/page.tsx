@@ -12,7 +12,7 @@ import { Skills } from '../skills/index.ts';
 import { Tools } from '../tools/index.ts';
 import { AgentSetting, type AgentWho, type Setting } from './forms.tsx';
 import { Held, Lately, Made, Now } from './parts.tsx';
-import { GoalsOf } from '../goals/index.ts';
+import { BetsOf, GoalsOf } from '../goals/index.ts';
 import { Places } from './places.tsx';
 import { WayForm } from './way.tsx';
 
@@ -156,6 +156,7 @@ function Sheet({ agent, onWrite }: { agent: AgentWho; onWrite(): void }) {
       <div className="agp-side">
         <Places id={agent.id} page />
         <GoalsOf id={agent.id} page />
+        <BetsOf id={agent.id} page />
         <Skills
           page
           to={`agent:${agent.id}`}

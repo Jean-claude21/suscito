@@ -172,6 +172,8 @@ export const structureTools = (work: Work): ToolExtras => ({
       };
     }
     const aims = await work.aims(tx);
+    // What is followed is for those who are in it.
+    const isIn = (d: { members: { id: string }[] }) => d.members.some((m) => m.id === now.agent.id);
     if (name === 'list_projects') {
       const projects = await work.projects(tx);
       const names = await projectNames(tx, work, projects);
@@ -181,7 +183,7 @@ export const structureTools = (work: Work): ToolExtras => ({
         name: d.name,
         why: d.why,
         aims_at: aim(d.objective),
-        to_reach: aims.get(id) ?? [],
+        ...(isIn(d) && { to_reach: aims.get(id) ?? [] }),
         over: d.ended,
         led_by: nameOf(d.lead),
         members: d.members.flatMap((m) =>
@@ -208,7 +210,7 @@ export const structureTools = (work: Work): ToolExtras => ({
       part_of: teams.find((g) => g.id === parent)?.definition.name ?? null,
       led_by: nameOf(d.lead),
       aims_at: d.objective && aim(d.objective),
-      to_reach: aims.get(id) ?? [],
+      ...(isIn(d) && { to_reach: aims.get(id) ?? [] }),
       roles: d.roles.map((r) => ({ name: r.name, does: r.does, held_by: nameOf(r.who) })),
       members: d.members.flatMap((m) => nameOf(m.id) ?? []),
       answers_for: held
