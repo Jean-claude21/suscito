@@ -165,10 +165,10 @@ disent quelles fiches comptent pour un projet.
 Une tâche peut être faite sans avoir servi. Trois questions restent séparées : est-ce fait, est-ce que cela a eu un
 effet, l'objectif est-il atteint ? Le moteur connaît « objectif », « mesure » et « pari », jamais un métier.
 
-| Spec                    | Ce que cela apporte                                                                                                                                                                                                                      | État |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| 054 measured-objectives | Un objectif avance seul, calculé depuis les fiches : le résultat voulu et le levier que l'on contrôle ; engagement ou ambition ; un garde-fou ; une personne qui en répond, et qui peut le discuter                                      | ⏳   |
-| 055 bets-and-review     | Un pari dit ce que l'on croit utile, avec son critère et la date de son bilan ; le verdict (a marché, n'a pas marché, trop tôt, on ne peut pas savoir), la décision, la leçon rendue aux agents ; la revue, avec un regard sur le dehors | ⏳   |
+| Spec                                                                | Ce que cela apporte                                                                                                                                                                                                                      | État |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| [054 measured-objectives](../specs/054-measured-objectives/spec.md) | Un objectif avance seul, calculé depuis les fiches : le résultat voulu et le levier que l'on contrôle ; engagement ou ambition ; un garde-fou ; une personne qui en répond, et qui peut le discuter                                      | ✅   |
+| 055 bets-and-review                                                 | Un pari dit ce que l'on croit utile, avec son critère et la date de son bilan ; le verdict (a marché, n'a pas marché, trop tôt, on ne peut pas savoir), la décision, la leçon rendue aux agents ; la revue, avec un regard sur le dehors | ⏳   |
 
 Un agent propose un pari et attend l'accord ; il ne change ni l'objectif ni sa mesure. Le retour parle du travail, jamais
 de la valeur d'une personne : aucun classement.

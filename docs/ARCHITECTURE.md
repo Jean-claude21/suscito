@@ -10,6 +10,7 @@ flowchart BT
   work[work] --> base
   work --> core
   views[views] --> base
+  goals[goals] --> base
   pieces[pieces] --> base
   pieces --> sums[sums]
   work --> pieces
@@ -23,6 +24,7 @@ flowchart BT
   server --> tools
   server --> push
   server --> views
+  server --> goals
   machine[apps/machine] --> agents
   chat[chat, écrans] --> ui[ui, écrans]
   chat --> writing[writing, écrans]
@@ -55,6 +57,7 @@ chaque module n'expose que `index.ts` et ce qu'il ouvre au navigateur (`IN_BROWS
 | `push`           | une base, un secret, une façon d'atteindre le monde          | les appareils d'une personne, prévenus par un message chiffré                  |
 | `agents`         | une commande d'agent, une porte MCP, une consigne            | le déroulé et la fin d'un passage                                              |
 | `views`          | une base                                                     | des vues enregistrées et des tableaux de bord, avec ce qui en reste utilisable |
+| `goals`          | une base                                                     | des objectifs qui comptent des fiches, où l'on en est, d'où vient le chiffre   |
 | `ui`             | des données et des gestes, jamais une adresse ni une requête | les composants, un lecteur de Markdown, un lecteur de fichiers                 |
 | `writing`        | un texte, son nom, sa limite                                 | le champ où un long texte s'écrit mis en forme, gardé en Markdown exact        |
 | `chat`           | des messages et des gestes                                   | la discussion entière, avec ses fichiers et ce qui est en train de se faire    |
