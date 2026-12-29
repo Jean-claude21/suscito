@@ -1,9 +1,25 @@
 import { testDatabaseUrl } from '@kete/testing';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { askSkill, lined } from '../src/features/drafts/ask.ts';
 import { fakeReader } from './reader.ts';
 import { createWorld, type Person, type World } from './world.ts';
 
 const url = testDatabaseUrl();
+
+test('a list written in one breath gets its lines back, and nothing else moves', () => {
+  expect(lined('1. Lire le message. 2. Répondre en [2. heures]. 3. Relire.')).toBe(
+    '1. Lire le message.\n2. Répondre en [2. heures].\n3. Relire.',
+  );
+  expect(lined('- La réponse part. - Le ton est bon.')).toBe(
+    '- La réponse part.\n- Le ton est bon.',
+  );
+  for (const same of ['1. Un\n2. Deux', 'Un mot - un autre. 2. Deux', '- Lundi - mardi', ''])
+    expect(lined(same)).toBe(same);
+  // Asked for first, the language holds what follows to it.
+  expect(Object.keys((askSkill('x').shape as { properties: object }).properties)[0]).toBe(
+    'language',
+  );
+});
 
 describe.skipIf(!url)('a sentence becomes a text to read again', () => {
   const { reader, state } = fakeReader();
