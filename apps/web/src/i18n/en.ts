@@ -478,6 +478,8 @@ export const en: Record<keyof typeof fr, string> = {
   error_fact_unknown: 'This work does not wait for that.',
   error_not_at_a_time: 'This attribution does not start at a set time.',
   // steps nobody holds, waiting, conditions
+  source_step: 'Filled by a step',
+  what_is_said_done: 'How to say it is done?',
   add_next: 'Add a step',
   by_itself: 'Automatic',
   run_waiting: 'Planned',

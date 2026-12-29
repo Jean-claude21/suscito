@@ -64,7 +64,10 @@ function guess(target: ModelJ, source: ModelJ | undefined): Does['values'] {
 }
 
 export const newDoes = (source: ModelJ | undefined, models: ModelJ[], who: string): Does => {
-  const target = models.find((m) => m.id !== source?.id) ?? models[0]!;
+  const others = models.filter((m) => m.id !== source?.id);
+  // One that leads back to where it starts most often follows it.
+  const target =
+    others.find((m) => oneLinks(m).some((f) => f.model === source?.id)) ?? others[0] ?? models[0]!;
   return {
     kind: 'make',
     model: target.id,

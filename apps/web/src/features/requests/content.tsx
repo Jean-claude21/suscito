@@ -121,8 +121,14 @@ function Trouble({ body }: { body: Body }) {
 }
 
 /** Why, in the words of any other refusal. */
-function Reason({ body: { code = 'unexpected', details } }: { body: Body }) {
-  const problems = (details?.problems as { key: string }[] | undefined)?.map((p) => p.key);
+function Reason({ body }: { body: Body }) {
+  const { code = 'unexpected', details } = body;
+  const { data: models = [] } = useModels();
+  const made = body.fields?.find((f) => f.kind === 'link');
+  const fields = models.find((m) => made?.kind === 'link' && m.id === made.model)?.fields ?? [];
+  const problems = (details?.problems as { key: string }[] | undefined)?.map(
+    (p) => fields.find((f) => f.key === p.key)?.label ?? p.key,
+  );
   return (
     <p className="warn">
       {errorText(new ApiError(code, 409, details))}

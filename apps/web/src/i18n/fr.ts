@@ -480,6 +480,8 @@ export const fr = {
   error_fact_unknown: 'Ce travail n’attend pas cela.',
   error_not_at_a_time: 'Cette attribution ne démarre pas à une heure.',
   // steps nobody holds, waiting, conditions
+  source_step: 'Rempli par une étape',
+  what_is_said_done: 'Comment dire que c’est fait ?',
   add_next: 'Ajouter une suite',
   by_itself: 'Automatique',
   run_waiting: 'Prévu',

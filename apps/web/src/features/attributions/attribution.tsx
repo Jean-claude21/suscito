@@ -19,6 +19,7 @@ import {
   ApiError,
   type AttributionJ,
   call,
+  type ModelJ,
   useCompany,
   useDo,
   useModels,
@@ -39,17 +40,26 @@ import { RightsList } from '../agents/index.ts';
 export function Attribution() {
   const { attribution: id } = useParams({ strict: false }) as { attribution: string };
   const team = useTeam();
-  if (!team.loaded) return <Loading />;
+  const { data: models } = useModels();
+  if (!team.loaded || !models) return <Loading />;
   const found = team.work!.attributions.find((a) => a.id === id);
   if (id !== 'new' && !found) return <Problem error={new ApiError('attribution_unknown', 404)} />;
-  return <Form key={id} team={team} found={found} />;
+  return <Form key={id} team={team} found={found} models={models} />;
 }
 
 /** A team, and a role in it when there is one. */
 const placeKey = (team: string | null, role?: string | null) =>
   !team ? '' : role ? `${team} ${role}` : team;
 
-function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) {
+function Form({
+  team,
+  found,
+  models,
+}: {
+  team: Team;
+  found: AttributionJ | undefined;
+  models: ModelJ[];
+}) {
   const { id: company, me, mayManage, mayWork } = useCompany();
   const go = useNavigate();
   const d = found?.definition;
@@ -63,7 +73,6 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
     /** Begins when a record of this table is made. */
     model?: string;
   };
-  const { data: models = [] } = useModels();
   const [wake, setWake] = useState<Definition['wake']>(() => ({
     facts: asked.wakes ? [asked.wakes] : [],
     mode: 'any',
@@ -269,7 +278,7 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
               <div className="q">
                 <h2>{t('who_takes_it')}</h2>
                 <div className="wh" role="group" aria-label={t('who_takes_it')}>
-                  {[AUTO, ...team.all]
+                  {[...(models.length ? [AUTO] : []), ...team.all]
                     .filter((x) => x.kind !== 'person' || x.member.role !== 'reader')
                     .map((x) => (
                       <button
@@ -310,7 +319,10 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
                 <Doing does={auto} source={source} told={told} team={team} onChange={setDoes} />
               )}
               <div className="q">
-                <Field label={t('what_it_gives')} help={t('what_it_gives_tip')}>
+                <Field
+                  label={t(auto ? 'what_is_said_done' : 'what_it_gives')}
+                  help={t('what_it_gives_tip')}
+                >
                   <input
                     className="inp"
                     required

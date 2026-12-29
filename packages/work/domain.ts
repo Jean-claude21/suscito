@@ -157,7 +157,8 @@ const Shape = z.object({
     /** How people call it, when the short name is not enough. */
     title: z.string().trim().max(60).default(''),
     /** A step that nobody holds gives the record it made or changed. */
-    fields: Fields,
+    /** None for a step nobody holds: it gives the record it made or changed. */
+    fields: Fields.default([]),
     /** A person reads it, corrects it and accepts it before it wakes anyone. */
     review: z.boolean().default(false),
   }),

@@ -498,6 +498,10 @@ describe.skipIf(!url)('steps that nobody holds, that wait, that depend', () => {
       },
     ]);
     expect((await list(jobs))[0]!.sources).toMatchObject({ title: { how: 'sent' } });
+    // What is sure stays sure: nobody is asked to check what a rule copied.
+    await create(offers, { title: 'Table', state: 'yes' });
+    const sure = (await list(jobs)).find((j) => j.title === 'Table')!;
+    expect(sure.sources).toMatchObject({ title: { how: 'step' }, from: { how: 'step' } });
   });
 
   it('begins at an hour with no record at all', async () => {

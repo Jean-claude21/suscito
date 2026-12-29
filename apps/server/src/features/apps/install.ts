@@ -32,7 +32,7 @@ export interface Look {
   skills: string[];
   teams: string[];
   /** `paused`: it waits for someone to start it, since another already answers the same messages. */
-  attributions: { name: string; holder: string | null; paused: boolean }[];
+  attributions: { name: string; holder: string | null; auto: boolean; paused: boolean }[];
   views: { name: string; model: string }[];
   boards: string[];
   pages: { id: string; name: string; aim: Page['aim']; model: string | null }[];
@@ -209,6 +209,7 @@ export function told(file: AppFile, models: Look['models']): Look {
     attributions: file.attributions.map(({ definition: d, enabled }) => ({
       name: d.name,
       holder: file.agents.find((a) => a.id === d.holder.id)?.definition.name ?? null,
+      auto: d.holder.kind === 'auto',
       paused: !enabled,
     })),
     views: file.views.map(({ view }) => ({

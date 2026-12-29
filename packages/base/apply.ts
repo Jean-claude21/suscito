@@ -315,7 +315,7 @@ function sourcesOf(
     const source = given[key] ?? { how: actor.kind === 'person' ? 'said' : 'deduced' };
     // Only a person says or confirms: an agent cannot sign in their place.
     next[key] =
-      actor.kind === 'agent' && (source.how === 'said' || source.how === 'confirmed')
+      actor.kind === 'agent' && ['said', 'confirmed', 'step'].includes(source.how)
         ? { ...source, how: 'read' }
         : source;
   }

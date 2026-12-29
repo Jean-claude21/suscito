@@ -45,6 +45,8 @@ export function fieldsOfFact(
 }
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+/** What nobody here checked stays so, wherever it goes. */
+const UNSURE = ['read', 'deduced', 'sent'];
 const wrong = (field: string) => new KeteError('step_wrong', 422, { field });
 
 /** One value as this field takes it, whatever the shape it was read in. */
@@ -227,7 +229,11 @@ export function createDoing({ base, kinds, zoneOf }: Kit) {
     const today = new Date().toLocaleDateString('en-CA', { timeZone: await zoneOf(tx, does.who) });
     let outside = false;
 
-    async function valueOf(to: Field, from: From, line?: Line) {
+    async function valueOf(
+      to: Field,
+      from: From,
+      line?: Line,
+    ): Promise<{ value: unknown; doubt?: Source | undefined }> {
       if ('value' in from) return { value: from.value as unknown };
       if ('self' in from) return { value: fit(to, source ?? undefined) };
       if ('day' in from) {
@@ -237,15 +243,17 @@ export function createDoing({ base, kinds, zoneOf }: Kit) {
       if ('column' in from) return { value: fit(to, line?.[from.column] as Value | undefined) };
       if ('said' in from) {
         const fact = facts.findLast((f) => f.name === from.fact);
-        // Written by someone who is nobody here: it stays so, wherever it goes.
-        const sent = fact?.outside ? ({ how: 'sent' } as const) : undefined;
-        return { value: fit(to, fact?.values[from.said]), sent };
+        const how = fact?.outside ? 'sent' : fact?.actor.kind === 'agent' ? 'deduced' : undefined;
+        return {
+          value: fit(to, fact?.values[from.said]),
+          ...(how && { doubt: { how } as Source }),
+        };
       }
       const read = await at(from.by);
       const mark = read?.sources[from.read];
       return {
         value: fit(to, read?.values[from.read]),
-        sent: mark?.how === 'sent' ? mark : undefined,
+        doubt: mark && UNSURE.includes(mark.how) ? mark : undefined,
       };
     }
     async function filled(fields: Field[], line?: Line) {
@@ -253,16 +261,16 @@ export function createDoing({ base, kinds, zoneOf }: Kit) {
       const sources: Record<string, Source> = {};
       for (const to of fields) {
         const from = does.values[to.key];
-        if (to.key in corrected) values[to.key] = corrected[to.key];
-        else if (from) {
-          const { value, sent } = await valueOf(to, from, line);
+        if (to.key in corrected) {
+          values[to.key] = corrected[to.key];
+          sources[to.key] = { how: 'said' };
+        } else if (from) {
+          const { value, doubt } = await valueOf(to, from, line);
           // Nothing there: nothing is made of it, and what changes is emptied.
           if (value === undefined && does.kind === 'make') continue;
           values[to.key] = value ?? null;
-          if (sent) {
-            sources[to.key] = sent;
-            outside = true;
-          }
+          sources[to.key] = doubt ?? { how: 'step' };
+          if (doubt?.how === 'sent') outside = true;
         }
       }
       return { values, sources };
