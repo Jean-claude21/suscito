@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { call, type TalkJ, useCompany, useDo } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, moodText, type Team, useTeam, type Who } from '../../shared/team.tsx';
-import { Editing } from '../agents/index.ts';
+import { Editing } from '../../shared/editing.tsx';
+import { type SkillJ, useSkills } from '../skills/index.ts';
 import { ChannelForm } from './channel-form.tsx';
 import { Choose } from './choose.tsx';
 import { leadOf } from './route.tsx';
@@ -13,6 +14,7 @@ import { leadOf } from './route.tsx';
 export function InTalk({ talk }: { talk: TalkJ }) {
   const { id: company, me, mayWork, mayManage } = useCompany();
   const team = useTeam();
+  const { data: skills } = useSkills();
   const { who, all, placeText } = team;
   const go = useNavigate();
   const [changing, change] = useState(false);
@@ -118,7 +120,9 @@ export function InTalk({ talk }: { talk: TalkJ }) {
                   <Face who={a} size={28} />
                   <span>
                     <b>{a.name}</b>
-                    <i className="all">{givenTo(a, team).join(', ') || t('given_nothing')}</i>
+                    <i className="all">
+                      {givenTo(a, team, skills ?? []).join(', ') || t('given_nothing')}
+                    </i>
                   </span>
                 </div>
               ))}
@@ -193,14 +197,18 @@ export function InTalk({ talk }: { talk: TalkJ }) {
 }
 
 /** What an agent was given that lets it answer: its roles, what it holds, what it knows how to do. */
-function givenTo({ id, agent }: Who & { kind: 'agent' }, { placesOf, work }: Team): string[] {
+function givenTo(
+  { id, agent }: Who & { kind: 'agent' },
+  { placesOf, work }: Team,
+  known: SkillJ[],
+): string[] {
   const { role, skills } = agent.definition;
   const all = [
     ...placesOf(id).flatMap((p) => p.roles),
     ...work!.attributions
       .filter((a) => a.enabled && a.definition.holder.id === id)
       .map((a) => a.definition.name),
-    ...skills.map((s) => s.name),
+    ...skills.flatMap((id) => known.find((s) => s.id === id)?.name ?? []),
   ];
   return [...new Set(all.length ? all : [role].filter(Boolean))].slice(0, 6);
 }

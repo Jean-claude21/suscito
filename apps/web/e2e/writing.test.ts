@@ -19,6 +19,8 @@ const shot = async (p: Page, name: string) => {
 const agent = async () =>
   (await ada.get(`${c.api}/work`)).body.agents.find((a: { id: string }) => a.id === nora)
     .definition;
+/** The only skill she has, as it is kept. */
+const kept = async () => (await ada.get(`${c.api}/skills/${(await agent()).skills.at(-1)}`)).body;
 /** The editor is there, not the plain box that stands in for it. */
 const ready = (at: Locator) => at.locator('.cm-content').first().waitFor();
 const skill = async (p: Page, name?: string) => {
@@ -108,9 +110,9 @@ test('1 and 4. a method is written with its forms: lists go on, « / » and the 
   // The title is a title, its sign out of sight.
   expect(await field.locator('.wri-h1').innerText()).toBe('Accueillir une demande');
   await shot(page, 'skill');
-  await box.getByRole('button', { name: 'Enregistrer' }).click();
+  await box.getByRole('button', { name: 'Ajouter', exact: true }).click();
   await box.waitFor({ state: 'detached' });
-  expect((await agent()).skills.at(-1)).toEqual({ name: 'Accueillir', text: METHOD });
+  expect(await kept()).toMatchObject({ name: 'Accueillir', text: METHOD });
 });
 
 test('1 and 2. opened again it is the same; its signs are shown and hidden without a change', async () => {
@@ -128,7 +130,7 @@ test('1 and 2. opened again it is the same; its signs are shown and hidden witho
   await field.locator('.wri-tick').click();
   await box.getByRole('button', { name: 'Enregistrer' }).click();
   await box.waitFor({ state: 'detached' });
-  expect((await agent()).skills.at(-1).text).toBe(METHOD);
+  expect((await kept()).text).toBe(METHOD);
 });
 
 test('3. a page keeps its form once pasted, and nothing in it runs', async () => {
@@ -182,14 +184,14 @@ test('3. a page keeps its form once pasted, and nothing in it runs', async () =>
 test('8. nothing leaves empty or too long, and it is said; who may not change it reads it', async () => {
   const box = await skill(page);
   await box.getByLabel('Nom de la compétence').fill('Vide');
-  await box.getByRole('button', { name: 'Enregistrer' }).click();
+  await box.getByRole('button', { name: 'Ajouter', exact: true }).click();
   await box.getByText('Écrivez quelque chose ici.').waitFor();
   const field = text(box);
   await expect.poll(() => field.evaluate((e) => e === document.activeElement)).toBe(true);
-  await field.fill('a'.repeat(20_001));
-  await box.getByText(/Texte trop long\s:\s20.?001\scaractères/).waitFor();
-  await box.getByRole('button', { name: 'Enregistrer' }).click();
-  expect((await agent()).skills.some((k: { name: string }) => k.name === 'Vide')).toBe(false);
+  await field.fill('a'.repeat(50_001));
+  await box.getByText(/Texte trop long\s:\s50.?001\scaractères/).waitFor();
+  await box.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  expect((await agent()).skills).toHaveLength(1);
   await box.getByRole('button', { name: 'Annuler' }).click();
 
   const his = await s.open(`${c.at}/agents/${nora}?beside=about`, { as: bob });

@@ -6,7 +6,8 @@ import { useState } from 'react';
 import { type AttributionJ, type TeamJ, useCompany } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam, type Who } from '../../shared/team.tsx';
-import { AttributionLine, Editing } from '../agents/index.ts';
+import { AttributionLine } from '../agents/index.ts';
+import { Editing } from '../../shared/editing.tsx';
 import { WhoLink } from './member.tsx';
 
 type Role = TeamDefinition['roles'][number];

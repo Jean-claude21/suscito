@@ -128,6 +128,12 @@ export function Contents({ look, children }: { look: Look; children?: React.Reac
           <dd>{shown.join(', ')}</dd>
         </div>
       )}
+      {look.skills.length > 0 && (
+        <div>
+          <dt>{t('skills')}</dt>
+          <dd>{look.skills.join(', ')}</dd>
+        </div>
+      )}
       {look.teams.length > 0 && (
         <div>
           <dt>{t('app_kind_team')}</dt>

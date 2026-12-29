@@ -1,0 +1,84 @@
+/* A skill: brought, read again, given */
+.sk-drop {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  padding: 26px 18px;
+  border: 1.5px dashed var(--b2, var(--b1));
+  border-radius: var(--r3);
+  text-align: center;
+}
+.sk-drop.over {
+  border-color: var(--acc);
+}
+.sk-drop .row {
+  justify-content: center;
+  margin-top: 8px;
+}
+.sk-link {
+  display: flex;
+  gap: 8px;
+}
+.sk-link .inp {
+  flex: 1;
+  min-width: 0;
+}
+.sk-here {
+  display: grid;
+  gap: 2px;
+}
+.sk-here > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sk-here .line {
+  flex: 1;
+  min-width: 0;
+}
+.sk-docs,
+.sk-who {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sk-docs li,
+.sk-who li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+}
+.sk-docs li > .ic,
+.sk-who li > .ic {
+  flex: none;
+  color: var(--t3);
+}
+.sk-docs li > span {
+  flex: 1;
+  min-width: 0;
+}
+.sk-docs b,
+.sk-docs i {
+  display: block;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.sk-docs i {
+  font-size: 12px;
+  color: var(--t3);
+}
+.sk-docs b,
+.sk-who b {
+  font-weight: 550;
+}
+.sk-who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.sk-give {
+  max-width: 280px;
+}

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { type SaidJ, useCompany } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
-import { Editing } from '../agents/index.ts';
+import { Editing } from '../../shared/editing.tsx';
 import { useGesture } from './marks.tsx';
 
 const MOST = 6;

@@ -14,6 +14,7 @@ import type { Piece } from '@kete/pieces';
 import type { z } from 'zod';
 import { keepPass, type Used } from './review.ts';
 import { rightOf, wakeKey } from './domain.ts';
+import { skillsOf } from './skills.ts';
 import { teamsOf } from './teams.ts';
 import { note, triedBase, tryAct } from './tried.ts';
 import type { Calls } from './calls.ts';
@@ -122,6 +123,7 @@ export function createPasses({
     const run = rows[0];
     if (!run) throw new KeteError('run_over', 410);
     const at = await agent(tx, run.agent!);
+    const teams = await teamsOf(tx, { kind: 'agent', id: run.agent! });
     return {
       run,
       case: held,
@@ -131,7 +133,9 @@ export function createPasses({
       attribution: run.attribution
         ? await definitionOf(tx, run.attribution, run.attributionVersion!)
         : null,
-      teams: await teamsOf(tx, { kind: 'agent', id: run.agent! }),
+      teams,
+      /** What it knows how to do: names, and when to use them. */
+      skills: await skillsOf(tx, at.definition, teams),
       colleagues: await agents(tx),
       /** In a talk: who is there. */
       present: await present(tx, held.members),

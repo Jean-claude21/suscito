@@ -19,6 +19,7 @@ import { review } from './review.ts';
 import { createStarts } from './starts.ts';
 import { leaveTalk, talkOn, membersOf, setMembers } from './talks.ts';
 import { leaveProjects, projects, removeProject, saveProject, tickStep } from './projects.ts';
+import { giveSkill, removeSkill, saveSkill, skill, skills } from './skills.ts';
 import { leaveTeams, removeTeam, teams } from './teams.ts';
 import { tidy } from './tidy.ts';
 import { createTrials } from './trials.ts';
@@ -97,6 +98,11 @@ export function createWork({
     saveLesson: lessons.saveLesson,
     forget: lessons.forget,
     learned: lessons.learned,
+    skills,
+    skill,
+    saveSkill,
+    giveSkill,
+    removeSkill,
     teams,
     saveTeam: holders.saveTeam,
     removeTeam,

@@ -63,11 +63,14 @@ describe.skipIf(!url)('teams', () => {
       hire('Zoe'),
     ]);
     const member = (id: string) => ({ kind: 'agent', id }) as const;
+    const tone = await here((tx) =>
+      work.saveSkill(tx, { name: 'Tone', about: 'Before writing.', text: 'Never shout.' }),
+    );
     const definition = {
       name: 'Words',
       purpose: 'Say it plainly.',
       members: [member(lia.id), member(max.id), member(lia.id), { kind: 'person', id: 'jean' }],
-      skills: [{ name: 'Tone', text: 'Never shout.' }],
+      skills: [tone.id, randomUUID()],
     } as const;
     const team = await here((tx) =>
       work.saveTeam(tx, {
@@ -80,9 +83,16 @@ describe.skipIf(!url)('teams', () => {
     );
     expect(team.definition.members).toHaveLength(3);
     const text = await told(lia.id);
-    for (const part of ['Words', 'Say it plainly.', 'Never shout.', 'Max (agent, draws)'])
+    for (const part of [
+      'Words',
+      'Say it plainly.',
+      '- Tone: Before writing.',
+      'Max (agent, draws)',
+    ])
       expect(text).toContain(part);
-    expect(await told(out.id)).not.toContain('Never shout.');
+    // The method is opened when it serves, never told each time.
+    expect(text).not.toContain('Never shout.');
+    expect(await told(out.id)).not.toContain('Tone');
 
     // Two teams never bear the same name, and one is made of agents that are there.
     await expect(

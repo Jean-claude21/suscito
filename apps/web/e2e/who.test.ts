@@ -33,12 +33,11 @@ beforeAll(async () => {
   c = await s.company(ada);
   await s.world.join(c.api, ada, bob, 'member');
   await s.world.machine(ada);
-  const hire = async (name: string, role: string, skill?: string) =>
-    (ids[name] = (
-      await ada.post(`${c.api}/agents`, {
-        definition: { name, role, skills: skill ? [{ name: skill, text: skill }] : [] },
-      })
-    ).body.id);
+  const hire = async (name: string, role: string, skill?: string) => {
+    ids[name] = (await ada.post(`${c.api}/agents`, { definition: { name, role } })).body.id;
+    if (skill)
+      await ada.post(`${c.api}/skills`, { name: skill, text: skill, to: `agent:${ids[name]}` });
+  };
   await hire('Lina', 'Dessins', 'Dessiner un meuble');
   await hire('Otto', 'Prix', 'Chiffrer une demande');
   await hire('Iris', 'Factures');
@@ -84,7 +83,7 @@ test('1. before it leaves, one reads who will answer', async () => {
 });
 
 test('2 and 3. one answers and says why; between people, nobody wakes', async () => {
-  fake.state.slow = 700;
+  fake.state.slow = 2500;
   await write(hers, 'for: chiffrer, une table de 180 par 90');
   await hers.getByText('Suscito cherche qui peut répondre').waitFor();
   await shot(hers, 'sorting');

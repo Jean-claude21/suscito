@@ -2,7 +2,8 @@
 import { type Condition, type Field, Freeze, ModelFields, Rules } from '@kete/base';
 import { KeteError } from '@kete/core';
 import { View } from '@kete/views';
-import { AgentDefinition, Attribution, read, TeamDefinition } from '@kete/work';
+import { AgentDefinition, Attribution, read, SkillInput, TeamDefinition } from '@kete/work';
+import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
 const Id = z.uuid();
@@ -28,6 +29,11 @@ export const AppFile = z.object({
       }),
     )
     .max(40)
+    .default([]),
+  /** What its agents know how to do. Their documents are files of the company, and stay there. */
+  skills: z
+    .array(SkillInput.required({ id: true }))
+    .max(200)
     .default([]),
   agents: z
     .array(z.object({ id: Id, definition: AgentDefinition }))
@@ -65,11 +71,12 @@ export const AppFile = z.object({
 });
 export type AppFile = z.infer<typeof AppFile>;
 export type AppFileInput = z.input<typeof AppFile>;
-export type Named = 'model' | 'agent' | 'team' | 'view';
+export type Named = 'model' | 'skill' | 'agent' | 'team' | 'view';
 
 /** The same application, each thing named otherwise, everywhere it is named. */
 export function renamed(file: AppFile, to: (kind: Named, id: string) => string): AppFile {
   const model = (id: string) => to('model', id);
+  const skill = (id: string) => to('skill', id);
   const someone = (id: string | null) => (id && id !== INSTALLER ? to('agent', id) : id);
   const fields = <F extends Field>(list: F[]) =>
     list.map((f) => {
@@ -83,10 +90,12 @@ export function renamed(file: AppFile, to: (kind: Named, id: string) => string):
   return {
     ...file,
     models: file.models.map((m) => ({ ...m, id: model(m.id), fields: fields(m.fields) })),
+    skills: file.skills.map((s) => ({ ...s, id: skill(s.id) })),
     agents: file.agents.map(({ id, definition: d }) => ({
       id: to('agent', id),
       definition: {
         ...d,
+        skills: d.skills.map(skill),
         access: {
           ...d.access,
           ...(d.access.models && {
@@ -102,6 +111,7 @@ export function renamed(file: AppFile, to: (kind: Named, id: string) => string):
       ...(parent && { parent: to('team', parent) }),
       definition: {
         ...d,
+        skills: d.skills.map(skill),
         lead: someone(d.lead),
         roles: d.roles.map((r) => ({ ...r, who: someone(r.who) })),
         members: d.members.map((m) => (m.kind === 'agent' ? { ...m, id: to('agent', m.id) } : m)),
@@ -157,18 +167,46 @@ export const travelling = (f: Field, fields: Field[]): Field => {
 
 const broken = (what: string) => new KeteError('app_broken', 422, { what });
 
+/** Files made before skills stood by themselves hold them inside each agent and each team. */
+function lifted(raw: object): object {
+  const skills: { id: string; name: string; text: string }[] = [];
+  const own = (list: unknown) =>
+    !Array.isArray(list)
+      ? list
+      : list.map((one: { definition?: { skills?: unknown } }) => {
+          const held = one?.definition?.skills;
+          if (!Array.isArray(held)) return one;
+          const ids = held.map((s: string | { name: string; text: string }) => {
+            if (typeof s === 'string') return s;
+            const same = skills.find((k) => k.name === s?.name && k.text === s?.text);
+            if (same) return same.id;
+            skills.push({ id: randomUUID(), name: s?.name, text: s?.text });
+            return skills.at(-1)!.id;
+          });
+          return { ...one, definition: { ...one.definition, skills: [...new Set(ids)] } };
+        });
+  const { agents, teams, skills: there = [] } = raw as Record<string, unknown>;
+  const next = {
+    ...raw,
+    ...(agents !== undefined && { agents: own(agents) }),
+    ...(teams !== undefined && { teams: own(teams) }),
+  };
+  return skills.length ? { ...next, skills: [...(there as object[]), ...skills] } : next;
+}
+
 /** Reads a file. One that names what it does not hold is refused whole. */
 export function readApp(raw: unknown): AppFile {
   if (!raw || typeof raw !== 'object' || !('suscito' in raw)) throw broken('not_an_app');
   if (raw.suscito !== 1) throw broken('format');
-  const file = read(AppFile, raw);
+  const file = read(AppFile, lifted(raw));
   const held: Record<Named, Set<string>> = {
     model: new Set(file.models.map((m) => m.id)),
+    skill: new Set(file.skills.map((s) => s.id)),
     agent: new Set(file.agents.map((a) => a.id)),
     team: new Set(file.teams.map((t) => t.id)),
     view: new Set(file.views.map((v) => v.id)),
   };
-  const lists = [file.models, file.agents, file.teams, file.views];
+  const lists = [file.models, file.skills, file.agents, file.teams, file.views];
   if (Object.values(held).some((ids, i) => ids.size !== lists[i]!.length)) throw broken('twice');
   renamed(file, (kind, id) => {
     if (!held[kind].has(id)) throw broken(kind);

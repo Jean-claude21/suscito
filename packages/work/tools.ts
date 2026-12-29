@@ -16,6 +16,7 @@ import { Proposed } from './lessons.ts';
 import { momentOf, Time } from './clock.ts';
 import { rightOf } from './domain.ts';
 import { read } from './read.ts';
+import { type DocumentsOf, skillTools } from './skills.ts';
 import { structureTools } from './structure.ts';
 import { talkTools } from './talk-tools.ts';
 import { triedBase } from './tried.ts';
@@ -89,8 +90,14 @@ export const ASIDE =
  * The tools of one run: what its agent may do here, and nothing else. The door that serves them checks
  * the run's token before every call; an agent cannot reach another case or space.
  */
-export function createTools(work: Work, base: Base, added: ToolExtras[] = [], joined?: Joined) {
-  const extras = [structureTools(work), talkTools(work), ...added];
+export function createTools(
+  work: Work,
+  base: Base,
+  added: ToolExtras[] = [],
+  joined?: Joined,
+  documentsOf?: DocumentsOf,
+) {
+  const extras = [skillTools(documentsOf), structureTools(work), talkTools(work), ...added];
   const { readCase, brief, instructions } = createTelling(work, base, extras);
   const inBase = createBaseTools(base, joined);
   function list(now: Current): Tool[] {

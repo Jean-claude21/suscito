@@ -2,7 +2,7 @@ import { Button, Field, longDay, number } from '@kete/ui';
 import type { Objective } from '@kete/work';
 import { useState } from 'react';
 import { t } from '../../i18n/index.ts';
-import { Editing } from '../agents/index.ts';
+import { Editing } from '../../shared/editing.tsx';
 
 /** How far one is, from none to all of it. */
 const reached = ({ now, target }: Objective) =>

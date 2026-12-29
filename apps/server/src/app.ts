@@ -17,6 +17,7 @@ import { machineRoutes, ownMachineRoutes } from './features/machines/index.ts';
 import { doorRoutes, messageRoutes } from './features/messages/index.ts';
 import { briefingRoutes } from './features/briefings/index.ts';
 import { talkRoutes } from './features/talks/index.ts';
+import { type FetchSkill, skillRoutes } from './features/skills/index.ts';
 import { workRoutes } from './features/work/index.ts';
 import { toolBack, toolRoutes } from './features/tools/index.ts';
 import { type Calling, callRoutes } from './features/calls/index.ts';
@@ -35,6 +36,8 @@ export interface AppOptions extends Services {
   reader?: Reader;
   voiceSeconds: number;
   calling: Calling;
+  /** Reads a skill where a link leads. */
+  fetchSkill: FetchSkill;
   /** How this application describes itself to the services people connect. */
   card: object;
 }
@@ -131,6 +134,7 @@ export function createApp(options: AppOptions) {
   viewRoutes(co, options);
   fileRoutes(co, options);
   workRoutes(co, options);
+  skillRoutes(co, options);
   talkRoutes(co, options);
   callRoutes(co, options);
   messageRoutes(co, options);

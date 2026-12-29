@@ -130,6 +130,19 @@ export async function removeApp(
       await files.clear(tx, { kind: 'agent', id });
     },
   );
+  const everyones = new Set((await work.skills(tx)).flatMap((s) => (s.everyone ? [s.id] : [])));
+  const holders = [...(await work.agents(tx)), ...(await work.teams(tx))];
+  await each(
+    'skill',
+    named(await work.skills(tx), (s) => [s.id, s.name]),
+    async (id) => {
+      // Given to others since, it is no longer of this application alone.
+      if (everyones.has(id) || holders.some((h) => h.definition.skills.includes(id)))
+        throw new KeteError('skill_given', 409);
+      await work.removeSkill(tx, id);
+      await files.clear(tx, { kind: 'skill', id });
+    },
+  );
   const boards = await views.boards(tx);
   const shown = await views.list(tx, all);
   const still = await work.attributions(tx);

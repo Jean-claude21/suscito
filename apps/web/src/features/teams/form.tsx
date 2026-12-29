@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { call, type TeamJ, useCompany, useDo } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam, type Who } from '../../shared/team.tsx';
-import { Editing } from '../agents/index.ts';
+import { Editing } from '../../shared/editing.tsx';
 
 /** Whether a team is this one, or depends on it from near or far. */
 export const isUnder = (teams: TeamJ[], id: string | null, top: string): boolean =>

@@ -6,4 +6,4 @@
 - [x] T004 · La zone d'écriture des discussions
 - [x] T005 · Les longs textes, écrits et lus
 - [x] T006 · Essais navigateur, captures relues
-- [ ] T007 · Roadmap, décisions, preuve en ligne
+- [x] T007 · Roadmap, décisions, preuve en ligne

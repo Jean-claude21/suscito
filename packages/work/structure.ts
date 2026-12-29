@@ -80,7 +80,6 @@ export async function tellTeams(
             .map((a) => `${a.definition.name}: ${nameOf(a.definition.holder.id) ?? 'no one'}`)
             .join('; ')}.`
         : '',
-      ...team.skills.map((s) => `## ${s.name}\n${s.text}`),
     ]
       .filter(Boolean)
       .join('\n');

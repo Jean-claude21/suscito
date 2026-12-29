@@ -42,6 +42,14 @@ export {
 export type { Called, Route } from './waking.ts';
 export type { Named, TalkMember } from './talks.ts';
 export { type Project, ProjectDefinition } from './projects.ts';
+export {
+  type DocumentsOf,
+  type ListedSkill,
+  type Skill,
+  type SkillDocument,
+  type SkillHolder,
+  SkillInput,
+} from './skills.ts';
 export type { Team } from './teams.ts';
 export {
   ASIDE,

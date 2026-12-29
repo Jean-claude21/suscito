@@ -45,6 +45,8 @@ export function fileTools(
     { kind: 'agent', id: agent.id },
     ...teams.map((t) => ({ kind: 'team', id: t.id })),
   ];
+  /** What goes with its skills: found by opening them, not listed with the rest. */
+  const known = ({ skills }: Now): FilePlace[] => skills.map((s) => ({ kind: 'skill', id: s.id }));
   const listed = async (tx: Parameters<ToolExtras['call']>[0], now: Now) => {
     const { rows } = await tx.query<{ file: string }>(
       `select spoken ->> 'file' as file from messages where case_id = $1 and spoken is not null`,
@@ -83,7 +85,7 @@ export function fileTools(
   };
   /** Whether it may use this file. What only a record gave may not be for all those present. */
   const reached = async (tx: Parameters<ToolExtras['call']>[0], now: Now, file: string) => {
-    if (await files.isOn(tx, file, seen(now))) return true;
+    if (await files.isOn(tx, file, [...seen(now), ...known(now)])) return true;
     const from = await inRecord(tx, now, file);
     if (from) await work.reveal(tx, now, [from]);
     return !!from;

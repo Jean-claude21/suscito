@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import { type Attribution, type Someone, TeamDefinition } from './domain.ts';
 import type { HeldAttribution } from './model.ts';
 import { known, read } from './read.ts';
+import { stillThere } from './skills.ts';
 import { follow, leavePlace } from './channels.ts';
 
 export interface Team {
@@ -59,7 +60,8 @@ function whole(given: TeamDefinition): TeamDefinition {
 }
 
 export async function saveTeam(tx: Scoped, input: TeamInput, held: Attributions): Promise<Team> {
-  const definition = whole(read(TeamDefinition, input.definition));
+  const given = whole(read(TeamDefinition, input.definition));
+  const definition = { ...given, skills: await stillThere(tx, given.skills) };
   // One change of the structure at a time: two of them could otherwise close a circle together.
   await tx.query(`select pg_advisory_xact_lock(hashtextextended('teams' || kete_space(), 0))`);
   const agents = definition.members.flatMap((m) => (m.kind === 'agent' ? [m.id] : []));

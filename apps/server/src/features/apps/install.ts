@@ -8,7 +8,7 @@ import { type AppFile, EVERYWHERE, INSTALLER, renamed } from './shape.ts';
 
 /** Each model of the file that one already here replaces. */
 export type Reused = Record<string, string>;
-export type MadeKind = 'model' | 'agent' | 'team' | 'attribution' | 'view' | 'board';
+export type MadeKind = 'model' | 'skill' | 'agent' | 'team' | 'attribution' | 'view' | 'board';
 export interface Made {
   kind: MadeKind;
   id: string;
@@ -25,6 +25,7 @@ export interface Look {
     fits: { id: string; name: string }[];
   }[];
   agents: { name: string; role: string; level: 'read' | 'propose' | 'write' }[];
+  skills: string[];
   teams: string[];
   /** `paused`: it waits for someone to start it, since another already answers the same messages. */
   attributions: { name: string; holder: string | null; paused: boolean }[];
@@ -97,11 +98,16 @@ async function plan(tx: Scoped, { base, work }: Engine, file: AppFile, reused: R
   const agents = await work.agents(tx);
   const teams = await work.teams(tx);
   const attributions = await work.attributions(tx);
+  const known = await work.skills(tx);
   const made = file.models.filter((m) => !chosen(m.id));
   const names = {
     models: allFree(
       made.map((m) => m.name),
       here.map((m) => m.name),
+    ),
+    skills: allFree(
+      file.skills.map((s) => s.name),
+      known.map((s) => s.name),
     ),
     agents: allFree(
       file.agents.map((a) => a.definition.name),
@@ -130,6 +136,7 @@ async function plan(tx: Scoped, { base, work }: Engine, file: AppFile, reused: R
   const next: AppFile = {
     ...file,
     models: made.map((m, i) => ({ ...m, name: names.models[i]! })),
+    skills: file.skills.map((s, i) => ({ ...s, name: names.skills[i]! })),
     agents: file.agents.map((a, i) => ({
       ...a,
       definition: {
@@ -177,6 +184,7 @@ export function told(file: AppFile, models: Look['models']): Look {
       role: d.role,
       level: d.access.level,
     })),
+    skills: file.skills.map((s) => s.name),
     teams: file.teams.map((t) => t.definition.name),
     attributions: file.attributions.map(({ definition: d, enabled }) => ({
       name: d.name,
@@ -258,8 +266,17 @@ export async function install(
   for (const m of app.models) made.push({ kind: 'model', id: m.id });
   const someone = (s: { kind: 'agent' | 'person'; id: string }) =>
     s.kind === 'agent' ? { ...s, id: ids.get(s.id)! } : { ...s, id: by.id };
+  for (const { id: named, ...s } of app.skills) {
+    const { id } = await work.saveSkill(tx, s);
+    ids.set(named, id);
+    made.push({ kind: 'skill', id });
+  }
+  const known = (d: { skills: string[] }) => d.skills.map((s) => ids.get(s)!);
   for (const a of app.agents) {
-    const { id } = await work.saveAgent(tx, { owner: by.id, definition: a.definition });
+    const { id } = await work.saveAgent(tx, {
+      owner: by.id,
+      definition: { ...a.definition, skills: known(a.definition) },
+    });
     ids.set(a.id, id);
     made.push({ kind: 'agent', id });
   }
@@ -269,7 +286,13 @@ export async function install(
     const place = (who: string | null) => who && (who === INSTALLER ? by.id : ids.get(who)!);
     const roles = t.definition.roles.map((r) => ({ ...r, who: place(r.who) }));
     const { id } = await work.saveTeam(tx, {
-      definition: { ...t.definition, members, roles, lead: place(t.definition.lead) },
+      definition: {
+        ...t.definition,
+        skills: known(t.definition),
+        members,
+        roles,
+        lead: place(t.definition.lead),
+      },
     });
     ids.set(t.id, id);
     made.push({ kind: 'team', id });
