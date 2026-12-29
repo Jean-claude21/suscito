@@ -3,7 +3,7 @@ import { canBeUnique as kept, type Field } from '@kete/base';
 import type { Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { canBeUnique } from '../src/features/base/kinds.ts';
-import { createStage, type Person, PHONE, type Stage } from './stage.ts';
+import { createStage, gesture, type Person, PHONE, type Stage } from './stage.ts';
 
 const shots = process.env.SHOTS;
 let s: Stage;
@@ -56,7 +56,7 @@ afterAll(async () => {
 
 test('a rule and a unique field are tried on the real records as they are written', async () => {
   await page.setViewportSize({ width: 1280, height: 1500 });
-  await page.getByRole('button', { name: 'Champs et règles' }).click();
+  await gesture(page, 'Champs et règles');
   const form = page.getByRole('dialog');
   const field = (name: string) => form.getByRole('group', { name, exact: true });
   await field('Référence')
@@ -111,7 +111,7 @@ test('it holds in the form of a record, in the words of who wrote it', async () 
 test('a rule is taken away with its field, and reads on a phone', async () => {
   await page.goto(`${s.world.url}${at}/base/${model}`);
   await page.setViewportSize({ width: PHONE.width, height: 1500 });
-  await page.getByRole('button', { name: 'Champs et règles' }).click();
+  await gesture(page, 'Champs et règles');
   const form = page.getByRole('dialog');
   const hold = form.getByRole('group', { name: 'Ce qu’il faut' });
   expect(await hold.getByRole('combobox', { name: 'Comparé à' }).inputValue()).toBe('start');

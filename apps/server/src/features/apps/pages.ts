@@ -26,6 +26,8 @@ export interface AppRow {
 export type OpenApp = Pick<AppRow, 'id' | 'name' | 'about' | 'icon' | 'holder' | 'pages'> & {
   /** What its pages look at. */
   models: string[];
+  /** The work it brought: what this work asks is asked in the application. */
+  attributions: string[];
 };
 const ROW = `id, name, about, icon, pages, cut, made,
   (select a.id from agents a where a.id = holder and a.deleted_at is null) as holder`;
@@ -74,9 +76,11 @@ export async function appsOpenTo(
   if (!all.length) return [];
   const see = await sight(tx, engine, access);
   return all
-    .map(({ id, name, about, icon, holder, pages }) => {
+    .map(({ id, name, about, icon, holder, pages, made }) => {
       const open = pages.filter(see.open).map(see.page);
-      return { id, name, about, icon, holder, pages: open, models: see.modelsOf(open) };
+      const attributions = made.flatMap((m) => (m.kind === 'attribution' ? m.id : []));
+      const models = see.modelsOf(open);
+      return { id, name, about, icon, holder, pages: open, models, attributions };
     })
     .filter((app) => app.pages.length || whole);
 }

@@ -154,3 +154,66 @@
   align-content: start;
   padding: 4px 8px 10px;
 }
+
+/* Lines: the whole of each opens it, whatever is in it. */
+.vw-lines > li {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--b1);
+}
+.vw-lines > li:hover {
+  background: var(--sec);
+}
+.vw-lines > .on,
+.vw-lines > .on:hover {
+  background: var(--soft);
+}
+.vw-lines > li > span:first-child {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.vw-lines button {
+  overflow: hidden;
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vw-lines button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.vw-lines button:focus-visible {
+  outline: 0;
+}
+.vw-lines button:focus-visible::after {
+  outline: 2px solid var(--acc-ink);
+  outline-offset: -2px;
+}
+.vw-under {
+  display: flex;
+  gap: 0 12px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--t3);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.vw-under > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vw-end {
+  display: grid;
+  flex: none;
+  gap: 4px;
+  justify-items: end;
+  align-content: start;
+  max-width: 46%;
+  font-variant-numeric: tabular-nums;
+}

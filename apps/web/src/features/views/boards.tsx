@@ -2,7 +2,6 @@ import type { Tile } from '@kete/views';
 import {
   Button,
   Dialog,
-  Empty,
   Field,
   FormError,
   Icon,
@@ -14,7 +13,7 @@ import {
   Seg,
   Sure,
 } from '@kete/ui';
-import { Link, useNavigate, useParams } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { type FormEvent, useRef, useState } from 'react';
 import {
   ApiError,
@@ -28,7 +27,7 @@ import {
 } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { useTeam } from '../../shared/team.tsx';
-import { SHAPES } from './fits.ts';
+import { shapeIcon } from './fits.ts';
 import { Shape } from './shape.tsx';
 
 type Saved = Pick<KeptBoardJ, 'name' | 'tiles' | 'about' | 'private'> &
@@ -41,52 +40,31 @@ const useBoardSave = (quiet = false) =>
         ...(id ? { id, expect: version } : {}),
         board: { name, tiles },
       }),
-    { then: ['boards'], quiet },
+    { then: ['boards', 'menu'], quiet },
   );
 
-/** The boards of the company, one at a time. */
-export function Boards() {
-  const { board: id } = useParams({ strict: false }) as { board?: string };
-  const { id: company, mayWork } = useCompany();
-  const boards = useBoards();
-  const [making, make] = useState(false);
+/** A board by itself, whatever the applications. */
+export function BoardPage({ id }: { id: string }) {
+  const { id: company } = useCompany();
+  const { data: boards, error, refetch } = useBoards();
   const go = useNavigate();
-  if (boards.error) return <Problem error={boards.error} retry={() => void boards.refetch()} />;
-  if (!boards.data) return <Loading />;
-  const board = id ? boards.data.find((b) => b.id === id) : boards.data[0];
-  if (id && !board) return <Problem error={new ApiError('board_unknown', 404)} />;
+  if (error) return <Problem error={error} retry={() => void refetch()} />;
+  if (!boards) return <Loading />;
+  const board = boards.find((b) => b.id === id);
+  if (!board) return <Problem error={new ApiError('board_unknown', 404)} />;
   return (
     <>
-      <PageHead title={board?.name ?? t('nav_boards')} />
+      <PageHead title={board.name} />
       <div className="sc">
-        {board ? (
-          <div className="base">
-            <Board
-              key={board.id}
-              board={board}
-              title={false}
-              onGone={() => void go({ to: '/c/$company/boards', params: { company } })}
-            />
-          </div>
-        ) : (
-          <Empty>
-            <p>{t('no_board')}</p>
-            {mayWork && (
-              <Button kind="pri" onClick={() => make(true)}>
-                {t('new_board')}
-              </Button>
-            )}
-          </Empty>
-        )}
+        <div className="base">
+          <Board
+            key={board.id}
+            board={board}
+            title={false}
+            onGone={() => void go({ to: '/c/$company/apps', params: { company } })}
+          />
+        </div>
       </div>
-      {making && (
-        <BoardForm
-          onClose={() => make(false)}
-          onDone={(b) =>
-            void go({ to: '/c/$company/boards/$board', params: { company, board: b.id } })
-          }
-        />
-      )}
     </>
   );
 }
@@ -197,7 +175,16 @@ export function BoardForm({
 }
 
 /** Views side by side. Arranging them is a moment of its own: elsewhere nothing moves by accident. */
-function Board({ board, title, onGone }: { board: KeptBoardJ; title: boolean; onGone(): void }) {
+export function Board({
+  board,
+  title,
+  onGone,
+}: {
+  board: KeptBoardJ;
+  title: boolean;
+  /** Without it, it is not taken away from here: it is the page of an application. */
+  onGone?: () => void;
+}) {
   const { me, mayManage } = useCompany();
   const { data: views } = useViews();
   const [arranging, arrange] = useState(false);
@@ -206,7 +193,7 @@ function Board({ board, title, onGone }: { board: KeptBoardJ; title: boolean; on
   const [removing, remove] = useState(false);
   const save = useBoardSave();
   const gone = useDo<void>((path) => call('DELETE', `${path}/boards/${board.id}`), {
-    then: ['boards'],
+    then: ['boards', 'menu'],
   });
   const mine = board.owner === me.id || mayManage;
   // Shown as it will be, while it is being written.
@@ -246,7 +233,9 @@ function Board({ board, title, onGone }: { board: KeptBoardJ; title: boolean; on
             {arranging && (
               <>
                 <IconButton icon="pen" name={t('change')} onClick={() => edit(true)} />
-                <IconButton icon="trash" name={t('delete')} onClick={() => remove(true)} />
+                {onGone && (
+                  <IconButton icon="trash" name={t('delete')} onClick={() => remove(true)} />
+                )}
               </>
             )}
             {(tiles.length > 0 || arranging) && (
@@ -319,7 +308,7 @@ function Board({ board, title, onGone }: { board: KeptBoardJ; title: boolean; on
           text={t('delete_board_tip')}
           action={t('delete')}
           onClose={() => remove(false)}
-          onYes={() => gone.mutate(undefined, { onSuccess: onGone })}
+          onYes={() => gone.mutate(undefined, { onSuccess: () => onGone?.() })}
         />
       )}
     </section>
@@ -380,8 +369,8 @@ function AddView({
       {!left.length && (
         <>
           <p>{t('no_view_left')}</p>
-          <Link className="btn pri" to="/c/$company/base" params={{ company }}>
-            {t('nav_base')}
+          <Link className="btn pri" to="/c/$company/apps" params={{ company }}>
+            {t('nav_apps')}
           </Link>
         </>
       )}
@@ -393,7 +382,7 @@ function AddView({
               <section key={m.id}>
                 <h3>{m.name}</h3>
                 {its.map((v) => {
-                  const [shape, icon] = SHAPES.find(([s]) => s === v.view.shape)!;
+                  const { shape } = v.view;
                   return (
                     <button
                       key={v.id}
@@ -401,11 +390,12 @@ function AddView({
                       onClick={() =>
                         onAdd(
                           v.id,
-                          { number: 1, chart: 2, gallery: 2, table: 2 }[shape as string] ?? 4,
+                          { number: 1, chart: 2, gallery: 2, table: 2, list: 2 }[shape as string] ??
+                            4,
                         )
                       }
                     >
-                      <Icon name={icon} />
+                      <Icon name={shapeIcon(shape)} />
                       <span>{v.view.name}</span>
                       <i>{t(`shape_${shape}`)}</i>
                     </button>

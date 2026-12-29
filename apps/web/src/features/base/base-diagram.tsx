@@ -5,7 +5,7 @@ import { type ModelJ, useCompany, useModels } from '../../shared/api.ts';
 import { layoutModels, MODEL } from './models.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
-import { live } from './base.tsx';
+import { live } from './live.ts';
 import { ModelForm } from './model-form.tsx';
 
 type FieldJ = ReturnType<typeof live>[number];
@@ -53,7 +53,7 @@ export function BaseDiagram() {
       </header>
       {list.length ? (
         <div className={`sg ${at ? 'has' : ''}`}>
-          <Drawing list={list} at={at?.id} choose={choose} fit={fit} />
+          <ModelMap list={list} at={at?.id} choose={choose} fit={fit} />
           {at && (
             <About
               model={at}
@@ -88,7 +88,7 @@ export function BaseDiagram() {
   );
 }
 
-function Drawing({
+export function ModelMap({
   list,
   at,
   choose,

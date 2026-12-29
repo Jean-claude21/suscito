@@ -1,10 +1,10 @@
 export { Input } from './inputs.tsx';
 export { fieldLabel, RecordLink, RecordName, Shown, TriedRecords, ValueList } from './values.tsx';
 export { begin, complete, Filter } from './filter.tsx';
-export { Base, live } from './base.tsx';
+export { live } from './live.ts';
 export { ModelForm } from './model-form.tsx';
 export { RecordForm } from './record-form.tsx';
-export { History, Record, RecordPanel, useUndo } from './record.tsx';
-export { BaseDiagram } from './base-diagram.tsx';
+export { History, Record, RecordPanel, RecordSheet, useUndo } from './record.tsx';
+export { BaseDiagram, ModelMap } from './base-diagram.tsx';
 export { FieldsEditor } from './fields-editor.tsx';
 export { type Draft, fromDrafts, newDraft, slug, toDrafts } from './drafts.ts';

@@ -1,144 +1,115 @@
-import { Empty } from '@kete/ui';
-import { Link, Navigate, useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
-import { useBoards, useCompany, useModels } from '../../shared/api.ts';
+// The second bar of one application: its pages, or what sets it. Nothing else.
+import { Icon } from '@kete/ui';
+import { Link } from '@tanstack/react-router';
+import { useCompany } from '../../shared/api.ts';
+import { useAlone } from '../../shared/alone.ts';
+import { inMenu, type OpenApp, useAppHere, useMenu, useOnlyApp } from '../../shared/apps.ts';
+import type { PinKind } from '../../shared/apps.ts';
 import { t } from '../../i18n/index.ts';
-import { useMay } from '../../shared/rights.ts';
-import { ModelForm } from '../base/index.ts';
-import { BoardForm } from '../views/index.ts';
-import { Line, Set, useOn } from './line.tsx';
-import { type MenuApp, type Row, useMenu, useRows } from './pins.ts';
-import { narrow, useHere } from './places.ts';
-import { Add } from './line.tsx';
+import { InTab } from '../apps/index.ts';
+import { SETUP } from '../setup/index.ts';
+import { Line, Set, Star } from './line.tsx';
+import { useRows } from './pins.ts';
+import { useHere } from './places.ts';
 
-/** What one works with: each application with its pages, then what belongs to none. */
-export function InApps() {
-  const { id: company, mayManage, mayWork } = useCompany();
-  const { data: models = [] } = useModels();
-  const { data: boards = [] } = useBoards();
-  const { seesCases } = useMay();
-  const apps = useMenu()?.apps ?? [];
+export function AppBar() {
+  const { id: company, mayManage } = useCompany();
+  const { app, page, setting } = useAppHere();
   const rows = useRows();
-  const [making, make] = useState<'model' | 'board' | null>(null);
-  const go = useNavigate();
-  const { page, which } = useHere();
-  const free = (kind: 'models' | 'boards', all: { id: string }[]) =>
-    all.filter((one) => !apps.some((app) => app[kind].includes(one.id)));
-  const alone = {
-    boards: free('boards', boards).flatMap((b) => rows.board(b.id) ?? []),
-    models: free('models', models).flatMap((m) => rows.model(m.id) ?? []),
-  };
-  const at = `/c/${company}`;
-  const row = (icon: 'folder' | 'map', name: string, to: string): Row => ({
-    name,
-    face: { icon },
-    to: at + to,
-  });
+  const only = useOnlyApp();
+  const alone = useAlone(company);
+  if (!app) return null;
+  if (setting) return <SetupBar app={app} />;
   return (
-    <div className="in2">
-      {apps.length > 0 && (
+    <nav id="second" aria-label={app.name}>
+      {!only && !alone && (
+        <Link
+          className="up2"
+          to="/c/$company/apps"
+          params={{ company }}
+          activeOptions={{ exact: true }}
+        >
+          <Icon name="left" size={13} />
+          {t('nav_apps')}
+        </Link>
+      )}
+      {!alone && (
+        <header className="under2">
+          <h2>{app.name}</h2>
+          <InTab app={app} />
+        </header>
+      )}
+      <div className="in2">
         <Set>
-          {apps.map((app) => (
-            <App key={app.id} app={app} />
+          {inMenu(app).map((p) => (
+            <Line key={p.id} row={rows.page(app, p)} on={page?.id === p.id} star={!alone} />
           ))}
         </Set>
-      )}
-      {(alone.boards.length > 0 || mayWork) && (
-        <Set
-          title={t('nav_boards')}
-          add={mayWork && <Add name={t('new_board')} onClick={() => make('board')} />}
-        >
-          {alone.boards.map((r) => (
-            <Line key={r.to} row={r} star />
-          ))}
-        </Set>
-      )}
-      {(alone.models.length > 0 || mayManage) && (
-        <Set
-          title={t('data_tables')}
-          add={mayManage && <Add name={t('new_model')} onClick={() => make('model')} />}
-        >
-          {alone.models.map((r) => (
-            <Line key={r.to} row={r} star />
-          ))}
-          {models.length > 0 && (
-            <Line row={row('map', t('base_diagram'), '/base/diagram')} on={which === 'diagram'} />
-          )}
-        </Set>
-      )}
-      {seesCases && (
-        <Set title={t('follow_up')}>
-          <Line row={row('folder', t('nav_cases'), '/cases')} on={page === 'cases'} />
-        </Set>
-      )}
-      {making === 'model' && <ModelForm onClose={() => make(null)} />}
-      {making === 'board' && (
-        <BoardForm
-          onClose={() => make(null)}
-          onDone={(b) =>
-            void go({ to: '/c/$company/boards/$board', params: { company, board: b.id } })
-          }
-        />
-      )}
-    </div>
-  );
-}
-
-/** An application: its pages show while one is in it. */
-function App({ app }: { app: MenuApp }) {
-  const rows = useRows();
-  const here = useOn();
-  const pages = [
-    ...app.boards.map((id) => rows.board(id)),
-    ...app.models.map((id) => rows.model(id)),
-  ].filter((r): r is Row => !!r);
-  if (!pages[0]) return null;
-  const open = pages.some((r) => here(r.to));
-  return (
-    <>
-      <Line row={{ name: app.name, face: { icon: 'box' }, to: pages[0].to }} on={false} />
-      {open && (
-        <div className="under">
-          {pages.map((r) => (
-            <Line key={r.to} row={r} star />
-          ))}
+      </div>
+      {mayManage && !alone && (
+        <div className="foot2">
+          <Line
+            row={{
+              name: t('configure'),
+              face: { icon: 'sliders' },
+              to: `/c/${company}/setup/${app.id}/pages`,
+            }}
+            on={false}
+          />
         </div>
       )}
-    </>
+    </nav>
   );
 }
 
-/** The place itself: on a phone its list is enough, elsewhere its first page opens. */
-export function Apps() {
-  const { id: company, mayManage } = useCompany();
-  const menu = useMenu();
-  const { data: boards } = useBoards();
-  const { data: models } = useModels();
-  const { seesCases } = useMay();
-  if (narrow() || !menu || !boards || !models) return null;
-  const board = menu.apps[0]?.boards[0] ?? boards[0]?.id;
-  if (board) return <Navigate to="/c/$company/boards/$board" params={{ company, board }} replace />;
-  const model = menu.apps[0]?.models[0] ?? models[0]?.id;
-  if (model) return <Navigate to="/c/$company/base/$model" params={{ company, model }} replace />;
+function SetupBar({ app }: { app: OpenApp }) {
+  const { id: company } = useCompany();
+  const { pathname } = useHere();
+  const what = pathname.split('/')[5];
   return (
-    <Empty>
-      <p>{t('no_app_yet')}</p>
-      {mayManage ? (
-        <Link
-          className="btn pri"
-          to="/c/$company/administration"
-          params={{ company }}
-          search={{ show: 'apps' }}
-        >
-          {t('install_one')}
-        </Link>
-      ) : (
-        seesCases && (
-          <Link className="btn" to="/c/$company/cases" params={{ company }}>
-            {t('nav_cases')}
-          </Link>
-        )
-      )}
-    </Empty>
+    <nav id="second" aria-label={t('configure')}>
+      <Link className="up2" to="/c/$company/apps/$app" params={{ company, app: app.id }}>
+        <Icon name="left" size={13} />
+        {app.name}
+      </Link>
+      <header className="under2">
+        <h2>{t('configure')}</h2>
+      </header>
+      <div className="in2">
+        <Set>
+          {SETUP.map(([key, icon, name]) => (
+            <Line
+              key={key}
+              row={{ name: t(name), face: { icon }, to: `/c/${company}/setup/${app.id}/${key}` }}
+              on={(what === 'page' ? 'pages' : what) === key}
+            />
+          ))}
+        </Set>
+      </div>
+    </nav>
+  );
+}
+
+/** Keeps a whole application at hand. */
+export function AppStar({ app }: { app: OpenApp }) {
+  const { seeing } = useCompany();
+  const rows = useRows();
+  return seeing ? null : <Star row={rows.app(app)} />;
+}
+
+/** The first bar of a phone has no room for what one pinned: it stands at the top of its place. */
+export function PinnedHere({ kinds }: { kinds: PinKind[] | undefined }) {
+  const menu = useMenu();
+  const rows = useRows();
+  const pinned = menu ? rows.pinned(menu).filter((row) => kinds?.includes(row.pin!.kind)) : [];
+  if (!pinned.length) return null;
+  return (
+    <div className="only-phone">
+      <Set title={t('pinned')}>
+        {pinned.map((row) => (
+          <Line key={row.to} row={row} />
+        ))}
+      </Set>
+    </div>
   );
 }

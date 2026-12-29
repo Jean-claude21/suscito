@@ -16,12 +16,13 @@ export const fieldLabel = (f: Field, own = false) => {
 /** Records that a trial made, and that are nowhere else: their names. */
 export const TriedRecords = createContext<ReadonlyMap<string, string>>(new Map());
 
-export function RecordLink({ id }: { id: string }) {
+export function RecordLink({ id, brief }: { id: string; brief?: boolean | undefined }) {
   const { id: company } = useCompany();
   const tried = useContext(TriedRecords).get(id);
   const { data, isError } = useRecord(tried === undefined ? id : undefined);
   if (tried !== undefined) return <span>{tried}</span>;
-  if (isError) return <span className="tx">{t('record_gone')}</span>;
+  // In a list, what is closed to the reader is not said again on every line.
+  if (isError) return brief ? null : <span className="tx">{t('record_gone')}</span>;
   if (!data) return <span>…</span>;
   return (
     <Link
@@ -119,7 +120,7 @@ export function Shown({
       return (
         <span className="links">
           {[value].flat().map((id) => (
-            <RecordLink key={id as string} id={id as string} />
+            <RecordLink key={id as string} id={id as string} brief={brief} />
           ))}
         </span>
       );

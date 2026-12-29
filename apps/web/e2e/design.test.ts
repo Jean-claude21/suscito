@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createStage, type Person, type Stage } from './stage.ts';
+import { createStage, gesture, type Person, type Stage } from './stage.ts';
 
 let s: Stage;
 let anne: Person;
@@ -57,7 +57,7 @@ describe('designing the company', () => {
 
   it('8. the base: a model, a record, a correction, its source, taken back, exported', async () => {
     const { body } = await anne.post('/v1/companies', { name: 'Base' });
-    const page = await s.open(`/c/${body.id}/base`, { as: anne });
+    const page = await s.open(`/c/${body.id}/administration?show=tables`, { as: anne });
     await page.getByRole('main').getByRole('button', { name: 'Nouvelle table' }).click();
     let form = page.getByRole('dialog');
     await form.getByLabel('Nom de la table').fill('Commandes');
@@ -79,12 +79,9 @@ describe('designing the company', () => {
       .waitFor();
 
     // The new record is open beside its table.
-    await page.getByRole('link', { name: 'Commandes' }).first().click();
-    const link = await page.getByRole('link', { name: 'Exporter en CSV' }).getAttribute('href');
-    expect((await anne.get(link!)).body).toMatch(/Table.*1200\.5/s);
     const [file] = await Promise.all([
       page.waitForEvent('download'),
-      page.getByRole('link', { name: 'Exporter en CSV' }).click(),
+      gesture(page, 'Exporter en CSV'),
     ]);
     expect(await readFile(await file.path(), 'utf8')).toMatch(/Table.*1200\.5/s);
 

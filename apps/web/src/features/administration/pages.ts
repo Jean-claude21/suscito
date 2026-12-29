@@ -6,7 +6,7 @@ export const ADMIN_PAGES = [
   ['members', 'users', 'people'],
   ['rights', 'lock', 'rights'],
   ['agents', 'chart', 'agents_work'],
-  ['apps', 'box', 'nav_apps'],
+  ['tables', 'table', 'all_tables'],
   ['connections', 'plug', 'nav_connections'],
   ['journal', 'clock', 'journal'],
 ] as const satisfies (readonly [string, IconName, Key])[];

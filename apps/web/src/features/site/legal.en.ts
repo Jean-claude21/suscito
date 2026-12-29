@@ -131,7 +131,7 @@ export const legalEn: LegalTexts = {
       ],
       [
         'In the tab',
-        'What you are writing stays in your browser until it is sent, you sign out or the tab closes. These drafts are not transmitted.',
+        'What you are writing stays in your browser until it is sent, you sign out or the tab closes. An application opened by itself in a tab is noted there, so that it stays when the page is loaded again. None of this is transmitted.',
       ],
     ],
   },

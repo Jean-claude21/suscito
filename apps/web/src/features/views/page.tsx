@@ -1,7 +1,8 @@
+// The records of a model, through the views one keeps of them.
 import type { View } from '@kete/views';
-import { Button, Icon, IconButton, Loading, Problem, tell } from '@kete/ui';
+import { Button, Icon, Loading, Menu, PageHead, Problem, Seg, tell } from '@kete/ui';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import {
   ApiError,
   call,
@@ -17,64 +18,91 @@ import { complete, Filter, live, ModelForm, RecordForm, RecordPanel } from '../b
 import { Closed } from '../rights/index.ts';
 import { useMay } from '../../shared/rights.ts';
 import { PartName } from './part-name.tsx';
-import { partOf, SHAPES } from './fits.ts';
+import { everyRecord, partOf, shapeIcon } from './fits.ts';
+import { ListAndRecord } from './lines.tsx';
 import { Settings } from './settings.tsx';
 import { Shape } from './shape.tsx';
 
 /** What the address says of this page. */
 export interface InBase {
-  /** One of the views kept; without it, every record. */
+  /** One of the views kept; without it, what the page opens on. */
   view?: string;
   /** The record open beside. */
   record?: string;
   /** Only this part of the chart. */
   part?: string | null;
+  /** A list, looked at as a table. */
+  as?: 'table';
 }
-
-const every = (model: string): View => ({
-  name: '',
-  model,
-  shape: 'table',
-  where: [],
-  order: { by: 'created', down: true },
-  fields: [],
-  measure: { of: 'count' },
-  parts: [],
-  draw: 'bars',
-});
 
 /** Among many tabs, the one open is never out of the screen. */
 const inSight = (e: HTMLElement | null) =>
   e?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
+/** A model by itself, whatever the applications: every record, and every view of it. */
 export function ModelPage() {
   const { model: id } = useParams({ strict: false }) as { model: string };
-  const { view } = useSearch({ strict: false }) as InBase;
-  const models = useModels();
-  const views = useViews();
-  const model = models.data?.find((m) => m.id === id);
-  if (views.error) return <Problem error={views.error} retry={() => void views.refetch()} />;
-  if (!models.data || !views.data) return <Loading />;
+  const { data: models } = useModels();
+  const { data: views, error, refetch } = useViews();
+  const model = models?.find((m) => m.id === id);
+  if (error) return <Problem error={error} retry={() => void refetch()} />;
+  if (!models || !views) return <Loading />;
   if (!model) return <Closed page={id} />;
-  const all = views.data.filter((v) => v.view.model === id);
-  const kept = all.find((v) => v.id === view);
+  return (
+    <ModelView
+      model={model}
+      start={everyRecord(id)}
+      views={views.filter((v) => v.view.model === id).map((v) => v.id)}
+      head={(acts) => <PageHead title={model.name}>{acts}</PageHead>}
+    />
+  );
+}
+
+interface Seen {
+  model: ModelJ;
+  /** Those of this place, in their order. */
+  views: string[];
+  /** Shown while no view is asked for; or the first view, when there is nothing else. */
+  start?: View | undefined;
+  /** Where a view made here is kept at hand. */
+  on?: { app: string; page: string };
+  head(acts: ReactNode): ReactNode;
+}
+/** The view the address asks for, whole. */
+export function ModelView(props: Seen) {
+  const { view, as } = useSearch({ strict: false }) as InBase;
+  const views = useViews();
+  if (views.error) return <Problem error={views.error} retry={() => void views.refetch()} />;
+  if (!views.data) return <Loading />;
+  const all = views.data.filter((v) => v.view.model === props.model.id);
+  const its = props.views.flatMap((id) => all.find((v) => v.id === id) ?? []);
+  const kept = view ? all.find((v) => v.id === view) : props.start ? undefined : its[0];
   if (view && !kept) return <Problem error={new ApiError('view_unknown', 404)} />;
+  // One reached by a link stands among the others while it is open.
+  const shown = kept && !its.includes(kept) ? [...its, kept] : its;
   // Another view begins with nothing half changed.
-  return <Shown key={`${id}:${view ?? ''}`} model={model} views={all} kept={kept} />;
+  return (
+    <Shown
+      key={`${props.model.id}:${view ?? ''}`}
+      {...props}
+      start={props.start && (as ? { ...props.start, shape: as } : props.start)}
+      tabs={shown}
+      kept={kept}
+    />
+  );
 }
 
 function Shown({
   model,
-  views,
+  tabs,
   kept,
-}: {
-  model: ModelJ;
-  views: KeptViewJ[];
-  kept: KeptViewJ | undefined;
-}) {
-  const { id: company, path, me, mayWork, mayManage } = useCompany();
+  start,
+  on,
+  head,
+}: Omit<Seen, 'views'> & { tabs: KeptViewJ[]; kept: KeptViewJ | undefined }) {
+  const { path, me, mayWork, mayManage } = useCompany();
   const may = useMay();
-  const { record, part } = useSearch({ strict: false }) as InBase;
+  const { view: asked, record, part, as } = useSearch({ strict: false }) as InBase;
   const go = useNavigate();
   const [draft, setDraft] = useState<View | null>(null);
   const [own, setOwn] = useState(kept?.private ?? false);
@@ -85,30 +113,27 @@ function Shown({
   const [adding, add] = useState(false);
   const [shaping, shape] = useState(false);
   const fields = live(model);
-  const view = draft ?? kept?.view ?? every(model.id);
+  const view = draft ?? kept?.view ?? start ?? everyRecord(model.id);
   const mine = !!kept && (kept.owner === me.id || mayManage);
   const search = (next: InBase, replace = false) =>
-    void go({
-      to: '/c/$company/base/$model',
-      params: { company, model: model.id },
-      search: next,
-      replace,
-    });
+    void go({ to: '.', search: next as never, replace });
   const here: InBase = {
-    ...(kept ? { view: kept.id } : {}),
+    ...(asked ? { view: asked } : {}),
     ...(part !== undefined ? { part } : {}),
+    ...(as ? { as } : {}),
   };
   const save = useDo<{ id?: string; expect?: number }, KeptViewJ>(
     (p, which) =>
       call('POST', `${p}/views`, {
         ...which,
         private: own,
+        ...(on && !which.id && { on }),
         view: { ...view, where: view.where.filter(complete) },
       }),
-    { then: ['views'], quiet: true },
+    { then: ['views', 'menu'], quiet: true },
   );
   const remove = useDo<string>((p, id) => call('DELETE', `${p}/views/${id}`), {
-    then: ['views', 'boards'],
+    then: ['views', 'boards', 'menu'],
   });
   const keep = (asNew: boolean) =>
     save.mutate(kept && !asNew ? { id: kept.id, expect: kept.version } : {}, {
@@ -141,168 +166,200 @@ function Shown({
     setOwn(false);
     settle('new');
   };
-  const tab = (
-    id: string | undefined,
-    name: string,
-    icon: (typeof SHAPES)[number][1],
-    lock = false,
-  ) => (
+  const tab = (id: string | undefined, name: string, shape: View['shape'], lock = false) => (
     <Link
       key={id ?? ''}
       ref={id === kept?.id ? inSight : undefined}
       className={id === kept?.id ? 'on' : ''}
       aria-current={id === kept?.id ? 'page' : undefined}
-      to="/c/$company/base/$model"
-      params={{ company, model: model.id }}
-      search={id ? { view: id } : {}}
+      to="."
+      search={(id && (start || id !== tabs[0]?.id) ? { view: id } : {}) as never}
     >
-      <Icon name={icon} size={14} />
+      <Icon name={shapeIcon(shape)} size={14} />
       {name}
       {lock && <Icon name="lock" size={12} />}
     </Link>
   );
-  return (
-    <div className="room">
-      <div className="cm">
-        <nav className="vtabs tabs" aria-label={t('views')}>
-          {tab(undefined, t('every_record'), 'table')}
-          {views.map((v) =>
-            tab(v.id, v.view.name, SHAPES.find(([s]) => s === v.view.shape)![1], v.private),
-          )}
-          {mayWork && (
-            <button type="button" onClick={startNew}>
-              <Icon name="plus" size={14} />
-              {t('view')}
-            </button>
-          )}
-        </nav>
-        <div className="sc">
-          <div className="base">
-            <div className="vbar">
-              <input
-                className="inp"
-                type="search"
-                aria-label={t('search_in', { name: model.name })}
-                placeholder={t('search_in', { name: model.name })}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-              />
-              <Button
-                icon="filter"
-                aria-expanded={filtering}
-                className={conditions ? 'has' : ''}
-                onClick={() => filter(!filtering)}
-              >
-                {conditions ? t('filter_n', { n: conditions }) : t('filter')}
+  const open = (id: string) => {
+    settle(null);
+    search({ ...here, record: id }, !!record);
+  };
+  const beside = looked.shape === 'list';
+  const said = (
+    <Said
+      {...{ draft, kept, model, filtering }}
+      told={!conditions && !kept}
+      filter={
+        <Filter
+          fields={fields}
+          where={view.where}
+          onChange={(where) => change({ ...view, where })}
+        />
+      }
+      unsaved={
+        draft &&
+        !setting &&
+        mayWork && (
+          <div className="unsaved" role="status">
+            <span>{t(kept ? 'view_changed' : 'view_unkept')}</span>
+            {mine && (
+              <Button kind="pri" busy={save.isPending} onClick={() => keep(false)}>
+                {t('save')}
               </Button>
-              {mayWork && (
-                <IconButton
-                  icon="sliders"
-                  name={t('view_settings')}
-                  onClick={() => (kept ? settle(setting ? null : 'this') : startNew())}
-                />
-              )}
-              <a
-                className="ib end"
-                href={`${path}/export/${model.id}`}
-                download
-                aria-label={t('export')}
-                title={t('export')}
-              >
-                <Icon name="download" />
-              </a>
-              {mayManage && (
-                <Button icon="pen" onClick={() => shape(true)}>
-                  {t('its_fields')}
-                </Button>
-              )}
-              {may.write(model.id) && (
-                <Button kind="pri" icon="plus" onClick={() => add(true)}>
-                  {t('record')}
-                </Button>
-              )}
-            </div>
-            {filtering && (
-              <Filter
-                fields={fields}
-                where={view.where}
-                onChange={(where) => change({ ...view, where })}
+            )}
+            <Button onClick={startNew}>{t('keep_as_view')}</Button>
+            <Button kind="gh" onClick={() => setDraft(null)}>
+              {t('undo')}
+            </Button>
+          </div>
+        )
+      }
+      part={
+        part !== undefined &&
+        cutField && (
+          <p className="cut">
+            <span>
+              <PartName field={cutField} part={part} step={cut?.step} />
+            </span>
+            <Button icon="left" onClick={() => search(asked ? { view: asked } : {})}>
+              {t('back_to_chart')}
+            </Button>
+          </p>
+        )
+      }
+    />
+  );
+  const props = { view: looked, model, opened: record, onOpen: open };
+  return (
+    <>
+      {head(
+        may.write(model.id) && (
+          <Button kind="pri" icon="plus" onClick={() => add(true)}>
+            {t('record')}
+          </Button>
+        ),
+      )}
+      <div className="room">
+        <div className="cm">
+          <div className="vbar">
+            <input
+              className="inp"
+              type="search"
+              aria-label={t('search_in', { name: model.name })}
+              placeholder={t('search')}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
+            {tabs.length + (start ? 1 : 0) > 1 && (
+              <nav className="vtabs tabs" aria-label={t('views')}>
+                {start && tab(undefined, t('every_record'), start.shape)}
+                {tabs.map((v) => tab(v.id, v.view.name, v.view.shape, v.private))}
+              </nav>
+            )}
+            {start && !kept && (start.shape === 'list' || as) && (
+              <Seg
+                small
+                name={t('way_to_look')}
+                value={as ?? 'list'}
+                onChange={(next) =>
+                  search(next === 'table' ? { ...here, as: next } : rest(here, 'as'), true)
+                }
+                options={[
+                  ['list', t('shape_list')],
+                  ['table', t('shape_table')],
+                ]}
               />
             )}
-            {part !== undefined && cutField && (
-              <p className="cut">
-                <span>
-                  <PartName field={cutField} part={part} step={cut?.step} />
-                </span>
-                <Button icon="left" onClick={() => search(kept ? { view: kept.id } : {})}>
-                  {t('back_to_chart')}
-                </Button>
-              </p>
-            )}
-            {kept?.lost && !draft && (
-              <p className="note" role="status">
-                {t('view_lost')}
-              </p>
-            )}
-            {draft && !setting && mayWork && (
-              <div className="unsaved" role="status">
-                <span>{t(kept ? 'view_changed' : 'view_unkept')}</span>
-                {mine && (
-                  <Button kind="pri" busy={save.isPending} onClick={() => keep(false)}>
-                    {t('save')}
-                  </Button>
-                )}
-                <Button onClick={startNew}>{t('keep_as_view')}</Button>
-                <Button kind="gh" onClick={() => setDraft(null)}>
-                  {t('undo')}
-                </Button>
-              </div>
-            )}
-            {!conditions && !kept && model.description && <p className="tx">{model.description}</p>}
-            <Shape
-              view={looked}
-              model={model}
-              opened={record}
-              onOrder={(order) => change({ ...view, order })}
-              onOpen={(id) => {
-                settle(null);
-                search({ ...here, record: id }, !!record);
-              }}
-              onPart={(key) =>
-                key === undefined
-                  ? change({ ...view, shape: 'table' })
-                  : search({ ...here, part: key })
-              }
+            <Button
+              icon="filter"
+              aria-expanded={filtering}
+              className={conditions ? 'has' : ''}
+              onClick={() => filter(!filtering)}
+            >
+              {conditions ? t('filter_n', { n: conditions }) : t('filter')}
+            </Button>
+            <Menu
+              name={t('more_on', { name: model.name })}
+              choices={[
+                ...(mayWork
+                  ? [
+                      { icon: 'plus' as const, text: t('new_view'), onClick: startNew },
+                      ...(kept
+                        ? [
+                            {
+                              icon: 'sliders' as const,
+                              text: t('view_settings'),
+                              onClick: () => settle('this'),
+                            },
+                          ]
+                        : []),
+                    ]
+                  : []),
+                ...(mayManage
+                  ? [{ icon: 'pen' as const, text: t('its_fields'), onClick: () => shape(true) }]
+                  : []),
+                {
+                  icon: 'download',
+                  text: t('export'),
+                  onClick: () => location.assign(`${path}/export/${model.id}`),
+                },
+              ]}
             />
           </div>
+          {beside ? (
+            <ListAndRecord {...props} onClose={() => search(here, true)}>
+              {said}
+            </ListAndRecord>
+          ) : (
+            <div className="sc">
+              <div className="base">
+                {said}
+                <Shape
+                  {...props}
+                  onOrder={(order) => change({ ...view, order })}
+                  onPart={(key) =>
+                    key === undefined
+                      ? change({ ...view, shape: 'table' })
+                      : search({ ...here, part: key })
+                  }
+                />
+              </div>
+            </div>
+          )}
         </div>
+        {setting ? (
+          <Settings
+            view={view}
+            model={model}
+            own={own}
+            known={setting === 'this'}
+            busy={save.isPending}
+            error={save.error}
+            onChange={change}
+            onOwn={setOwn}
+            onSave={() => keep(setting === 'new' || !mine)}
+            onRemove={
+              setting === 'this' && kept && mine
+                ? () => remove.mutate(kept.id, { onSuccess: () => search({}) })
+                : undefined
+            }
+            onClose={() => {
+              settle(null);
+              if (setting === 'new') setDraft(null);
+            }}
+          />
+        ) : (
+          record &&
+          !beside && (
+            <RecordPanel
+              key={record}
+              id={record}
+              model={model}
+              onClose={() => search(here, true)}
+            />
+          )
+        )}
       </div>
-      {setting ? (
-        <Settings
-          view={view}
-          model={model}
-          own={own}
-          known={setting === 'this'}
-          busy={save.isPending}
-          error={save.error}
-          onChange={change}
-          onOwn={setOwn}
-          onSave={() => keep(setting === 'new' || !mine)}
-          onRemove={
-            setting === 'this' && kept && mine
-              ? () => remove.mutate(kept.id, { onSuccess: () => search({}) })
-              : undefined
-          }
-          onClose={() => {
-            settle(null);
-            if (setting === 'new') setDraft(null);
-          }}
-        />
-      ) : (
-        record && (
-          <RecordPanel key={record} id={record} model={model} onClose={() => search(here, true)} />
-        )
-      )}
       {adding && (
         <RecordForm
           model={model}
@@ -310,7 +367,52 @@ function Shown({
           onDone={(id) => search({ ...here, record: id })}
         />
       )}
-      {shaping && <ModelForm model={model} onClose={() => shape(false)} />}
+      {shaping && (
+        <ModelForm model={model} onClose={() => shape(false)} onDone={() => shape(false)} />
+      )}
+    </>
+  );
+}
+
+function rest(all: InBase, less: keyof InBase): InBase {
+  const next = { ...all };
+  delete next[less];
+  return next;
+}
+
+/** What is to be known before the records: the filter, what changed, what is missing. */
+function Said({
+  filtering,
+  filter,
+  part,
+  unsaved,
+  kept,
+  draft,
+  model,
+  told,
+}: {
+  filtering: boolean;
+  filter: ReactNode;
+  part: ReactNode;
+  unsaved: ReactNode;
+  kept: KeptViewJ | undefined;
+  draft: View | null;
+  model: ModelJ;
+  told: boolean;
+}) {
+  const lost = kept?.lost && !draft;
+  if (!filtering && !part && !unsaved && !lost && !(told && model.description)) return null;
+  return (
+    <div className="vsaid">
+      {filtering && filter}
+      {part}
+      {lost && (
+        <p className="note" role="status">
+          {t('view_lost')}
+        </p>
+      )}
+      {unsaved}
+      {told && model.description && <p className="tx">{model.description}</p>}
     </div>
   );
 }

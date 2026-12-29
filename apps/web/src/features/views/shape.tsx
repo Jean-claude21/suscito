@@ -39,6 +39,7 @@ import { Face, useTeam } from '../../shared/team.tsx';
 import { useMay } from '../../shared/rights.ts';
 import { live, Shown, useUndo } from '../base/index.ts';
 import { inColumn, partOf } from './fits.ts';
+import { AsLines } from './lines.tsx';
 
 export interface ShapeProps {
   view: View;
@@ -66,12 +67,14 @@ export function Shape(props: ShapeProps) {
       return <AsChart {...props} />;
     case 'number':
       return <AsNumber {...props} />;
+    case 'list':
+      return <AsLines {...props} />;
     default:
       return <AsList {...props} />;
   }
 }
 
-function useDraw(): Draw {
+export function useDraw(): Draw {
   const { path } = useCompany();
   return {
     value: (field, value) => <Shown field={field} value={value} brief />,
@@ -122,7 +125,7 @@ export const fieldsThatCount = (fields: Field[]) =>
     fields,
     2,
   );
-const asked = (view: View) => ({
+export const asked = (view: View) => ({
   model: view.model,
   where: view.where,
   order: view.order ?? { by: 'created', down: true },

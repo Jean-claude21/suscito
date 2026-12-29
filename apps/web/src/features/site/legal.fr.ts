@@ -131,7 +131,7 @@ export const legalFr: LegalTexts = {
       ],
       [
         'Dans l’onglet',
-        'Ce que vous êtes en train d’écrire reste dans votre navigateur jusqu’à l’envoi, la déconnexion ou la fermeture de l’onglet. Ces brouillons ne sont pas transmis.',
+        'Ce que vous êtes en train d’écrire reste dans votre navigateur jusqu’à l’envoi, la déconnexion ou la fermeture de l’onglet. Une application ouverte seule dans un onglet y est notée, pour y rester quand on recharge. Rien de cela n’est transmis.',
       ],
     ],
   },

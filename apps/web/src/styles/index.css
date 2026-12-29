@@ -17,6 +17,7 @@
 @import '../features/menu/menu.css';
 @import '../features/notices/notices.css';
 @import '../features/files/files.css';
+@import '../features/setup/setup.css';
 @import '../features/machines/machines.css';
 @import '../features/organisation/organisation.css';
 @import '../features/projects/projects.css';

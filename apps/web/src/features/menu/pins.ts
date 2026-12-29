@@ -1,34 +1,16 @@
 import type { IconName } from '@kete/ui';
+import { call, type CaseJ, useBoards, useCompany, useDo, useModels } from '../../shared/api.ts';
 import {
-  call,
-  type CaseJ,
-  useBoards,
-  useCompany,
-  useDo,
-  useModels,
-  useRead,
-} from '../../shared/api.ts';
+  iconOf,
+  type Menu,
+  type OpenApp,
+  PAGE_ICON,
+  type PageJ,
+  type Pin,
+  useOpenApps,
+} from '../../shared/apps.ts';
 import { CHANNEL, useTalkAs, useUnread } from '../../shared/talks.tsx';
 import { useTeam, type Who } from '../../shared/team.tsx';
-
-export type PinKind = 'talk' | 'agent' | 'person' | 'team' | 'project' | 'board' | 'model';
-export interface Pin {
-  kind: PinKind;
-  id: string;
-}
-export interface MenuApp {
-  id: string;
-  name: string;
-  models: string[];
-  boards: string[];
-}
-interface Menu {
-  apps: MenuApp[];
-  pins: Pin[];
-  /** Those pinned, whatever their age. */
-  talks: CaseJ[];
-}
-export const useMenu = () => useRead<Menu>(['menu'], '/menu').data;
 
 export const usePin = () =>
   useDo<Pin & { on: boolean }>(
@@ -56,6 +38,7 @@ export function useRows() {
   const unread = useUnread();
   const { data: models = [] } = useModels();
   const { data: boards = [] } = useBoards();
+  const apps = useOpenApps() ?? [];
   const as = useTalkAs();
   const at = `/c/${company}`;
   const talk = (c: CaseJ): Row => ({
@@ -120,8 +103,20 @@ export function useRows() {
       }
     );
   };
+  const app = (a: OpenApp): Row => ({
+    pin: { kind: 'app', id: a.id },
+    name: a.name,
+    face: { icon: iconOf(a) },
+    to: `${at}/apps/${a.id}`,
+  });
+  const page = (a: OpenApp, p: PageJ): Row => ({
+    pin: { kind: 'page', id: p.id },
+    name: p.name,
+    face: { icon: PAGE_ICON[p.aim] },
+    to: `${at}/apps/${a.id}/${p.id}`,
+  });
   const pinned = ({ pins, talks }: Menu): Row[] =>
-    pins.flatMap(({ kind, id }): Row | [] => {
+    pins.flatMap(({ kind, id }): Row | Row[] => {
       if (kind === 'talk') {
         const found = talks.find((c) => c.id === id);
         return found ? talk(found) : [];
@@ -130,8 +125,11 @@ export function useRows() {
       if (kind === 'project') return project(id) ?? [];
       if (kind === 'board') return board(id) ?? [];
       if (kind === 'model') return model(id) ?? [];
+      if (kind === 'app') return apps.filter((a) => a.id === id).map(app);
+      if (kind === 'page')
+        return apps.flatMap((a) => a.pages.filter((p) => p.id === id).map((p) => page(a, p)));
       const found = who(id);
       return found ? one(found) : [];
     });
-  return { talk, one, team, project, board, model, pinned };
+  return { talk, one, team, project, board, model, app, page, pinned };
 }

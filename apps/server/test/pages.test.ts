@@ -311,7 +311,7 @@ describe.skipIf(!url)('a company from before pages', () => {
       const { rows } = await db.query<any>(
         'select name, icon, made, pages from apps order by name',
       );
-      expect(rows.map((r) => [r.name, r.icon, r.made.length])).toEqual([
+      expect(rows.map((r: any) => [r.name, r.icon, r.made.length])).toEqual([
         ['Content', 'box', 4],
         ['Nos données', 'table', 0],
       ]);

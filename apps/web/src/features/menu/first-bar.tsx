@@ -1,13 +1,13 @@
 import { Icon, type IconName } from '@kete/ui';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import { useBoards, useCompany, useModels, useRequests } from '../../shared/api.ts';
+import { useCompany, useRequests } from '../../shared/api.ts';
+import { useMenu } from '../../shared/apps.ts';
 import { type Key, t } from '../../i18n/index.ts';
 import { Mark } from '../../shared/mark.tsx';
-import { useMay } from '../../shared/rights.ts';
 import { useUnread } from '../../shared/talks.tsx';
 import { Line } from './line.tsx';
-import { useMenu, useRows } from './pins.ts';
+import { useRows } from './pins.ts';
 import { lastIn, type Place, useHere } from './places.ts';
 
 const PLACES = [
@@ -21,16 +21,11 @@ const PLACES = [
 /** The places open to them, and what waits in each. */
 export function usePlaces() {
   const { mayManage, me } = useCompany();
-  const { seesCases } = useMay();
   const { data: requests } = useRequests();
-  const models = useModels().data;
-  const boards = useBoards().data;
   const unread = useUnread();
   const waiting = requests?.filter((r) => r.person === me.id).length ?? 0;
   const there: Partial<Record<Place, boolean>> = {
     administration: mayManage,
-    // Shown until it is known to be empty: a menu never jumps for those who see everything.
-    apps: mayManage || seesCases || !models || !boards || models.length + boards.length > 0,
   };
   const count: Partial<Record<Place, [number, string]>> = {
     today: [waiting, t('n_decisions', { n: waiting })],
@@ -51,7 +46,8 @@ export function PlaceLink({ of, big }: { of: Shown; big?: boolean }) {
   const { place } = useHere();
   const [n, said] = of.count ?? [0, ''];
   const on = place === of.place;
-  const last = big || on ? undefined : lastIn(company, of.place);
+  // The applications are a list one goes through: what one opens often is pinned.
+  const last = big || on || of.place === 'apps' ? undefined : lastIn(company, of.place);
   return (
     <Link
       className={`${big ? '' : 'nv '}${on ? 'on' : ''}`}

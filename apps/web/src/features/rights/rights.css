@@ -1,10 +1,12 @@
 .rights {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
 }
 .rights section,
 .rights h3 {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
 }
 .rights h3 {

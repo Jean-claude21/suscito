@@ -466,7 +466,7 @@ export function useDo<I, O = unknown>(
     },
   });
 }
-export const useWrite = (options?: { quiet?: boolean }) =>
+export const useWrite = (options?: { quiet?: boolean; then?: string[] }) =>
   useDo<{ ops: OpInput[] }, ChangeJ>((path, input) => call('POST', `${path}/changes`, input), {
     then: ['models', 'records', 'record', 'changes'],
     ...options,

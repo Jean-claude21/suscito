@@ -3,27 +3,28 @@ import { type FormEvent, useState } from 'react';
 import { t } from '../../i18n/index.ts';
 import { call, useBoards, useDo, useModels } from '../../shared/api.ts';
 import { useTeam } from '../../shared/team.tsx';
-import type { AppFile, Look } from './api.ts';
-import { Contents } from './install.tsx';
+import type { AppFile, Look, WholeApp } from './api.ts';
+import { Contents } from './review.tsx';
 
 type Group = 'agents' | 'teams' | 'models' | 'boards';
 
 /** One chooses, sees exactly what leaves, then keeps the file. */
-export function Exporting({ onClose }: { onClose(): void }) {
+export function Exporting({ app, onClose }: { app: WholeApp; onClose(): void }) {
   const { work } = useTeam();
   const models = useModels();
   const boards = useBoards();
-  // Everything, less what one takes out: what is forgotten would be missed only once elsewhere.
-  const [without, leave] = useState<string[]>([]);
-  const [name, setName] = useState('');
-  const [about, setAbout] = useState('');
+  // What it brought and what its pages show; the rest of the company is added by hand.
+  const its = [...app.made.map((m) => m.id), ...app.models, ...(app.holder ? [app.holder] : [])];
+  const [with_, take] = useState<string[]>(its);
+  const [name, setName] = useState(app.name);
+  const [about, setAbout] = useState(app.about);
   const pack = useDo<object, { file: AppFile; look: Look }>(
     (path, picked) => call('POST', `${path}/apps/pack`, picked),
     { quiet: true },
   );
   if (!work || !models.data || !boards.data)
     return (
-      <Dialog title={t('app_export')} onClose={onClose}>
+      <Dialog title={t('app_save')} onClose={onClose}>
         <Loading />
       </Dialog>
     );
@@ -44,16 +45,16 @@ export function Exporting({ onClose }: { onClose(): void }) {
   const picked = Object.fromEntries(
     groups.map(([group, , list]) => [
       group,
-      list.map((x) => x.id).filter((id) => !without.includes(id)),
+      list.map((x) => x.id).filter((id) => with_.includes(id)),
     ]),
   );
   const see = (e: FormEvent) => {
     e.preventDefault();
-    pack.mutate({ name, about, ...picked });
+    pack.mutate({ app: app.id, name, about, ...picked });
   };
   if (pack.data) return <Leaving {...pack.data} back={() => pack.reset()} onClose={onClose} />;
   return (
-    <Dialog title={t('app_export')} onClose={onClose}>
+    <Dialog title={t('app_save')} onClose={onClose}>
       <form className="dlg-f" onSubmit={see}>
         <Field label={t('app_name')}>
           <input
@@ -82,11 +83,9 @@ export function Exporting({ onClose }: { onClose(): void }) {
                 <label key={x.id} className="yes">
                   <input
                     type="checkbox"
-                    checked={!without.includes(x.id)}
+                    checked={with_.includes(x.id)}
                     onChange={(e) =>
-                      leave(
-                        e.target.checked ? without.filter((id) => id !== x.id) : [...without, x.id],
-                      )
+                      take(e.target.checked ? [...with_, x.id] : with_.filter((id) => id !== x.id))
                     }
                   />
                   <span>{x.name}</span>
