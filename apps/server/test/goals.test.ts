@@ -232,7 +232,9 @@ describe.skipIf(!url)('goals', () => {
 
   test('a field that is gone breaks neither the page nor the records', async () => {
     const fields = [{ kind: 'text', key: 'title', label: 'Name' }];
-    expect((await write([{ kind: 'model.update', model: table, fields }])).status).toBeLessThan(300);
+    expect((await write([{ kind: 'model.update', model: table, fields }])).status).toBeLessThan(
+      300,
+    );
     const renamed = { kind: 'record.update', record: deals[0], values: { title: 'Again' } };
     expect((await write([renamed])).status).toBeLessThan(300);
     await world.engine.settle();

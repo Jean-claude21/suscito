@@ -34,6 +34,7 @@ import { Project } from './features/projects/index.ts';
 import { BaseDiagram, Record } from './features/base/index.ts';
 import { Case, Cases } from './features/cases/index.ts';
 import { Files } from './features/files/index.ts';
+import { Goal, Goals, NewGoal, type NewSearch } from './features/goals/index.ts';
 import { PublicForm } from './features/forms/index.ts';
 import { Connections } from './features/machines/index.ts';
 import {
@@ -273,6 +274,23 @@ const tree = root.addChildren([
           ...(search.show === 'about' ? { show: 'about' as const } : {}),
           ...inTalk(search),
         }),
+      }),
+      createRoute({ getParentRoute: under, path: 'objectives', component: Goals }),
+      createRoute({
+        getParentRoute: under,
+        path: 'objectives/new',
+        component: NewGoal,
+        validateSearch: (search): NewSearch => ({
+          ...(text(search.in) && { in: text(search.in)! }),
+          ...(search.old === true && { old: true as const }),
+        }),
+      }),
+      createRoute({
+        getParentRoute: under,
+        path: 'objectives/$goal',
+        component: Goal,
+        validateSearch: (search): { show?: 'edit' } =>
+          search.show === 'edit' ? { show: search.show } : {},
       }),
       createRoute({ getParentRoute: under, path: 'base/diagram', component: BaseDiagram }),
       createRoute({

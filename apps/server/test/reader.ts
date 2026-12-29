@@ -46,6 +46,11 @@ export function fakeReader() {
       if (asked.includes('measure')) {
         // `Sales: ten sold by 2030-06-30`: the table first, when there is one.
         const [table, wanted] = last.includes(': ') ? last.split(': ') : ['', last];
+        // It counts what reached the last choice of its first field with choices.
+        const known = read
+          .split('\n')
+          .find((l) => table && l.toLowerCase().startsWith(`${table.toLowerCase()}: `));
+        const [, field, choices] = /([^;:]+) \(choices: ([^)]+)\)/.exec(known ?? '') ?? [];
         return {
           language: 'en',
           text: wanted,
@@ -56,7 +61,7 @@ export function fakeReader() {
           by: /\d{4}-\d\d-\d\d/.exec(last)?.[0] ?? null,
           table,
           measure: 'count',
-          only: table ? [{ field: 'State', values: ['Won'] }] : [],
+          only: field ? [{ field: field.trim(), values: [choices!.split(' / ').at(-1)!] }] : [],
           lever: 'Call three people a week',
         };
       }

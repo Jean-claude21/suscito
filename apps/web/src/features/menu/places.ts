@@ -22,6 +22,7 @@ const IN: Record<string, Place> = {
   teams: 'company',
   diagram: 'company',
   projects: 'company',
+  objectives: 'company',
   files: 'company',
   memory: 'company',
   cases: 'company',

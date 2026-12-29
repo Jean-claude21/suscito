@@ -16,6 +16,7 @@ import {
 import { doubts, nodesOf } from '../attributions/index.ts';
 import { fullDate, t, when } from '../../i18n/index.ts';
 import { LatestBriefings } from '../briefings/index.ts';
+import { TodayGoals, useGoals, waiting, WhatFor } from '../goals/index.ts';
 import { InviteDevice } from '../notices/index.ts';
 import { RequestCard } from '../requests/index.ts';
 import { kept } from '../talks/index.ts';
@@ -27,10 +28,12 @@ export function Today() {
   const team = useTeam();
   const { data: requests } = useRequests();
   const { data: recent } = useRecent();
+  const goals = waiting(useGoals().data?.goals ?? []);
   const [opened, setOpened] = useState<string | null>(null);
   if (!team.loaded || !requests) return <Loading />;
 
   const mine = requests.filter((r) => r.person === me.id);
+  const asked = mine.length + goals.filter((w) => w.why === 'said').length;
   const others = requests.filter((r) => r.person !== me.id);
   const open = opened ?? mine[0]?.id;
   const nodes = nodesOf(team.work!.attributions.filter((a) => a.enabled));
@@ -43,7 +46,11 @@ export function Today() {
           {t(evening ? 'good_evening' : 'hello', { name: me.name.split(' ')[0]! })}
         </h1>
         <p className="sub">
-          {mine.length ? t('decisions_wait', { n: mine.length }) : t('nothing_waits')}
+          {asked
+            ? t('decisions_wait', { n: asked })
+            : goals.length
+              ? t('goals_to_look', { n: goals.length })
+              : t('nothing_waits')}
         </p>
         <MachineNotice />
         <FirstSteps />
@@ -77,6 +84,8 @@ export function Today() {
             </div>
           </>
         )}
+        <TodayGoals />
+        <WhatFor />
         {others.length > 0 && (
           <>
             <h2>{t('waits_for_others')}</h2>

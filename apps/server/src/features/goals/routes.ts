@@ -114,9 +114,7 @@ export function goalRoutes(co: App, { db, engine, companies, hub }: Services) {
   co.post('/goals', may('work'), async (c) => {
     const { follows, ...given } = read(Saved, await json(c));
     // A person who is here, and who may do something of it.
-    const role = await companies
-      .role(c.get('company'), given.definition.owner)
-      .catch(() => null);
+    const role = await companies.role(c.get('company'), given.definition.owner).catch(() => null);
     if (!role || role === 'reader') throw new KeteError('goal_owner', 400);
     const saved = await here(c, async (tx) => {
       const today = await dayOf(tx, work, mine(c));
@@ -133,7 +131,10 @@ export function goalRoutes(co: App, { db, engine, companies, hub }: Services) {
       const made = await goals.save(tx, given, today);
       if (follows && given.place.kind === 'team') {
         const team = (await work.teams(tx)).find((t) => t.id === given.place.id)!;
-        await work.saveTeam(tx, { id: team.id, definition: { ...team.definition, objective: null } });
+        await work.saveTeam(tx, {
+          id: team.id,
+          definition: { ...team.definition, objective: null },
+        });
       }
       return made;
     });

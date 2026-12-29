@@ -114,7 +114,9 @@ export function goalFrom(raw: unknown, models: Model[]): GoalDraft {
     all.flatMap(({ field, values }) => {
       const f = named(field, 'choice');
       const known =
-        f?.kind === 'choice' ? f.options.filter((o) => values.some((v) => fold(v) === fold(o))) : [];
+        f?.kind === 'choice'
+          ? f.options.filter((o) => values.some((v) => fold(v) === fold(o)))
+          : [];
       if (!f || !known.length) {
         whole = false;
         return [];

@@ -13,7 +13,7 @@ export interface Sight {
 /** A team, and all those it depends on. */
 const up = (teams: Team[], from: Team[]): Set<string> => {
   const seen = new Set<string>();
-  for (let next = from; next.length; ) {
+  for (let next = from; next.length;) {
     for (const t of next) seen.add(t.id);
     next = teams.filter((t) => !seen.has(t.id) && next.some((n) => n.parent === t.id));
   }
@@ -27,8 +27,7 @@ export async function sightOf(
 ): Promise<Sight> {
   const teams = await work.teams(tx);
   const projects = await work.projects(tx);
-  const isIn = ({ members }: { members: { id: string }[] }) =>
-    members.some((m) => m.id === who.id);
+  const isIn = ({ members }: { members: { id: string }[] }) => members.some((m) => m.id === who.id);
   const mine = up(
     teams,
     teams.filter((t) => isIn(t.definition)),
