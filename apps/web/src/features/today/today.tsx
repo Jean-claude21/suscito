@@ -16,7 +16,7 @@ import {
 import { doubts, nodesOf } from '../attributions/index.ts';
 import { fullDate, t, when } from '../../i18n/index.ts';
 import { LatestBriefings } from '../briefings/index.ts';
-import { TodayGoals, useGoals, waiting, WhatFor } from '../goals/index.ts';
+import { TodayGoals, useBetsWaiting, useGoals, waiting, WhatFor } from '../goals/index.ts';
 import { InviteDevice } from '../notices/index.ts';
 import { RequestCard } from '../requests/index.ts';
 import { kept } from '../talks/index.ts';
@@ -29,11 +29,12 @@ export function Today() {
   const { data: requests } = useRequests();
   const { data: recent } = useRecent();
   const goals = waiting(useGoals().data?.goals ?? []);
+  const bets = useBetsWaiting().length;
   const [opened, setOpened] = useState<string | null>(null);
   if (!team.loaded || !requests) return <Loading />;
 
   const mine = requests.filter((r) => r.person === me.id);
-  const asked = mine.length + goals.filter((w) => w.why === 'said').length;
+  const asked = mine.length + goals.filter((w) => w.why === 'said').length + bets;
   const others = requests.filter((r) => r.person !== me.id);
   const open = opened ?? mine[0]?.id;
   const nodes = nodesOf(team.work!.attributions.filter((a) => a.enabled));

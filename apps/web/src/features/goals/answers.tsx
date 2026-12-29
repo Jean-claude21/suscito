@@ -16,17 +16,19 @@ export function Choices<const V extends string>({
 }: {
   name: string;
   value: V;
-  of: readonly (readonly [NoInfer<V>, string, string])[];
+  /** The last one says that it cannot be chosen; its words then say why. */
+  of: readonly (readonly [NoInfer<V>, string, string, boolean?])[];
   onChange(next: NoInfer<V>): void;
 }) {
   return (
     <div className="gl-ch" role="group" aria-label={name}>
-      {of.map(([key, title, tip]) => (
+      {of.map(([key, title, tip, shut]) => (
         <button
           key={key}
           type="button"
           className={key === value ? 'on' : ''}
           aria-pressed={key === value}
+          disabled={!!shut}
           onClick={() => onChange(key)}
         >
           <b>{title}</b>

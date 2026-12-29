@@ -6,7 +6,7 @@ import { useMenu } from '../../shared/apps.ts';
 import { type Key, t } from '../../i18n/index.ts';
 import { Mark } from '../../shared/mark.tsx';
 import { useUnread } from '../../shared/talks.tsx';
-import { useSaid } from '../goals/index.ts';
+import { useBetsWaiting, useSaid } from '../goals/index.ts';
 import { Line } from './line.tsx';
 import { useRows } from './pins.ts';
 import { lastIn, type Place, useHere } from './places.ts';
@@ -24,7 +24,8 @@ export function usePlaces() {
   const { mayManage, me } = useCompany();
   const { data: requests } = useRequests();
   const unread = useUnread();
-  const waiting = (requests?.filter((r) => r.person === me.id).length ?? 0) + useSaid();
+  const waiting =
+    (requests?.filter((r) => r.person === me.id).length ?? 0) + useSaid() + useBetsWaiting().length;
   const there: Partial<Record<Place, boolean>> = {
     administration: mayManage,
   };

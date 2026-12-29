@@ -1,4 +1,9 @@
+export { BetPage } from './bet.tsx';
+export { type BetSearch, NewBetPage } from './bet-form.tsx';
+export { Bets, BetsOf, useBetsWaiting } from './bets.tsx';
 export { Goal } from './goal.tsx';
+export { Learnt } from './learnt.tsx';
+export { ReviewPage } from './review.tsx';
 export { Goals, TodayGoals, WhatFor } from './list.tsx';
 export { useSaid, useGoals, waiting } from './data.ts';
 export { NewGoal, type NewSearch } from './new.tsx';

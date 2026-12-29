@@ -34,7 +34,18 @@ import { Project } from './features/projects/index.ts';
 import { BaseDiagram, Record } from './features/base/index.ts';
 import { Case, Cases } from './features/cases/index.ts';
 import { Files } from './features/files/index.ts';
-import { Goal, Goals, NewGoal, type NewSearch } from './features/goals/index.ts';
+import {
+  BetPage,
+  Bets,
+  type BetSearch,
+  Goal,
+  Goals,
+  Learnt,
+  NewBetPage,
+  NewGoal,
+  type NewSearch,
+  ReviewPage,
+} from './features/goals/index.ts';
 import { PublicForm } from './features/forms/index.ts';
 import { Connections } from './features/machines/index.ts';
 import {
@@ -276,6 +287,26 @@ const tree = root.addChildren([
         }),
       }),
       createRoute({ getParentRoute: under, path: 'objectives', component: Goals }),
+      createRoute({
+        getParentRoute: under,
+        path: 'objectives/bets/new',
+        component: NewBetPage,
+        validateSearch: (search): BetSearch => ({
+          ...(text(search.goal) && { goal: text(search.goal)! }),
+          ...(text(search.after) && { after: text(search.after)! }),
+          ...(text(search.sign) && { sign: text(search.sign)! }),
+        }),
+      }),
+      createRoute({
+        getParentRoute: under,
+        path: 'objectives/bets/$bet',
+        component: BetPage,
+        validateSearch: (search): { show?: 'edit' } =>
+          search.show === 'edit' ? { show: search.show } : {},
+      }),
+      createRoute({ getParentRoute: under, path: 'objectives/bets', component: Bets }),
+      createRoute({ getParentRoute: under, path: 'objectives/review', component: ReviewPage }),
+      createRoute({ getParentRoute: under, path: 'objectives/learnt', component: Learnt }),
       createRoute({
         getParentRoute: under,
         path: 'objectives/new',

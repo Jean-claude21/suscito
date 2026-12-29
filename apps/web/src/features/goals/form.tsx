@@ -43,7 +43,7 @@ const beside = (
   side,
 });
 /** A condition half written asks nothing. */
-const clean = (c: Count | null): Count | null =>
+export const clean = (c: Count | null): Count | null =>
   c && { ...c, where: c.where.filter(complete), good: c.good.filter(complete) };
 
 export function GoalForm({
@@ -103,7 +103,7 @@ export function GoalForm({
     ),
   );
   const [serves, setServes] = useState(d?.serves ?? '');
-  const [missing, setMissing] = useState<string[]>([]);
+  const [tried, setTried] = useState(false);
   const [full, setFull] = useState<string[] | null>(null);
   const wrong = useRef<HTMLDivElement>(null);
   const measured = clean(count);
@@ -173,24 +173,26 @@ export function GoalForm({
           setFull(error.details.goals as string[]);
       },
     });
+  const lost = [
+    !text.trim() && t('goal_lacks_text'),
+    asNumber(target) === null && t('goal_lacks_target'),
+    share &&
+      !((asNumber(target) ?? 0) >= 0 && (asNumber(target) ?? 0) <= 100) &&
+      t('error_goal_share'),
+    asNumber(fromText) === null && t('goal_lacks_from'),
+    (!by || (by <= today && by !== d?.by) || by <= start) && t('goal_lacks_day'),
+    !start && t('goal_lacks_start'),
+    !owner && t('goal_lacks_owner'),
+    !place && t('goal_lacks_place'),
+    measured && !counts(measured) && t('goal_lacks_count'),
+    ...[lever, guard].map(
+      (b) => b.count && !counts(clean(b.count)!) && t('goal_lacks_count_of', { text: b.text }),
+    ),
+  ].filter((x, i, all): x is string => !!x && all.indexOf(x) === i);
+  // Said once one has tried, then followed: what is put right leaves the list.
+  const missing = tried ? lost : [];
   const submit = () => {
-    const lost = [
-      !text.trim() && t('goal_lacks_text'),
-      asNumber(target) === null && t('goal_lacks_target'),
-      share &&
-        !((asNumber(target) ?? 0) >= 0 && (asNumber(target) ?? 0) <= 100) &&
-        t('error_goal_share'),
-      asNumber(fromText) === null && t('goal_lacks_from'),
-      (!by || (by <= today && by !== d?.by) || by <= start) && t('goal_lacks_day'),
-      !start && t('goal_lacks_start'),
-      !owner && t('goal_lacks_owner'),
-      !place && t('goal_lacks_place'),
-      measured && !counts(measured) && t('goal_lacks_count'),
-      ...[lever, guard].map(
-        (b) => b.count && !counts(clean(b.count)!) && t('goal_lacks_count_of', { text: b.text }),
-      ),
-    ].filter((x): x is string => !!x);
-    setMissing([...new Set(lost)]);
+    setTried(true);
     if (lost.length) setTimeout(() => wrong.current?.scrollIntoView({ block: 'center' }));
     else put();
   };
