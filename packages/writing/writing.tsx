@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { flushSync } from 'react-dom';
 import type { Editor as EditorType, EditorProps, Hand } from './editor.tsx';
 import { t } from './texts.ts';
 
@@ -78,8 +79,10 @@ export function Writing({
       const Come = Loaded;
       setEditor(() => Come);
     };
+    // At once: whoever enters the box between the look at it and the change would write nowhere.
+    const come = () => flushSync(take);
     // It cannot come, as without a network: one writes in the plain box.
-    load().then(take, () => {});
+    load().then(come, () => {});
     return () => {
       gone = true;
     };
