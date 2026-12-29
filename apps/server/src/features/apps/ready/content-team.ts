@@ -49,6 +49,20 @@ const TEXT = {
       result: 'Idées proposées',
       summary: 'Les trois idées, en une ligne chacune',
     },
+    asks: [
+      {
+        name: 'Proposer trois titres',
+        say: 'Propose trois titres pour ce contenu, et laisse-moi en choisir un.',
+      },
+      {
+        name: 'Dire ce qui bloque',
+        say: 'Quels contenus n’avancent plus, et qu’est-ce qui leur manque ?',
+      },
+      {
+        name: 'Relire maintenant',
+        say: 'Relis ce contenu d’après nos Repères. Dis-moi ce qui doit changer, sans le réécrire.',
+      },
+    ],
     home: 'Accueil',
     byState: 'Par état',
     calendar: 'Calendrier',
@@ -102,6 +116,20 @@ const TEXT = {
       result: 'Ideas proposed',
       summary: 'The three ideas, one line each',
     },
+    asks: [
+      {
+        name: 'Propose three titles',
+        say: 'Propose three titles for this content, and let me choose one.',
+      },
+      {
+        name: 'Say what is stuck',
+        say: 'Which contents no longer move, and what are they missing?',
+      },
+      {
+        name: 'Proofread now',
+        say: 'Proofread this content against our Guidelines. Tell me what must change, without rewriting it.',
+      },
+    ],
     home: 'Home',
     byState: 'By state',
     calendar: 'Calendar',
@@ -276,6 +304,12 @@ export function contentTeam(locale: 'fr' | 'en'): AppFileInput {
         ],
       },
     ],
+    tasks: t.asks.map((ask, i) => ({
+      ...ask,
+      id: part(51 + i),
+      model: CONTENTS,
+      ...(i === 2 && { agent: READER }),
+    })),
     pages: [
       { id: part(41), name: t.home, aim: 'home', board: HOME },
       { id: part(42), name: t.contents, aim: 'steps', model: CONTENTS, views: [BY_STATE] },

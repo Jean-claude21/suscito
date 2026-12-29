@@ -5,6 +5,7 @@ import { call, useCompany } from './shared/api.ts';
 import { setAlone, useAlone } from './shared/alone.ts';
 import { iconOf, type OpenApp, useAppHere, useOnlyApp } from './shared/apps.ts';
 import { currentLocale, setLocale, t } from './i18n/index.ts';
+import { AskPanel } from './features/asking/index.ts';
 import { SeenAsBar } from './features/rights/index.ts';
 import { CallBar } from './features/calls/index.ts';
 import {
@@ -163,6 +164,7 @@ export function Shell() {
           <main id="main" tabIndex={-1}>
             <Outlet />
           </main>
+          <AskPanel />
         </div>
       </div>
       {!alone && <Dock />}

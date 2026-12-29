@@ -9,6 +9,7 @@ import {
   type Story,
   useCompany,
 } from '../../shared/api.ts';
+import { PointedAt } from '../asking/index.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
 import { Judge } from '../briefings/index.ts';
@@ -134,7 +135,7 @@ export function useItems(answer: (text: string) => Promise<unknown>) {
                 busy: rewrite.isPending,
                 rewriting: {
                   onCancel: () => rewriteOne(undefined),
-                  bare: m.records.length > 0 || filesOn('message', m.id).length > 0,
+                  bare: !!m.pointed || m.records.length > 0 || filesOn('message', m.id).length > 0,
                 },
                 onSend: ({ text }) =>
                   rewrite.mutateAsync({ said: m, text }).then(() => rewriteOne(undefined)),
@@ -146,8 +147,11 @@ export function useItems(answer: (text: string) => Promise<unknown>) {
           <Aside of={m.aside} />
         ) : m.vote ? (
           <Vote said={m} />
-        ) : m.records.length ? (
-          <JoinedRecords ids={m.records} />
+        ) : m.records.length || m.pointed ? (
+          <>
+            {m.pointed && <PointedAt what={m.pointed} />}
+            {m.records.length > 0 && <JoinedRecords ids={m.records} />}
+          </>
         ) : (
           (m.piece && <PieceShown piece={m.piece} ask={ask} />) ||
           (m.spoken && !m.text && <p className="tx">{t('voice_not_written')}</p>)

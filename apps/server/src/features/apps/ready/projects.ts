@@ -5,6 +5,24 @@ export const projects = plain({
     name: 'Projets et tâches',
     about: 'Qui fait quoi, et pour quand. Chaque lundi, un agent dit ce qui est en retard.',
     icon: 'flag',
+    asks: [
+      [
+        'Dire ce qui bloque',
+        'Quelles tâches sont en retard ou n’avancent plus, et de quoi dépendent-elles ? Le plus urgent d’abord.',
+        0,
+      ],
+      [
+        'Découper un travail',
+        'Découpe ce travail en tâches et laisse-moi choisir avant de les créer : ',
+        0,
+        true,
+      ],
+      [
+        'Faire le point',
+        'Fais le point sur ces projets : ce qui est fait, ce qui reste, ce qui risque de déborder.',
+        1,
+      ],
+    ],
     agent: { name: 'Sacha', role: 'Suit les projets et leurs tâches' },
     tables: [
       {
@@ -51,6 +69,24 @@ export const projects = plain({
     name: 'Projects and tasks',
     about: 'Who does what, and for when. Every Monday, an agent says what is late.',
     icon: 'flag',
+    asks: [
+      [
+        'Say what is stuck',
+        'Which tasks are late or no longer moving, and what do they depend on? The most urgent first.',
+        0,
+      ],
+      [
+        'Split a piece of work',
+        'Split this work into tasks and let me choose before you create them: ',
+        0,
+        true,
+      ],
+      [
+        'Take stock',
+        'Take stock of these projects: what is done, what is left, what may overrun.',
+        1,
+      ],
+    ],
     agent: { name: 'Sacha', role: 'Follows projects and their tasks' },
     tables: [
       {

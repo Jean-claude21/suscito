@@ -6,7 +6,8 @@ import { ApiError, useBoards, useCompany, useModels, useViews } from '../../shar
 import { inMenu, type OpenApp, type PageJ, useOpenApps } from '../../shared/apps.ts';
 import { useMay } from '../../shared/rights.ts';
 import { t } from '../../i18n/index.ts';
-import { useTeam } from '../../shared/team.tsx';
+import { pagePointed, viewPointed } from '../../shared/pointing.ts';
+import { AskButton } from '../asking/index.ts';
 import { live, RecordForm } from '../base/index.ts';
 import { Closed } from '../rights/index.ts';
 import { Board, everyRecord, ModelView, shaped } from '../views/index.ts';
@@ -74,8 +75,7 @@ function One({ app, page }: { app: OpenApp; page: PageJ }) {
 
 /** The name of the page, whom to ask, and what one does there first. */
 function Head({ app, page, acts }: { app: OpenApp; page: PageJ; acts: ReactNode }) {
-  const { id: company, mayManage, mayWork } = useCompany();
-  const holder = useTeam().agents.find((a) => a.id === app.holder);
+  const { id: company, mayManage } = useCompany();
   return (
     <>
       <PageHead
@@ -98,17 +98,7 @@ function Head({ app, page, acts }: { app: OpenApp; page: PageJ; acts: ReactNode 
             <Icon name="sliders" />
           </Link>
         )}
-        {holder && mayWork && (
-          <Link
-            className="btn ask1"
-            to="/c/$company/agents/$agent"
-            params={{ company, agent: holder.id }}
-            aria-label={t('ask_named', { name: holder.name })}
-          >
-            <Icon name="spark" size={15} />
-            <span>{t('ask_named', { name: holder.name })}</span>
-          </Link>
-        )}
+        <AskButton app={app} />
         {acts}
       </PageHead>
       <PageTabs app={app} />
@@ -143,13 +133,20 @@ type Shown = { app: OpenApp; page: PageJ; head(acts?: ReactNode): ReactNode };
 /** What waits, then the figures; or the figures alone. */
 function OnBoard({ app, page, head }: Shown) {
   const { data: boards, error, refetch } = useBoards();
+  const { data: views = [] } = useViews();
   if (error) return <Problem error={error} retry={() => void refetch()} />;
   if (!boards) return <Loading />;
   const board = boards.find((b) => b.id === page.board);
+  const holds = (board?.tiles ?? []).slice(0, 12).flatMap(({ view }) => {
+    const kept = views.find((v) => v.id === view)?.view;
+    if (!kept) return [];
+    const { label, holds = [] } = viewPointed(kept);
+    return holds.map((h) => ({ ...h, label }));
+  });
   return (
     <>
       {head()}
-      <div className="sc">
+      <div className="sc" {...pagePointed({ label: page.name, holds })}>
         <div className="base">
           {page.aim === 'home' && <Waiting app={app} />}
           {board ? (
@@ -197,7 +194,7 @@ function OnForm({ page, head }: Shown) {
   return (
     <>
       {head()}
-      <div className="sc">
+      <div className="sc" {...pagePointed({ label: page.name, holds: [{ model: model.id }] })}>
         <div className="col form1">
           {may.write(model.id) ? (
             <RecordForm key={filled} model={model} onPage onDone={() => fill(filled + 1)} />

@@ -43,7 +43,8 @@ export function createMending({
     if (said.vote) throw new KeteError('bad_request');
     if (talk.channel && talk.state === 'closed') throw new KeteError('talk_closed', 409);
     const text = given.trim().slice(0, 40_000);
-    if (!text && !bare && !said.piece && !said.records.length) throw new KeteError('empty_message');
+    if (!text && !bare && !said.piece && !said.records.length && !said.pointed)
+      throw new KeteError('empty_message');
     if (text === said.text) return;
     await tx.query('update messages set text = $2, edited_at = now() where id = $1', [
       said.id,
@@ -75,7 +76,7 @@ export function createMending({
     await tx.query('delete from marks where message_id = $1', [said.id]);
     await tx.query(
       `update messages set text = '', piece = null, vote = null, pinned = null, records = '{}', spoken = null,
-         route = null, gone_at = now() where id = $1`,
+         pointed = null, route = null, gone_at = now() where id = $1`,
       [said.id],
     );
     // Something said since by a person still waits for that agent.

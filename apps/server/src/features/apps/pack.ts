@@ -31,7 +31,7 @@ export const Picked = z.object({
 });
 export type Picked = z.infer<typeof Picked>;
 
-const none = { icon: 'box', holder: null, pages: [] };
+const none = { icon: 'box', holder: null, pages: [], tasks: [] };
 
 const live = (m: Model) => m.fields.filter((f) => !f.archived) as Field[];
 const modelsOf = ({ definition: { wake, result } }: HeldAttribution) => [
@@ -57,7 +57,7 @@ export async function pack(
   };
   for (const kind of ['models', 'agents', 'teams'] as const)
     if (picked[kind].some((id) => !known[kind].has(id))) throw new KeteError('not_found', 404);
-  const from: Pick<AppRow, 'icon' | 'holder' | 'pages'> = picked.app
+  const from: Pick<AppRow, 'icon' | 'holder' | 'pages' | 'tasks'> = picked.app
     ? await holdApp(tx, picked.app)
     : none;
   // Only what is still there, and is everyone's.
@@ -71,6 +71,7 @@ export async function pack(
   // What was picked, then what it cannot work without, until nothing more is needed.
   const agents = new Set(picked.agents);
   if (from.holder && known.agents.has(from.holder)) agents.add(from.holder);
+  for (const { agent } of from.tasks) if (agent && known.agents.has(agent)) agents.add(agent);
   const teams = new Set(picked.teams);
   const models = new Set([...picked.models, ...paged.flatMap((p) => p.model ?? [])]);
   const held = new Set<HeldAttribution>();
@@ -130,6 +131,10 @@ export async function pack(
         quick: p.quick.filter((q) => !q.where.some((c) => isPersonal(c, fieldsOf(p.model!)))),
       }),
     })),
+    // Asked of an agent that does not come: whoever keeps the application there answers.
+    tasks: from.tasks
+      .filter((task) => models.has(task.model))
+      .map((task) => ({ ...task, agent: agents.has(task.agent ?? '') ? task.agent : null })),
     rights: await rightsOf(tx, { models, teams, agents }),
     models: [...models].map((id) => {
       const m = known.models.get(id)!;
@@ -229,6 +234,7 @@ export async function pack(
   const sent = renamed(file, other);
   return readApp({
     ...sent,
+    tasks: sent.tasks.map((task) => ({ ...task, id: other('task', task.id) })),
     pages: sent.pages.map((p) => ({
       ...p,
       id: other('page', p.id),

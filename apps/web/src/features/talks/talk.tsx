@@ -1,5 +1,5 @@
-import { Conversation } from '@kete/chat';
-import { Loading, Problem } from '@kete/ui';
+import { Conversation, type Leaving, type Thing } from '@kete/chat';
+import { type Choice, Loading, Problem } from '@kete/ui';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -13,6 +13,7 @@ import {
 } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { drafts } from '../../shared/keep.ts';
+import type { Shown } from '../../shared/pointing.ts';
 import { useTalkAs } from '../../shared/talks.tsx';
 import { Face, moodText, useTeam, type Who } from '../../shared/team.tsx';
 import { BriefingAwaited } from '../briefings/index.ts';
@@ -30,6 +31,19 @@ export const kept = (key: string) => ({
   draft: drafts.read(key),
   onDraft: (text: string) => drafts.write(key, text),
 });
+
+/** What goes with the words when one writes beside something else. */
+export interface Held {
+  /** Where the first words are kept until they leave. */
+  draftKey: string;
+  things: Thing[];
+  adds: Choice[];
+  /** Ready to be sent as they are. */
+  offers: string[];
+  sending<S extends Leaving>(
+    send: (said: S & { pointed?: Shown }) => Promise<unknown>,
+  ): (said: S) => Promise<unknown>;
+}
 
 /** Reading is being there, with the page before one's eyes. */
 function useSeen(story: Story | undefined, me: string | undefined) {
@@ -63,6 +77,7 @@ export const useSay = (talk: string, thread?: string) =>
     text: string;
     files: string[];
     records?: string[];
+    pointed?: Shown;
     spoken?: string;
     vote?: { question: string; options: string[] };
   }>(
@@ -81,8 +96,11 @@ export function firstNew(messages: SaidJ[], seen: number | null | undefined, me:
 export function TalkRoom({
   id,
   here,
+  held,
 }: {
   id: string;
+  /** It is held beside something else. */
+  held?: Held;
   /** Nothing is beside: a thread takes the place of the conversation. */
   here?: boolean;
 }) {
@@ -129,6 +147,9 @@ export function TalkRoom({
   }, [message, story, thread, isPlaceholderData]);
   if (error) return <Problem error={error} retry={() => void refetch()} />;
   if (!story) return <Loading />;
+  const leave = held
+    ? held.sending(joined.sending(say.mutateAsync))
+    : joined.sending(say.mutateAsync);
   const talk = as(story.case);
   const alone = !!story.case.agent || talk.kind === 'person';
   const title = story.case.agent ? (who(story.case.agent)?.name ?? '') : talk.name;
@@ -190,14 +211,19 @@ export function TalkRoom({
                   !inCall && {
                     hint: (text) => <Hint talk={story.case} text={text} others={talk.others} />,
                   }),
-                onSend: inCall
-                  ? async ({ text }) => sayInCall(text)
-                  : joined.sending(say.mutateAsync),
+                onSend: inCall ? async ({ text }) => sayInCall(text) : leave,
                 ...(!inCall && {
                   upload: send,
                   dictate,
-                  things: joined.things,
+                  things: [...(held?.things ?? []), ...joined.things],
+                  ...(held && {
+                    offers: held.offers.map((text) => ({
+                      text,
+                      onClick: () => void leave({ text, files: [] }).catch(() => {}),
+                    })),
+                  }),
                   adds: [
+                    ...(held?.adds ?? []),
                     ...joined.adds,
                     ...(several
                       ? [{ icon: 'vote' as const, text: t('ask_all'), onClick: () => ask(true) }]

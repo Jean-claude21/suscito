@@ -5,6 +5,7 @@ import type { z } from 'zod';
 import { latest } from './domain.ts';
 import type { ActionState, Message } from './model.ts';
 import type { Current } from './passes.ts';
+import { POINTED_WORDS } from './pointed.ts';
 import { tellSkills } from './skills.ts';
 import { tellProjects, tellTeams } from './structure.ts';
 import { speakersOf, tellDecided, tellMessage, tellThread } from './talk-tools.ts';
@@ -270,6 +271,7 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
             : isGroup(now)
               ? groupWords(now)
               : '# A conversation\nSomeone of the team talks to you. Do what is asked with your tools, then answer them in your last message, simply.',
+      run.call || attribution || run.briefing ? '' : POINTED_WORDS,
       [
         '# Rules',
         `- Today is ${today}. Write in ${language}, unless the matter is in another language.`,

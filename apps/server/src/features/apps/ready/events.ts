@@ -5,6 +5,23 @@ export const events = plain({
     name: 'Événements',
     about: 'Dates, lieux et préparatifs. Chaque lundi, un agent dit ce qui n’est pas prêt.',
     icon: 'calendar',
+    asks: [
+      [
+        'Dire ce qui manque encore',
+        'Que reste-t-il à préparer pour la prochaine date, et qui s’en occupe ?',
+        0,
+      ],
+      [
+        'Proposer les préparatifs',
+        'Propose la liste des préparatifs qui manquent pour cette date, et laisse-moi choisir avant de les créer.',
+        0,
+      ],
+      [
+        'Dire ce qui est en retard',
+        'Quels préparatifs sont en retard ? Le plus ancien d’abord.',
+        1,
+      ],
+    ],
     agent: { name: 'Zoé', role: 'Prépare les événements' },
     tables: [
       {
@@ -53,6 +70,19 @@ export const events = plain({
     name: 'Events',
     about: 'Dates, places and preparations. Every Monday, an agent says what is not ready.',
     icon: 'calendar',
+    asks: [
+      [
+        'Say what is still missing',
+        'What is left to prepare for the next date, and who takes care of it?',
+        0,
+      ],
+      [
+        'Propose the preparations',
+        'Propose the list of preparations missing for this date, and let me choose before you create them.',
+        0,
+      ],
+      ['Say what is late', 'Which preparations are late? The oldest first.', 1],
+    ],
     agent: { name: 'Zoé', role: 'Prepares the events' },
     tables: [
       {

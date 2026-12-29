@@ -6,6 +6,18 @@ export const spending = plain({
     about:
       'Une dépense se demande, s’accepte, puis se règle. Un agent vérifie qu’il ne manque rien.',
     icon: 'file',
+    asks: [
+      [
+        'Dire ce qui attend',
+        'Quelles demandes attendent une réponse, et pour quel montant en tout ?',
+        0,
+      ],
+      [
+        'Résumer le mois',
+        'Résume les dépenses de ce mois : le total, les plus grosses, ce qui sort de l’habitude.',
+        0,
+      ],
+    ],
     agent: { name: 'Hugo', role: 'Vérifie les demandes de dépense' },
     tables: [
       {
@@ -44,6 +56,14 @@ export const spending = plain({
     about:
       'An expense is asked for, accepted, then settled. An agent checks that nothing is missing.',
     icon: 'file',
+    asks: [
+      ['Say what is waiting', 'Which requests wait for an answer, and for what amount in all?', 0],
+      [
+        'Sum up the month',
+        'Sum up this month’s spending: the total, the largest, what is out of the ordinary.',
+        0,
+      ],
+    ],
     agent: { name: 'Hugo', role: 'Checks what is asked to be spent' },
     tables: [
       {

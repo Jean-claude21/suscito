@@ -12,6 +12,8 @@ export interface Plain {
   icon: string;
   tables: { name: string; about: string; fields: FieldInput[] }[];
   pages: [name: string, aim: Aim, table: number][];
+  /** What one may ask in one gesture, about which table. */
+  asks: [name: string, say: string, table: number, wait?: true][];
   agent: { name: string; role: string };
   work: {
     name: string;
@@ -53,7 +55,7 @@ export const long = (key: string, label: string): FieldInput => ({
 export const plain =
   (told: Record<Locale, Plain>) =>
   (locale: Locale): AppFileInput => {
-    const { tables, pages, agent, work, ...app } = told[locale];
+    const { tables, pages, asks, agent, work, ...app } = told[locale];
     return build(
       {
         ...app,
@@ -87,6 +89,13 @@ export const plain =
             },
           },
         ],
+        tasks: asks.map(([name, say, n, wait = false], i) => ({
+          id: part(200 + i),
+          model: table(n),
+          name,
+          say,
+          wait,
+        })),
         pages: pages.map(([name, aim, table]) => ({ name, aim, table })),
       },
       locale,

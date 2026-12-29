@@ -13,5 +13,7 @@ export interface Draw {
   /** The address of a picture. */
   picture(file: string): string;
 }
+/** Says on the page which record stands there. */
+export const named = (row: Row) => ({ 'data-row': row.id, 'data-name': row.title });
 export const TITLE = 'title';
 export const held = (row: Row, field: Field): Value | undefined => row.values[field.key];

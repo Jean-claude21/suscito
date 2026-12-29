@@ -1,0 +1,157 @@
+.askp > header > h2 {
+  flex: 1;
+}
+.askp .cv-none {
+  align-content: start;
+  justify-items: stretch;
+  padding: 18px 20px;
+}
+.ask-in {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.ask-in .tx {
+  margin-bottom: 6px;
+}
+.ask-in button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--card);
+  text-align: left;
+}
+.ask-in button:hover {
+  border-color: var(--acc-ink);
+  background: var(--soft);
+}
+.ask-in svg {
+  flex: none;
+  color: var(--acc-ink);
+}
+.btn.ask1.on {
+  background: var(--soft);
+}
+
+/* A block of a page, and whom to ask about it */
+.tile1 {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.tile1 > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+}
+
+/* What was shown, above the words it goes with */
+.pta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 9px;
+  border-radius: var(--r2);
+  background: var(--soft);
+  color: var(--acc-ink);
+  font-size: 12.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.pta svg {
+  flex: none;
+}
+a.pta:hover {
+  text-decoration: underline;
+}
+
+/* While one chooses what to show */
+.ptbar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 7px 14px;
+  background: var(--acc);
+  color: #fff;
+}
+.ptbar .btn {
+  border-color: #ffffff66;
+  background: none;
+  color: #fff;
+}
+.ptbar .btn:hover {
+  background: #ffffff22;
+}
+.pointing #main :is([data-pt]:not([data-page]), [data-row]) {
+  outline: 1px dashed var(--acc-ink);
+  outline-offset: -1px;
+  border-radius: var(--r2);
+}
+.pointing #main,
+.pointing #main * {
+  cursor: crosshair;
+}
+.pointing #main :is([data-pt]:not([data-page]), [data-row]):is(:hover, :focus-visible) {
+  outline: 2px solid var(--acc-ink);
+  background-color: var(--soft);
+}
+
+/* What is ready to be asked */
+.tsk1 {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.tsk1 + .tsk1 {
+  padding-top: 20px;
+  border-top: 1px solid var(--b1);
+}
+.tsk1 select {
+  width: auto;
+  max-width: 100%;
+}
+/* Two things beside at once: the record comes over the page rather than crushing it. */
+@media (min-width: 861px) and (max-width: 1500px) {
+  .inside:has(> .askp) .room {
+    position: relative;
+  }
+  .inside:has(> .askp) .room > .pan {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 5;
+    box-shadow: var(--pop);
+  }
+  .inside:has(> .askp) .bviews {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .inside:has(> .askp) .bview:is(.w3, .w4) {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 860px) {
+  .pointing .askp {
+    display: none;
+  }
+}
+@media print {
+  .askp {
+    display: none;
+  }
+}

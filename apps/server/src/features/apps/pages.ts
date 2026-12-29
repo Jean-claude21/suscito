@@ -1,7 +1,7 @@
 // The pages of an application: who sees which, and how whoever manages changes them.
 import type { Access, Model } from '@kete/base';
 import { KeteError, type Scoped } from '@kete/core';
-import { AIMS, missingFor, onBoard, type Page, Quick } from '@kete/views';
+import { AIMS, missingFor, onBoard, type Page, Quick, type Task } from '@kete/views';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { Engine } from '../../engine.ts';
@@ -11,6 +11,7 @@ import { copyRights } from './access.ts';
 import type { Made } from './install.ts';
 import { live, tilesFor, viewFor } from './page-made.ts';
 import { Icon } from './shape.ts';
+import { setTasks, TasksSet } from './tasks.ts';
 import { WORDS } from './words.ts';
 
 export interface AppRow {
@@ -20,16 +21,20 @@ export interface AppRow {
   icon: string;
   holder: string | null;
   pages: Page[];
+  tasks: Task[];
   cut: { page: Page; at: number }[];
   made: Made[];
 }
-export type OpenApp = Pick<AppRow, 'id' | 'name' | 'about' | 'icon' | 'holder' | 'pages'> & {
+export type OpenApp = Pick<
+  AppRow,
+  'id' | 'name' | 'about' | 'icon' | 'holder' | 'pages' | 'tasks'
+> & {
   /** What its pages look at. */
   models: string[];
   /** The work it brought: what this work asks is asked in the application. */
   attributions: string[];
 };
-const ROW = `id, name, about, icon, pages, cut, made,
+const ROW = `id, name, about, icon, pages, tasks, cut, made,
   (select a.id from agents a where a.id = holder and a.deleted_at is null) as holder`;
 /** Enough for any menu; beyond, it is two applications. */
 const MOST = 60;
@@ -87,11 +92,12 @@ export async function appsOpenTo(
   if (!all.length) return [];
   const see = await sight(tx, engine, access);
   return all
-    .map(({ id, name, about, icon, holder, pages, made }) => {
+    .map(({ id, name, about, icon, holder, pages, tasks: every, made }) => {
       const open = pages.filter(see.open).map(see.page);
       const attributions = made.flatMap((m) => (m.kind === 'attribution' ? m.id : []));
       const models = see.modelsOf(open);
-      return { id, name, about, icon, holder, pages: open, models, attributions };
+      const tasks = every.filter((task) => models.includes(task.model));
+      return { id, name, about, icon, holder, pages: open, models, attributions, tasks };
     })
     .filter((app) => app.pages.length || whole);
 }
@@ -135,6 +141,7 @@ export const Change = z.discriminatedUnion('do', [
   z.object({ do: z.literal('page.order'), pages: z.array(Id).max(MOST) }),
   z.object({ do: z.literal('page.remove'), page: Id }),
   z.object({ do: z.literal('page.back'), page: Id }),
+  TasksSet,
   z.object({ do: z.literal('table.add'), name: Name, steps: z.boolean().default(true) }),
 ]);
 export type Change = z.infer<typeof Change>;
@@ -176,6 +183,9 @@ export async function changeApp(
       );
       return answer;
     }
+    case 'tasks.set':
+      await setTasks(tx, engine, app, change);
+      return answer;
     case 'page.set': {
       const n = at(change.page);
       const { name, out, quick } = change;

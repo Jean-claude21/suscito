@@ -2,7 +2,7 @@ import type { Field } from '@kete/base';
 import { FileIcon, Icon } from '@kete/ui';
 import { type ReactNode, useState } from 'react';
 import { Card } from './card.tsx';
-import { type Draw, held, type Row, TITLE } from './draw.ts';
+import { type Draw, held, named, type Row, TITLE } from './draw.ts';
 
 export interface Order {
   by: string;
@@ -66,7 +66,7 @@ export function Table({
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.id} className={r.id === opened ? 'on' : ''}>
+            <tr key={r.id} {...named(r)} className={r.id === opened ? 'on' : ''}>
               {fields.map((f) => {
                 const value = held(r, f);
                 return (
@@ -116,7 +116,7 @@ export function Lines({
   return (
     <ul className="vw-lines" aria-label={name}>
       {rows.map((r) => (
-        <li key={r.id} className={r.id === opened ? 'on' : ''}>
+        <li key={r.id} {...named(r)} className={r.id === opened ? 'on' : ''}>
           <span>
             <button
               type="button"

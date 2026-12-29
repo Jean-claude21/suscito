@@ -1,7 +1,7 @@
 // The file of an application: what it holds, and how its parts name one another.
 import { type Condition, type Field, Freeze, ModelFields, Rules } from '@kete/base';
 import { KeteError } from '@kete/core';
-import { onBoard, Page, View } from '@kete/views';
+import { onBoard, Page, Task, View } from '@kete/views';
 import { AgentDefinition, Attribution, read, SkillInput, TeamDefinition } from '@kete/work';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -77,6 +77,8 @@ export const AppFile = z.object({
     .default([]),
   /** What one sees of it, in the order of its menu. None: one for each board and each model. */
   pages: z.array(Page).max(60).default([]),
+  /** What is ready to be asked about its models. */
+  tasks: z.array(Task).max(200).default([]),
   /** What its teams and its agents may do with its models. Nobody else is spoken of. */
   rights: z
     .array(
@@ -171,6 +173,11 @@ export function renamed(file: AppFile, to: (kind: Named, id: string) => string):
       views: p.views.map((v) => to('view', v)),
       ...(shown && { model: model(shown) }),
       ...(board && { board: to('board', board) }),
+    })),
+    tasks: file.tasks.map((task) => ({
+      ...task,
+      model: model(task.model),
+      agent: someone(task.agent),
     })),
     rights: file.rights.map(({ who, ...r }) => ({
       ...r,

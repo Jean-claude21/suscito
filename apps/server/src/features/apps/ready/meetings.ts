@@ -28,6 +28,16 @@ const TEXT = {
       result: 'Suites tirées',
       summary: 'Les décisions et les tâches créées, et ce qui reste flou',
     },
+    asks: [
+      {
+        name: 'Dire ce qui est en retard',
+        say: 'Quelles tâches sont en retard, et à qui sont-elles ? La plus ancienne d’abord.',
+      },
+      {
+        name: 'Préparer la prochaine',
+        say: 'Prépare la prochaine réunion : ce qui a été décidé et n’est pas fait, ce qu’il faut trancher.',
+      },
+    ],
     home: 'Accueil',
     byState: 'Par état',
     mine: 'Mes tâches',
@@ -60,6 +70,16 @@ const TEXT = {
       result: 'Follow-up drawn',
       summary: 'The decisions and tasks created, and what remains unclear',
     },
+    asks: [
+      {
+        name: 'Say what is late',
+        say: 'Which tasks are late, and whose are they? The oldest first.',
+      },
+      {
+        name: 'Prepare the next one',
+        say: 'Prepare the next meeting: what was decided and is not done, what must be settled.',
+      },
+    ],
     home: 'Home',
     byState: 'By state',
     mine: 'My tasks',
@@ -173,6 +193,7 @@ export function meetings(locale: 'fr' | 'en'): AppFileInput {
         ],
       },
     ],
+    tasks: t.asks.map((ask, i) => ({ ...ask, id: part(51 + i), model: [TASKS, MEETINGS][i]! })),
     pages: [
       { id: part(41), name: t.home, aim: 'home', board: HOME },
       { id: part(42), name: t.tasks, aim: 'steps', model: TASKS, views: [BY_STATE, MINE] },

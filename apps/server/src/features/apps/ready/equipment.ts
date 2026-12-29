@@ -5,6 +5,14 @@ export const equipment = plain({
     name: 'Matériel',
     about: 'Ce que l’on possède, et son état. Un entretien à faire se voit avant la panne.',
     icon: 'box',
+    asks: [
+      [
+        'Dire ce qui revient bientôt',
+        'Quels équipements ont un entretien à prévoir dans les trente jours, ou en retard ? Le plus urgent d’abord.',
+        0,
+      ],
+      ['Noter une panne', 'Note une panne sur cet équipement : ', 0, true],
+    ],
     agent: { name: 'Noé', role: 'Suit le matériel et ses entretiens' },
     tables: [
       {
@@ -41,6 +49,14 @@ export const equipment = plain({
     name: 'Equipment',
     about: 'What one owns, and its state. Maintenance is seen before the breakdown.',
     icon: 'box',
+    asks: [
+      [
+        'Say what is due soon',
+        'Which equipment has maintenance due within thirty days, or late? The most urgent first.',
+        0,
+      ],
+      ['Note a breakdown', 'Note a breakdown on this equipment: ', 0, true],
+    ],
     agent: { name: 'Noé', role: 'Follows equipment and its maintenance' },
     tables: [
       {
