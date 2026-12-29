@@ -18,7 +18,7 @@ const MOVES: Record<string, string[]> = {
     'record-talk',
   ],
   work: ['work', 'menu', 'apps', 'app'],
-  menu: ['menu', 'apps', 'app'],
+  menu: ['menu', 'apps', 'app', 'form'],
   request: ['requests', 'request', 'cases', 'case'],
   // One read a conversation, here or on another screen.
   read: ['cases'],
@@ -34,6 +34,7 @@ const MOVES: Record<string, string[]> = {
     'rights',
     'papers',
     'paper',
+    'form',
   ],
   views: ['views', 'boards', 'menu'],
   looks: ['looks'],

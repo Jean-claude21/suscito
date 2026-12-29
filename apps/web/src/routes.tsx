@@ -34,6 +34,7 @@ import { Project } from './features/projects/index.ts';
 import { BaseDiagram, Record } from './features/base/index.ts';
 import { Case, Cases } from './features/cases/index.ts';
 import { Files } from './features/files/index.ts';
+import { PublicForm } from './features/forms/index.ts';
 import { Connections } from './features/machines/index.ts';
 import {
   Alone,
@@ -183,6 +184,7 @@ const tree = root.addChildren([
   }),
   createRoute({ getParentRoute: () => root, path: 'join', component: Join, validateSearch: token }),
   createRoute({ getParentRoute: () => root, path: 'legal/$page', component: Legal }),
+  createRoute({ getParentRoute: () => root, path: 'form/$token', component: PublicForm }),
   signed.addChildren([
     createRoute({ getParentRoute: () => signed, path: 'start', component: Start }),
     createRoute({ getParentRoute: () => signed, path: 'open', component: Open }),

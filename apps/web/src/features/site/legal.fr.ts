@@ -90,6 +90,7 @@ export const legalFr: LegalTexts = {
       [
         'Ce qui est gardé dans une entreprise',
         'Les messages reçus et envoyés, les dossiers, les discussions, les fichiers joints, les fiches et leur historique, les agents et leurs réglages. Tous ses membres peuvent les lire.',
+        'Quand une entreprise ouvre un formulaire au public, ce que vous y répondez, sans compte, devient une fiche chez elle : c’est elle qui décide de son usage, et la page dit comment la joindre. Pour empêcher les envois en masse, l’adresse de votre connexion est comptée en mémoire pendant une heure. Elle n’est ni enregistrée ni montrée à l’entreprise.',
       ],
       [
         'À qui c’est confié',
@@ -144,7 +145,7 @@ export const legalFr: LegalTexts = {
       ],
       [
         'Données et personnes',
-        'Celles que vous choisissez : le plus souvent nom, adresse, téléphone et contenu des messages de vos contacts. N’y mettez pas de données sensibles sans nécessité.',
+        'Celles que vous choisissez : le plus souvent nom, adresse, téléphone et contenu des messages de vos contacts, et ce qu’ils répondent à vos formulaires publics. Vous dites sur chaque formulaire à quoi servent les réponses. N’y mettez pas de données sensibles sans nécessité.',
       ],
       [
         'Ce à quoi Kete s’engage',

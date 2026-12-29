@@ -5,6 +5,7 @@ import { type ReactNode, useState } from 'react';
 import { ApiError, useBoards, useCompany, useModels, useViews } from '../../shared/api.ts';
 import { inMenu, type OpenApp, type PageJ, useOpenApps } from '../../shared/apps.ts';
 import { useMay } from '../../shared/rights.ts';
+import { PublicButton, PublicState } from '../forms/index.ts';
 import { t } from '../../i18n/index.ts';
 import { pagePointed, viewPointed } from '../../shared/pointing.ts';
 import { AskButton } from '../asking/index.ts';
@@ -184,18 +185,21 @@ function OnModel({ app, page, head }: Shown) {
 }
 
 /** To fill in, without seeing anything else. */
-function OnForm({ page, head }: Shown) {
+function OnForm({ app, page, head }: Shown) {
   const { id: company } = useCompany();
   const { data: models = [] } = useModels();
   const model = models.find((m) => m.id === page.model)!;
+  const { mayManage } = useCompany();
   const may = useMay();
   const go = useNavigate();
   const [filled, fill] = useState(0);
+  const at = { app: app.id, page: page.id };
   return (
     <>
-      {head()}
+      {head(mayManage && <PublicButton {...at} />)}
       <div className="sc" {...pagePointed({ label: page.name, holds: [{ model: model.id }] })}>
         <div className="col form1">
+          {mayManage && <PublicState {...at} />}
           {may.write(model.id) ? (
             <RecordForm key={filled} model={model} onPage onDone={() => fill(filled + 1)} />
           ) : (

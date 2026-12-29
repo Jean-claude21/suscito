@@ -12,7 +12,7 @@ Le 26 décembre 2026, l'ordre a changé : les modules génériques et la refonte
 Le 28 décembre 2026, une maquette cliquable de tout le produit a été acceptée. Elle donne les phases
 ci-dessous. Le 29 décembre 2026, une phase « Objectifs et apprentissage » a été ajoutée avant l'entreprise complète, et
 les modèles d'entreprise à la fin de celle-ci ; rien n'a été retiré. Les specs déjà prévues gardent leur numéro.
-Les phases 1 à 3 sont en ligne ; la phase 4 est en cours.
+Les phases 1 à 4 sont en ligne.
 
 ## P0 · Le moteur
 
@@ -153,7 +153,7 @@ réglages sont derrière « Configurer ». La maquette a été acceptée le 29 d
 | [045 in-and-out](../specs/045-in-and-out/spec.md)         | Importer un tableau sans doublon, exporter ce qui est montré, imprimer, selon les droits                                                                                                                  | ✅   |
 | [046 documents](../specs/046-documents/spec.md)           | Un document PDF depuis une fiche : modèle par table, logo, couleur, envoi gardé, préparé aussi par un agent                                                                                               | ✅   |
 | [047 agent-in-pages](../specs/047-agent-in-pages/spec.md) | L'agent à côté de la page, qui sait ce que l'on regarde ; des tâches prêtes sur chaque bloc ; montrer un élément du doigt et demander                                                                     | ✅   |
-| 057 public-form                                           | Un formulaire rempli sans compte, par un lien ; ce qui arrive est une information, jamais un ordre                                                                                                        | ⏳   |
+| [057 public-form](../specs/057-public-form/spec.md)       | Un formulaire rempli sans compte, par un lien ; ce qui arrive est une information, jamais un ordre                                                                                                        | ✅   |
 
 Laissé de côté en 043 : les pages d'une application liées à un projet. Elles viennent avec les objectifs mesurés, en 054, qui
 disent quelles fiches comptent pour un projet.

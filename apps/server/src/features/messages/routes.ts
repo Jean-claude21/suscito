@@ -1,5 +1,6 @@
 import { KeteError } from '@kete/core';
 import { type App, json, may, type Services } from '../../platform/http.ts';
+import { createPace } from '../../platform/pace.ts';
 import { fromMail, isAutomatic } from './mail.ts';
 import { Incoming, receive } from './receive.ts';
 
@@ -29,21 +30,13 @@ export function messageRoutes(co: App, services: Services) {
   });
 }
 
-const HOUR = 3_600_000;
 /** What a company receives in an hour: beyond, the service brings it again later. */
 const MOST = 200;
 
 /** The addresses of a company, that any tool can call and any person write to. */
 export function doorRoutes(app: App, services: Services) {
   const { companies, mailIn } = services;
-  const came = new Map<string, number[]>();
-  const slow = (company: string) => {
-    const now = Date.now();
-    if (came.size > 5000) for (const [k, t] of came) if (t.at(-1)! < now - HOUR) came.delete(k);
-    const times = (came.get(company) ?? []).filter((t) => t > now - HOUR);
-    if (times.length >= MOST) throw new KeteError('too_many_tries', 429);
-    came.set(company, [...times, now]);
-  };
+  const slow = createPace(MOST);
   // Before the address of any tool: `mail` is no token.
   app.post('/in/mail', async (c) => {
     if (!mailIn) throw new KeteError('not_found', 404);
