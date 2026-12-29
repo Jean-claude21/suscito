@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { call, useCompany } from '../../shared/api.ts';
 
-export type Kind = 'model' | 'agent' | 'team' | 'attribution' | 'view' | 'board';
+export type Kind = 'model' | 'skill' | 'agent' | 'team' | 'attribution' | 'view' | 'board';
 /** The server says what it holds: only names are read here. */
 export type AppFile = { suscito: number; name: string; models: { id: string; name: string }[] };
 export type Reused = Record<string, string>;
@@ -22,6 +22,7 @@ export interface Look {
     fits: { id: string; name: string }[];
   }[];
   agents: { name: string; role: string; level: 'read' | 'propose' | 'write' }[];
+  skills: string[];
   teams: string[];
   attributions: { name: string; holder: string | null; paused: boolean }[];
   views: { name: string; model: string }[];

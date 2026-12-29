@@ -1,25 +1,18 @@
-import { bare, FileTiles, Icon, IconButton, Markdown, Part, Dialog, Sure, tell } from '@kete/ui';
-import type { AgentDefinition } from '@kete/work';
+import { FileTiles, Icon, Part } from '@kete/ui';
 import { Link } from '@tanstack/react-router';
-import { type ReactNode, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import {
   type AttributionJ,
-  call,
   cardOf,
   type CaseJ,
-  client,
   useCases,
   useCompany,
-  useDo,
   useFiles,
-  useFilesOn,
   useRequests,
-  useSend,
 } from '../../shared/api.ts';
 import { t, when } from '../../i18n/index.ts';
 import { useTeam } from '../../shared/team.tsx';
 import { useTalkAs } from '../../shared/talks.tsx';
-import { SkillForm } from './forms.tsx';
 
 /** What an agent and a team both show. On a page of its own, a part is larger. */
 type Shown = { page?: boolean };
@@ -106,202 +99,6 @@ const CaseLine = ({ of: c, note, here }: { of: CaseJ; note: ReactNode; here?: bo
     </Link>
   );
 };
-
-/** What was given to it for good. What comes with its teams is shown too, and changed there. */
-export function Documents({
-  place,
-  inherited = [],
-  help,
-  ...as
-}: Shown & { place: string; inherited?: { id: string; name: string }[]; help: string }) {
-  const { path, mayManage } = useCompany();
-  const { id: company } = useCompany();
-  const places = [place, ...inherited.map((i) => `team:${i.id}`)];
-  const { data: files } = useFilesOn(places);
-  const send = useSend(place);
-  const picked = useRef<HTMLInputElement>(null);
-  const [sending, setSending] = useState(0);
-  const [over, setOver] = useState(false);
-  const [removing, remove] = useState<{ id: string; name: string } | null>(null);
-  const gone = useDo<string>((at, id) => call('DELETE', `${at}/files/${id}?on=${place}`), {
-    then: ['files'],
-  });
-  async function take(list: Iterable<File>) {
-    const given = [...list];
-    setSending((n) => n + given.length);
-    // One after the other: their order is kept, and one refused does not stop the rest.
-    for (const file of given) {
-      await send(file).catch(tell);
-      setSending((n) => n - 1);
-    }
-    void client.invalidateQueries({ queryKey: [company, 'files'] });
-  }
-  const from = new Map(
-    (files ?? []).flatMap((f) => {
-      const team = inherited.find((i) => f.on.some((p) => p.kind === 'team' && p.id === i.id));
-      return team && !f.on.some((p) => `${p.kind}:${p.id}` === place) ? [[f.id, team.name]] : [];
-    }),
-  );
-  const drops = mayManage && {
-    onDragOver: (e: React.DragEvent) => {
-      if (!e.dataTransfer.types.includes('Files')) return;
-      e.preventDefault();
-      setOver(true);
-    },
-    onDragLeave: (e: React.DragEvent) =>
-      e.currentTarget.contains(e.relatedTarget as Node | null) || setOver(false),
-    onDrop: (e: React.DragEvent) => {
-      e.preventDefault();
-      setOver(false);
-      void take(e.dataTransfer.files);
-    },
-  };
-  return (
-    <div className={`drops ${over ? 'over' : ''}`} {...(drops || {})}>
-      <Part
-        title={t('reference')}
-        count={files?.length}
-        level={level(as)}
-        action={
-          mayManage && (
-            <IconButton
-              small
-              icon="plus"
-              name={t('add_document')}
-              onClick={() => picked.current?.click()}
-            />
-          )
-        }
-      >
-        {!!files?.length && (
-          <FileTiles
-            files={files.map((f) => cardOf(path, f))}
-            large={!!as.page}
-            first={as.page ? 12 : 6}
-            note={(f) => from.get(f.id)}
-            act={(f) =>
-              mayManage &&
-              !from.has(f.id) && (
-                <IconButton
-                  small
-                  icon="x"
-                  name={t('remove_named', { name: f.name })}
-                  onClick={() => remove(f)}
-                />
-              )
-            }
-          />
-        )}
-        {files && !files.length && !sending && <p className="tx">{help}</p>}
-        {sending > 0 && (
-          <p className="tx" role="status">
-            {t('sending_files', { n: sending })}
-          </p>
-        )}
-        <input
-          ref={picked}
-          type="file"
-          multiple
-          hidden
-          onChange={(e) => {
-            void take(e.target.files ?? []);
-            e.target.value = '';
-          }}
-        />
-      </Part>
-      {removing && (
-        <Sure
-          title={t('remove_named_sure', { name: removing.name })}
-          text={t('remove_document_tip')}
-          action={t('remove')}
-          onClose={() => remove(null)}
-          onYes={() => gone.mutate(removing.id, { onSuccess: () => remove(null) })}
-        />
-      )}
-    </div>
-  );
-}
-
-type Skill = AgentDefinition['skills'][number];
-/** What it knows how to do. One opens to be read, and to be written by who manages. */
-export function Skills({
-  skills,
-  inherited = [],
-  help,
-  onSave,
-  may,
-  ...as
-}: Shown & {
-  /** Write them. Who manages may, when nothing is said. */
-  may?: boolean;
-  skills: Skill[];
-  inherited?: { id: string; name: string; skills: Skill[] }[];
-  help: string;
-  onSave(next: Skill[]): Promise<unknown>;
-}) {
-  const { mayManage: manages } = useCompany();
-  const mayManage = may ?? manages;
-  const [open, setOpen] = useState<number | null>(null);
-  const [read, setRead] = useState<Skill | null>(null);
-  const total = skills.length + inherited.reduce((n, i) => n + i.skills.length, 0);
-  const line = (s: Skill, key: string, onClick: () => void, from?: string) => (
-    <button key={key} type="button" className="line" onClick={onClick}>
-      <Icon name="spark" />
-      <span>
-        <b>{s.name}</b>
-        <i>{from ? t('from_team', { name: from }) : bare(s.text)}</i>
-      </span>
-    </button>
-  );
-  return (
-    <Part
-      title={t('skills')}
-      count={total}
-      level={level(as)}
-      action={
-        mayManage && (
-          <IconButton
-            small
-            icon="plus"
-            name={t('add_skill')}
-            onClick={() => setOpen(skills.length)}
-          />
-        )
-      }
-    >
-      {total ? (
-        <div className="lines">
-          {skills.map((s, i) => line(s, `${i}`, () => (mayManage ? setOpen(i) : setRead(s))))}
-          {inherited.flatMap((from) =>
-            from.skills.map((s, i) => line(s, `${from.id}${i}`, () => setRead(s), from.name)),
-          )}
-        </div>
-      ) : (
-        <p className="tx">{help}</p>
-      )}
-      {open !== null && (
-        <SkillForm
-          may={mayManage}
-          skill={skills[open]}
-          onClose={() => setOpen(null)}
-          onSave={(s) =>
-            onSave(
-              open < skills.length ? skills.map((o, i) => (i === open ? s : o)) : [...skills, s],
-            )
-          }
-          onRemove={
-            open < skills.length ? () => onSave(skills.filter((_, i) => i !== open)) : undefined
-          }
-        />
-      )}
-      {read && (
-        <Dialog wide title={read.name} onClose={() => setRead(null)}>
-          <Markdown text={read.text || t('nothing_yet')} />
-        </Dialog>
-      )}
-    </Part>
-  );
-}
 
 /** One thing to answer for, and what it gives to the others. */
 export function AttributionLine({ of: a }: { of: AttributionJ }) {

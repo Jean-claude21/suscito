@@ -77,7 +77,7 @@ test('2, 3 and 7. beside it: what it knows, given and changed without leaving', 
   await box.getByLabel('Nom de la compétence').fill('Trier');
   await box.getByLabel('Comment s’y prendre').fill('# Trier\n\nLire **tout** avant de classer.');
   await shot(page, 'agent-skill');
-  await box.getByRole('button', { name: 'Enregistrer' }).click();
+  await box.getByRole('button', { name: 'Ajouter', exact: true }).click();
   await about.getByRole('button', { name: /^Trier/ }).waitFor();
 
   await about.getByRole('button', { name: /^Sa façon de travailler/ }).click();
@@ -160,7 +160,7 @@ test('4 and 5. a team is made; what it shares reaches its agents', async () => {
   await main.getByRole('button', { name: 'Ajouter une compétence' }).click();
   await box.getByLabel('Nom de la compétence').fill('Écrire une annonce');
   await box.getByLabel('Comment s’y prendre').fill('Une idée, un exemple, un geste à faire.');
-  await box.getByRole('button', { name: 'Enregistrer' }).click();
+  await box.getByRole('button', { name: 'Ajouter', exact: true }).click();
   await main.getByRole('button', { name: /^Écrire une annonce/ }).waitFor();
   await page.waitForTimeout(300);
   await shot(page, 'team');

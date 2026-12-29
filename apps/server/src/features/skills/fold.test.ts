@@ -84,6 +84,9 @@ describe('a skill in its folder', () => {
     expect(about(`description: 'It''s here'`)).toBe("It's here");
     expect(about('description: one line\n  and its end')).toBe('one line and its end');
     expect(about('description: |\n  a\n  b\nmetadata:\n  description: no')).toBe('a\nb');
+    expect(headed('---\nname: preparer-un-salon\n---\n# Préparer un salon', '').name).toBe(
+      'Préparer un salon',
+    );
     expect(headed('---\nnot a head', 'Called').text).toBe('---\nnot a head');
   });
 

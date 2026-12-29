@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { type BriefingJ, call, useBriefings, useCompany, useDo } from '../../shared/api.ts';
 import { t, when } from '../../i18n/index.ts';
 import { useTeam, type Who } from '../../shared/team.tsx';
-import { Editing } from '../agents/index.ts';
+import { Editing } from '../../shared/editing.tsx';
 import { isReady, newStart, TimeFields, timeText } from '../attributions/index.ts';
 
 type AgentWho = Who & { kind: 'agent' };

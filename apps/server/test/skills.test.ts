@@ -196,7 +196,7 @@ describe.skipIf(!url)('skills', () => {
     const [theirs] = (await eve.get(`${other.path}/skills`)).body;
     expect(theirs).toMatchObject({ name: 'Count', start: 'One by one.' });
 
-    const { skills: _, ...rest } = file;
+    const rest = { ...file, skills: undefined };
     const old = {
       ...rest,
       agents: file.agents.map((a: any) => ({

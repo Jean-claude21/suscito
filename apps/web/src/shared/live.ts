@@ -26,6 +26,7 @@ const MOVES: Record<string, string[]> = {
   base: ['models', 'records', 'record', 'changes', 'views', 'files', 'blocks', 'rights'],
   views: ['views', 'boards'],
   lessons: ['lessons'],
+  skills: ['skills'],
 };
 
 const HIDDEN = 60_000;

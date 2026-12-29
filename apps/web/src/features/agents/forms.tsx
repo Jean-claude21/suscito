@@ -1,136 +1,15 @@
-import { Button, Dialog, Field, FormError, Icon, Seg, tell } from '@kete/ui';
+import { Field, Icon, Seg } from '@kete/ui';
 import { Writing } from '@kete/writing';
 import type { AgentDefinition } from '@kete/work';
-import { type ReactNode, useState } from 'react';
-import { call, useCompany, useDo } from '../../shared/api.ts';
+import { useState } from 'react';
+import { call, useDo } from '../../shared/api.ts';
+import { Editing } from '../../shared/editing.tsx';
 import { t } from '../../i18n/index.ts';
 import type { Who } from '../../shared/team.tsx';
 import { RightsList } from './rights.tsx';
 import { Thinks } from './thinks.tsx';
 
 export type AgentWho = Who & { kind: 'agent' };
-
-/** Something one changes in a window, then keeps. Who may not change it reads it. */
-export function Editing({
-  title,
-  onClose,
-  onSave,
-  onRemove,
-  wide,
-  may,
-  ready = true,
-  action = t('save'),
-  children,
-}: {
-  title: string;
-  onClose(): void;
-  onSave(): Promise<unknown>;
-  onRemove?: (() => Promise<unknown>) | undefined;
-  /** Who manages may, when nothing is said. */
-  may?: boolean;
-  /** Whether it can be kept as it is. */
-  ready?: boolean;
-  /** What its button says. */
-  action?: string;
-  wide?: boolean;
-  children: ReactNode;
-}) {
-  const { mayManage } = useCompany();
-  const allowed = may ?? mayManage;
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  const run = (job: () => Promise<unknown>, said: string) => {
-    setBusy(true);
-    setError(null);
-    job().then(
-      () => {
-        tell(said);
-        onClose();
-      },
-      (e: unknown) => {
-        setError(e);
-        setBusy(false);
-      },
-    );
-  };
-  return (
-    <Dialog title={title} onClose={onClose} wide={!!wide}>
-      <form
-        className="edit"
-        onSubmit={(e) => {
-          e.preventDefault();
-          run(onSave, t('saved'));
-        }}
-      >
-        <fieldset className="plain" disabled={!allowed}>
-          {children}
-        </fieldset>
-        <FormError error={error} />
-        {allowed && (
-          <div className="row">
-            <Button type="submit" kind="pri" busy={busy} disabled={!ready}>
-              {action}
-            </Button>
-            <Button onClick={onClose}>{t('cancel')}</Button>
-            {onRemove && (
-              <Button
-                kind="gh"
-                className="end"
-                disabled={busy}
-                onClick={() => run(onRemove, t('removed'))}
-              >
-                {t('remove')}
-              </Button>
-            )}
-          </div>
-        )}
-      </form>
-    </Dialog>
-  );
-}
-
-export function SkillForm({
-  skill,
-  onSave,
-  ...rest
-}: {
-  skill: AgentDefinition['skills'][number] | undefined;
-  may?: boolean;
-  onClose(): void;
-  onSave(skill: AgentDefinition['skills'][number]): Promise<unknown>;
-  onRemove?: (() => Promise<unknown>) | undefined;
-}) {
-  const [name, setName] = useState(skill?.name ?? '');
-  const [text, setText] = useState(skill?.text ?? '');
-  return (
-    <Editing
-      wide
-      title={skill?.name ?? t('new_skill')}
-      onSave={() => onSave({ name, text })}
-      {...rest}
-    >
-      <Field label={t('skill_name')}>
-        <input
-          className="inp"
-          required
-          maxLength={60}
-          placeholder={t('skill_name_ex')}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-      </Field>
-      <Writing
-        label={t('skill_text')}
-        help={t('skill_text_tip')}
-        required
-        rows={12}
-        max={20_000}
-        value={text}
-        onChange={setText}
-      />
-    </Editing>
-  );
-}
 
 /** Changes part of an agent, the rest as it is. */
 export function useAgentSave(agent: AgentWho) {

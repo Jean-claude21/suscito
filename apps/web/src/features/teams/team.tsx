@@ -15,7 +15,9 @@ import { type ReactNode, useState } from 'react';
 import { ApiError, call, type TeamJ, useCompany, useDo } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
-import { Documents, Held, Lately, Made, Now, Skills } from '../agents/index.ts';
+import { Held, Lately, Made, Now } from '../agents/index.ts';
+import { Documents } from '../files/index.ts';
+import { Skills } from '../skills/index.ts';
 import { PlaceTalk } from '../talks/index.ts';
 import { TeamBoards } from '../views/index.ts';
 import { TeamForm, useTeamSave } from './form.tsx';
@@ -192,9 +194,9 @@ function One({ team, which }: { team: TeamJ; which: ReactNode }) {
             <Skills
               page
               may={mayShape}
-              skills={skills}
+              to={`team:${team.id}`}
+              held={skills}
               help={t('team_skills_tip')}
-              onSave={(next) => change({ skills: next })}
             />
             <Held
               page

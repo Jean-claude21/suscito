@@ -32,10 +32,14 @@ beforeAll(async () => {
         name: 'Une équipe au nom vraiment très long, plus long que la barre',
         purpose: `Dire ce qui est vrai. https://example.com/${'b'.repeat(120)}`,
         members: [...work.agents.map((a: { id: string }) => ({ kind: 'agent', id: a.id }))],
-        skills: [{ name: 'Une compétence au nom plutôt long, lui aussi', text: '# Ton\n\nSobre.' }],
       },
     })
   ).body;
+  await anne.post(`${api}/skills`, {
+    name: 'Une compétence au nom plutôt long, lui aussi',
+    text: '# Ton\n\nSobre.',
+    to: `team:${team.id}`,
+  });
   const talk = (
     await anne.post(`${api}/talks`, {
       with: [{ kind: 'agent', id: work.agents[0].id }],

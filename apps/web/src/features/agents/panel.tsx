@@ -5,18 +5,14 @@ import { call, useCompany, useDo } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { actionName, useTeam } from '../../shared/team.tsx';
 import { BriefingPart } from '../briefings/index.ts';
+import { Documents } from '../files/index.ts';
 import { MemoryPart } from '../memory/index.ts';
 import { Places } from './places.tsx';
+import { Skills } from '../skills/index.ts';
 import { ReviewPart } from '../review/index.ts';
 import { PROGRAMS } from '../machines/index.ts';
-import {
-  AgentSetting,
-  type AgentWho,
-  type Setting,
-  SETTING_TITLE,
-  useAgentSave,
-} from './forms.tsx';
-import { Documents, Held, Lately, Made, Now, Skills } from './parts.tsx';
+import { AgentSetting, type AgentWho, type Setting, SETTING_TITLE } from './forms.tsx';
+import { Held, Lately, Made, Now } from './parts.tsx';
 
 /** Who an agent is, what it knows and what it does: beside the conversation, without leaving it. */
 export function AgentAbout({
@@ -28,7 +24,6 @@ export function AgentAbout({
   talk?: string | undefined;
 }) {
   const { work } = useTeam();
-  const save = useAgentSave(agent);
   const { definition: d } = agent.agent;
   const teams = work!.teams.filter((x) => x.definition.members.some((m) => m.id === agent.id));
   return (
@@ -47,10 +42,10 @@ export function AgentAbout({
         help={t('documents_tip', { name: agent.name })}
       />
       <Skills
-        skills={d.skills}
-        inherited={teams.map((x) => ({ id: x.id, ...x.definition }))}
+        to={`agent:${agent.id}`}
+        held={d.skills}
+        inherited={teams.map((x) => x.definition)}
         help={t('skills_tip')}
-        onSave={(skills) => save({ skills })}
       />
       <MemoryPart agent={agent} />
       <Held of={work!.attributions.filter((a) => a.definition.holder.id === agent.id)} />

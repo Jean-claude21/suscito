@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { call, type TalkJ, useCompany, useDo } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { useTeam } from '../../shared/team.tsx';
-import { Editing } from '../agents/index.ts';
+import { Editing } from '../../shared/editing.tsx';
 import { Choose } from './choose.tsx';
 
 type Kind = NonNullable<TalkJ['channel']>;

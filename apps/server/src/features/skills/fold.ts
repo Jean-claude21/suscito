@@ -74,13 +74,24 @@ export function headed(raw: string, called: string): { name: string; about: stri
   const head = lines(inside);
   const title = /^#\s+(.+)$/m.exec(text)?.[1]?.replace(/[*_`]/g, '').trim();
   const name = head.name || title || called;
-  const plain = /^[a-z0-9]+([-_][a-z0-9]+)*$/.test(name) ? name.replace(/[-_]/g, ' ') : name;
+  const spaced = name.replace(/[-_]/g, ' ');
+  const isKey = /^[a-z0-9]+([-_][a-z0-9]+)*$/.test(name);
+  // Its title is the same name, as a person writes it.
+  const plain = !isKey ? name : title && folds(title) === folds(spaced) ? title : spaced;
   return {
     name: (plain.charAt(0).toUpperCase() + plain.slice(1)).slice(0, 60).trim(),
     about: (head.description ?? '').slice(0, 1000).trim(),
     text,
   };
 }
+
+const folds = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .toLowerCase();
 
 /** The first level of a YAML head: a value on its line, between quotes, or on the lines below. */
 function lines(head: string): Record<string, string> {
