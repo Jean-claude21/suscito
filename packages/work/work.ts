@@ -198,6 +198,7 @@ export function createWork({
     ring: starts.ring,
     startNow: starts.startNow,
     goOn: starts.goOn,
+    goAhead: matters.goAhead,
     examples: trials.examples,
     tryOut: trials.tryOut,
     finish: passes.finish,

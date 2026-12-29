@@ -108,6 +108,8 @@ async function handOver(
 ) {
   const next = [];
   for (const a of (await attributions(tx)).filter((a) => a.team === team)) {
+    // Nobody holds it: it stays, whoever comes and goes.
+    if (a.definition.holder.kind === 'auto') continue;
     const role = roles.find((r) => r.id === a.role);
     const holder = role ? members.find((m) => m.id === role.who) : a.definition.holder;
     if (!holder) throw new KeteError('role_in_charge', 409, { attribution: a.definition.name });

@@ -82,7 +82,9 @@ export interface Fact extends FactRef {
   run: string | null;
   at: Date;
 }
-export type RunState = 'ready' | 'running' | 'done' | 'asked' | 'failed' | 'dropped' | 'skipped';
+/** `waiting`: it was woken, and its moment has not come. */
+export type RunState =
+  'ready' | 'running' | 'done' | 'asked' | 'failed' | 'dropped' | 'skipped' | 'waiting';
 export interface Run {
   id: string;
   case: string;
@@ -120,6 +122,10 @@ export interface Run {
   summary: Summary | null;
   /** Between two briefings: something moved, and it speaks only if it matters. */
   watching: boolean;
+  /** The moment it waited for. */
+  waitedFor: Date | null;
+  /** The records a step that nobody holds made or changed. */
+  made: string[];
   problem: string | null;
   created: Date;
   started: Date | null;
@@ -302,7 +308,7 @@ export const FACT =
 export const RUN = `id, case_id as "case", attribution_id as attribution,
   attribution_version as "attributionVersion", agent_id as agent, owner, state, woken, note, refusals,
   attempts, must, not_before as "notBefore", back, briefing_id as briefing, since, watching, call,
-  asker, aside_of as "asideOf", because, thread, stopped, summary,
+  asker, aside_of as "asideOf", because, thread, stopped, summary, waited_for as "waitedFor", made,
   problem, created_at as created, started_at as started,
   ended_at as ended`;
 export const ACTION =

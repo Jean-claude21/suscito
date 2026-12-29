@@ -2,11 +2,13 @@
 import { KeteError, type Scoped } from '@kete/core';
 import { z } from 'zod';
 import { type Access, reachSql, seenFields, sees, without } from './access.ts';
-import { isUnique, ModelFields, type StoredField } from './fields.ts';
+import { type Field, isUnique, ModelFields, type StoredField } from './fields.ts';
+import type { Values } from './values.ts';
 import { seenFreeze } from './freeze.ts';
 import { type Breaches, breaches, checkRules, Rules, seenRules } from './rules.ts';
 import { doubles } from './unique.ts';
 import {
+  Condition,
   conditionSql,
   Counts,
   measureSql,
@@ -204,6 +206,24 @@ export async function matches(
   const { rowCount } = await tx.query(
     `select 1 from records where id = ${found.params.add(record)}::uuid and ${found.where}`,
     found.params.list,
+  );
+  return !!rowCount;
+}
+
+/** Whether values that are not a record meet these conditions, read by the same rules as a list. */
+export async function holdsOn(
+  tx: Scoped,
+  fields: Field[],
+  values: Values,
+  where: Condition[],
+): Promise<boolean> {
+  if (!where.length) return true;
+  const params = new Params();
+  const given = params.add(JSON.stringify(values));
+  const all = where.map((c) => `(${conditionSql(fields, parse(Condition, c), params)})`);
+  const { rowCount } = await tx.query(
+    `select 1 from (select ${given}::jsonb as values) given where ${all.join(' and ')}`,
+    params.list,
   );
   return !!rowCount;
 }

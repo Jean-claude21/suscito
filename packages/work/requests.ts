@@ -62,7 +62,13 @@ export function createRequests({ signal, answersFor, definitionOf }: Kit & Holde
   /** Someone would see what is closed to them: `body` says who, and what. */
   const askAccess = (tx: Scoped, person: string, body: Record<string, unknown>) =>
     ask(tx, { case: null, kind: 'access', person, direct: true, body });
-  async function trouble(tx: Scoped, run: Run, problem: string, detail?: string): Promise<void> {
+  async function trouble(
+    tx: Scoped,
+    run: Run,
+    problem: string,
+    detail?: string,
+    more: Record<string, unknown> = {},
+  ): Promise<void> {
     await tx.query(
       `update runs set state = 'failed', problem = $2, ended_at = now(), token_hash = null where id = $1`,
       [run.id, problem],
@@ -81,6 +87,7 @@ export function createRequests({ signal, answersFor, definitionOf }: Kit & Holde
         title: definition?.name ?? '',
         problem,
         ...(detail ? { detail: detail.slice(0, 1000) } : {}),
+        ...more,
         fields: definition?.result.fields ?? [],
       },
     });

@@ -49,6 +49,9 @@ export const AgentDefinition = z.object({
 });
 export type AgentDefinition = z.infer<typeof AgentDefinition>;
 
+/** What a step that nobody holds gives: the record it made or changed. */
+export const MADE = 'record';
+
 /** What the engine itself publishes when it is not a message that starts the work. */
 export const RECORD_MOVED = 'record_moved';
 export const HOUR_CAME = 'hour_came';
@@ -66,30 +69,107 @@ const RecordStart = z.object({
 const Start = z.discriminatedUnion('on', [RecordStart, Time]);
 export type Start = z.infer<typeof Start>;
 
-export const Attribution = z.object({
+/** Nobody: the engine does it as soon as it is woken. */
+const Auto = z.object({ kind: z.literal('auto'), id: z.literal('auto').default('auto') });
+export const Holder = z.discriminatedUnion('kind', [...Someone.options, Auto]);
+
+const Key = z.string().max(40);
+/** Where a value comes from. A field is read on the record the step starts from. */
+export const From = z.union([
+  /** Or, with `by`, on what this link leads to. */
+  z.strictObject({ read: Key, by: Key.optional() }),
+  /** In a result that woke it. */
+  z.strictObject({ said: Key, fact: Slug }),
+  /** In the line it is made for. */
+  z.strictObject({ column: Key }),
+  /** The record itself: a link that leads to it. */
+  z.strictObject({ self: z.literal(true) }),
+  /** So many days from the day it is. */
+  z.strictObject({ day: z.number().int().min(-3660).max(3660) }),
+  z.strictObject({
+    value: z.union([
+      z.string().max(2000),
+      z.number(),
+      z.boolean(),
+      z.array(z.string().max(500)).max(60),
+    ]),
+  }),
+]);
+export type From = z.infer<typeof From>;
+
+const doing = {
+  values: z.record(Key, From),
+  /** Who answers for it: told when it does not go through, and asked before when `agree` is said. */
+  who: z.string().min(1).max(80),
+  agree: z.boolean().default(false),
+};
+/** What a step does by itself in the base. */
+export const Does = z.discriminatedUnion('kind', [
+  z.object({
+    ...doing,
+    kind: z.literal('make'),
+    model: z.uuid(),
+    /** One for each line, of the record or of what a link leads to. */
+    each: z
+      .object({ lines: Key, by: Key.optional(), where: z.array(Condition).max(5).default([]) })
+      .optional(),
+    /** Each time it is woken. Without it, once for one record. */
+    again: z.boolean().default(false),
+  }),
+  z.object({
+    ...doing,
+    kind: z.literal('change'),
+    /** What this link leads to, instead of the record itself. */
+    by: Key.optional(),
+  }),
+]);
+export type Does = z.infer<typeof Does>;
+
+/** What a result must hold to wake it. */
+const When = Condition.extend({ fact: Slug });
+/** How long it waits: from the moment it is woken, or from a date of the record, before or after. */
+export const After = z
+  .object({
+    n: z.number().int().min(-3660).max(3660),
+    unit: z.enum(['hour', 'day']),
+    from: Key.optional(),
+  })
+  .refine((a) => a.from !== undefined || a.n > 0, 'nothing to wait for');
+export type After = z.infer<typeof After>;
+
+const Shape = z.object({
   name: z.string().trim().min(1).max(80),
   /** What must be done, and when it is well done. */
-  purpose: z.string().trim().min(1).max(4000),
-  holder: Someone,
+  purpose: z.string().trim().max(4000).default(''),
+  holder: Holder,
+  /** What it does when nobody holds it. */
+  does: Does.optional(),
   /** When, never who. What happens in a matter, or what starts one. */
   wake: z
     .object({
       facts: z.array(Slug).max(8).default([]),
       mode: z.enum(['any', 'all']).default('any'),
       start: Start.optional(),
+      when: z.array(When).max(10).default([]),
+      after: After.optional(),
     })
     .refine((w) => w.facts.length > 0 || !!w.start, 'nothing wakes it'),
   result: z.object({
     fact: Slug,
     /** How people call it, when the short name is not enough. */
     title: z.string().trim().max(60).default(''),
-    fields: Fields.min(1),
+    /** A step that nobody holds gives the record it made or changed. */
+    fields: Fields,
     /** A person reads it, corrects it and accepts it before it wakes anyone. */
     review: z.boolean().default(false),
   }),
   /** Narrows or widens the agent's own rights for this attribution. */
   rights: Rights.default({}),
 });
+export const Attribution = Shape.refine(
+  (a) => (a.holder.kind === 'auto') === !!a.does,
+  'who does it, or what is done',
+).refine((a) => !!a.does || (a.purpose.length > 0 && a.result.fields.length > 0), 'incomplete');
 export type Attribution = z.infer<typeof Attribution>;
 
 /** What one wants to reach. With numbers, how far it is can be shown. */
@@ -148,7 +228,7 @@ export const latest = <F extends FactRef>(facts: F[]): Map<string, F> => {
 
 /** What wakes an attribution when `name` has just been published; undefined when it still waits. */
 export function wakeUp(
-  wake: Attribution['wake'],
+  wake: Pick<Attribution['wake'], 'facts' | 'mode'>,
   name: string,
   facts: FactRef[],
 ): FactRef[] | undefined {

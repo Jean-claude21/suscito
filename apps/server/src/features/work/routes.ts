@@ -181,9 +181,10 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
   });
   co.post('/attributions', may('manage'), async (c) => {
     const input = (await json(c)) as Parameters<typeof work.saveAttribution>[1];
-    const holder = input.definition?.holder;
-    if (holder?.kind === 'person') {
-      const role = await companies.role(c.get('company'), holder.id).catch(() => null);
+    const { holder, does } = input.definition ?? {};
+    const person = holder?.kind === 'person' ? holder.id : does?.who;
+    if (person !== undefined) {
+      const role = await companies.role(c.get('company'), String(person)).catch(() => null);
       if (!role || role === 'reader') throw new KeteError('bad_holder', 400);
     }
     const { team, role } = read(

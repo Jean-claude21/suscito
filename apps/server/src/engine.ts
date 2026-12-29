@@ -283,6 +283,16 @@ export function createEngine(options: EngineOptions) {
 
   /** An agent lives by the clock of whoever it belongs to. */
   async function personOf(tx: Scoped, { kind, id }: Actor): Promise<string> {
+    if (kind === 'system') {
+      // A step of the company: whoever answers for it.
+      const { rows } = await tx.query<{ who: string | null }>(
+        `select v.definition #>> '{does,who}' as who from attributions a
+         join attribution_versions v on v.attribution_id = a.id and v.version = a.version
+         where a.id::text = $1`,
+        [id],
+      );
+      return rows[0]?.who ?? id;
+    }
     if (kind !== 'agent') return id;
     const { rows } = await tx.query<{ owner: string }>(
       'select owner from agents where id::text = $1',
@@ -424,6 +434,8 @@ export function createEngine(options: EngineOptions) {
         const next = await inSpace(db, space, (tx) => work.ring(tx, attribution));
         if (next) plan(next.getTime() - Date.now());
       });
+    for (const { space, run } of left.waited)
+      aside('step', () => inSpace(db, space, (tx) => work.goAhead(tx, run)));
     for (const { space, briefing } of left.briefings)
       aside('briefing', async () => {
         const next = await inSpace(db, space, (tx) => work.ringBriefing(tx, briefing));

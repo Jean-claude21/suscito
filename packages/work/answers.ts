@@ -31,6 +31,7 @@ export function createAnswers({
   runs,
   restart,
   publish,
+  agreed,
   skip,
   moved,
   definitionOf,
@@ -174,6 +175,17 @@ export function createAnswers({
         if (given.do === 'accept') {
           if (!run?.attribution) throw new KeteError('bad_answer', 400);
           const { result } = await definitionOf(tx, run.attribution, run.attributionVersion!);
+          if (asked.body.step) {
+            const step = asked.body.fields as Parameters<typeof checked>[0];
+            const corrected = checked(step, {
+              ...(asked.body.values as Values),
+              ...given.values,
+            });
+            // What they emptied stays empty.
+            const all = Object.fromEntries(step.map((f) => [f.key, corrected[f.key] ?? null]));
+            await close();
+            return agreed(tx, run, all as unknown as Values);
+          }
           const values = checked(result.fields, {
             ...((asked.body.values as Values | undefined) ?? {}),
             ...given.values,
@@ -185,7 +197,11 @@ export function createAnswers({
           await publish(tx, { case: run.case, name: result.fact, values, by, run: run.id });
           return;
         }
-        if (given.do === 'refuse') {
+        if (given.do === 'refuse' && asked.body.step) {
+          await tx.query(`update runs set state = 'skipped', ended_at = now() where id = $1`, [
+            run!.id,
+          ]);
+        } else if (given.do === 'refuse') {
           // Someone who holds an attribution does it; only an agent's work can be sent back.
           if (!run?.agent || !text) throw new KeteError('bad_answer', 400);
           await redone('Your result was sent back');
