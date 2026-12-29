@@ -47,10 +47,10 @@ export function ThreadRoom({ story, id }: { story: Story; id: string }) {
   const fresh = useRef<string | null>(undefined);
   if (fresh.current === undefined && data && !isFetching)
     fresh.current = firstNew(data.messages, seen, me.id);
-  const tell = useDo<void>((path) => call('POST', `${path}/cases/${talk.id}/messages/${id}/seen`), {
-    quiet: true,
-    then: ['case'],
-  });
+  const tell = useDo<void>(
+    (path) => call('POST', `${path}/cases/${talk.id}/messages/${id}/seen`, { to: last }),
+    { quiet: true, then: ['case'] },
+  );
   useEffect(() => {
     if (seeing || seen === undefined || seen === null || seen >= last) return;
     const look = () => document.visibilityState === 'visible' && tell.mutate();

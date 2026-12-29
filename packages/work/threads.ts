@@ -45,12 +45,18 @@ export async function followersOf(
   return rows.flatMap(({ who }) => (members.some((m) => m.id === who) ? [who] : []));
 }
 /** Someone read it to the end. Tells whether that was new. */
-export async function threadSeen(tx: Scoped, thread: string, who: string): Promise<boolean> {
+export async function threadSeen(
+  tx: Scoped,
+  thread: string,
+  who: string,
+  to?: number,
+): Promise<boolean> {
   const { rowCount } = await tx.query(
     `update followed f set seen = m.last
-     from (select max(position) as last from messages where thread = $1) m
+     from (select max(position) as last from messages
+       where thread = $1 and ($3::bigint is null or position <= $3)) m
      where f.thread = $1 and f.who = $2 and m.last > f.seen`,
-    [thread, who],
+    [thread, who, to ?? null],
   );
   return !!rowCount;
 }

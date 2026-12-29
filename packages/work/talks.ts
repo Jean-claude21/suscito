@@ -177,12 +177,19 @@ export async function leaveTalk(tx: Scoped, id: string, who: string): Promise<vo
 }
 
 /** Someone read it to the end. Tells whether that was new. */
-export async function markSeen(tx: Scoped, id: string, who: string): Promise<boolean> {
+export async function markSeen(
+  tx: Scoped,
+  id: string,
+  who: string,
+  /** The last one they had before their eyes. Left out, all of them. */
+  to?: number,
+): Promise<boolean> {
   const { rowCount } = await tx.query(
     `update talk_members t set seen = m.last
-     from (select max(position) as last from messages where case_id = $1 and thread is null) m
+     from (select max(position) as last from messages
+       where case_id = $1 and thread is null and ($3::bigint is null or position <= $3)) m
      where t.case_id = $1 and t.id = $2 and m.last > t.seen`,
-    [id, who],
+    [id, who, to ?? null],
   );
   return !!rowCount;
 }

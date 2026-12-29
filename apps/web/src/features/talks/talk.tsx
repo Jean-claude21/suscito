@@ -36,7 +36,9 @@ function useSeen(story: Story | undefined, me: string | undefined) {
   const id = story?.case.id;
   const last = story?.messages.at(-1)?.position ?? 0;
   const read = story?.case.members.find((m) => m.id === me)?.seen;
-  const tell = useDo<void>((path) => call('POST', `${path}/cases/${id}/seen`), { quiet: true });
+  const tell = useDo<void>((path) => call('POST', `${path}/cases/${id}/seen`, { to: last }), {
+    quiet: true,
+  });
   useEffect(() => {
     if (read === undefined || read >= last) return;
     const look = () => document.visibilityState === 'visible' && tell.mutate();
