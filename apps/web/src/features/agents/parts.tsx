@@ -22,8 +22,11 @@ const level = ({ page }: Shown) => (page ? 'h2' : 'h3') as 'h2' | 'h3';
 export function Now({
   agents,
   talk,
+  quiet,
   ...as
 }: Shown & {
+  /** Said when nothing moves. Otherwise the part is not there. */
+  quiet?: string;
   agents: string[];
   /** The conversation on the screen: it already says what happens in it. */
   talk?: string | undefined;
@@ -36,7 +39,12 @@ export function Now({
   const moving = (cases.data?.pages[0] ?? []).filter(
     (c) => c.working > 0 && c.id !== talk && !asked.some((r) => r.case === c.id),
   );
-  if (!asked.length && !moving.length) return null;
+  if (!asked.length && !moving.length)
+    return quiet ? (
+      <Part title={t('right_now')} level={level(as)}>
+        <p className="tx">{quiet}</p>
+      </Part>
+    ) : null;
   return (
     <Part title={t('right_now')} level={level(as)}>
       <div className="lines">

@@ -80,18 +80,19 @@ test('2, 3 and 7. beside it: what it knows, given and changed without leaving', 
   await box.getByRole('button', { name: 'Ajouter', exact: true }).click();
   await about.getByRole('button', { name: /^Trier/ }).waitFor();
 
-  await about.getByRole('button', { name: /^Sa façon de travailler/ }).click();
-  await box.getByRole('textbox').fill('Toujours tutoyer.');
-  await box.getByRole('button', { name: 'Enregistrer' }).click();
-  await box.waitFor({ state: 'detached' });
-  await about.getByText('Toujours tutoyer.').waitFor();
-  await about.getByRole('button', { name: /^Ce qu’il peut faire/ }).click();
+  // How it works and how far it goes: on its sheet, one gesture away, and one back.
+  await about.getByRole('link', { name: 'Voir sa fiche' }).click();
+  await page.getByRole('button', { name: 'Écrire ses consignes' }).click();
+  await page.getByRole('textbox', { name: 'Mission' }).fill('Toujours tutoyer.');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await page.getByRole('button', { name: 'Changer ce qu’il peut faire' }).click();
   await box
     .getByRole('group', { name: 'Envoyer un e-mail' })
     .getByRole('button', { name: 'Jamais' })
     .click();
   await box.getByRole('button', { name: 'Enregistrer' }).click();
-  await about.getByText(/jamais/).waitFor();
+  await page.getByRole('definition').filter({ hasText: 'Jamais' }).waitFor();
+  await page.getByRole('button', { name: 'Discussion', exact: true }).click();
   const { agents } = (await ada.get(`${c.api}/work`)).body;
   const { definition } = agents.find(
     (a: { definition: { name: string } }) => a.definition.name === 'Nora',

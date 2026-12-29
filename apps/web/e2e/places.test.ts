@@ -38,8 +38,8 @@ describe('where agents think', () => {
     if (shots) await page.screenshot({ path: `${shots}/places-asleep.png` });
 
     const { agents } = (await lea.get(`${api}/work`)).body;
-    await page.goto(`${s.world.url}${at}/agents/${agents[0].id}`);
-    await page.getByRole('button', { name: /^Où il pense/ }).click();
+    await page.goto(`${s.world.url}${at}/agents/${agents[0].id}?show=sheet`);
+    await page.getByRole('button', { name: 'Changer où il pense' }).click();
     await page.getByRole('combobox', { name: /^Machine/ }).selectOption({ label: 'Sandbox' });
     await page.getByRole('combobox', { name: /^Abonnement/ }).selectOption({ label: 'Codex' });
     if (shots) {
@@ -52,8 +52,9 @@ describe('where agents think', () => {
     await page.getByRole('button', { name: 'Retirer Sandbox' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Retirer', exact: true }).click();
     await page.getByRole('button', { name: 'Préparer une sandbox' }).waitFor();
-    await page.goto(`${s.world.url}${at}/agents/${agents[0].id}`);
-    await page.getByRole('button', { name: /^Où il pense.*Machine retirée/ }).click();
+    await page.goto(`${s.world.url}${at}/agents/${agents[0].id}?show=sheet`);
+    await page.getByText('Machine retirée').waitFor();
+    await page.getByRole('button', { name: 'Changer où il pense' }).click();
     await page.getByText('Cet agent attend : sa machine a été retirée.').waitFor();
     expect(s.complaints.splice(0)).toEqual([]);
   });

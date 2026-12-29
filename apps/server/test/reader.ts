@@ -2,15 +2,29 @@ import type { Reader } from '../src/platform/reader.ts';
 
 /**
  * Reads in this very process: `for:` what an agent was given calls it, `hello` is for no one. Two of
- * them, and a person chooses.
+ * them, and a person chooses. Asked to write, it says again what it was told.
  */
 export function fakeReader() {
   const state = { down: false, slow: 0, read: 0 };
   const reader: Reader = {
-    async read({ read }) {
+    async read({ read, shape }) {
       state.read++;
       if (state.slow) await new Promise((ok) => setTimeout(ok, state.slow));
       if (state.down) throw new Error('down');
+      const asked = Object.keys((shape as { properties: object }).properties);
+      const last = read.split('\n').at(-1)!;
+      if (asked.includes('mission')) {
+        const now = read.split('# Its instructions now\n')[1]?.split('\n\n# What')[0];
+        return {
+          mission: [now, last].filter(Boolean).join('\n\n'),
+          steps: '1. Read the message\n2. Answer it',
+          done: '- The person has an answer',
+          never: '- Promise a date',
+          examples: '',
+        };
+      }
+      if (asked.includes('about'))
+        return { name: last.slice(0, 40), about: `When: ${last}`, text: `1. ${last}` };
       const said = read.split('# The message to sort')[1]!.toLowerCase();
       const [here, elsewhere] = read.split('# People of')[0]!.split('# Agents elsewhere');
       const codes = (part: string) =>

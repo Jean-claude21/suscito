@@ -96,6 +96,7 @@ export const legalFr: LegalTexts = {
         '- Neon garde la base, à Francfort. Contabo fait tourner l’application et garde les fichiers joints, en Allemagne. Resend achemine les e-mails, et reçoit ceux que l’on écrit à l’adresse de votre entreprise si vous en créez une. Si vous reliez un salon de votre messagerie, le titre et le début de ce qui vous attend y sont envoyés.',
         '- Google transforme votre voix en mots, parle pour l’agent, lit un message à voix haute et résume un appel, seulement quand vous appelez un agent, dictez, envoyez un vocal ou écoutez un message. Le son passe par notre serveur sans y être gardé, sauf un vocal que vous envoyez : il reste dans la discussion jusqu’à ce que vous le supprimiez ; ce que l’agent sait et lit pendant l’appel est envoyé à ce service. Les mots dits restent dans la discussion, comme si vous les aviez écrits.',
         '- Google lit aussi, dans une discussion à plusieurs où il y a un agent, les messages qui ne nomment personne : il dit à quel agent ils s’adressent. Il reçoit le message, les six précédents, les noms des participants et ce que chaque agent sait faire. Il ne reçoit rien d’une discussion à deux, ni entre personnes seulement.',
+        '- Google rédige les consignes d’un agent ou une compétence, seulement quand vous le demandez en une phrase. Il reçoit cette phrase et, pour un agent, son nom, son rôle, la mission de ses équipes et ses consignes déjà écrites.',
         '- Le fournisseur de votre abonnement d’IA : quand un agent travaille, le contenu du dossier passe par votre machine et par ce service, sous votre propre compte chez lui.',
         '- Les services que vous reliez vous-même : ils reçoivent ce qu’un agent leur demande ou y écrit, en votre nom.',
         '- Les assistants que vous laissez entrer vous-même : ils reçoivent ce qu’ils lisent ici en votre nom, dans la limite que vous avez choisie.',
@@ -156,7 +157,7 @@ export const legalFr: LegalTexts = {
       ],
       [
         'Sous-traitants',
-        'Neon, Inc. (base, Francfort), Contabo GmbH (serveur et fichiers, Allemagne), Resend, Inc. (e-mails), Google (voix des appels, des vocaux et de la dictée, lecture à voix haute, résumé des appels, si on s’en sert ; choix de l’agent qui répond dans une discussion à plusieurs). Un changement est annoncé sur cette page, avec une nouvelle date.',
+        'Neon, Inc. (base, Francfort), Contabo GmbH (serveur et fichiers, Allemagne), Resend, Inc. (e-mails), Google (voix des appels, des vocaux et de la dictée, lecture à voix haute, résumé des appels, si on s’en sert ; choix de l’agent qui répond dans une discussion à plusieurs ; rédaction de consignes et de compétences, à la demande). Un changement est annoncé sur cette page, avec une nouvelle date.',
         'Le fournisseur de votre abonnement d’IA n’est pas un sous-traitant de Kete : vous l’utilisez sous votre propre compte.',
       ],
       ['Une question, un contrôle', 'contact@kete.digital'],

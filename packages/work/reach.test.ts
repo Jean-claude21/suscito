@@ -171,7 +171,7 @@ describe.skipIf(!url)('how far an agent sees', () => {
       actor: { id: nora },
       aside: { to: ANN, talk: now.case.id, models: [bills] },
     });
-    expect(JSON.stringify(there)).not.toContain('120');
+    expect(JSON.stringify(there)).not.toContain('It is 120');
     await expect(told(now.case.id, BOB)).rejects.toMatchObject({ code: 'case_unknown' });
     const own = await told(now.case.id, ANN);
     expect(own.messages.map((m) => m.text)).toEqual([

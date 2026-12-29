@@ -214,6 +214,61 @@ describe.skipIf(!url)('outside tools', () => {
     expect((await ada.delete(`${home.path}/tools/${body.connection}`)).status).toBe(204);
   });
 
+  test('041. given to an agent or to its team, and how far for each, within the limit of a tool', async () => {
+    const there = await service('open');
+    const { body } = await connect(ada, { url: there.url, name: 'Notes' });
+    const at = `${home.path}/tools/${body.connection}`;
+    const put = (who: Person, path: string, given: object = {}) =>
+      world.call(who.jar, 'PUT', `${at}/${path}`, given);
+    const nora = `agent:${home.nora.id}`;
+    // What every agent has is not taken from one.
+    expect((await ada.delete(`${at}/on/${nora}`)).body.error.code).toBe('for_every_agent');
+    await patch(ada, body.connection, { shared: true, agents: [] });
+    const read = { connection: body.connection, tool: 'list_notes', input: {} };
+    const write = (text: string) => ({ ...read, tool: 'add_note', input: { text } });
+    const answer = async (input: object) =>
+      (await answered(await say(ada, 'use_tool', input))).text as string;
+    expect(await answer(read)).toContain('no such');
+    expect((await put(bob, `on/${nora}`)).status).toBe(403);
+    expect((await put(ada, 'on/person:x')).status).toBe(400);
+    await put(ada, `on/${nora}`);
+    expect((await put(ada, `on/${nora}`)).body.agents).toEqual([home.nora.id]);
+    expect(await answer(read)).toContain('Buy paper');
+
+    // Through its team, and no longer once it has left.
+    expect((await ada.delete(`${at}/on/${nora}`)).body.agents).toEqual([]);
+    const team = (
+      await ada.post(`${home.path}/teams`, {
+        definition: { name: 'Notes', members: [{ kind: 'agent', id: home.nora.id }] },
+      })
+    ).body;
+    await put(ada, `on/team:${team.id}`);
+    expect(await answer(read)).toContain('Buy paper');
+    await ada.delete(`${home.path}/teams/${team.id}`);
+    expect(await answer(read)).toContain('no such');
+    await put(ada, `on/${nora}`);
+
+    // How far: alone, then never, then as usual; a limit on the tool itself is never passed.
+    const mode = (reads: string, writes: string) =>
+      put(ada, `modes/${home.nora.id}`, { mode: { reads, writes } });
+    expect((await put(bob, `modes/${home.nora.id}`, { mode: null })).status).toBe(403);
+    expect((await mode('alone', 'often')).status).toBe(400);
+    await mode('alone', 'alone');
+    expect(await answer(write('By itself'))).toContain('Kept as');
+    await patch(ada, body.connection, { rights: { add_note: 'never' } });
+    expect(await answer(write('Closed'))).toContain('no such');
+    await patch(ada, body.connection, { rights: { add_note: 'alone' } });
+    await mode('ask', 'never');
+    expect(await answer(write('Closed'))).toContain('no such');
+    await say(ada, 'use_tool', read);
+    const [ask] = await waiting(ada);
+    expect(ask.body.values.tool).toBe('list_notes');
+    await ada.post(`${home.path}/requests/${ask.id}`, { do: 'refuse' });
+    expect((await put(ada, `modes/${home.nora.id}`, { mode: null })).body.modes).toEqual({});
+    expect(there.wrote).toEqual(['By itself']);
+    await ada.delete(at);
+  });
+
   test('016. in a trial, a service is read for real, and never written to', async () => {
     const there = await service('open');
     const { body } = await connect(ada, { url: there.url, name: 'Notes' });

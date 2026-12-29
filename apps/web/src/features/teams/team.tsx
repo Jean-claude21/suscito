@@ -18,6 +18,7 @@ import { Face, useTeam } from '../../shared/team.tsx';
 import { Held, Lately, Made, Now } from '../agents/index.ts';
 import { Documents } from '../files/index.ts';
 import { Skills } from '../skills/index.ts';
+import { Tools } from '../tools/index.ts';
 import { PlaceTalk } from '../talks/index.ts';
 import { TeamBoards } from '../views/index.ts';
 import { TeamForm, useTeamSave } from './form.tsx';
@@ -198,6 +199,7 @@ function One({ team, which }: { team: TeamJ; which: ReactNode }) {
               held={skills}
               help={t('team_skills_tip')}
             />
+            <Tools page to={{ kind: 'team', id: team.id, name }} />
             <Held
               page
               of={held.filter((a) => !roles.some((r) => r.id === a.role))}

@@ -1,17 +1,13 @@
-import { bare, Icon, type IconName, Part, Sure } from '@kete/ui';
-import { useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
-import { call, useCompany, useDo } from '../../shared/api.ts';
+import { Link } from '@tanstack/react-router';
+import { useCompany } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
-import { actionName, useTeam } from '../../shared/team.tsx';
+import { useTeam } from '../../shared/team.tsx';
 import { BriefingPart } from '../briefings/index.ts';
 import { Documents } from '../files/index.ts';
 import { MemoryPart } from '../memory/index.ts';
 import { Places } from './places.tsx';
 import { Skills } from '../skills/index.ts';
-import { ReviewPart } from '../review/index.ts';
-import { PROGRAMS } from '../machines/index.ts';
-import { AgentSetting, type AgentWho, type Setting, SETTING_TITLE } from './forms.tsx';
+import type { AgentWho } from './forms.tsx';
 import { Held, Lately, Made, Now } from './parts.tsx';
 
 /** Who an agent is, what it knows and what it does: beside the conversation, without leaving it. */
@@ -23,16 +19,23 @@ export function AgentAbout({
   /** The conversation it stands beside. */
   talk?: string | undefined;
 }) {
+  const { id: company } = useCompany();
   const { work } = useTeam();
   const { definition: d } = agent.agent;
   const teams = work!.teams.filter((x) => x.definition.members.some((m) => m.id === agent.id));
   return (
     <>
-      {d.role && (
-        <div className="who">
-          <p>{d.role}</p>
-        </div>
-      )}
+      <div className="who">
+        {d.role && <p>{d.role}</p>}
+        <Link
+          className="lnk"
+          to="/c/$company/agents/$agent"
+          params={{ company, agent: agent.id }}
+          search={{ show: 'sheet' }}
+        >
+          {t('see_sheet')}
+        </Link>
+      </div>
       <Places id={agent.id} />
       <Now agents={[agent.id]} talk={talk} />
       <BriefingPart agent={agent} />
@@ -49,95 +52,8 @@ export function AgentAbout({
       />
       <MemoryPart agent={agent} />
       <Held of={work!.attributions.filter((a) => a.definition.holder.id === agent.id)} />
-      <ReviewPart agent={agent} />
       <Made agents={[agent.id]} />
       <Lately agents={[agent.id]} kind="talk" />
-      <Settings agent={agent} />
     </>
-  );
-}
-
-function Settings({ agent }: { agent: AgentWho }) {
-  const { id: company, me, mayManage } = useCompany();
-  const { work, who } = useTeam();
-  const go = useNavigate();
-  const [open, setOpen] = useState<Setting | null>(null);
-  const [removing, remove] = useState(false);
-  const gone = useDo<void>((path) => call('DELETE', `${path}/agents/${agent.id}`), {
-    then: ['work'],
-  });
-  const { role, instructions, rights, access, thinks } = agent.agent.definition;
-  const mine = agent.agent.owner === me.id;
-  const place = me.machines.find((m) => m.id === thinks.place)?.name;
-  const program = thinks.program && (PROGRAMS[thinks.program]?.name ?? thinks.program);
-  const lines: [Setting, IconName, string][] = [
-    ['identity', 'pen', role || agent.name],
-    ['way', 'file', bare(instructions) || t('nothing_said')],
-    [
-      'rights',
-      'shield',
-      [
-        ...work!.actions.map((a) => [actionName(a.name), t(`right_${rights[a.name] ?? 'ask'}`)]),
-        [t('nav_base'), t(`level_${access.level}`)],
-      ]
-        .map(([what, how]) => `${what} : ${how!.toLowerCase()}`)
-        .join(' · '),
-    ],
-    [
-      'thinks',
-      'brain',
-      thinks.place && !place
-        ? t('machine_removed')
-        : [place ?? t('any_machine'), program].filter(Boolean).join(' · '),
-    ],
-  ];
-  return (
-    <Part title={t('settings')}>
-      <div className="lines">
-        {lines.map(([which, icon, said]) =>
-          which === 'thinks' && !mine ? (
-            <div key={which} className="line">
-              <Icon name={icon} />
-              <span>
-                <b>{t(SETTING_TITLE[which])}</b>
-                <i>
-                  {t('thinks_with', { name: who(agent.agent.owner)?.name ?? t('someone_gone') })}
-                </i>
-              </span>
-            </div>
-          ) : (
-            <button key={which} type="button" className="line" onClick={() => setOpen(which)}>
-              <Icon name={icon} />
-              <span>
-                <b>{t(SETTING_TITLE[which])}</b>
-                <i>{said}</i>
-              </span>
-            </button>
-          ),
-        )}
-        {mayManage && (
-          <button type="button" className="line" onClick={() => remove(true)}>
-            <Icon name="trash" />
-            <span>
-              <b>{t('delete')}</b>
-            </span>
-          </button>
-        )}
-      </div>
-      {open && <AgentSetting agent={agent} which={open} onClose={() => setOpen(null)} />}
-      {removing && (
-        <Sure
-          title={t('delete_agent', { name: agent.name })}
-          text={t('delete_agent_tip')}
-          action={t('delete')}
-          onClose={() => remove(false)}
-          onYes={() =>
-            gone.mutate(undefined, {
-              onSuccess: () => void go({ to: '/c/$company/today', params: { company } }),
-            })
-          }
-        />
-      )}
-    </Part>
   );
 }

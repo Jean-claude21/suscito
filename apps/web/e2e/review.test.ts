@@ -37,34 +37,22 @@ afterAll(async () => {
 test('7. how an agent does is read on its page, then beside the others', async () => {
   const say = (text: string) =>
     ada.post(`${c.api}/talks`, { with: [{ kind: 'agent', id: nora.id }], text });
-  const page = await s.open(`${c.at}/agents/${nora.id}`, { as: ada });
-  await page.getByText('Attributions').first().waitFor();
+  const page = await s.open(`${c.at}/agents/${nora.id}?show=activity`, { as: ada });
   // Before it has worked, there is nothing to say.
-  expect(await page.getByRole('heading', { name: 'Bilan' }).count()).toBe(0);
+  await page.getByText('Aucun passage sur cette période.').waitFor();
+  await page.getByText('Rien. Il dort jusqu’à ce qu’un message').waitFor();
   await say('Bonjour');
   await until(async () => (await read())?.passes === 1);
-  // Beside a conversation, the agent is one gesture away.
-  await page.goto(`${s.world.url}${c.at}/agents/${nora.id}`);
-  await page.getByRole('complementary').getByRole('button', { name: 'Nora' }).click();
-  await page.getByRole('button', { name: /^Voir le bilan.*1 passage,/ }).waitFor();
   // What follows comes by itself, on the open page.
+  await page.getByRole('figure', { name: 'Jour par jour' }).waitFor();
   await say('Encore');
   await until(async () => (await read())?.passes === 2);
   // The program of the trial says what it consumed.
   expect(await read()).toMatchObject({ tokens: 2400, counted: 2 });
-  const line = page.getByRole('button', { name: /^Voir le bilan.*2 passages/ });
-  await line.waitFor();
-  await shot(page, 'panel');
-  await line.focus();
-  await page.keyboard.press('Enter');
-  const box = page.getByRole('dialog', { name: `Bilan de ${nora.definition.name}` });
-  await box.getByRole('figure', { name: 'Jour par jour' }).waitFor();
-  await box.getByText(/2,4\s?k/).waitFor();
-  await shot(page, 'review');
-  await box.getByRole('button', { name: '90 jours' }).click();
-  await box.getByRole('figure', { name: 'Jour par jour' }).waitFor();
-  await page.keyboard.press('Escape');
-  await box.waitFor({ state: 'detached' });
+  await page.getByText(/2,4\s?k/).waitFor();
+  await shot(page, 'activity');
+  await page.getByRole('button', { name: '90 jours' }).click();
+  await page.getByRole('figure', { name: 'Jour par jour' }).waitFor();
 
   await page.goto(`${s.world.url}${c.at}/administration?show=agents`);
   const table = page.getByRole('region', { name: /Comment travaillent/ });

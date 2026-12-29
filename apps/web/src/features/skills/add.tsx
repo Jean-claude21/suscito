@@ -15,7 +15,7 @@ import {
 import { Came, type Draft, Holders, SkillFields } from './fields.tsx';
 import { asOne, fromDrop, fromInput, type Picked } from './folder.ts';
 
-type Way = 'write' | 'bring' | 'here';
+type Way = 'write' | 'say' | 'bring' | 'here';
 type From = { sent: { name: string; bytes: Blob } } | { link: string };
 
 /** A skill for an agent or a team: written here, brought from elsewhere, or already in the company. */
@@ -31,10 +31,11 @@ export function AddSkill({
   onOpen(id: string): void;
   onClose(): void;
 }) {
-  const { path } = useCompany();
+  const { path, me } = useCompany();
   const { data: skills } = useSkills();
   const others = (skills ?? []).filter((s) => !held.includes(s.id) && !s.everyone);
   const [way, setWay] = useState<Way>('write');
+  const [said, setSaid] = useState('');
   const [draft, setDraft] = useState<Draft>({ name: '', about: '', text: '' });
   const [came, setCame] = useState<(ReadSkill & { origin: string | null }) | null>(null);
   const [holders, setHolders] = useState<Holder[]>([to]);
@@ -50,32 +51,41 @@ export function AddSkill({
     },
     { then: ['skills', 'work'], quiet: true },
   );
-  const writing = way === 'write' || !!came;
+  /** Written from a sentence: read again as if it came from elsewhere. */
+  const [told, setTold] = useState(false);
+  const read = !!came || told;
+  const writing = way === 'write' || read;
+  const again = () => {
+    setCame(null);
+    setTold(false);
+    setDraft({ name: '', about: '', text: '' });
+  };
   return (
     <Editing
       wide
       may
-      title={t(came ? 'skill_reread' : 'add_skill')}
+      title={t(read ? 'skill_reread' : 'add_skill')}
       action={t('skill_add')}
       idle={!writing}
       ready={holders.length > 0}
       onClose={onClose}
       onSave={() => save.mutateAsync()}
-      {...(came && {
+      {...(read && {
         end: (
-          <Button kind="gh" className="end" onClick={() => setCame(null)}>
-            {t('skill_other')}
+          <Button kind="gh" className="end" onClick={again}>
+            {t(told ? 'skill_say_again' : 'skill_other')}
           </Button>
         ),
       })}
     >
-      {!came && (
+      {!read && (
         <Seg<Way>
           name={t('skill_ways')}
           value={way}
           onChange={setWay}
           options={[
             ['write', t('skill_write')],
+            ...(me.sorts ? [['say', t('skill_say')] as [Way, string]] : []),
             ['bring', t('skill_bring')],
             ...(others.length ? [['here', t('skill_here')] as [Way, string]] : []),
           ]}
@@ -83,7 +93,7 @@ export function AddSkill({
       )}
       {writing && (
         <>
-          {came && <p className="tx">{t('skill_reread_tip')}</p>}
+          {read && <p className="tx">{t('skill_reread_tip')}</p>}
           <SkillFields value={draft} onChange={setDraft} />
           {came && (
             <Came
@@ -95,6 +105,16 @@ export function AddSkill({
           )}
           <Holders value={holders} onChange={setHolders} />
         </>
+      )}
+      {!writing && way === 'say' && (
+        <Say
+          said={said}
+          onSay={setSaid}
+          onDraft={(next) => {
+            setDraft(next);
+            setTold(true);
+          }}
+        />
       )}
       {!writing && way === 'bring' && (
         <Bring
@@ -121,6 +141,49 @@ export function AddSkill({
         </div>
       )}
     </Editing>
+  );
+}
+
+/** One says what must be known in a sentence. What is written of it is read before it is given. */
+function Say({
+  said,
+  onSay,
+  onDraft,
+}: {
+  said: string;
+  onSay(said: string): void;
+  onDraft(draft: Draft): void;
+}) {
+  const write = useDo<void, Draft>(
+    (path) => call('POST', `${path}/drafts`, { what: 'skill', said }),
+    { quiet: true },
+  );
+  const short = said.trim().length < 3;
+  return (
+    <>
+      <Field label={t('skill_say_what')} help={t('skill_say_tip')}>
+        <textarea
+          className="inp"
+          rows={3}
+          maxLength={2000}
+          placeholder={t('skill_say_ex')}
+          value={said}
+          disabled={write.isPending}
+          onChange={(e) => onSay(e.target.value)}
+        />
+      </Field>
+      <FormError error={write.error} />
+      <div className="row">
+        <Button
+          kind="pri"
+          busy={write.isPending}
+          disabled={short}
+          onClick={() => write.mutate(undefined, { onSuccess: onDraft })}
+        >
+          {t(write.isPending ? 'drafting' : 'draft_it')}
+        </Button>
+      </div>
+    </>
   );
 }
 

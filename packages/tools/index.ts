@@ -7,6 +7,8 @@ export {
   type Connections,
   createConnections,
   rightOn,
+  type ToolHolder,
+  type ToolMode,
   type ToolRight,
   type ToolUse,
 } from './connections.ts';

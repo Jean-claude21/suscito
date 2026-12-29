@@ -84,3 +84,163 @@
   min-height: min(380px, 46vh);
   line-height: 1.6;
 }
+/* A head that holds the faces of a page: on a phone, they go below the name. */
+@media (max-width: 860px) {
+  .ch:has(> .seg) {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    padding-block: 10px;
+  }
+  .ch:has(> .seg) > span:not(.hu, .bdg, .sev) {
+    flex: 1 1 120px;
+  }
+  .ch > .seg {
+    order: 9;
+    flex: 1 0 100%;
+  }
+  .ch > .seg > * {
+    flex: 1;
+    justify-content: center;
+    text-align: center;
+  }
+}
+/* The sheet of an agent */
+.agp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 34px 48px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 28px 72px;
+  align-items: start;
+}
+.agp-top {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.agp-top > div {
+  min-width: 0;
+}
+.agp-top p {
+  max-width: 68ch;
+  color: var(--t2);
+}
+.agp-main,
+.agp-side,
+.agp-act {
+  display: grid;
+  gap: 36px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.agp-act {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 28px 28px 72px;
+}
+.agp-way {
+  max-width: 72ch;
+}
+.agp-way :is(h1, h2, h3) {
+  font-size: 14px;
+}
+.agp-none {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  max-width: 60ch;
+  color: var(--t2);
+}
+dl.lims {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+}
+.lims > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 0;
+}
+.lims dt {
+  color: var(--t2);
+}
+.lims dd {
+  margin: 0;
+  font-weight: 550;
+}
+/* Writing how it works */
+.way-ed {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 3fr);
+  gap: 24px 40px;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 22px 28px 72px;
+  align-items: start;
+}
+.way-ed > header {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.way-w {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.way-say {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border-radius: var(--r3);
+  background: var(--sec);
+}
+.sayit {
+  display: flex;
+  gap: 8px;
+}
+.sayit .inp {
+  flex: 1;
+  min-width: 0;
+}
+.way-r {
+  position: sticky;
+  top: 22px;
+  max-height: calc(100dvh - 130px);
+  overflow: auto;
+}
+.way-r > h3 {
+  margin-bottom: 14px;
+  color: var(--t3);
+}
+.way-r :is(h1, h2) {
+  font-size: 14px;
+}
+@media (max-width: 1100px) {
+  .agp,
+  .way-ed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .way-r {
+    position: static;
+    max-height: none;
+    padding-top: 24px;
+    border-top: 1px solid var(--b1);
+  }
+}
+@media (max-width: 860px) {
+  .agp,
+  .agp-act,
+  .way-ed {
+    padding: 18px 16px 56px;
+  }
+  .sayit {
+    flex-direction: column;
+  }
+}
