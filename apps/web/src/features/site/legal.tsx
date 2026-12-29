@@ -4,8 +4,8 @@ import { LEGAL, type LegalPage, PublicFrame } from './frame.tsx';
 import { legalEn } from './legal.en.ts';
 import { legalFr } from './legal.fr.ts';
 
-/** The same date as `TERMS` on the server: a new one is accepted again by everyone. */
-export const UPDATED = '2026-12-28';
+/** The last change. `TERMS`, on the server, moves only when the conditions do: everyone accepts them again. */
+export const UPDATED = '2026-12-29';
 /** Paragraphs; a line that starts with a dash belongs to a list. */
 export type LegalTexts = Record<
   LegalPage,
