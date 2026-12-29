@@ -28,7 +28,7 @@ describe.skipIf(!url)('skills', () => {
     { id: 'f2', name: 'labels.py', program: true },
   ]);
   const [space, other] = [randomUUID(), randomUUID()];
-  const here = <T>(f: (tx: Scoped) => Promise<T>, at = space) => inSpace(db, at, f);
+  const here = <T>(f: (tx: Scoped) => Promise<T>, at: string = space) => inSpace(db, at, f);
   const coded = (code: string) => expect.objectContaining({ code });
   const old = (at: string, table: string, name: string, skills: object[], gone = false) =>
     here(
