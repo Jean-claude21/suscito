@@ -18,8 +18,11 @@ import { complete, Filter, live, ModelForm, RecordForm, RecordPanel } from '../b
 import { Closed } from '../rights/index.ts';
 import { useMay } from '../../shared/rights.ts';
 import { PartName } from './part-name.tsx';
-import { everyRecord, partOf, shapeIcon } from './fits.ts';
+import { everyRecord, inSight, partOf, shapeIcon } from './fits.ts';
 import { ListAndRecord } from './lines.tsx';
+import { MyLook, seenWith, turned, useLook } from './my-look.tsx';
+import { KeepQuick, type On, QuickBar, type QuickJ, useKeep, useQuick } from './quick.tsx';
+import { Cut, Said } from './said.tsx';
 import { Settings } from './settings.tsx';
 import { Shape } from './shape.tsx';
 
@@ -31,13 +34,13 @@ export interface InBase {
   record?: string;
   /** Only this part of the chart. */
   part?: string | null;
-  /** A list, looked at as a table. */
-  as?: 'table';
+  /** Looked at otherwise than it was made. */
+  as?: 'table' | 'list';
+  /** Only those at this step; null, at none. */
+  step?: string | null;
+  /** Only what this filter kept at hand shows. */
+  quick?: string;
 }
-
-/** Among many tabs, the one open is never out of the screen. */
-const inSight = (e: HTMLElement | null) =>
-  e?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
 /** A model by itself, whatever the applications: every record, and every view of it. */
 export function ModelPage() {
@@ -65,12 +68,14 @@ interface Seen {
   /** Shown while no view is asked for; or the first view, when there is nothing else. */
   start?: View | undefined;
   /** Where a view made here is kept at hand. */
-  on?: { app: string; page: string };
+  on?: On;
+  /** Filters this place keeps for everyone. */
+  quick?: QuickJ[] | undefined;
   head(acts: ReactNode): ReactNode;
 }
 /** The view the address asks for, whole. */
 export function ModelView(props: Seen) {
-  const { view, as } = useSearch({ strict: false }) as InBase;
+  const { view } = useSearch({ strict: false }) as InBase;
   const views = useViews();
   if (views.error) return <Problem error={views.error} retry={() => void views.refetch()} />;
   if (!views.data) return <Loading />;
@@ -81,15 +86,7 @@ export function ModelView(props: Seen) {
   // One reached by a link stands among the others while it is open.
   const shown = kept && !its.includes(kept) ? [...its, kept] : its;
   // Another view begins with nothing half changed.
-  return (
-    <Shown
-      key={`${props.model.id}:${view ?? ''}`}
-      {...props}
-      start={props.start && (as ? { ...props.start, shape: as } : props.start)}
-      tabs={shown}
-      kept={kept}
-    />
-  );
+  return <Shown key={`${props.model.id}:${view ?? ''}`} {...props} tabs={shown} kept={kept} />;
 }
 
 function Shown({
@@ -98,11 +95,12 @@ function Shown({
   kept,
   start,
   on,
+  quick: atHand = [],
   head,
 }: Omit<Seen, 'views'> & { tabs: KeptViewJ[]; kept: KeptViewJ | undefined }) {
   const { path, me, mayWork, mayManage } = useCompany();
   const may = useMay();
-  const { view: asked, record, part, as } = useSearch({ strict: false }) as InBase;
+  const { view: asked, record, part, as, step, quick } = useSearch({ strict: false }) as InBase;
   const go = useNavigate();
   const [draft, setDraft] = useState<View | null>(null);
   const [own, setOwn] = useState(kept?.private ?? false);
@@ -112,8 +110,11 @@ function Shown({
   const [text, setText] = useState('');
   const [adding, add] = useState(false);
   const [shaping, shape] = useState(false);
+  const [looking, look] = useState(false);
+  const [keeping, keepIt] = useState(false);
   const fields = live(model);
   const view = draft ?? kept?.view ?? start ?? everyRecord(model.id);
+  const my = useLook(kept ? `view:${kept.id}` : on ? `page:${on.page}` : `model:${model.id}`);
   const mine = !!kept && (kept.owner === me.id || mayManage);
   const search = (next: InBase, replace = false) =>
     void go({ to: '.', search: next as never, replace });
@@ -121,6 +122,8 @@ function Shown({
     ...(asked ? { view: asked } : {}),
     ...(part !== undefined ? { part } : {}),
     ...(as ? { as } : {}),
+    ...(step !== undefined ? { step } : {}),
+    ...(quick ? { quick } : {}),
   };
   const save = useDo<{ id?: string; expect?: number }, KeptViewJ>(
     (p, which) =>
@@ -150,19 +153,37 @@ function Shown({
 
   const cut = view.parts[0];
   const cutField = fields.find((f) => f.key === cut?.by);
-  const looked: View = {
+  const inPart = part !== undefined && !!cutField;
+  const base: View = {
     ...view,
-    ...(part !== undefined && cutField ? { shape: 'table' as const } : {}),
+    shape: as ?? (inPart ? 'table' : view.shape),
     where: [
       ...view.where.filter(complete),
-      ...(part !== undefined && cutField ? partOf(cutField, part, cut?.step) : []),
+      ...(inPart ? partOf(cutField, part, cut?.step) : []),
       ...(text.trim() ? [{ field: 'title', is: 'contains' as const, value: text.trim() }] : []),
     ],
   };
+  // While its settings are open, it is seen as it will be for everyone.
+  const sifted = useQuick(base, model, fields, atHand, { step, quick } as InBase);
+  const liked = setting ? base : seenWith(base, my.look, fields);
+  const looked: View = { ...liked, where: [...base.where, ...sifted.where] };
   const conditions = view.where.length;
+  const already = JSON.stringify((kept?.view ?? start)?.where ?? []);
+  const added = view.where.filter((c) => complete(c) && !already.includes(JSON.stringify(c)));
+  const keepAll = useKeep(on ?? { app: '', page: '' });
+  const drop = (gone: QuickJ) => {
+    const left = atHand.filter((q) => q.id !== gone.id);
+    keepAll.mutate(left, {
+      onSuccess: () => {
+        search(rest(here, 'quick'), true);
+        tell(t('quick_dropped', { name: gone.name }), () => keepAll.mutate(atHand));
+      },
+      onError: (error) => tell(error),
+    });
+  };
   const startNew = () => {
     save.reset();
-    setDraft({ ...view, name: '' });
+    setDraft({ ...seenWith(view, my.look, fields), name: '' });
     setOwn(false);
     settle('new');
   };
@@ -185,6 +206,7 @@ function Shown({
     search({ ...here, record: id }, !!record);
   };
   const beside = looked.shape === 'list';
+  const counted = view.shape === 'chart' || view.shape === 'number';
   const said = (
     <Said
       {...{ draft, kept, model, filtering }}
@@ -208,6 +230,9 @@ function Shown({
               </Button>
             )}
             <Button onClick={startNew}>{t('keep_as_view')}</Button>
+            {on && mayManage && added.length > 0 && (
+              <Button onClick={() => keepIt(true)}>{t('keep_as_quick')}</Button>
+            )}
             <Button kind="gh" onClick={() => setDraft(null)}>
               {t('undo')}
             </Button>
@@ -215,21 +240,21 @@ function Shown({
         )
       }
       part={
-        part !== undefined &&
-        cutField && (
-          <p className="cut">
-            <span>
-              <PartName field={cutField} part={part} step={cut?.step} />
-            </span>
-            <Button icon="left" onClick={() => search(asked ? { view: asked } : {})}>
-              {t('back_to_chart')}
-            </Button>
-          </p>
+        (inPart || (as && counted)) && (
+          <Cut
+            name={
+              inPart ? <PartName field={cutField} part={part} step={cut?.step} /> : kept?.view.name
+            }
+            back={counted ? t(`back_to_${view.shape as 'chart' | 'number'}`) : t('back')}
+            onBack={() => search(asked ? { view: asked } : {})}
+          />
         )
       }
     />
   );
   const props = { view: looked, model, opened: record, onOpen: open };
+  const tabbed = tabs.length + (start ? 1 : 0) > 1;
+  const arranges = ['list', 'table', 'columns', 'gallery'].includes(looked.shape);
   return (
     <>
       {head(
@@ -250,19 +275,19 @@ function Shown({
               value={text}
               onChange={(e) => setText(e.target.value)}
             />
-            {tabs.length + (start ? 1 : 0) > 1 && (
+            {tabbed && (
               <nav className="vtabs tabs" aria-label={t('views')}>
                 {start && tab(undefined, t('every_record'), start.shape)}
                 {tabs.map((v) => tab(v.id, v.view.name, v.view.shape, v.private))}
               </nav>
             )}
-            {start && !kept && (start.shape === 'list' || as) && (
+            {(as || (start && !kept && start.shape === 'list')) && (
               <Seg
                 small
                 name={t('way_to_look')}
-                value={as ?? 'list'}
+                value={beside ? 'list' : 'table'}
                 onChange={(next) =>
-                  search(next === 'table' ? { ...here, as: next } : rest(here, 'as'), true)
+                  search(next === view.shape ? rest(here, 'as') : { ...here, as: next }, true)
                 }
                 options={[
                   ['list', t('shape_list')],
@@ -273,10 +298,13 @@ function Shown({
             <Button
               icon="filter"
               aria-expanded={filtering}
+              aria-label={conditions ? t('filter_n', { n: conditions }) : t('filter')}
               className={conditions ? 'has' : ''}
               onClick={() => filter(!filtering)}
             >
-              {conditions ? t('filter_n', { n: conditions }) : t('filter')}
+              <span className="flt">
+                {conditions ? t('filter_n', { n: conditions }) : t('filter')}
+              </span>
             </Button>
             <Menu
               name={t('more_on', { name: model.name })}
@@ -298,6 +326,18 @@ function Shown({
                 ...(mayManage
                   ? [{ icon: 'pen' as const, text: t('its_fields'), onClick: () => shape(true) }]
                   : []),
+                ...(arranges
+                  ? [{ icon: 'columns' as const, text: t('my_look'), onClick: () => look(true) }]
+                  : []),
+                ...(sifted.own && mayManage
+                  ? [
+                      {
+                        icon: 'x' as const,
+                        text: t('drop_quick', { name: sifted.own.name }),
+                        onClick: () => drop(sifted.own!),
+                      },
+                    ]
+                  : []),
                 {
                   icon: 'download',
                   text: t('export'),
@@ -306,7 +346,19 @@ function Shown({
               ]}
             />
           </div>
-          {beside ? (
+          {(sifted.waiting || sifted.steps.length + sifted.all.length > 0) && (
+            <div className="vbar under1">
+              <QuickBar
+                quicks={sifted}
+                onAsk={(next) =>
+                  search({ ...rest(rest(rest(here, 'step'), 'quick'), 'record'), ...next }, true)
+                }
+              />
+            </div>
+          )}
+          {my.waiting ? (
+            <Loading />
+          ) : beside ? (
             <ListAndRecord {...props} onClose={() => search(here, true)}>
               {said}
             </ListAndRecord>
@@ -316,11 +368,9 @@ function Shown({
                 {said}
                 <Shape
                   {...props}
-                  onOrder={(order) => change({ ...view, order })}
+                  onOrder={(order) => my.set(turned(my.look, order))}
                   onPart={(key) =>
-                    key === undefined
-                      ? change({ ...view, shape: 'table' })
-                      : search({ ...here, part: key })
+                    search({ ...here, ...(key === undefined ? { as: 'list' } : { part: key }) })
                   }
                 />
               </div>
@@ -367,6 +417,28 @@ function Shown({
           onDone={(id) => search({ ...here, record: id })}
         />
       )}
+      {looking && (
+        <MyLook
+          view={base}
+          look={my.look}
+          fields={fields}
+          onChange={my.set}
+          onClose={() => look(false)}
+        />
+      )}
+      {keeping && on && (
+        <KeepQuick
+          on={on}
+          kept={atHand}
+          where={added}
+          onClose={() => keepIt(false)}
+          onDone={(id) => {
+            keepIt(false);
+            setDraft(null);
+            search({ ...rest(here, 'record'), quick: id }, true);
+          }}
+        />
+      )}
       {shaping && (
         <ModelForm model={model} onClose={() => shape(false)} onDone={() => shape(false)} />
       )}
@@ -378,41 +450,4 @@ function rest(all: InBase, less: keyof InBase): InBase {
   const next = { ...all };
   delete next[less];
   return next;
-}
-
-/** What is to be known before the records: the filter, what changed, what is missing. */
-function Said({
-  filtering,
-  filter,
-  part,
-  unsaved,
-  kept,
-  draft,
-  model,
-  told,
-}: {
-  filtering: boolean;
-  filter: ReactNode;
-  part: ReactNode;
-  unsaved: ReactNode;
-  kept: KeptViewJ | undefined;
-  draft: View | null;
-  model: ModelJ;
-  told: boolean;
-}) {
-  const lost = kept?.lost && !draft;
-  if (!filtering && !part && !unsaved && !lost && !(told && model.description)) return null;
-  return (
-    <div className="vsaid">
-      {filtering && filter}
-      {part}
-      {lost && (
-        <p className="note" role="status">
-          {t('view_lost')}
-        </p>
-      )}
-      {unsaved}
-      {told && model.description && <p className="tx">{model.description}</p>}
-    </div>
-  );
 }

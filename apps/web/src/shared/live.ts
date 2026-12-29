@@ -25,6 +25,7 @@ const MOVES: Record<string, string[]> = {
   files: ['files'],
   base: ['models', 'records', 'record', 'changes', 'views', 'files', 'blocks', 'rights'],
   views: ['views', 'boards', 'menu'],
+  looks: ['looks'],
   lessons: ['lessons'],
   skills: ['skills'],
 };

@@ -102,12 +102,15 @@ const inTalk = (search: { [key: string]: unknown }): InTalk => {
 const inBase = (search: { [key: string]: unknown }): InBase => {
   const [view, record] = [text(search.view), text(search.record)];
   // A part named `true` or `2026` is read by the address as something else than a text.
-  const { part } = search;
+  const { part, step, as } = search;
+  const quick = text(search.quick);
   return {
     ...(view ? { view } : {}),
     ...(record ? { record } : {}),
     ...(part === undefined ? {} : { part: part === null ? null : String(part) }),
-    ...(search.as === 'table' ? { as: 'table' as const } : {}),
+    ...(step === undefined ? {} : { step: step === null ? null : String(step) }),
+    ...(quick ? { quick } : {}),
+    ...(as === 'table' || as === 'list' ? { as } : {}),
   };
 };
 

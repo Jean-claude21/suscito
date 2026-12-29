@@ -99,7 +99,8 @@ describe('views', () => {
     await other.getByText('Cette vue n’existe plus, ou elle est privée.').waitFor();
 
     // Changed, then left as it was.
-    await again.getByRole('button', { name: 'Titre' }).click();
+    await again.getByRole('button', { name: /^\d+ filtre/ }).click();
+    await again.getByRole('button', { name: 'Ajouter une condition' }).click();
     await again.getByText('Cette vue a changé.').waitFor();
     await again.getByRole('button', { name: 'Annuler' }).click();
     await again.getByText('Cette vue a changé.').waitFor({ state: 'detached' });
@@ -112,7 +113,8 @@ describe('views', () => {
 
   it('1. another member uses a shared view and keeps changes as their own', async () => {
     const page = await s.open(show('À relire'), { as: bruno });
-    await page.getByRole('button', { name: 'Titre' }).click();
+    await page.getByRole('button', { name: /^\d+ filtre/ }).click();
+    await page.getByRole('button', { name: 'Ajouter une condition' }).click();
     await page.getByText('Cette vue a changé.').waitFor();
     expect(await page.getByRole('button', { name: 'Enregistrer', exact: true }).count()).toBe(0);
     await page.getByRole('button', { name: 'Garder comme nouvelle vue' }).waitFor();

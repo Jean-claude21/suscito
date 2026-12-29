@@ -8,7 +8,8 @@ export interface Order {
   by: string;
   down: boolean;
 }
-const sorts = (f: Field) =>
+/** Whether records can be put in the order of this field. */
+export const sorts = (f: Field) =>
   !['link', 'file', 'who', 'lines'].includes(f.kind) &&
   !('multiple' in f && f.multiple) &&
   !(f.kind === 'text' && f.long);

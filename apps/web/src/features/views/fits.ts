@@ -38,6 +38,9 @@ export function partOf(field: Field, key: string | null, step?: Step): Condition
   if ('multiple' in field && field.multiple) return [{ field: field.key, is: 'any', value: [key] }];
   return [{ field: field.key, is: 'equal', value: key }];
 }
+/** Among many side by side, the one chosen is never out of the screen. */
+export const inSight = (e: HTMLElement | null) =>
+  e?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 /** What a record says when it is in a column. */
 export const inColumn = (field: Field, key: string) =>
   key === '' ? null : field.kind === 'checkbox' ? key === 'true' : key;

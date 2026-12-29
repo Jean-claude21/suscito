@@ -6,6 +6,7 @@ import type { ModelJ } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { live } from '../base/index.ts';
 import { fits, lacks, SHAPES, shaped } from './fits.ts';
+import { SortBy } from './my-look.tsx';
 import { shownFields } from './shape.tsx';
 
 const STEPS: Step[] = ['day', 'week', 'month', 'quarter', 'year'];
@@ -237,6 +238,9 @@ export function Settings({
                 </label>
               ))}
           </fieldset>
+        )}
+        {['list', 'table', 'columns', 'gallery'].includes(view.shape) && (
+          <SortBy fields={fields} order={view.order} onChange={(order) => set({ order })} />
         )}
         <div className="fd">
           <span>{t('for_whom')}</span>

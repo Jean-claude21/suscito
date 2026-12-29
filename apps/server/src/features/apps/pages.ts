@@ -50,7 +50,9 @@ export async function holdApp(tx: Scoped, id: string): Promise<AppRow> {
 
 /** What there is to look at, for who asks. */
 async function sight(tx: Scoped, { base, views }: Engine, access: Access) {
-  const models = new Set((await base.models(tx, access)).map((m) => m.id));
+  const models = new Map(
+    (await base.models(tx, access)).map((m) => [m.id, new Set(live(m).map((f) => f.key))]),
+  );
   const boards = new Map((await openBoards(tx, views, access)).map((b) => [b.id, b]));
   const kept = new Map((await views.list(tx, access)).map((v) => [v.id, v.view.model]));
   const shown = (p: Page): string[] =>
@@ -60,7 +62,16 @@ async function sight(tx: Scoped, { base, views }: Engine, access: Access) {
   const open = (p: Page) => (p.model ? models.has(p.model) : boards.has(p.board ?? ''));
   return {
     open,
-    page: (p: Page): Page => ({ ...p, views: p.views.filter((v) => kept.has(v)) }),
+    page: (p: Page): Page => ({
+      ...p,
+      views: p.views.filter((v) => kept.has(v)),
+      // One that reads a field that is gone, or that is not for them, is not offered.
+      ...(p.quick && {
+        quick: p.quick.filter((q) =>
+          q.where.every((c) => [c.field, c.than].every((f) => !f || models.get(p.model!)?.has(f))),
+        ),
+      }),
+    }),
     modelsOf: (pages: Page[]) => [...new Set(pages.filter(open).flatMap(shown))],
   };
 }

@@ -39,7 +39,7 @@ import { Face, useTeam } from '../../shared/team.tsx';
 import { useMay } from '../../shared/rights.ts';
 import { live, Shown, useUndo } from '../base/index.ts';
 import { inColumn, partOf } from './fits.ts';
-import { AsLines } from './lines.tsx';
+import { AsLines, Foot } from './lines.tsx';
 
 export interface ShapeProps {
   view: View;
@@ -165,6 +165,7 @@ function AsList({ view, model, onOpen, onOrder, opened, small }: ShapeProps) {
           opened={opened}
         />
       )}
+      {!small && <Foot view={view} model={model} />}
       {list.hasNextPage && (
         <Button busy={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
           {t('more_rows')}

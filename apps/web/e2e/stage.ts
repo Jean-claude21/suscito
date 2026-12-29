@@ -20,7 +20,7 @@ export const written = (box: Locator) =>
 
 /** What one does more rarely with a list stands behind one button. */
 export async function gesture(page: Page, name: string) {
-  await page.getByRole('button', { name: /^(Autres gestes sur|More on)/ }).click();
+  await page.getByRole('button', { name: /^(Autres gestes sur|More about)/ }).click();
   await page.getByRole('menuitem', { name }).click();
 }
 

@@ -25,9 +25,11 @@ import {
   useModels,
   useViews,
 } from '../../shared/api.ts';
+import { useModelAddress } from '../../shared/apps.ts';
 import { t } from '../../i18n/index.ts';
 import { useTeam } from '../../shared/team.tsx';
 import { shapeIcon } from './fits.ts';
+import type { InBase } from './page.tsx';
 import { Shape } from './shape.tsx';
 
 type Saved = Pick<KeptBoardJ, 'name' | 'tiles' | 'about' | 'private'> &
@@ -316,6 +318,7 @@ export function Board({
 }
 
 function OneTile({ id }: { id: string }) {
+  const find = useModelAddress();
   const { id: company } = useCompany();
   const { data: views = [] } = useViews();
   const { data: models = [] } = useModels();
@@ -323,20 +326,18 @@ function OneTile({ id }: { id: string }) {
   const kept = views.find((v) => v.id === id);
   const model = models.find((m) => m.id === kept?.view.model);
   if (!kept || !model) return <p className="tx">{t('tile_unseen')}</p>;
-  const to = (search: { record?: string; part?: string | null }) =>
-    void go({
-      to: '/c/$company/base/$model',
-      params: { company, model: model.id },
-      search: { view: id, ...search },
-    });
+  // Straight to the page that shows it: the way back is then this board.
+  const at = find?.(model.id, id);
+  const { to, params } = at ?? {
+    to: '/c/$company/base/$model' as const,
+    params: { company, model: model.id },
+  };
+  const its = at && !at.view ? {} : { view: id };
+  const open = (search: InBase) => void go({ to, params, search: { ...its, ...search } } as never);
   return (
     <>
       <h3>
-        <Link
-          to="/c/$company/base/$model"
-          params={{ company, model: model.id }}
-          search={{ view: id }}
-        >
+        <Link to={to} params={params as never} search={its as never}>
           {kept.view.name}
         </Link>
       </h3>
@@ -344,8 +345,9 @@ function OneTile({ id }: { id: string }) {
         view={kept.view}
         model={model}
         small
-        onOpen={(record) => to({ record })}
-        onPart={(part) => to(part === undefined ? {} : { part })}
+        onOpen={(record) => open({ record })}
+        // A number has no part: all that it counts.
+        onPart={(part) => open(part === undefined ? { as: 'list' } : { part })}
       />
     </>
   );

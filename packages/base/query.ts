@@ -36,7 +36,7 @@ export type Asker = z.infer<typeof Asker>;
 const asked = {
   model: z.uuid(),
   /** All of them hold. */
-  where: z.array(Condition).max(20).default([]),
+  where: z.array(Condition).max(60).default([]),
   asker: Asker.default({}),
 };
 export const Query = z.object({

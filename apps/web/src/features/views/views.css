@@ -34,6 +34,59 @@
   font-weight: 550;
   white-space: nowrap;
 }
+/* What one looks for every day, with how many there are. */
+.sift {
+  display: flex;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.sift button {
+  flex: none;
+  min-height: 32px;
+  padding: 0 9px;
+  border-radius: var(--r2);
+  color: var(--t2);
+  white-space: nowrap;
+}
+.sift button:hover {
+  background: var(--sec);
+}
+.sift .on {
+  background: var(--soft);
+  color: var(--acc-ink);
+  font-weight: 600;
+}
+.sift .num {
+  margin-left: 2px;
+  color: var(--t3);
+  font-weight: 450;
+}
+.sift .on .num {
+  color: inherit;
+}
+.sift > i {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  margin: 7px;
+  background: var(--b2);
+}
+/* It keeps its place while its numbers come. */
+.under1 {
+  min-height: 47px;
+  padding-block: 7px;
+}
+.cols1 .line label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  min-height: 34px;
+}
 /* What is to be known before the records. */
 .vsaid {
   display: grid;
@@ -261,6 +314,16 @@
   .vtabs {
     order: 1;
     flex: 1 0 100%;
+  }
+  /* Its picture is enough where there is no room. */
+  .flt {
+    display: none;
+  }
+  .sift button {
+    min-height: 38px;
+  }
+  .sift > i {
+    margin-block: 10px;
   }
   .vtabs:empty {
     display: none;
