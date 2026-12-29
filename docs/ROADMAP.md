@@ -9,8 +9,10 @@
 
 Le 26 décembre 2026, l'ordre a changé : les modules génériques et la refonte sont passés devant.
 
-Le 28 décembre 2026, une maquette cliquable de tout le produit a été acceptée. Elle donne les phases 1 à 6
-ci-dessous. Les phases 1 et 2 sont en ligne ; la phase 3 est lancée ; les suivantes attendent l'accord de l'auteur.
+Le 28 décembre 2026, une maquette cliquable de tout le produit a été acceptée. Elle donne les phases
+ci-dessous. Le 29 décembre 2026, une phase « Objectifs et apprentissage » a été ajoutée avant l'entreprise complète, et
+les modèles d'entreprise à la fin de celle-ci ; rien n'a été retiré. Les specs déjà prévues gardent leur numéro.
+Les phases 1 à 3 sont en ligne ; la phase 4 est lancée, en commençant par sa maquette.
 
 ## P0 · Le moteur
 
@@ -141,26 +143,45 @@ pages et les projets de la suite.
 
 ## Phase 4 · Des applications solides
 
-| Spec               | Ce que cela apporte                                                                                               | État |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------- | ---- |
-| 043 pages          | Une application faite de pages qui ont un but : accueil, liste avec la fiche à côté, étapes, calendrier, planning | ⏳   |
-| 044 lists          | Filtres rapides avec leur nombre, tri, colonnes de chacun, chiffres qui ouvrent la liste qu'ils comptent          | ⏳   |
-| 045 in-and-out     | Importer un tableau sans doublon, exporter ce qui est montré, imprimer, selon les droits                          | ⏳   |
-| 046 documents      | Des documents PDF depuis une fiche : modèle, logo, couleur, taxes, envoi                                          | ⏳   |
-| 047 agent-in-pages | Un agent posé sur un bloc avec des tâches prêtes ; montrer un élément du doigt et demander                        | ⏳   |
+On ouvre une application comme on en ouvre une sur son téléphone : elle ne montre que ses pages. Ses tables et ses
+réglages sont derrière « Configurer ». La maquette vient d'abord ; le code attend qu'elle soit acceptée.
 
-## Phase 5 · Une entreprise complète
+| Spec               | Ce que cela apporte                                                                                                                                                       | État |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| 043 pages          | La liste des applications, que l'on ouvre une par une ; une application faite de pages qui ont un but : accueil, liste avec la fiche à côté, étapes, calendrier, planning | ⏳   |
+| 044 lists          | Filtres rapides avec leur nombre, tri, colonnes de chacun, chiffres qui ouvrent la liste qu'ils comptent                                                                  | ⏳   |
+| 045 in-and-out     | Importer un tableau sans doublon, exporter ce qui est montré, imprimer, selon les droits                                                                                  | ⏳   |
+| 046 documents      | Des documents PDF depuis une fiche : modèle, logo, couleur, taxes, envoi                                                                                                  | ⏳   |
+| 047 agent-in-pages | Un agent posé sur un bloc avec des tâches prêtes ; montrer un élément du doigt et demander                                                                                | ⏳   |
+
+À la fin de la phase 4, l'auteur commence à s'en servir pour sa propre activité, un peu chaque jour.
+
+## Phase 5 · Objectifs et apprentissage
+
+Une tâche peut être faite sans avoir servi. Trois questions restent séparées : est-ce fait, est-ce que cela a eu un
+effet, l'objectif est-il atteint ? Le moteur connaît « objectif », « mesure » et « pari », jamais un métier.
+
+| Spec                    | Ce que cela apporte                                                                                                                                                                                                                      | État |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| 054 measured-objectives | Un objectif avance seul, calculé depuis les fiches : le résultat voulu et le levier que l'on contrôle ; engagement ou ambition ; un garde-fou ; une personne qui en répond, et qui peut le discuter                                      | ⏳   |
+| 055 bets-and-review     | Un pari dit ce que l'on croit utile, avec son critère et la date de son bilan ; le verdict (a marché, n'a pas marché, trop tôt, on ne peut pas savoir), la décision, la leçon rendue aux agents ; la revue, avec un regard sur le dehors | ⏳   |
+
+Un agent propose un pari et attend l'accord ; il ne change ni l'objectif ni sa mesure. Le retour parle du travail, jamais
+de la valeur d'une personne : aucun classement.
+
+## Phase 6 · Une entreprise complète
 
 Des modèles à installer et à modifier, faits de données. Jamais du code propre à un métier.
 
-| Spec                      | Ce que cela apporte                                                                         | État |
-| ------------------------- | ------------------------------------------------------------------------------------------- | ---- |
-| 048 sales                 | Clients, contacts, affaires, suivi, catalogue, devis, factures, paiements en plusieurs fois | ⏳   |
-| 049 making-and-publishing | Commandes, planning, stock, contenus                                                        | ⏳   |
-| 050 mail                  | Les messages reçus, triés par les agents, la réponse préparée, l'envoi après accord         | ⏳   |
-| 051 relay-and-history     | Remplacer une personne absente, le journal de l'entreprise, revenir en arrière              | ⏳   |
+| Spec                      | Ce que cela apporte                                                                                                                                                              | État |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| 048 sales                 | Clients, contacts, affaires, suivi, catalogue, devis, factures, paiements en plusieurs fois                                                                                      | ⏳   |
+| 049 making-and-publishing | Commandes, planning, stock, contenus                                                                                                                                             | ⏳   |
+| 050 mail                  | Les messages reçus, triés par les agents, la réponse préparée, l'envoi après accord                                                                                              | ⏳   |
+| 051 relay-and-history     | Remplacer une personne absente, le journal de l'entreprise, revenir en arrière                                                                                                   | ⏳   |
+| 056 company-models        | Partir d'une forme d'entreprise : quelques questions, tout relire, installer, modifier. Travailler seul d'abord, puis un métier très différent, sans changer une ligne du moteur | ⏳   |
 
-## Phase 6 · Ouvrir
+## Phase 7 · Ouvrir
 
 | Spec           | Ce que cela apporte                                                                                                             | État |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---- |
