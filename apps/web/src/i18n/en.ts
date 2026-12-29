@@ -1728,6 +1728,7 @@ export const en: Record<keyof typeof fr, string> = {
   step_publish_result: 'Gives its result',
   step_list_files: 'Looks at the files',
   step_read_file: 'Reads a file',
+  step_read_more: 'Reads on',
   step_write_file: 'Writes a document',
   call_agent: 'Call {name}',
   call_with: 'Call with {name}',
