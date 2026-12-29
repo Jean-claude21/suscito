@@ -296,7 +296,8 @@ export function Record() {
   const wide = matchMedia('(min-width: 1180px)').matches;
   // The agent beside takes the place of what is said of it, until one asks for it.
   const { app } = useAppHere();
-  const beside = asked ?? (wide && !useAsking(app?.id) ? 'talk' : 'no');
+  const asking = useAsking(app?.id);
+  const beside = asked ?? (wide && !asking ? 'talk' : 'no');
   const show = (next: Beside) =>
     void go({
       to: '.',
