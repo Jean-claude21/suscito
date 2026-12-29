@@ -314,6 +314,23 @@
   background: var(--card);
   padding: 10px 8px 8px 12px;
 }
+.offers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.offers button {
+  min-height: 32px;
+  padding: 4px 11px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r2);
+  color: var(--acc-ink);
+  font-size: 13px;
+  text-align: left;
+}
+.offers button:hover {
+  background: var(--soft);
+}
 .box:focus-within {
   border-color: var(--acc-ink);
   box-shadow: 0 0 0 1px var(--acc-ink);

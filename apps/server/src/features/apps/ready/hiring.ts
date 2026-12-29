@@ -6,6 +6,18 @@ export const hiring = plain({
     about:
       'De la candidature à l’arrivée. Un agent résume chaque candidature ; une personne décide.',
     icon: 'users',
+    asks: [
+      [
+        'Comparer les candidatures',
+        'Compare ces candidatures : ce que chacune apporte, ce qui manque pour en juger. Ne choisis pas à ma place.',
+        0,
+      ],
+      [
+        'Préparer les questions',
+        'Propose cinq questions à poser à cette personne, d’après sa fiche.',
+        0,
+      ],
+    ],
     agent: { name: 'Alix', role: 'Résume les candidatures' },
     tables: [
       {
@@ -49,6 +61,14 @@ export const hiring = plain({
     name: 'Hiring',
     about: 'From application to first day. An agent sums up each application; a person decides.',
     icon: 'users',
+    asks: [
+      [
+        'Compare the applications',
+        'Compare these applications: what each one brings, what is missing to judge. Do not choose for me.',
+        0,
+      ],
+      ['Prepare the questions', 'Propose five questions to ask this person, from their record.', 0],
+    ],
     agent: { name: 'Alix', role: 'Sums up applications' },
     tables: [
       {

@@ -7,6 +7,13 @@ const TEXT = {
     app: 'Première boucle',
     aboutApp:
       'Un message arrive : un agent le comprend et range le contact, un autre prépare la réponse, que vous acceptez avant qu’elle parte.',
+    asks: [
+      {
+        name: 'Trouver qui rappeler',
+        say: 'À qui n’a-t-on rien répondu depuis longtemps ? Dis pourquoi, en une ligne chacun.',
+      },
+      { name: 'Écrire à quelqu’un', say: 'Prépare un message pour ce contact : ', wait: true },
+    ],
     home: 'Accueil',
     count: 'Contacts, au total',
     last: 'Derniers contacts',
@@ -39,6 +46,13 @@ const TEXT = {
     app: 'First loop',
     aboutApp:
       'A message arrives: one agent understands it and files the contact, another prepares the reply, which you accept before it leaves.',
+    asks: [
+      {
+        name: 'Find whom to call back',
+        say: 'Who has had no answer from us for a long time? Say why, one line each.',
+      },
+      { name: 'Write to someone', say: 'Prepare a message for this contact: ', wait: true },
+    ],
     home: 'Home',
     count: 'Contacts, in total',
     last: 'Latest contacts',
@@ -131,6 +145,7 @@ export function firstLoop(locale: 'fr' | 'en'): AppFileInput {
         },
       },
     ],
+    tasks: t.asks.map((ask, i) => ({ ...ask, id: part(51 + i), model: CONTACTS })),
     pages: [
       { id: part(41), name: t.home, aim: 'home', board: HOME },
       { id: part(42), name: t.model, aim: 'list', model: CONTACTS },

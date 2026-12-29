@@ -61,6 +61,8 @@ export function useQuick(
   const through = [...(field?.options ?? []), null].filter((s) => n.get(s) || s === at);
   return {
     where: [...inStep, ...(on?.where ?? [])],
+    /** The same, in words. */
+    said: [at === undefined ? '' : (at ?? t('not_filled')), on?.name].filter(Boolean).join(', '),
     /** Kept on this page by whoever manages it. */
     own: kept.find((q) => q.id === on?.id),
     waiting: (!!field && steps.isPending) || (all.length > 0 && counts.isPending),

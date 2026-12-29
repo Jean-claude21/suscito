@@ -27,7 +27,9 @@ import {
 } from '../../shared/api.ts';
 import { useModelAddress } from '../../shared/apps.ts';
 import { t } from '../../i18n/index.ts';
+import { pointed, viewPointed } from '../../shared/pointing.ts';
 import { useTeam } from '../../shared/team.tsx';
+import { BlockAsk } from '../asking/index.ts';
 import { shapeIcon } from './fits.ts';
 import type { InBase } from './page.tsx';
 import { Shape } from './shape.tsx';
@@ -252,7 +254,7 @@ export function Board({
       <div className="bviews">
         {tiles.map((tile, at) => (
           <article key={`${tile.view}:${at}`} className={`bview w${tile.width}`}>
-            <OneTile id={tile.view} />
+            <OneTile id={tile.view} quiet={arranging} />
             {arranging && (
               <div className="row arr">
                 <IconButton
@@ -317,7 +319,8 @@ export function Board({
   );
 }
 
-function OneTile({ id }: { id: string }) {
+/** `quiet`: it is being arranged, one asks nothing of it. */
+function OneTile({ id, quiet }: { id: string; quiet: boolean }) {
   const find = useModelAddress();
   const { id: company } = useCompany();
   const { data: views = [] } = useViews();
@@ -334,13 +337,17 @@ function OneTile({ id }: { id: string }) {
   };
   const its = at && !at.view ? {} : { view: id };
   const open = (search: InBase) => void go({ to, params, search: { ...its, ...search } } as never);
+  const shown = viewPointed(kept.view);
   return (
-    <>
-      <h3>
-        <Link to={to} params={params as never} search={its as never}>
-          {kept.view.name}
-        </Link>
-      </h3>
+    <div className="tile1" {...pointed(shown)}>
+      <header>
+        <h3>
+          <Link to={to} params={params as never} search={its as never}>
+            {kept.view.name}
+          </Link>
+        </h3>
+        {!quiet && <BlockAsk model={model.id} at={shown} />}
+      </header>
       <Shape
         view={kept.view}
         model={model}
@@ -349,7 +356,7 @@ function OneTile({ id }: { id: string }) {
         // A number has no part: all that it counts.
         onPart={(part) => open(part === undefined ? { as: 'list' } : { part })}
       />
-    </>
+    </div>
   );
 }
 

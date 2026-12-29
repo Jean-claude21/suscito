@@ -4,12 +4,13 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
 import { call, type CaseJ, useCompany, useDo, useSend } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
+import type { Shown } from '../../shared/pointing.ts';
 import { useTeam } from '../../shared/team.tsx';
 import { ChannelForm } from './channel-form.tsx';
 import { Choose } from './choose.tsx';
 import { useDictation } from '../calls/index.ts';
 import { useJoined } from './joined.tsx';
-import { kept } from './talk.tsx';
+import { type Held, kept } from './talk.tsx';
 
 /** Whom it is opened with: people, agents, or a team. */
 export type To =
@@ -25,6 +26,7 @@ export function NewRoom({
   empty,
   onOpen,
   present,
+  held,
 }: {
   /** Not said yet: one chooses first. */
   to: To | undefined;
@@ -32,13 +34,15 @@ export function NewRoom({
   empty: ReactNode;
   /** Those one may name. */
   present?: Present[];
+  /** It begins beside something else. */
+  held?: Held;
   onOpen(id: string): void;
 }) {
   const { mayWork } = useCompany();
   const send = useSend();
   const dictate = useDictation();
   const joined = useJoined();
-  const open = useDo<Leaving & { records: string[] }, CaseJ>(
+  const open = useDo<Leaving & { records: string[]; pointed?: Shown }, CaseJ>(
     (path, said) => call('POST', `${path}/talks`, { ...to, ...said }),
     { then: ['cases', 'work'] },
   );
@@ -53,6 +57,10 @@ export function NewRoom({
           : to.with.length === 1
             ? to.with[0]!.id
             : '';
+  const begin = joined.sending<Leaving & { pointed?: Shown }>((said) =>
+    open.mutateAsync(said).then((c) => onOpen(c.id)),
+  );
+  const leave = held ? held.sending(begin) : begin;
   return (
     <>
       <Conversation
@@ -61,18 +69,24 @@ export function NewRoom({
         composer={
           mayWork
             ? {
-                ...kept(`talk:new:${key}`),
+                ...kept(held?.draftKey ?? `talk:new:${key}`),
                 placeholder: !to
                   ? t('choose_first')
                   : 'record' in to
                     ? t('write_on_record')
                     : t('write_to', { name }),
                 busy: open.isPending || !to,
-                onSend: joined.sending((said: Leaving & { records: string[] }) =>
-                  open.mutateAsync(said).then((c) => onOpen(c.id)),
-                ),
-                adds: joined.adds,
-                things: joined.things,
+                onSend: leave,
+                adds: [...(held?.adds ?? []), ...joined.adds],
+                things: [...(held?.things ?? []), ...joined.things],
+                ...(held && {
+                  // Where a keyboard would cover the page, one reads first.
+                  autoFocus: matchMedia('(hover: hover)').matches,
+                  offers: held.offers.map((text) => ({
+                    text,
+                    onClick: () => void leave({ text, files: [] }).catch(() => {}),
+                  })),
+                }),
                 ...(present && { present }),
                 upload: send,
                 dictate,

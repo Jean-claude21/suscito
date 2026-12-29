@@ -1,6 +1,6 @@
 import type { Scoped } from '@kete/core';
 import { KeteError } from '@kete/core';
-import { calledBy, read, Someone, VoteInput } from '@kete/work';
+import { calledBy, Pointed, read, Someone, VoteInput } from '@kete/work';
 import { z } from 'zod';
 import {
   access,
@@ -15,6 +15,7 @@ import {
   me,
   type Services,
 } from '../../platform/http.ts';
+import { checkPointed } from './pointed.ts';
 
 const Attached = z.array(z.uuid()).max(10).default([]);
 /** Records joined to a message. */
@@ -26,6 +27,7 @@ interface More {
   thread?: string | undefined;
   vote?: VoteInput | undefined;
   records?: string[];
+  pointed?: Pointed | undefined;
   /** The one of its files that holds the voice it was said with. */
   spoken?: string | undefined;
 }
@@ -41,14 +43,23 @@ export function talkRoutes(co: App, { db, engine, companies, hub }: Services) {
     to: string,
     text: string,
     joined: string[],
-    { spoken, ...more }: More = {},
+    { spoken, pointed: shown, ...more }: More = {},
   ) {
     await mayAct(c, tx, to);
     // One joins only what one sees.
     for (const record of more.records ?? []) await base.get(tx, access(c), record);
     const bare = joined.length > 0;
     const voice = spoken ? await voiceOf(c, tx, spoken, joined) : undefined;
-    const said = await work.say(tx, { case: to, actor: me(c), text, bare, spoken: voice, ...more });
+    const pointed = shown && (await checkPointed(tx, base, access(c), { me: me(c).id }, shown));
+    const said = await work.say(tx, {
+      case: to,
+      actor: me(c),
+      text,
+      bare,
+      spoken: voice,
+      pointed,
+      ...more,
+    });
     await files.attach(tx, joined, [
       { kind: 'case', id: to },
       { kind: 'message', id: said.id },
@@ -83,19 +94,20 @@ export function talkRoutes(co: App, { db, engine, companies, hub }: Services) {
     group: z.boolean().optional(),
     text: z.string().max(40_000).default(''),
     records: Records,
+    pointed: Pointed.optional(),
     spoken: z.uuid().optional(),
   });
   co.post('/talks', may('work'), async (c) => {
     const body = await json(c);
     const input = read(Opened, body);
-    const { team, project, record, records, title, group, spoken } = input;
+    const { team, project, record, records, title, group, spoken, pointed } = input;
     const placed = !!(team || project || record);
     const joined = joinedTo(body);
     const said = input.text.trim();
     await companies.present(c.get('company'), input.with);
     const alone = !placed && !group && input.with.length === 1 && input.with[0]!.kind === 'agent';
-    if (alone && !input.call && !(said || joined.length || records.length))
-      throw new KeteError('empty_message');
+    const holds = !!(said || joined.length || records.length || pointed);
+    if (alone && !input.call && !holds) throw new KeteError('empty_message');
     return c.json(
       await here(c, async (tx) => {
         if (record) await base.get(tx, access(c), record);
@@ -104,7 +116,8 @@ export function talkRoutes(co: App, { db, engine, companies, hub }: Services) {
           (alone
             ? calledBy(said) ||
               (joined[0] ? (await files.get(tx, joined[0])).name : '') ||
-              (records[0] ? (await base.get(tx, access(c), records[0])).title : '')
+              (records[0] ? (await base.get(tx, access(c), records[0])).title : '') ||
+              (pointed?.label ?? '')
             : '');
         const talk = await work.open(
           tx,
@@ -116,8 +129,7 @@ export function talkRoutes(co: App, { db, engine, companies, hub }: Services) {
                 ? { by: me(c), project }
                 : { by: me(c), with: input.with, title: named, group },
         );
-        if (said || joined.length || records.length)
-          await say(c, tx, talk.id, said, joined, { records, spoken });
+        if (holds) await say(c, tx, talk.id, said, joined, { records, spoken, pointed });
         if (team || project) hub.tell(`company:${c.get('company')}`, 'work');
         return talk;
       }),
@@ -164,6 +176,7 @@ export function talkRoutes(co: App, { db, engine, companies, hub }: Services) {
     thread: z.uuid().optional(),
     vote: VoteInput.optional(),
     records: Records,
+    pointed: Pointed.optional(),
     spoken: z.uuid().optional(),
   });
   co.post('/cases/:id/say', may('work'), async (c) => {

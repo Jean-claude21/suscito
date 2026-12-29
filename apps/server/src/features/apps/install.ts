@@ -373,9 +373,14 @@ export async function install(
     views: views.map((v) => ids.get(v)!),
     ...(board && { board: ids.get(board)! }),
   }));
+  const tasks = app.tasks.map((task) => ({
+    ...task,
+    id: randomUUID(),
+    agent: task.agent && ids.get(task.agent)!,
+  }));
   const { rows } = await tx.query<{ id: string }>(
-    `insert into apps (space_id, name, about, icon, holder, made, pages, installed_by)
-     values (kete_space(), $1, $2, $3, $4, $5, $6, $7) returning id`,
+    `insert into apps (space_id, name, about, icon, holder, made, pages, tasks, installed_by)
+     values (kete_space(), $1, $2, $3, $4, $5, $6, $7, $8) returning id`,
     [
       app.name,
       app.about,
@@ -383,6 +388,7 @@ export async function install(
       app.holder ? ids.get(app.holder)! : null,
       JSON.stringify(made),
       JSON.stringify(pages),
+      JSON.stringify(tasks),
       by.id,
     ],
   );

@@ -31,11 +31,18 @@ export const Button = ({
 /** A button that is only an icon always says its name. */
 export const IconButton = ({
   icon,
+  face,
   name,
   small,
   className = '',
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { icon: IconName; name: string; small?: boolean }) => (
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  icon: IconName;
+  /** Someone, in the place of the icon. */
+  face?: ReactNode;
+  name: string;
+  small?: boolean;
+}) => (
   <button
     type="button"
     className={`ib ${small ? 'sm' : ''} ${className}`}
@@ -43,7 +50,7 @@ export const IconButton = ({
     title={name}
     {...rest}
   >
-    <Icon name={icon} size={small ? 14 : 16} />
+    {face ?? <Icon name={icon} size={small ? 14 : 16} />}
   </button>
 );
 

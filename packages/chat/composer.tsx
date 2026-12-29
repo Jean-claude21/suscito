@@ -71,6 +71,8 @@ export interface ComposerProps {
   adds?: Choice[] | undefined;
   /** What was added, until it leaves. */
   things?: Thing[];
+  /** Words ready to leave, one touch each. */
+  offers?: { text: string; onClick(): void }[];
   /** Something already said is being said better: one keeps it, or lets it go. */
   rewriting?: { onCancel(): void; /** It holds something else than words. */ bare: boolean };
   /** Takes files from elsewhere, as when they are dropped on the conversation. */
@@ -104,6 +106,7 @@ export function Composer({
   children,
   adds,
   things = NOTHING,
+  offers = [],
   rewriting,
   hand,
   autoFocus,
@@ -302,6 +305,15 @@ export function Composer({
             );
           })}
         </ul>
+      )}
+      {offers.length > 0 && (
+        <div className="offers">
+          {offers.map((o) => (
+            <button key={o.text} type="button" disabled={!!busy} onClick={o.onClick}>
+              {o.text}
+            </button>
+          ))}
+        </div>
       )}
       {full && (
         <p className="bad" role="alert">

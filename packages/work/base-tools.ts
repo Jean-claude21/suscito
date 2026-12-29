@@ -28,12 +28,12 @@ import type { Tool, ToolAnswer } from './tools.ts';
 const Search = z.object({ text: z.string().min(1).max(200) });
 const List = z.object({
   model: z.uuid(),
-  where: z.array(Condition).max(10).default([]),
+  where: z.array(Condition).max(40).default([]),
   after: z.string().max(2000).optional(),
 });
 const Count = z.object({
   model: z.uuid(),
-  where: z.array(Condition).max(10).default([]),
+  where: z.array(Condition).max(40).default([]),
   measure: Measure.default({ of: 'count' }),
   parts: z.array(Part).max(2).default([]),
 });

@@ -41,6 +41,7 @@ export {
 } from './sorting.ts';
 export type { Called, Route } from './waking.ts';
 export type { Named, TalkMember } from './talks.ts';
+export { Pointed, type PointedInput } from './pointed.ts';
 export { type Project, ProjectDefinition } from './projects.ts';
 export {
   type DocumentsOf,

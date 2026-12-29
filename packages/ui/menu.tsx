@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useId, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from 'react';
 import { IconButton } from './kit.tsx';
 import { Icon, type IconName } from './icons.tsx';
 
@@ -13,11 +13,14 @@ export interface Choice {
 /** Several gestures behind one button. It opens over the page: nothing around can cut it. */
 export function Menu({
   icon = 'more',
+  face,
   name,
   small,
   choices,
 }: {
   icon?: IconName;
+  /** In the place of the icon: whom it is about. */
+  face?: ReactNode;
   name: string;
   small?: boolean;
   choices: Choice[];
@@ -57,6 +60,7 @@ export function Menu({
       <IconButton
         small={!!small}
         icon={icon}
+        face={face}
         name={name}
         className={open ? 'on' : ''}
         popoverTarget={id}

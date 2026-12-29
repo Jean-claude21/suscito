@@ -243,6 +243,10 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-192 | 2026-12-29 | L'envoi d'un document est écrit avant de partir, avec le numéro donné par l'écran : un second clic retrouve le premier. Trente envois par heure et par personne.                                                                                                    |
 | D-193 | 2026-12-29 | Un agent ne joint à un e-mail que des fichiers qu'il peut lui-même ouvrir ici. Qui corrige l'e-mail peut en retirer, jamais en ajouter.                                                                                                                             |
 | D-194 | 2026-12-29 | Une lettre que la police n'a pas est dite, et l'envoi attend : jamais un carré vide dans un document au nom de l'entreprise.                                                                                                                                        |
+| D-195 | 2026-12-29 | Ce que l'on montre à un agent est une adresse (table, filtres, fiche, champ), jamais une copie. Le serveur la vérifie avec les droits de la personne ; l'agent relit la donnée avec les siens, au moment de répondre.                                               |
+| D-196 | 2026-12-29 | La page où l'on est part avec le premier message, puis seulement quand elle change. Cela se voit sous le message : rien ne part sans être dit.                                                                                                                      |
+| D-197 | 2026-12-29 | Une tâche prête est posée sur une table de l'application, pas sur un bloc : elle suit la table partout où elle est montrée. Elle commence une conversation neuve et écrit au nom de la personne.                                                                    |
+| D-198 | 2026-12-29 | Pendant que l'on montre, rien ne s'ouvre et rien ne change. La souris, le doigt et le clavier font la même chose ; Échap arrête.                                                                                                                                    |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 

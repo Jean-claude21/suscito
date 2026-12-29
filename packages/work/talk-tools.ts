@@ -4,6 +4,7 @@ import { schema } from './base-tools.ts';
 import { VoteInput } from './marks.ts';
 import type { Message } from './model.ts';
 import type { Current } from './passes.ts';
+import { tellPointed } from './pointed.ts';
 import { read } from './read.ts';
 import { isGroup } from './telling.ts';
 import type { ToolExtras } from './tools.ts';
@@ -71,6 +72,7 @@ export function tellMessage(m: Message, who: Name) {
       : {}),
     // Only which: read through the door, it goes to whoever may see it.
     ...(m.records.length ? { records_joined: m.records } : {}),
+    ...(m.pointed ? { looking_at: tellPointed(m.pointed) } : {}),
     ...(m.useful === null ? {} : { they_found_it: m.useful ? 'useful' : 'not useful' }),
     ...(m.piece ? { shown: m.piece } : {}),
     ...(m.pinned ? { pinned: true } : {}),

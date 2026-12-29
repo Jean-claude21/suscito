@@ -13,9 +13,17 @@ export function Panel<K extends string>({
   onTab,
   onClose,
   whole,
+  face,
+  acts,
+  className = '',
   children,
 }: {
   title: string;
+  /** Before the title: who it is. */
+  face?: ReactNode;
+  /** Beside what closes it. */
+  acts?: ReactNode;
+  className?: string;
   /** Several subjects in one place: their names stand where the title is. */
   tabs?: readonly (readonly [K, string])[];
   tab?: K;
@@ -33,7 +41,7 @@ export function Panel<K extends string>({
   return (
     <aside
       ref={box}
-      className="pan"
+      className={`pan ${className}`}
       tabIndex={-1}
       aria-labelledby={id}
       onKeyDown={(e) => {
@@ -44,6 +52,7 @@ export function Panel<K extends string>({
       }}
     >
       <header>
+        {face}
         <h2 id={id} className={tabs ? 'sr' : ''}>
           {title}
         </h2>
@@ -62,6 +71,7 @@ export function Panel<K extends string>({
             ))}
           </div>
         )}
+        {acts}
         <IconButton icon="x" name={t('close')} onClick={onClose} />
       </header>
       <div className={whole ? 'pan-all' : 'pan-in'}>{children}</div>

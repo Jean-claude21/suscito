@@ -1,7 +1,7 @@
 import type { Field } from '@kete/base';
 import { Icon } from '@kete/ui';
 import type { PointerEvent, ReactNode } from 'react';
-import { type Draw, held, type Row, TITLE } from './draw.ts';
+import { type Draw, held, named, type Row, TITLE } from './draw.ts';
 
 /** What is shown of a record in little: its name, then what was chosen, when it is filled. */
 export function Facts({ row, fields, draw }: { row: Row; fields: Field[]; draw: Draw }) {
@@ -42,6 +42,7 @@ export function Card({
 }) {
   return (
     <article
+      {...named(row)}
       className={`vw-card ${onGrab ? 'may' : ''} ${carried ? 'gone' : ''}`}
       onPointerDown={onGrab && ((e) => onGrab(e, row.id))}
       // The menu of a long press would take the place of the move.

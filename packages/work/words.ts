@@ -15,6 +15,7 @@ import {
   type Who,
 } from './talks.ts';
 import type { Piece } from '@kete/pieces';
+import type { Pointed } from './pointed.ts';
 import { looked } from './briefings.ts';
 import type { Current } from './passes.ts';
 import type { Waking } from './waking.ts';
@@ -109,13 +110,16 @@ export function createWords({
       vote?: VoteInput | undefined;
       /** Records joined to it: whoever says it may read them. */
       records?: string[] | undefined;
+      /** What they looked at when they wrote it: whoever says it sees it. */
+      pointed?: Pointed | undefined;
       /** It was said aloud: the voice is one of its files. */
       spoken?: Spoken | undefined;
       /** What an agent had written when it was stopped: it calls no one. */
       cut?: boolean;
     },
   ): Promise<Message> {
-    if (!input.text.trim() && !input.bare && !input.piece && !input.records?.length)
+    const { records = [], pointed } = input;
+    if (!input.text.trim() && !input.bare && !input.piece && !records.length && !pointed)
       throw new KeteError('empty_message');
     const held = await lockCase(tx, input.case);
     const { actor } = input;
@@ -129,8 +133,8 @@ export function createWords({
       throw new KeteError('cannot_publish', 403);
     const { rows } = await tx.query<Message>(
       `insert into messages (space_id, case_id, actor, text, run_id, piece, through, thread, vote, records,
-         spoken)
-       values (kete_space(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning ${MESSAGE}`,
+         spoken, pointed)
+       values (kete_space(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning ${MESSAGE}`,
       [
         held.id,
         json(input.actor),
@@ -140,8 +144,9 @@ export function createWords({
         input.through ?? null,
         thread,
         input.vote ? json(newVote(input.vote)) : null,
-        input.records ?? [],
+        records,
         input.spoken ? json(input.spoken) : null,
+        pointed ? json(pointed) : null,
       ],
     );
     if (held.kind === 'talk') {

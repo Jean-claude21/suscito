@@ -1,5 +1,5 @@
 // The applications open to whoever looks, and which one is on the screen.
-import type { Page } from '@kete/views';
+import type { Page, Task } from '@kete/views';
 import { type IconName, isIcon } from '@kete/ui';
 import { useRouterState } from '@tanstack/react-router';
 import { type CaseJ, type Json, useCompany, useRead } from './api.ts';
@@ -20,6 +20,8 @@ export interface OpenApp {
   models: string[];
   /** The work it brought. */
   attributions: string[];
+  /** What is ready to be asked about its tables. */
+  tasks: Task[];
 }
 export type PinKind =
   'talk' | 'agent' | 'person' | 'team' | 'project' | 'board' | 'model' | 'app' | 'page';

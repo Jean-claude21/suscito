@@ -17,6 +17,7 @@ import { t } from '../../i18n/index.ts';
 import { complete, Filter, live, ModelForm, RecordForm, RecordPanel } from '../base/index.ts';
 import { useInOut } from '../in-out/index.ts';
 import { Closed } from '../rights/index.ts';
+import { pagePointed, viewPointed } from '../../shared/pointing.ts';
 import { useMay } from '../../shared/rights.ts';
 import { PartName } from './part-name.tsx';
 import { everyRecord, inSight, partOf, shapeIcon } from './fits.ts';
@@ -265,6 +266,8 @@ function Shown({
     />
   );
   const props = { view: looked, model, opened: record, onOpen: open };
+  const place = kept?.view.name || model.name;
+  const called = sifted.said ? `${place}, ${sifted.said}` : place;
   const tabbed = tabs.length + (start ? 1 : 0) > 1;
   const arranges = ['list', 'table', 'columns', 'gallery'].includes(looked.shape);
   return (
@@ -277,7 +280,7 @@ function Shown({
         ),
       )}
       <div className="room">
-        <div className="cm">
+        <div className="cm" {...pagePointed(viewPointed(looked, called))}>
           <div className="vbar">
             <input
               className="inp"

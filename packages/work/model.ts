@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { type Access, applyValues, type Base, type Fields, type Values } from '@kete/base';
 import { type Actor, KeteError, type Scoped } from '@kete/core';
+import type { Pointed } from './pointed.ts';
 import type { Piece } from '@kete/pieces';
 import type { z } from 'zod';
 import { AgentDefinition, Attribution, type FactRef } from './domain.ts';
@@ -194,6 +195,8 @@ export interface Message {
   vote: Vote | null;
   /** Records joined to it, by their ids. */
   records: string[];
+  /** What they looked at, or showed, when they wrote it. */
+  pointed: Pointed | null;
   /** Said aloud: the file that holds the voice. The text is what was understood of it. */
   spoken: Spoken | null;
   /** Corrected since, and when. */
@@ -314,7 +317,7 @@ export const ASK = `id, case_id as "case", run_id as run, action_id as action, c
      on v.attribution_id = r.attribution_id and v.version = r.attribution_version
    where r.id = ${ASK_RUN}) as attribution`;
 export const MESSAGE = `id, case_id as "case", actor, text, piece, run_id as run, useful, through, aside, route, thread,
-  pinned, vote, records, spoken, edited_at as edited, gone_at is not null as gone, position::float8 as position, at,
+  pinned, vote, records, pointed, spoken, edited_at as edited, gone_at is not null as gone, position::float8 as position, at,
   (select coalesce(jsonb_agg(jsonb_build_object('kind', k.kind, 'id', k.id, 'voted', k.voted,
      'value', k.value) order by k.position), '[]') from marks k where k.message_id = messages.id) as marks,
   (select jsonb_build_object('n', count(*), 'last', max(r.position), 'at', max(r.at),

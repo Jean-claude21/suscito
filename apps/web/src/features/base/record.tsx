@@ -13,7 +13,9 @@ import {
   useWrite,
   call,
 } from '../../shared/api.ts';
-import { useLeft } from '../../shared/apps.ts';
+import { useAppHere, useLeft } from '../../shared/apps.ts';
+import { pagePointed, pointed } from '../../shared/pointing.ts';
+import { AskHere, useAsking } from '../asking/index.ts';
 import { BackToApp } from '../../shared/back.tsx';
 import { fullDate, t, when } from '../../i18n/index.ts';
 import { Effects } from '../requests/index.ts';
@@ -49,7 +51,14 @@ export function RecordValues({
     const source = record.sources[f.key];
     const value = record.values[f.key];
     return (
-      <div key={f.key} className={f.kind === 'lines' ? 'whole' : ''}>
+      <div
+        key={f.key}
+        className={f.kind === 'lines' ? 'whole' : ''}
+        {...pointed({
+          label: `${f.label}, ${record.title}`.slice(0, 120),
+          holds: [{ model: model.id, record: record.id, field: f.key }],
+        })}
+      >
         <dt>{f.label}</dt>
         <dd>
           <Shown field={f} value={value} />
@@ -74,7 +83,7 @@ export function RecordValues({
     (f) => isShown(f, record.values) && !(numbered && f.kind === 'serial'),
   );
   return (
-    <div className="recs">
+    <div className="recs" {...pointed(recordPointed(record))}>
       {sectioned(shown).map(({ name, fields }) => (
         <section key={name} aria-label={name || undefined}>
           {name && <h2>{name}</h2>}
@@ -103,6 +112,10 @@ function Frozen({ record, model }: { record: EntryJ; model: ModelJ }) {
   );
 }
 
+const recordPointed = ({ title, model, id }: EntryJ) => ({
+  label: title.slice(0, 120) || '…',
+  holds: [{ model, record: id }],
+});
 const UNSURE = ['read', 'deduced'];
 
 function useConfirm(record: string) {
@@ -281,7 +294,9 @@ export function Record() {
   const go = useNavigate();
   const { beside: asked } = useSearch({ strict: false }) as { beside?: Beside };
   const wide = matchMedia('(min-width: 1180px)').matches;
-  const beside = asked ?? (wide ? 'talk' : 'no');
+  // The agent beside takes the place of what is said of it, until one asks for it.
+  const { app } = useAppHere();
+  const beside = asked ?? (wide && !useAsking(app?.id) ? 'talk' : 'no');
   const show = (next: Beside) =>
     void go({
       to: '.',
@@ -318,6 +333,7 @@ export function Record() {
   return (
     <>
       <PageHead title={record.title} back={back}>
+        <AskHere />
         <RecordActs
           record={record}
           model={model}
@@ -334,7 +350,7 @@ export function Record() {
         />
       </PageHead>
       <div className="onrec">
-        <div className="sc">
+        <div className="sc" {...pagePointed(recordPointed(record))}>
           <div className="col w">
             <Marks record={record} model={model} />
             <Frozen record={record} model={model} />

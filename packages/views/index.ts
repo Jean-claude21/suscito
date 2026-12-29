@@ -15,6 +15,7 @@ export {
   type Usual,
 } from './fits.ts';
 export { Page, type PageInput, Quick } from './page.ts';
+export { MOST_TASKS, Task, type TaskInput } from './task.ts';
 export { SHAPES, type Shape, usable, View, type ViewInput } from './view.ts';
 export {
   Board,
