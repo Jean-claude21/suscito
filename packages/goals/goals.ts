@@ -242,6 +242,16 @@ export function createGoals({ base }: GoalsOptions) {
       await remove(tx, g.id);
   }
 
+  /** What each stood at on this day: its last known figure until then. */
+  async function figuresOn(tx: Scoped, day: string): Promise<Map<string, number>> {
+    const { rows } = await tx.query<{ goal: string; value: number }>(
+      `select distinct on (goal_id) goal_id as goal, value::float8 as value from goal_points
+       where day <= $1 order by goal_id, day desc`,
+      [day],
+    );
+    return new Map(rows.map((r) => [r.goal, r.value]));
+  }
+
   /** The figures of the last days, and all that was said, the first first. */
   async function story(tx: Scoped, id: string): Promise<{ points: Point[]; words: Word[] }> {
     const points = await tx.query<Point>(
@@ -334,6 +344,7 @@ export function createGoals({ base }: GoalsOptions) {
     say,
     remove,
     clear,
+    figuresOn,
     story,
     counted,
     trial,

@@ -94,7 +94,11 @@ export function createBets({
     return found && { value: found.value, cases: count.of === 'share' ? found.of : found.kept };
   };
   /** The same count over as many days before it begins; without a day to go by, as it stands now. */
-  const beforeOf = (tx: Scoped, d: BetDefinition, today: string) =>
+  const beforeOf = (
+    tx: Scoped,
+    d: Pick<BetDefinition, 'count' | 'review' | 'from'>,
+    today: string,
+  ) =>
     d.count
       ? readingOf(tx, between(d.count, mirrored(today, d.review), today), today)
       : Promise.resolve(d.from);
