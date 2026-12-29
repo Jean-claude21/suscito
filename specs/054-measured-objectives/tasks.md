@@ -9,4 +9,4 @@
 - [x] T007 · Créer, changer, mettre en pause, répondre
 - [x] T008 · Aujourd'hui, l'équipe, le projet et ses pages, la personne
 - [x] T009 · Essais du module, du serveur et du navigateur, captures relues
-- [ ] T010 · Roadmap, décisions, preuve en ligne
+- [x] T010 · Roadmap, décisions, preuve en ligne

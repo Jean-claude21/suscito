@@ -9,4 +9,4 @@
 - [x] T007 · Revue et Appris
 - [x] T008 · L'objectif, Aujourd'hui, la page d'un agent
 - [x] T009 · Essais et captures relues
-- [ ] T010 · Roadmap, décisions, preuve en ligne
+- [x] T010 · Roadmap, décisions, preuve en ligne
