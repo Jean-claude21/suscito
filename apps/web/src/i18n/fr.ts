@@ -1749,6 +1749,7 @@ export const fr = {
   step_publish_result: 'Donne son résultat',
   step_list_files: 'Regarde les fichiers',
   step_read_file: 'Lit un fichier',
+  step_read_more: 'Lit la suite',
   step_write_file: 'Écrit un document',
   call_agent: 'Appeler {name}',
   call_with: 'Appel avec {name}',

@@ -2,11 +2,12 @@ import { afterCommit, type Database, inSpace, inSystem, KeteError } from '@kete/
 import type { Current } from '@kete/work';
 import type { Context } from 'hono';
 import type { Engine } from '../../engine.ts';
+import { createParts, READ_MORE } from './parts.ts';
 import { bearer, serveMcp } from '../../platform/mcp.ts';
 
 /**
  * The MCP server an agent works through. A token opens one run, in one space, and closes with it. It
- * is checked again at every call: nothing is remembered between two.
+ * is checked again at every call. Between two, only the rest of a long answer is held.
  */
 export function createDoor(
   db: Database,
@@ -16,6 +17,7 @@ export function createDoor(
   /** What it read sent its work to one person alone. */
   onAside: (space: string, now: Current) => void,
 ) {
+  const held = createParts();
   return (c: Context): Promise<Response> => {
     const token = bearer(c);
     if (!token) throw new KeteError('unauthenticated', 401);
@@ -26,16 +28,21 @@ export function createDoor(
         throw error;
       });
       return {
-        list: () => inSpace(db, space, async (tx) => tools.list(await work.current(tx, run!))),
+        list: () =>
+          inSpace(db, space, async (tx) => [
+            ...(await tools.list(await work.current(tx, run!))),
+            READ_MORE,
+          ]),
         call: (name, given) =>
           run
             ? inSpace(db, space, async (tx) => {
                 const now = await work.current(tx, run);
                 const { case: before } = now.run;
                 onStep(space, before, name);
+                if (name === READ_MORE.name) return held.more(run, given);
                 const done = await tools.call(tx, now, name, given);
                 if (now.run.case !== before) afterCommit(tx, () => onAside(space, now));
-                return done;
+                return held.cut(run, done);
               })
             : Promise.reject(new KeteError('run_over', 410)),
       };

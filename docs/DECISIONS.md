@@ -215,6 +215,7 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-167 | 2026-12-29 | Une version identique revient et le dit ; une demande renvoyée ne disparaît jamais en silence, et une autre action déjà demandée ne l'est pas deux fois                                                                                                             |
 | D-168 | 2026-12-29 | Ce qui est rédigé suit la langue de la phrase : elle est nommée en premier dans la réponse demandée au petit modèle, et une liste retrouve toujours ses lignes                                                                                                      |
 | D-169 | 2026-12-29 | Un agent à qui l'on parle ne finit jamais sans un mot : il est rappelé, on lui dit qu'il est attendu, et une personne est prévenue après trois fois                                                                                                                 |
+| D-170 | 2026-12-29 | Une longue réponse d'un outil est donnée par parties, que l'agent demande une à une ; la porte ne laisse toujours lire aucun fichier de la machine                                                                                                                  |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 
