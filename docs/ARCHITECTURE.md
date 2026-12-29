@@ -47,24 +47,24 @@ chaque module n'expose que `index.ts` et ce qu'il ouvre au navigateur (`IN_BROWS
 
 ## 2. Les modules
 
-| Module           | Reçoit de l'application                                      | Rend                                                                           |
-| ---------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| `base`           | un espace, un accès (niveau, champs cachés)                  | modèles, fiches, historique, annonce des changements                           |
-| `work`           | une base, une façon de prévenir                              | dossiers, travaux à faire, demandes, faits                                     |
-| `files`          | un espace, un rangement (écrire, lire, retirer)              | des fichiers, leurs endroits, leur texte                                       |
-| `paper`          | un document décrit                                           | des pages dessinées, et le même document en PDF                                |
-| `tools`          | une base, une clé pour chiffrer, le nom de l'application     | les services reliés, ce qui y est permis, leurs réponses                       |
-| `push`           | une base, un secret, une façon d'atteindre le monde          | les appareils d'une personne, prévenus par un message chiffré                  |
-| `agents`         | une commande d'agent, une porte MCP, une consigne            | le déroulé et la fin d'un passage                                              |
-| `views`          | une base                                                     | des vues enregistrées et des tableaux de bord, avec ce qui en reste utilisable |
-| `goals`          | une base                                                     | des objectifs qui comptent des fiches, où l'on en est, d'où vient le chiffre   |
-| `ui`             | des données et des gestes, jamais une adresse ni une requête | les composants, un lecteur de Markdown, un lecteur de fichiers                 |
-| `writing`        | un texte, son nom, sa limite                                 | le champ où un long texte s'écrit mis en forme, gardé en Markdown exact        |
-| `chat`           | des messages et des gestes                                   | la discussion entière, avec ses fichiers et ce qui est en train de se faire    |
-| `displays`       | des fiches, des champs et des gestes                         | table, colonnes, calendrier, frise, galerie, graphique, chiffre                |
-| `sums`           | des colonnes et des lignes                                   | colonnes calculées et totaux, exacts, les mêmes au serveur et à l'écran        |
-| `pieces`         | la description d'un agent, puis la réponse d'une personne    | la pièce vérifiée, la réponse vérifiée, ce qui a changé                        |
-| `intelligent-ui` | une pièce, et comment remplir un champ ou trouver une image  | la pièce à lire ou à corriger sur place                                        |
+| Module           | Reçoit de l'application                                      | Rend                                                                                                                                                 |
+| ---------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `base`           | un espace, un accès (niveau, champs cachés)                  | modèles, fiches, historique, annonce des changements                                                                                                 |
+| `work`           | une base, une façon de prévenir                              | dossiers, travaux à faire, demandes, faits                                                                                                           |
+| `files`          | un espace, un rangement (écrire, lire, retirer)              | des fichiers, leurs endroits, leur texte                                                                                                             |
+| `paper`          | un document décrit                                           | des pages dessinées, et le même document en PDF                                                                                                      |
+| `tools`          | une base, une clé pour chiffrer, le nom de l'application     | les services reliés, ce qui y est permis, leurs réponses                                                                                             |
+| `push`           | une base, un secret, une façon d'atteindre le monde          | les appareils d'une personne, prévenus par un message chiffré                                                                                        |
+| `agents`         | une commande d'agent, une porte MCP, une consigne            | le déroulé et la fin d'un passage                                                                                                                    |
+| `views`          | une base                                                     | des vues enregistrées et des tableaux de bord, avec ce qui en reste utilisable                                                                       |
+| `goals`          | une base                                                     | des objectifs qui comptent des fiches et d'où vient le chiffre ; des paris jugés sur un critère écrit avant ; la revue et ce que l'on voit au dehors |
+| `ui`             | des données et des gestes, jamais une adresse ni une requête | les composants, un lecteur de Markdown, un lecteur de fichiers                                                                                       |
+| `writing`        | un texte, son nom, sa limite                                 | le champ où un long texte s'écrit mis en forme, gardé en Markdown exact                                                                              |
+| `chat`           | des messages et des gestes                                   | la discussion entière, avec ses fichiers et ce qui est en train de se faire                                                                          |
+| `displays`       | des fiches, des champs et des gestes                         | table, colonnes, calendrier, frise, galerie, graphique, chiffre                                                                                      |
+| `sums`           | des colonnes et des lignes                                   | colonnes calculées et totaux, exacts, les mêmes au serveur et à l'écran                                                                              |
+| `pieces`         | la description d'un agent, puis la réponse d'une personne    | la pièce vérifiée, la réponse vérifiée, ce qui a changé                                                                                              |
+| `intelligent-ui` | une pièce, et comment remplir un champ ou trouver une image  | la pièce à lire ou à corriger sur place                                                                                                              |
 
 Une fonction entre dans un module quand deux applications en ont besoin. Avant, elle reste dans
 l'application.
