@@ -102,7 +102,7 @@ export function WayForm({ agent, onClose }: { agent: AgentWho; onClose(): void }
         />
       </header>
       <div className="way-w">
-        <Draft agent={agent} now={text} onDraft={all} />
+        <Draft agent={agent} now={text} may={!over} onDraft={all} />
         {before && (
           <p className="way-back" role="status">
             {t('way_filled')}{' '}
@@ -152,10 +152,12 @@ export function WayForm({ agent, onClose }: { agent: AgentWho; onClose(): void }
 function Draft({
   agent,
   now,
+  may,
   onDraft,
 }: {
   agent: AgentWho;
   now: string;
+  may: boolean;
   onDraft(parts: Parts): void;
 }) {
   const { me } = useCompany();
@@ -167,7 +169,7 @@ function Draft({
   if (!me.sorts) return null;
   const go = (e: FormEvent) => {
     e.preventDefault();
-    if (said.trim().length < 3) return;
+    if (!may || said.trim().length < 3) return;
     write.mutate(undefined, {
       onSuccess: (parts) => {
         onDraft(parts);
@@ -187,7 +189,7 @@ function Draft({
             disabled={write.isPending}
             onChange={(e) => setSaid(e.target.value)}
           />
-          <Button type="submit" busy={write.isPending} disabled={said.trim().length < 3}>
+          <Button type="submit" busy={write.isPending} disabled={!may || said.trim().length < 3}>
             {t(write.isPending ? 'drafting' : 'draft_it')}
           </Button>
         </span>

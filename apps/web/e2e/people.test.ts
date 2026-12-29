@@ -63,6 +63,9 @@ describe('people', () => {
       '/diagram',
       `/diagram/${attributions[0].id}`,
       `/agents/${agents[0].id}?beside=about`,
+      `/agents/${agents[0].id}?show=sheet`,
+      `/agents/${agents[0].id}?show=way`,
+      `/agents/${agents[0].id}?show=activity`,
       '/files',
       '/teams',
       `/teams/${team.id}`,
@@ -85,20 +88,17 @@ describe('people', () => {
             .map((e) => e.getAttribute('aria-label') ?? e.textContent ?? ''),
         );
       const acts =
-        /Envoyer|Corriger|Refuser|Accepter|Supprimer|Enregistrer|Créer|Ajouter|Fermer|Modèle|Fiche$|Champs|Écrire|faire/;
+        /Envoyer|Corriger|Refuser|Accepter|Supprimer|Enregistrer|Créer|Ajouter|Fermer|Modèle|Fiche$|Champs|Écrire|faire|Changer|Donner|Reprendre/;
       expect(
-        // The line that tells its rights is read-only: see below.
-        does.filter((name) => acts.test(name) && !name.startsWith('Ce qu’il peut faire')),
+        // The faces of a page are read, as anything else.
+        does.filter((name) => acts.test(name) && !['Fiche'].includes(name)),
         place,
       ).toEqual([]);
     }
     // What an agent may do can be read, and only read.
-    await guest.goto(`${s.world.url}${at}/agents/${agents[0].id}?beside=about`);
-    await guest.getByRole('button', { name: /^Ce qu’il peut faire/ }).click();
-    const rights = guest.getByRole('dialog');
-    await rights.getByRole('group', { name: 'Envoyer un e-mail' }).waitFor();
-    expect(await rights.getByRole('button', { name: 'Enregistrer' }).count()).toBe(0);
-    expect(await rights.getByRole('button', { name: 'Jamais' }).first().isDisabled()).toBe(true);
+    await guest.goto(`${s.world.url}${at}/agents/${agents[0].id}?show=sheet`);
+    const rights = guest.getByRole('definition').filter({ hasText: 'Demande' });
+    await rights.first().waitFor();
     expect(await guest.getByRole('link', { name: 'Administration' }).count()).toBe(0);
     expect(s.complaints.splice(0)).toEqual([]);
   });

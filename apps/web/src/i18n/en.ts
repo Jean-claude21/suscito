@@ -628,7 +628,7 @@ export const en: Record<keyof typeof fr, string> = {
   way_none_yet: 'Nothing yet. Write a part: it shows here.',
   way_say: 'Explain in a sentence',
   way_say_tip: 'Suscito writes, you read it again. What is missing is left between brackets.',
-  way_say_ex: 'It answers price requests, and asks me before any discount',
+  way_say_ex: 'It answers price requests',
   draft_it: 'Write it',
   drafting: 'Writing…',
   skill_say: 'Describe',

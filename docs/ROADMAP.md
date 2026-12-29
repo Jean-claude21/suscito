@@ -120,7 +120,7 @@ voix différente par agent.
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
 | [039 markdown-field](../specs/039-markdown-field/spec.md) | Un seul éditeur mis en forme pour tous les longs textes : compétences, consignes, messages, pages                                           | ✅   |
 | [040 skills](../specs/040-skills/spec.md)                 | Importer une compétence par fichier, dossier ou lien, la relire avant de la donner ; l'agent en voit le nom et l'ouvre quand il en a besoin | ✅   |
-| [041 agent-sheet](../specs/041-agent-sheet/spec.md)       | La fiche d'un agent : outils, compétences, documents, consignes par parties, limites, activité                                              | 🔨   |
+| [041 agent-sheet](../specs/041-agent-sheet/spec.md)       | La fiche d'un agent : outils, compétences, documents, consignes par parties, limites, activité                                              | ✅   |
 | 042 approve-correct-refuse                                | Trois réponses à un accord : oui, non, ou « change ceci » ; l'agent rend une nouvelle version et montre ce qui a changé                     | ⏳   |
 
 Laissé de côté en 039 : une liste dans une liste avec la touche Tab (le texte la garde si on la colle), ajouter une ligne
@@ -130,6 +130,10 @@ texte, et écrire à plusieurs en même temps.
 Laissé de côté en 040 : les documents d'une compétence ne voyagent pas avec une application (son texte, oui), un dépôt
 privé, un autre site de code que GitHub, relire le lien plus tard pour y prendre une nouvelle version, et écrire une
 compétence à partir d'une phrase (avec la rédaction des consignes, en 041).
+
+Laissé de côté en 041 : la fiche d'une personne sous la même forme, régler un outil précis pour un seul agent (la limite
+par outil est la même pour tous), donner un service qu'un autre a relié (il agit au nom de cette personne), et l'histoire
+de tout ce qu'un agent a changé, avec l'historique de l'entreprise.
 
 ## Phase 4 · Des applications solides
 

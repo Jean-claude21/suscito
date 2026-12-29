@@ -101,6 +101,8 @@
   }
   .ch > .seg > * {
     flex: 1;
+    justify-content: center;
+    text-align: center;
   }
 }
 /* The sheet of an agent */
@@ -151,8 +153,9 @@
   max-width: 60ch;
   color: var(--t2);
 }
-.lims {
+dl.lims {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   margin: 0;
 }
 .lims > div {
@@ -171,9 +174,9 @@
 /* Writing how it works */
 .way-ed {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
-  gap: 24px 48px;
-  max-width: 1180px;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 3fr);
+  gap: 24px 40px;
+  max-width: 1080px;
   margin: 0 auto;
   padding: 22px 28px 72px;
   align-items: start;

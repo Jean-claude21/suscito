@@ -195,10 +195,11 @@ test('8. nothing leaves empty or too long, and it is said; who may not change it
   await box.getByRole('button', { name: 'Annuler' }).click();
 
   const his = await s.open(`${c.at}/agents/${nora}?beside=about`, { as: bob });
-  await his.getByRole('button', { name: /Comment il travaille|Sa façon/ }).click();
+  const { name } = await kept();
+  await his.getByRole('button', { name: new RegExp(`^${name}`) }).click();
   const read = his.getByRole('dialog');
   await read.locator('.wri-read').waitFor();
-  expect(await read.getByRole('textbox').count()).toBe(0);
+  expect(await read.locator('.cm-content').count()).toBe(0);
   await shot(his, 'read-only');
 });
 

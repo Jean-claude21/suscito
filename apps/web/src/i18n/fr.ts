@@ -635,7 +635,7 @@ export const fr = {
   way_none_yet: 'Rien encore. Écrivez une partie : elle apparaît ici.',
   way_say: 'Expliquez en une phrase',
   way_say_tip: 'Suscito rédige, vous relisez. Ce qui manque est laissé entre crochets.',
-  way_say_ex: 'Il répond aux demandes de prix, et me demande avant toute remise',
+  way_say_ex: 'Il répond aux demandes de prix',
   draft_it: 'Rédiger',
   drafting: 'Rédaction…',
   skill_say: 'Décrire',
