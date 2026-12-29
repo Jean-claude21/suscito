@@ -35,6 +35,7 @@ import {
   tryRules,
 } from './reading.ts';
 import { claimRules } from './rules.ts';
+import { checkGathers, follow, putBack, sameButFollowed } from './gather.ts';
 import { unnumbered } from './serials.ts';
 import { mayHold } from './shape.ts';
 import { Params } from './query.ts';
@@ -77,6 +78,7 @@ export function createBase({ onChange, outside, day }: BaseOptions = {}) {
           if (!(models.has(l.model) && sees(access, l.model)))
             throw new KeteError('link_unknown', 422, { key: l.key });
         checkPulls(models, e);
+        checkGathers(access, models, e);
         continue;
       }
       for (const f of models.get(e.model)?.fields ?? []) {
@@ -127,6 +129,13 @@ export function createBase({ onChange, outside, day }: BaseOptions = {}) {
       if (live.get(w.id) !== w.model) throw new KeteError('link_unknown', 422, { key: w.key });
   }
 
+  /** What it brought elsewhere is told with it: whoever waits for a sum hears of it. */
+  const told = async (tx: Scoped, change: Change, followed: Effect[]) =>
+    onChange?.(
+      tx,
+      followed.length ? { ...change, effects: [...change.effects, ...followed] } : change,
+    );
+
   async function run(tx: Scoped, access: Access, actor: Actor, ops: Op[]) {
     const effects: Effect[] = [];
     const filled: Op[] = [];
@@ -140,9 +149,10 @@ export function createBase({ onChange, outside, day }: BaseOptions = {}) {
     }
     const models = await alive(tx);
     await checkLinks(tx, access, models, effects);
+    const followed = await follow(tx, models, effects);
     await holdUnique(tx, access, models, effects);
     await claimRules(tx, access, models, effects);
-    return { effects, ask, ops: filled, models };
+    return { effects, followed, ask, ops: filled, models };
   }
 
   /**
@@ -183,7 +193,7 @@ export function createBase({ onChange, outside, day }: BaseOptions = {}) {
       ],
     );
     const change = rows[0]!;
-    if (!waits && effects.length) await onChange?.(tx, change);
+    if (!waits && effects.length) await told(tx, change, done.followed);
     return view(change, access) ?? { ...publicPart(change), effects: [] };
   }
 
@@ -198,12 +208,17 @@ export function createBase({ onChange, outside, day }: BaseOptions = {}) {
     const change = await lockChange(tx, access, id);
     if (change.state !== 'proposed') throw new KeteError('already_decided', 409);
     let effects = change.effects;
+    let followed: Effect[] = [];
     if (accept) {
       await tx.query('savepoint attempt');
       const done = await run(tx, access, change.actor, change.ops);
-      ({ effects } = done);
+      ({ effects, followed } = done);
       // The person accepted what they were shown. Anything else must be proposed again.
-      if (!isDeepStrictEqual(plain(unnumbered(done.models, effects)), plain(change.effects)))
+      const now = unnumbered(done.models, effects);
+      if (
+        now.length !== change.effects.length ||
+        !now.every((e, i) => sameButFollowed(done.models, e, change.effects[i]!))
+      )
         throw new KeteError('changed_since', 409);
     }
     const { rows } = await tx.query<ChangeRow>(
@@ -211,7 +226,7 @@ export function createBase({ onChange, outside, day }: BaseOptions = {}) {
        where id = $1 returning ${CHANGE}`,
       [id, accept ? 'applied' : 'refused', JSON.stringify(by), JSON.stringify(effects)],
     );
-    if (accept) await onChange?.(tx, rows[0]!);
+    if (accept) await told(tx, rows[0]!, followed);
     return view(rows[0]!, access)!;
   }
 
@@ -219,6 +234,7 @@ export function createBase({ onChange, outside, day }: BaseOptions = {}) {
   async function undo(tx: Scoped, access: Access, id: string, by: Actor): Promise<Change> {
     const change = await lockChange(tx, access, id);
     if (change.state !== 'applied') throw new KeteError('not_applied', 409);
+    const before = await alive(tx);
     for (const e of [...change.effects].reverse()) {
       if (e.on === 'model') {
         const { rows } = await tx.query<ModelRow>(
@@ -242,20 +258,23 @@ export function createBase({ onChange, outside, day }: BaseOptions = {}) {
           [e.id],
         );
         const now = rows[0]!.deleted ? null : recordState(rows[0]!);
-        if (!isDeepStrictEqual(now, e.after) || (e.before && rows[0]!.orphan))
+        const is = { ...e, after: now };
+        if (!sameButFollowed(before, is, e) || (e.before && rows[0]!.orphan))
           throw new KeteError('changed_since', 409);
-        await saveEntry(tx, e.id, e.before);
+        await saveEntry(tx, e.id, e.before && putBack(before.get(e.model), e.before, now));
       }
     }
     // What comes back must still be the only one.
     const back = change.effects.map((e) => ({ ...e, before: e.after, after: e.before }) as Effect);
-    await holdUnique(tx, access, await alive(tx), back);
+    const models = await alive(tx);
+    const followed = await follow(tx, models, back);
+    await holdUnique(tx, access, models, back);
     const { rows } = await tx.query<ChangeRow>(
       `update changes set state = 'undone', undone_by = $2, undone_at = now()
        where id = $1 returning ${CHANGE}`,
       [id, JSON.stringify(by)],
     );
-    await onChange?.(tx, rows[0]!);
+    await told(tx, rows[0]!, followed);
     return view(rows[0]!, access)!;
   }
 
@@ -328,8 +347,6 @@ const alive = async (tx: Scoped) => {
   const { rows } = await tx.query<ModelRow>(`select ${MODEL} from models where deleted_at is null`);
   return new Map(rows.map((m) => [m.id, m]));
 };
-
-const plain = (value: unknown) => JSON.parse(JSON.stringify(value)) as unknown;
 
 const lockChange = async (tx: Scoped, access: Access, id: string) => {
   const { rows } = await tx.query<ChangeRow>(

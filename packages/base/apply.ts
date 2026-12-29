@@ -4,6 +4,7 @@ import { type Actor, KeteError, type Scoped } from '@kete/core';
 import { type Access, hiddenKeys, requireWrite, seenFields } from './access.ts';
 import { fieldsProblem, isDerived, linksIn, type StoredField, TITLE } from './fields.ts';
 import { derived, isFrozen } from './form.ts';
+import { gathersFrom } from './gather.ts';
 import { checkFreeze, type Freeze, frozenError } from './freeze.ts';
 import { type Entry, lockEntry, lockModel, type Model, upToDate } from './model.ts';
 import type { Effect, ModelState, Op, RecordState, Sources } from './ops.ts';
@@ -145,7 +146,12 @@ export async function apply(
         'select fields from models where deleted_at is null and id <> $1',
         [model.id],
       );
-      if (others.rows.some((o) => linksIn(o.fields).some((l) => l.model === model.id)))
+      if (
+        others.rows.some(
+          (o) =>
+            linksIn(o.fields).some((l) => l.model === model.id) || gathersFrom(o.fields, model.id),
+        )
+      )
         throw new KeteError('model_linked', 409);
       await saveModel(tx, model.id, null);
       return {

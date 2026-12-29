@@ -3,10 +3,10 @@ import { KeteError } from '@kete/core';
 import { type Access, hiddenKeys } from './access.ts';
 import type { Column, Field, StoredField } from './fields.ts';
 import { TITLE } from './fields.ts';
-import { readsOf } from './form.ts';
+import { readsOf, sharesIn } from './form.ts';
 import { readValue } from './values.ts';
 
-type Wrong = 'show_wrong' | 'start_wrong' | 'calc_wrong';
+type Wrong = 'show_wrong' | 'start_wrong' | 'calc_wrong' | 'gather_wrong';
 
 const counts = (f: { kind: string }) => f.kind === 'number' || f.kind === 'money';
 
@@ -50,13 +50,21 @@ function operationHolds(
   return parts.every((p) => 'fixed' in p! || p!.kind === to.kind);
 }
 
-function columnsHold(columns: Column[], wrong: (what: Wrong, label: string) => never) {
+function columnsHold(
+  columns: Column[],
+  fields: Field[],
+  wrong: (what: Wrong, label: string) => never,
+) {
   columns.forEach((c, i) => {
     const before = columns.slice(0, i);
+    const calc = 'calc' in c ? c.calc : undefined;
+    const among = (key: string) => before.find((b) => b.key === key);
     if (
-      'calc' in c &&
-      c.calc &&
-      !operationHolds(c, c.calc, (key) => before.find((b) => b.key === key))
+      calc &&
+      !('share' in calc
+        ? among(calc.by)?.kind === 'number' &&
+          fields.some((f) => f.key === calc.share && f.kind === c.kind)
+        : operationHolds(c, calc, among))
     )
       wrong('calc_wrong', c.label);
     if (c.start && !columns.some((b) => b.kind === 'link' && b.key === c.start!.by && b !== c))
@@ -66,13 +74,9 @@ function columnsHold(columns: Column[], wrong: (what: Wrong, label: string) => n
 
 function calcHolds(field: Field, fields: Field[]): boolean {
   const calc = 'calc' in field ? field.calc : undefined;
-  if (!calc) return true;
+  const instead = 'instead' in field ? field.instead : undefined;
+  if (!calc) return !instead;
   const find = (key: string) => fields.find((f) => f.key === key);
-  if ('sum' in calc) {
-    const from = find(calc.sum);
-    const column = from?.kind === 'lines' ? from.columns.find((c) => c.key === calc.of) : undefined;
-    return !!column && counts(column) && column.kind === field.kind;
-  }
   // One that would read itself, however far, never ends.
   const seen = new Set<string>();
   const reaches = (key: string): boolean => {
@@ -80,9 +84,18 @@ function calcHolds(field: Field, fields: Field[]): boolean {
     if (seen.has(key)) return false;
     seen.add(key);
     const f = find(key);
-    return !!f && readsOf(f).some(reaches);
+    return !!f && [...readsOf(f), ...sharesIn(f)].some(reaches);
   };
-  return operationHolds(field, calc, find) && !readsOf(field).some(reaches);
+  if (readsOf(field).some(reaches)) return false;
+  // What is added up from elsewhere is said by nobody here.
+  if ('gather' in calc) return !instead;
+  if (instead && find(instead)?.kind !== field.kind) return false;
+  if ('sum' in calc) {
+    const from = find(calc.sum);
+    const column = from?.kind === 'lines' ? from.columns.find((c) => c.key === calc.of) : undefined;
+    return !!column && counts(column) && column.kind === field.kind;
+  }
+  return operationHolds(field, calc, find);
 }
 
 /** Refuses fields that lean on what is not there, or on what cannot answer. */
@@ -98,7 +111,7 @@ export function checkShape(stored: StoredField[]): void {
     if (!showHolds(f, fields)) wrong('show_wrong');
     if (!startHolds(f, fields)) wrong('start_wrong');
     if (!calcHolds(f, fields)) wrong('calc_wrong');
-    if (f.kind === 'lines') columnsHold(f.columns, wrong);
+    if (f.kind === 'lines') columnsHold(f.columns, fields, wrong);
   }
 }
 

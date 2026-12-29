@@ -1,30 +1,10 @@
 import { KeteError } from '@kete/core';
 import { z } from 'zod';
+import { Condition } from './condition.ts';
 import { dayRange } from './days.ts';
 import type { Field } from './fields.ts';
 
-export const Condition = z.object({
-  field: z.string().max(40),
-  /** `from` and `until` take their bound in, `over` and `under` leave it out. */
-  is: z.enum([
-    'equal',
-    'not',
-    'contains',
-    'over',
-    'under',
-    'from',
-    'until',
-    'any',
-    'empty',
-    'filled',
-  ]),
-  value: z
-    .union([z.string().max(500), z.number(), z.boolean(), z.array(z.string().max(500)).max(100)])
-    .optional(),
-  /** Another field of the same kind, compared instead of a value: an end `from` its start. */
-  than: z.string().max(40).optional(),
-});
-export type Condition = z.infer<typeof Condition>;
+export { Condition };
 
 /** Who asks, and what day it is there: what `me` and `today` stand for. */
 export const Asker = z.object({
