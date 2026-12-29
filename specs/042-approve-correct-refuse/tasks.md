@@ -6,4 +6,4 @@
 - [x] T004 · Trois réponses, « Que doit changer… ? », proposer, écrire soi-même
 - [x] T005 · « Version 2 », ce qui a changé, la trace sur l'ancienne demande
 - [x] T006 · Essais navigateur, captures relues
-- [ ] T007 · Roadmap, décisions, preuve en ligne
+- [x] T007 · Roadmap, décisions, preuve en ligne

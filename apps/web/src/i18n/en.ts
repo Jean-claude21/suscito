@@ -271,6 +271,7 @@ export const en: Record<keyof typeof fr, string> = {
   did_retry: 'Trying again.',
   did_skip: 'Step skipped.',
   problem_agent_error: 'The agent stopped on an error.',
+  problem_no_answer: 'The agent stopped without answering.',
   problem_no_result: 'The agent stopped without giving its result.',
   problem_result_refused: 'Its result did not fill the fields asked for, several times in a row.',
   problem_machine_silent: 'The machine stopped answering.',

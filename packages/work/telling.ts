@@ -310,6 +310,9 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
             'Then ask for it again with the same tool: they are shown what moved, so do not tell it.',
           ].join('\n')
         : '',
+      run.problem === 'no_answer'
+        ? '# You left without a word\nA moment ago you worked on this and ended without writing anything: the person still waits. What you changed is done: do not do it again. Look up again what you need, then write your answer.'
+        : '',
       run.back
         ? `# You come back\nYou had chosen to come back now, for this: ${run.back}\nDo it now. Nobody has written to you since for that.`
         : '',
