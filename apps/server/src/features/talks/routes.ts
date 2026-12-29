@@ -151,8 +151,11 @@ export function talkRoutes(co: App, { db, engine, companies, hub }: Services) {
     await here(c, (tx) => work.leaveTalk(tx, id(c), c.get('account').id));
     return c.body(null, 204);
   });
+  /** How far one has read: what came since is still to be read. */
+  const Seen = z.object({ to: z.number().int().nonnegative().optional() });
   co.post('/cases/:id/seen', async (c) => {
-    await here(c, (tx) => work.seen(tx, id(c), c.get('account').id));
+    const { to } = read(Seen, await json(c));
+    await here(c, (tx) => work.seen(tx, id(c), c.get('account').id, to));
     return c.body(null, 204);
   });
   /** What is said, in the talk or in a thread. A question asked to all comes with what they choose from. */
@@ -188,7 +191,8 @@ export function talkRoutes(co: App, { db, engine, companies, hub }: Services) {
     ),
   );
   co.post('/cases/:id/messages/:message/seen', async (c) => {
-    await here(c, (tx) => work.seenIn(tx, id(c), at(c), c.get('account').id));
+    const { to } = read(Seen, await json(c));
+    await here(c, (tx) => work.seenIn(tx, id(c), at(c), c.get('account').id, to));
     return c.body(null, 204);
   });
 

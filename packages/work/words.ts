@@ -56,11 +56,18 @@ export function createWords({
     await change();
     await signal(tx, { kind: 'case.moved', case: id });
   }
-  async function seen(tx: Scoped, id: string, who: string): Promise<void> {
-    if (await markSeen(tx, id, who)) await signal(tx, { kind: 'talk.seen', case: id, who });
+  async function seen(tx: Scoped, id: string, who: string, to?: number): Promise<void> {
+    if (await markSeen(tx, id, who, to)) await signal(tx, { kind: 'talk.seen', case: id, who });
   }
-  async function seenIn(tx: Scoped, id: string, thread: string, who: string): Promise<void> {
-    if (await threadSeen(tx, thread, who)) await signal(tx, { kind: 'talk.seen', case: id, who });
+  async function seenIn(
+    tx: Scoped,
+    id: string,
+    thread: string,
+    who: string,
+    to?: number,
+  ): Promise<void> {
+    if (await threadSeen(tx, thread, who, to))
+      await signal(tx, { kind: 'talk.seen', case: id, who });
   }
   /** On a record, whoever writes is in the talk, and whoever is named: nobody is invited first. */
   async function gather(

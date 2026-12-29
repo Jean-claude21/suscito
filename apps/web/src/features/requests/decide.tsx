@@ -7,7 +7,7 @@ import { has, t } from '../../i18n/index.ts';
 import { useTeam } from '../../shared/team.tsx';
 import { Input } from '../base/index.ts';
 import { type Answer, type Body, type Do, isTool } from './body.ts';
-import { Content } from './content.tsx';
+import { Content, With } from './content.tsx';
 import { PieceAsked } from './piece.tsx';
 import { hasProse, toolValues } from './moved.ts';
 import { Wish } from './wish.tsx';
@@ -75,20 +75,23 @@ export function Decide({ ask }: { ask: AskJ }) {
   const form = (
     <form className="ed" ref={fields} onSubmit={accept} id={`f-${ask.id}`}>
       {byHand && body.purpose && <Markdown text={body.purpose} hand />}
-      {(body.fields ?? []).map((f) => (
-        <Input
-          key={f.key}
-          field={f}
-          own={ask.kind === 'action'}
-          value={values[f.key]}
-          onChange={(v) => {
-            const next = { ...values };
-            if (v === undefined) delete next[f.key];
-            else next[f.key] = v;
-            setValues(next);
-          }}
-        />
-      ))}
+      {(body.fields ?? [])
+        .filter((f) => !(mail && f.kind === 'file'))
+        .map((f) => (
+          <Input
+            key={f.key}
+            field={f}
+            own={ask.kind === 'action'}
+            value={values[f.key]}
+            onChange={(v) => {
+              const next = { ...values };
+              if (v === undefined) delete next[f.key];
+              else next[f.key] = v;
+              setValues(next);
+            }}
+          />
+        ))}
+      {mail && <With values={values} fields={body.fields} />}
     </form>
   );
 

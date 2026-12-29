@@ -285,10 +285,17 @@ test('10. what is new is below a line, until one comes back', async () => {
   await second(hers).getByRole('link', { name: 'Salon de printemps' }).click();
   await hers.getByRole('heading', { level: 1, name: 'Salon de printemps' }).waitFor();
   await write(his, 'Atelier', 'La scie est réparée.');
+  // The network is slow: what she had read before is on the screen, and this is not yet.
+  const slow = /\/cases\/[0-9a-f-]+$/;
+  await hers.route(slow, async (route) => {
+    await new Promise((done) => setTimeout(done, 800));
+    await route.continue();
+  });
   await second(hers)
     .getByRole('link', { name: /^Atelier.*1/ })
     .click();
   await log(hers).getByText('Nouveaux messages').waitFor();
+  await hers.unrouteAll({ behavior: 'wait' });
   await shot(hers, 'fresh');
   await second(hers).getByRole('link', { name: 'Salon de printemps' }).click();
   await hers.getByRole('heading', { level: 1, name: 'Salon de printemps' }).waitFor();

@@ -47,6 +47,7 @@ import { Company } from './features/menu/index.ts';
 import { NewApp, Setup } from './features/setup/index.ts';
 import { OneRequest } from './features/requests/index.ts';
 import { AgentTalk, type Beside, NoTalk, PersonTalk, Talk } from './features/talks/index.ts';
+import { Document } from './features/papers/index.ts';
 import { Team, Teams } from './features/teams/index.ts';
 import type { InBase } from './features/views/index.ts';
 import { Today } from './features/today/index.ts';
@@ -326,7 +327,20 @@ const tree = root.addChildren([
         component: AppPage,
         validateSearch: inBase,
       }),
-      createRoute({ getParentRoute: under, path: 'setup/$app/$what', component: Setup }),
+      createRoute({
+        getParentRoute: under,
+        path: 'base/$model/$record/paper',
+        component: Document,
+      }),
+      createRoute({
+        getParentRoute: under,
+        path: 'setup/$app/$what',
+        component: Setup,
+        // Among its documents: those of this table.
+        validateSearch: (search): { table?: string } => ({
+          ...(typeof search.table === 'string' && { table: search.table }),
+        }),
+      }),
       createRoute({ getParentRoute: under, path: 'alone/$app', component: Alone }),
       createRoute({ getParentRoute: under, path: 'company', component: Company }),
       createRoute({

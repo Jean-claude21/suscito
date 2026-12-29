@@ -163,6 +163,11 @@ describe.skipIf(!url)('talks', () => {
     expect(talk).toMatchObject({ unread: 1, last: { actor: person('ann') } });
     const [mine] = await here((tx) => work.cases(tx, { kind: 'talk', member: 'ann' }), 'ann');
     expect(mine!.unread).toBe(0);
+    // Read as far as what was shown: what came since is still to be read.
+    await here((tx) => work.seen(tx, talk!.id, 'bob', 0), 'bob');
+    expect(
+      (await here((tx) => work.cases(tx, { kind: 'talk', member: 'bob' }), 'bob'))[0]!.unread,
+    ).toBe(1);
     await here((tx) => work.seen(tx, talk!.id, 'bob'), 'bob');
     const [read] = await here((tx) => work.cases(tx, { kind: 'talk', member: 'bob' }), 'bob');
     expect(read!.unread).toBe(0);

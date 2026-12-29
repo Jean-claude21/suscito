@@ -279,7 +279,7 @@ describe('views', () => {
     const page = await s.open(`${at}/base/${c.posts}`, { as: anne });
     await page.getByRole('button', { name: 'Fiche', exact: true }).click();
     const form = page.getByRole('dialog');
-    await form.getByLabel('Titre').fill('Avec image');
+    await form.getByRole('textbox', { name: 'Titre' }).fill('Avec image');
     await form.getByLabel('Fait par').selectOption(agent);
     await form.locator('input[type=file]').setInputFiles({
       name: 'dessin.png',

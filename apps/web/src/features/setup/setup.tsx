@@ -7,6 +7,7 @@ import { type Key, t } from '../../i18n/index.ts';
 import { About } from './about.tsx';
 import { Access } from './access.tsx';
 import { useWholeApp, type WholeApp } from './api.ts';
+import { Documents } from './documents.tsx';
 import { NewPage } from './new-page.tsx';
 import { Pages } from './pages.tsx';
 import { Tables } from './tables.tsx';
@@ -15,9 +16,17 @@ export const SETUP = [
   ['pages', 'columns', 'app_pages'],
   ['tables', 'table', 'data_tables'],
   ['access', 'users', 'app_access'],
+  ['documents', 'file', 'documents'],
   ['about', 'sliders', 'settings'],
 ] as const satisfies (readonly [string, IconName, Key])[];
-const SHOWN = { pages: Pages, page: NewPage, tables: Tables, access: Access, about: About };
+const SHOWN = {
+  pages: Pages,
+  page: NewPage,
+  tables: Tables,
+  access: Access,
+  documents: Documents,
+  about: About,
+};
 
 export function Setup() {
   const { mayManage } = useCompany();

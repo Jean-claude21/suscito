@@ -225,7 +225,20 @@ export function createTools(
     if (!list(now).some((t) => t.name === name))
       return { text: 'There is no such tool here.', refused: true };
     if (name.startsWith(ACT)) {
-      const { state } = await work.act(tx, now, name.slice(ACT.length), raw);
+      const kind = work.actions.find((k) => ACT + k.name === name)!;
+      // Only what it may use itself goes out with it.
+      for (const f of kind.fields)
+        if (f.kind === 'file')
+          for (const id of [raw[f.key] ?? []].flat())
+            if (
+              !z.uuid().safeParse(id).success ||
+              !(await usable(tx, now, { id: String(id), pictures: f.pictures }))
+            )
+              return {
+                text: `${f.key}: ${String(id)} is not the id of a file of this matter.`,
+                refused: true,
+              };
+      const { state } = await work.act(tx, now, kind.name, raw);
       return {
         text: {
           asked: 'A person will decide. Do not wait and do not ask again.',
@@ -331,15 +344,19 @@ export function createTools(
     }
   }
 
+  /** Whether this file is one this agent may use here. */
+  async function usable(tx: Scoped, now: Current, file: { id: string; pictures: boolean }) {
+    for (const e of extras) if (await e.holds?.(tx, now, file)) return true;
+    return false;
+  }
+
   /** A piece this agent may put there: well described, and made of what it may use itself. */
   async function pieceOf(tx: Scoped, now: Current, raw: unknown, kinds: Piece['kind'][]) {
     const piece = readPiece(raw, kinds);
     const wrong = (at: string, what: string) =>
       new KeteError('bad_piece', 422, { problems: [{ at, what }] });
     for (const file of filesOf(piece)) {
-      let held = false;
-      for (const e of extras) held ||= !!(await e.holds?.(tx, now, file));
-      if (!held)
+      if (!(await usable(tx, now, file)))
         throw wrong(
           file.id,
           `not the id of a ${file.pictures ? 'picture' : 'file'} of this matter`,
