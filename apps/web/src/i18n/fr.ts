@@ -272,6 +272,7 @@ export const fr = {
   did_retry: 'On recommence.',
   did_skip: 'Étape passée.',
   problem_agent_error: 'L’agent s’est arrêté sur une erreur.',
+  problem_no_answer: 'L’agent s’est arrêté sans rien répondre.',
   problem_no_result: 'L’agent s’est arrêté sans rendre son résultat.',
   problem_result_refused:
     'Son résultat ne remplissait pas les champs demandés, plusieurs fois de suite.',

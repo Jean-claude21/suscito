@@ -376,9 +376,13 @@ export function createPasses({
     const by: Actor = { kind: 'agent', id: run.agent! };
     // Still running at the end, an attribution gave nothing.
     const empty = run.state === 'running' && !!run.attribution && end.how === 'done';
+    // Someone spoke to it, and it left without a word.
+    const mute =
+      run.state === 'running' && end.how === 'done' && (await saidNothing(tx, held, run, end.said));
+    const nothing = empty || mute;
     await keepPass(tx, run, {
-      how: end.how === 'limit' ? 'limit' : end.how === 'error' || empty ? 'failed' : 'done',
-      problem: empty ? 'no_result' : 'agent_error',
+      how: end.how === 'limit' ? 'limit' : end.how === 'error' || nothing ? 'failed' : 'done',
+      problem: empty ? 'no_result' : mute ? 'no_answer' : 'agent_error',
       program: end.program,
       used: end.used,
     });
@@ -402,13 +406,33 @@ export function createPasses({
         [id, until],
       );
       await signal(tx, { kind: 'run.limited', case: run.case, owner: run.owner!, until });
-    } else if (end.how === 'done' && !run.attribution)
+    } else if (mute) await failed(tx, run, 'no_answer');
+    else if (end.how === 'done' && !run.attribution)
       await tx.query(
         `update runs set state = 'done', ended_at = now(), token_hash = null where id = $1`,
         [id],
       );
     else await failed(tx, run, end.how === 'done' ? 'no_result' : 'agent_error', end.problem);
     await moved(tx, run.case);
+  }
+  /** It was to answer, and shows nothing for it: no word, nothing asked, done, shown or put off. */
+  async function saidNothing(tx: Scoped, held: { kind: string }, run: Run, said = '') {
+    if (held.kind !== 'talk' || !run.must || run.attribution || run.briefing || run.back)
+      return false;
+    if (said.trim()) return false;
+    const { rowCount } = await tx.query(
+      `select 1 from messages where run_id = $1
+       union all select 1 from requests where run_id = $1
+       union all select 1 from actions where run_id = $1
+       union all select 1 from runs o join runs r on r.id = $1
+         where o.case_id = r.case_id and o.agent_id = r.agent_id and o.back is not null
+           and o.created_at >= r.started_at
+       union all select 1 from marks k join messages m on m.id = k.message_id
+         join runs r on r.id = $1 and r.case_id = m.case_id and r.agent_id::text = k.id
+       limit 1`,
+      [run.id],
+    );
+    return !rowCount;
   }
   async function failed(tx: Scoped, run: Run, problem: string, detail?: string) {
     if (run.attempts >= PASSES) return trouble(tx, run, problem, detail);

@@ -268,6 +268,39 @@ describe.skipIf(!url)('talks', () => {
     const left = await here((tx) => work.story(tx, talk.id), 'bob');
     expect(left.case).toMatchObject({ title: 'Shop', team: null, private: true });
   });
+
+  it('calls again an agent that left without a word, then tells a person', async () => {
+    const { id } = await here((tx) => work.open(tx, { by: person('ann'), with: [agent(nora)] }));
+    await say(id, person('ann'), 'What is it?');
+    const again = () =>
+      here((tx) =>
+        tx.query(`update runs set not_before = null where case_id = $1 and state = 'ready'`, [id]),
+      );
+    const left = async (first: boolean) => {
+      await again();
+      const { run } = (await inSystem(db, (tx) => work.claim(tx, 'owner')))!;
+      const told = await here(async (tx) =>
+        tools.instructions(tx, await work.current(tx, run.id), '2027-01-01', 'French'),
+      );
+      expect(told.includes('You left without a word')).toBe(!first);
+      await here((tx) => work.finish(tx, run.id, { how: 'done', said: '  ' }));
+      return (await here((tx) => work.story(tx, id), 'ann')).runs[0]!.state;
+    };
+    expect(await left(true)).toBe('ready');
+    expect(await left(false)).toBe('ready');
+    expect(await left(false)).toBe('failed');
+    const asked = await here((tx) => work.requests(tx, { case: id }));
+    expect(asked).toMatchObject([{ kind: 'trouble', body: { problem: 'no_answer' } }]);
+  });
+
+  it('takes a question asked, or something shown, for an answer', async () => {
+    const { id } = await here((tx) => work.open(tx, { by: person('ann'), with: [agent(nora)] }));
+    await say(id, person('ann'), 'Show me');
+    const { run } = (await inSystem(db, (tx) => work.claim(tx, 'owner')))!;
+    await here((tx) => work.say(tx, { case: id, actor: agent(nora), text: 'Here', run: run.id }));
+    await here((tx) => work.finish(tx, run.id, { how: 'done' }));
+    expect((await here((tx) => work.story(tx, id), 'ann')).runs[0]!.state).toBe('done');
+  });
 });
 
 describe.skipIf(!url)('talks from before there were members', () => {
