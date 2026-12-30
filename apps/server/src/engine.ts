@@ -1,5 +1,5 @@
 import { type Base, createBase, Fields, type Named } from '@kete/base';
-import { type Actor, afterCommit, type Database, inSpace, inSystem, type Scoped } from '@kete/core';
+import { afterCommit, type Database, inSpace, inSystem, type Scoped } from '@kete/core';
 import { createFiles, type FileStore } from '@kete/files';
 import { createGoals } from '@kete/goals';
 import type { Push } from '@kete/push';
@@ -8,6 +8,7 @@ import { createViews } from '@kete/views';
 import { type Action, createTools, createWork, type Signal, type Work } from '@kete/work';
 import { answersTo, mailBounds, mailTools } from './features/messages/index.ts';
 import { recordContext } from './features/base/index.ts';
+import { createAbsences } from './features/absences/index.ts';
 import { peopleTools } from './features/companies/index.ts';
 import { limitContext, limitsOf, reachFor } from './features/rights/index.ts';
 import { serviceTools, USE_TOOL, useTool } from './features/tools/index.ts';
@@ -17,6 +18,7 @@ import { fileTools, joinedFiles } from './features/files/index.ts';
 import { PAPER_SEEN, paperTools } from './features/papers/index.ts';
 import { skillDocuments } from './features/skills/index.ts';
 import { createSorting } from './features/work/index.ts';
+import { people, peopleNames, personOf, zoneOf } from './platform/people.ts';
 import type { Reader } from './platform/reader.ts';
 import type { Hub } from './platform/hub.ts';
 import { type Mailer, NotSent } from './platform/mail.ts';
@@ -94,7 +96,7 @@ export function createEngine(options: EngineOptions) {
     within: (tx, held) => within(tx, held),
     actions: ACTIONS,
     tell,
-    answersFor,
+    answersFor: (tx, person) => absences.answersFor(tx, person),
     peopleNames,
     people,
     aims: (tx) => aimsOf(goals, tx),
@@ -106,6 +108,16 @@ export function createEngine(options: EngineOptions) {
         [person],
       );
       return rows[0]?.locale === 'en' ? 'Briefing' : 'Le point';
+    },
+  });
+  const absences = createAbsences({
+    work: () => work,
+    zoneOf,
+    due: (tx, at) => tell(tx, { kind: 'due', at }),
+    async moved(tx, began) {
+      for (const what of ['absences', 'request']) await heard(what)(tx);
+      const space = (await spaceOf(tx))!;
+      if (began) afterCommit(tx, () => aside('notice', () => news.standsIn(space, began)));
     },
   });
   // A file of a talk is seen by those who see the talk, that of a record by those who see it; what
@@ -265,60 +277,6 @@ export function createEngine(options: EngineOptions) {
     return unknown;
   }
 
-  async function answersFor(tx: Scoped, person: string): Promise<string> {
-    // One step only: a replacement who is away too still receives it, nobody is left without.
-    const { rows } = await tx.query<{ to: string }>(
-      `select replaced_by as to from members where company_id = kete_space()
-         and account_id::text = $1 and replaced_by is not null`,
-      [person],
-    );
-    return rows[0]?.to ?? person;
-  }
-
-  async function zoneOf(tx: Scoped, person: string): Promise<string> {
-    const { rows } = await tx.query<{ zone: string }>(
-      'select zone from accounts where id::text = $1',
-      [person],
-    );
-    return rows[0]?.zone ?? 'UTC';
-  }
-
-  /** An agent lives by the clock of whoever it belongs to. */
-  async function personOf(tx: Scoped, { kind, id }: Actor): Promise<string> {
-    if (kind === 'system') {
-      // A step of the company: whoever answers for it.
-      const { rows } = await tx.query<{ who: string | null }>(
-        `select v.definition #>> '{does,who}' as who from attributions a
-         join attribution_versions v on v.attribution_id = a.id and v.version = a.version
-         where a.id::text = $1`,
-        [id],
-      );
-      return rows[0]?.who ?? id;
-    }
-    if (kind !== 'agent') return id;
-    const { rows } = await tx.query<{ owner: string }>(
-      'select owner from agents where id::text = $1',
-      [id],
-    );
-    return rows[0]?.owner ?? id;
-  }
-  async function people(tx: Scoped) {
-    const { rows } = await tx.query<{ id: string; name: string }>(
-      `select a.id::text as id, a.name from members m join accounts a on a.id = m.account_id
-       where m.company_id = kete_space()`,
-    );
-    return rows;
-  }
-
-  async function peopleNames(tx: Scoped, ids: string[]): Promise<Map<string, string>> {
-    if (!ids.length) return new Map();
-    const { rows } = await tx.query<{ id: string; name: string }>(
-      'select id::text as id, name from accounts where id::text = any($1)',
-      [ids],
-    );
-    return new Map(rows.map((r) => [r.id, r.name]));
-  }
-
   async function perform(space: string, id: string) {
     const action = await inSpace(db, space, (tx) => work.begin(tx, id));
     if (!action) return;
@@ -458,6 +416,10 @@ export function createEngine(options: EngineOptions) {
       const next = await notices.release();
       if (next) plan(next.getTime() - Date.now());
     });
+    const away = await inSystem(db, absences.whenDue);
+    for (const { space, id } of away.due)
+      aside('absence', () => inSpace(db, space, (tx) => absences.turn(tx, id)));
+    if (away.next) plan(away.next.getTime() - Date.now() + 200);
     if (left.next) plan(left.next.getTime() - Date.now() + 200);
   }
 
@@ -468,6 +430,7 @@ export function createEngine(options: EngineOptions) {
     goals,
     work,
     tools,
+    absences,
     notices,
     news,
     /** Told beside the answer: it never fails the request that caused it. */

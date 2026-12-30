@@ -32,8 +32,10 @@ import {
   summary,
   search,
   history,
+  past,
   tryRules,
 } from './reading.ts';
+import { createGoingBack } from './going-back.ts';
 import { claimRules } from './rules.ts';
 import { checkGathers, follow, leadsTo, putBack, sameButFollowed } from './gather.ts';
 import { unnumbered } from './serials.ts';
@@ -235,55 +237,14 @@ export function createBase({ onChange, outside, day }: BaseOptions = {}) {
     return view(rows[0]!, access)!;
   }
 
-  /** Puts back what a change found. Refused when something was written since on the same things. */
-  async function undo(tx: Scoped, access: Access, id: string, by: Actor): Promise<Change> {
-    const change = await lockChange(tx, access, id);
-    if (change.state !== 'applied') throw new KeteError('not_applied', 409);
-    const before = await alive(tx);
-    for (const e of [...change.effects].reverse()) {
-      if (e.on === 'model') {
-        const { rows } = await tx.query<ModelRow>(
-          `select ${MODEL} from models where id = $1 for update`,
-          [e.id],
-        );
-        const now = rows[0]!.deleted ? null : modelState(rows[0]!);
-        if (!isDeepStrictEqual(now, e.after)) throw new KeteError('changed_since', 409);
-        if (!e.before) {
-          const used = await tx.query(
-            'select 1 from records where model_id = $1 and deleted_at is null limit 1',
-            [e.id],
-          );
-          if (used.rowCount) throw new KeteError('model_in_use', 409);
-        }
-        await saveModel(tx, e.id, e.before).catch(named);
-      } else {
-        const { rows } = await tx.query<EntryRow & { orphan: boolean }>(
-          `select ${ENTRY}, (select m.deleted_at is not null from models m where m.id = model_id) as orphan
-           from records where id = $1 for update`,
-          [e.id],
-        );
-        const now = rows[0]!.deleted ? null : recordState(rows[0]!);
-        const is = { ...e, after: now };
-        if (!sameButFollowed(before, is, e) || (e.before && rows[0]!.orphan))
-          throw new KeteError('changed_since', 409);
-        await saveEntry(tx, e.id, e.before && putBack(before.get(e.model), e.before, now));
-      }
-    }
-    // What comes back must still be the only one.
-    const back = change.effects.map((e) => ({ ...e, before: e.after, after: e.before }) as Effect);
-    const models = await alive(tx);
-    const followed = await follow(tx, models, back);
-    await holdUnique(tx, access, models, back);
-    const { rows } = await tx.query<ChangeRow>(
-      `update changes set state = 'undone', undone_by = $2, undone_at = now()
-       where id = $1 returning ${CHANGE}`,
-      [id, JSON.stringify(by)],
-    );
-    await told(tx, rows[0]!, followed);
-    return view(rows[0]!, access)!;
-  }
-
   const { preview, asIf } = createTrying(run);
+  const { undo, versions, restore, takeBack } = createGoingBack({
+    alive,
+    lockChange,
+    told,
+    write,
+    run,
+  });
 
   return {
     write,
@@ -291,6 +252,9 @@ export function createBase({ onChange, outside, day }: BaseOptions = {}) {
     asIf,
     decide,
     undo,
+    versions,
+    restore,
+    takeBack,
     models,
     get,
     list,
@@ -302,6 +266,7 @@ export function createBase({ onChange, outside, day }: BaseOptions = {}) {
     summary,
     search,
     history,
+    past,
     tryRules,
     linked,
     importing: createImporting({ write, preview }),

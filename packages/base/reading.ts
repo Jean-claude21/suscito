@@ -1,5 +1,5 @@
 // Reading the base, as far as an access sees it.
-import { KeteError, type Scoped } from '@kete/core';
+import { type Actor, KeteError, type Scoped } from '@kete/core';
 import { z } from 'zod';
 import { type Access, reachSql, seenFields, sees, without } from './access.ts';
 import { type Field, isUnique, ModelFields, type StoredField } from './fields.ts';
@@ -333,6 +333,60 @@ export async function history(
   return {
     changes: rows.map((c) => view(c, access, far)).filter((c) => c !== null),
     next: rows.length === size ? rows.at(-1)!.position : null,
+  };
+}
+
+/** A moment to the microsecond, and what happened then: two things may share the moment. */
+export const Mark = z.object({ at: z.string().max(40), id: z.string().max(80) });
+export type Mark = z.infer<typeof Mark>;
+
+/**
+ * What was done, newest first, to stand beside what comes from elsewhere. `last`: where this reading
+ * stopped, when there may be more.
+ */
+export async function past(
+  tx: Scoped,
+  access: Access,
+  {
+    before,
+    since,
+    until,
+    kind,
+    who,
+    limit = 50,
+  }: {
+    before?: Mark | undefined;
+    since?: Date | undefined;
+    until?: Date | undefined;
+    kind?: Actor['kind'] | undefined;
+    who?: string | undefined;
+    limit?: number;
+  } = {},
+): Promise<{ changes: (Change & { mark: Mark })[]; last: Mark | null }> {
+  const params = new Params();
+  const done = 'coalesce(decided_at, at)';
+  const where = [`state in ('applied', 'undone')`];
+  if (before)
+    where.push(
+      `(${done}, id) < (${params.add(before.at)}::timestamptz, ${params.add(before.id)}::uuid)`,
+    );
+  if (since) where.push(`${done} >= ${params.add(since)}`);
+  if (until) where.push(`${done} < ${params.add(until)}`);
+  if (kind) where.push(`actor ->> 'kind' = ${params.add(kind)}`);
+  if (who) where.push(`actor ->> 'id' = ${params.add(who)}`);
+  const { rows } = await tx.query<ChangeRow & { mark: string }>(
+    `select ${CHANGE}, to_char(${done} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as mark from changes where ${where.join(' and ')}
+     order by ${done} desc, id desc limit ${params.add(limit)}`,
+    params.list,
+  );
+  const far = await outOfReach(tx, access, rows);
+  const end = rows.length === limit ? rows.at(-1)! : null;
+  return {
+    changes: rows.flatMap(({ mark: at, ...row }) => {
+      const seen = view(row, access, far);
+      return seen ? [{ ...seen, mark: { at, id: row.id } }] : [];
+    }),
+    last: end && { at: end.mark, id: end.id },
   };
 }
 

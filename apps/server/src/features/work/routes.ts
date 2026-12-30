@@ -17,6 +17,7 @@ import {
   type Services,
 } from '../../platform/http.ts';
 
+import { nameOf, note } from '../history/index.ts';
 import { forgetRights, setRight } from '../rights/index.ts';
 
 /** Agents and attributions, cases and talks, and what is asked to people. */
@@ -357,7 +358,15 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
       const yes = what === 'accept';
       const { who, page } = asked.body;
       const level = values?.level ?? 'read';
-      if (yes) await setRight(tx, { who: { kind: 'one', id: who }, page, level });
+      if (yes) {
+        await setRight(tx, { who: { kind: 'one', id: who }, page, level });
+        const detail = {
+          to: await nameOf(tx, 'person', who),
+          page: page === 'cases' ? page : await nameOf(tx, 'model', page),
+          level,
+        };
+        await note(tx, me(c), { what: 'right', did: 'set', detail });
+      }
       afterCommit(tx, () => {
         if (yes) hub.tell(`company:${c.get('company')}`, 'rights');
         engine.told(() => engine.news.opened(c.get('company'), asked, yes));

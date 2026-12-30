@@ -179,6 +179,8 @@ export interface Ask {
   change: string | null;
   kind: RequestKind;
   person: string;
+  /** Whose it is, when it was put to whoever stands in for them. */
+  standsFor: string | null;
   body: Record<string, unknown>;
   state: 'open' | 'answered' | 'withdrawn';
   answer: Record<string, unknown> | null;
@@ -345,7 +347,7 @@ export const ACTION =
 export const ASK_RUN =
   'coalesce(requests.run_id, (select a.run_id from actions a where a.id = requests.action_id))';
 export const ASK = `id, case_id as "case", run_id as run, action_id as action, change_id as change, kind,
-  person, body, state, answer, answered_by as "answeredBy",
+  person, stands_for as "standsFor", body, state, answer, answered_by as "answeredBy",
   answered_at as "answeredAt", at,
   (select title from cases c where c.id = requests.case_id) as "caseTitle",
   coalesce((select c.kind = 'trial' from cases c where c.id = requests.case_id), false) as trial,

@@ -19,8 +19,8 @@ const Name = z.string().trim().min(1).max(80);
 export function createCompanies(db: Database, mailer: Mailer, publicUrl: string) {
   const members = async (company: string) => {
     const { rows } = await inSystem(db, (tx) =>
-      tx.query<{ id: string; name: string; email: string; role: Role; replacedBy: string | null }>(
-        `select a.id, a.name, a.email, m.role, m.replaced_by as "replacedBy"
+      tx.query<{ id: string; name: string; email: string; role: Role }>(
+        `select a.id, a.name, a.email, m.role
          from members m join accounts a on a.id = m.account_id
          where m.company_id = $1 order by m.joined_at`,
         [company],
@@ -131,35 +131,23 @@ export function createCompanies(db: Database, mailer: Mailer, publicUrl: string)
     },
 
     async setMember(company: string, account: string, raw: unknown): Promise<void> {
-      const read = z
-        .object({ role: Role.optional(), replacedBy: z.uuid().nullable().optional() })
-        .safeParse(raw);
+      const read = z.object({ role: Role }).safeParse(raw);
       if (!read.success) throw new KeteError('bad_request');
-      const { role, replacedBy } = read.data;
+      const { role } = read.data;
       await inSystem(db, async (tx) => {
         await tx.query('select 1 from companies where id = $1 for update', [company]);
-        if (role && role !== 'admin') {
+        if (role !== 'admin') {
           const alone = await tx.query(
             `select 1 from members m where company_id = $1 and account_id = $2 and role = 'admin' and ${LAST}`,
             [company, account],
           );
           if (alone.rowCount) throw new KeteError('last_admin', 409);
         }
-        if (role)
-          await tx.query('update members set role = $3 where company_id = $1 and account_id = $2', [
-            company,
-            account,
-            role,
-          ]);
-        if (replacedBy !== undefined) {
-          const done = await tx.query(
-            `update members set replaced_by = $3 where company_id = $1 and account_id = $2
-               and ($3::uuid is null or ($3 <> account_id and exists (select 1 from members o
-                 where o.company_id = $1 and o.account_id = $3 and o.role <> 'reader')))`,
-            [company, account, replacedBy],
-          );
-          if (!done.rowCount) throw new KeteError('bad_replacement', 409);
-        }
+        await tx.query('update members set role = $3 where company_id = $1 and account_id = $2', [
+          company,
+          account,
+          role,
+        ]);
       });
     },
 
