@@ -1,8 +1,9 @@
 // The file of an application: what it holds, and how its parts name one another.
-import { type Condition, type Field, Freeze, ModelFields, Rules } from '@kete/base';
+import { type Condition, type Field, Freeze, gatherOf, ModelFields, Rules } from '@kete/base';
 import { KeteError } from '@kete/core';
 import { onBoard, Page, Task, View } from '@kete/views';
 import { AgentDefinition, Attribution, read, SkillInput, TeamDefinition } from '@kete/work';
+import { PaperOf } from '../papers/index.ts';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
@@ -79,6 +80,11 @@ export const AppFile = z.object({
   pages: z.array(Page).max(60).default([]),
   /** What is ready to be asked about its models. */
   tasks: z.array(Task).max(200).default([]),
+  /** What the documents of its models hold. */
+  papers: z
+    .array(z.object({ model: Id, paper: PaperOf }))
+    .max(40)
+    .default([]),
   /** What its teams and its agents may do with its models. Nobody else is spoken of. */
   rights: z
     .array(
@@ -103,6 +109,9 @@ export function renamed(file: AppFile, to: (kind: Named, id: string) => string):
   const fields = <F extends Field>(list: F[]) =>
     list.map((f) => {
       if (f.kind === 'link') return { ...f, model: model(f.model) };
+      const gather = gatherOf(f);
+      if (gather)
+        return { ...f, calc: { gather: gather.map((t) => ({ ...t, model: model(t.model) })) } };
       if (f.kind !== 'lines') return f;
       const columns = f.columns.map((c) =>
         c.kind === 'link' ? { ...c, model: model(c.model) } : c,
@@ -182,6 +191,7 @@ export function renamed(file: AppFile, to: (kind: Named, id: string) => string):
       model: model(task.model),
       agent: someone(task.agent),
     })),
+    papers: file.papers.map((p) => ({ ...p, model: model(p.model) })),
     rights: file.rights.map(({ who, ...r }) => ({
       ...r,
       who: { ...who, id: to(who.kind, who.id) },
@@ -199,9 +209,16 @@ export const isPersonal = (c: Condition, fields: Field[]): boolean => {
 };
 
 /** A field without what names something of the company it comes from. */
-export const travelling = (f: Field, fields: Field[]): Field => {
+export const travelling = (
+  f: Field,
+  fields: Field[],
+  fieldsOf: (model: string) => Field[],
+): Field => {
   const { show, ...rest } = f;
   const next = { ...rest } as Field;
+  // Without one of its conditions the sum would be another one: it is written by hand there.
+  if (gatherOf(f)?.some((t) => t.where.some((c) => isPersonal(c, fieldsOf(t.model)))))
+    delete (next as { calc?: unknown }).calc;
   if (show && !show.some((c) => isPersonal(c as Condition, fields))) next.show = show;
   if ('start' in next && next.start && 'value' in next.start && ['link', 'who'].includes(f.kind))
     delete next.start;

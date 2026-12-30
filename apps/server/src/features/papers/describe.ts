@@ -64,8 +64,7 @@ function said(
 const counts = (kind: string) => kind === 'number' || kind === 'money';
 const readBy = (f: Field): string[] => {
   const calc = 'calc' in f ? f.calc : undefined;
-  if (!calc || 'sum' in calc) return [];
-  return calc.of.filter((p) => typeof p === 'string');
+  return calc && 'do' in calc ? calc.of.filter((p) => typeof p === 'string') : [];
 };
 
 export interface Described {

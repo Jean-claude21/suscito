@@ -35,7 +35,7 @@ import {
   tryRules,
 } from './reading.ts';
 import { claimRules } from './rules.ts';
-import { checkGathers, follow, putBack, sameButFollowed } from './gather.ts';
+import { checkGathers, follow, leadsTo, putBack, sameButFollowed } from './gather.ts';
 import { unnumbered } from './serials.ts';
 import { mayHold } from './shape.ts';
 import { Params } from './query.ts';
@@ -72,7 +72,12 @@ export function createBase({ onChange, outside, day }: BaseOptions = {}) {
     const wanted: { id: string; model: string; key: string }[] = [];
     const named: Named[] = [];
     for (const e of effects) {
-      if (!e.after) continue;
+      if (!e.after) {
+        // Those that lead to one another may go together, never one without the other.
+        const kept = e.on === 'model' ? [...models.values()] : [];
+        if (kept.some((m) => leadsTo(m.fields, e.id))) throw new KeteError('model_linked', 409);
+        continue;
+      }
       if (e.on === 'model') {
         for (const l of linksIn(e.after.fields))
           if (!(models.has(l.model) && sees(access, l.model)))

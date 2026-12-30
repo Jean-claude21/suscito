@@ -1,7 +1,7 @@
 import { Button, Field, IconButton } from '@kete/ui';
 import { t } from '../../i18n/index.ts';
 import { useModels } from '../../shared/api.ts';
-import { type ColumnDraft, newColumn } from './drafts.ts';
+import { type ColumnDraft, type Draft, newColumn } from './drafts.ts';
 import { CalcPick, CurrencyPick, PullPick } from './pickers.tsx';
 
 const KINDS: ColumnDraft['kind'][] = [
@@ -17,9 +17,12 @@ const KINDS: ColumnDraft['kind'][] = [
 /** What each line holds. */
 export function ColumnsEditor({
   columns,
+  beside,
   onChange,
 }: {
   columns: ColumnDraft[];
+  /** What stands beside the lines. */
+  beside: Draft[];
   onChange(next: ColumnDraft[]): void;
 }) {
   const { data: models = [] } = useModels();
@@ -182,6 +185,15 @@ export function ColumnsEditor({
                   <CalcPick
                     calc={c.calc}
                     among={among}
+                    counting={c}
+                    wholes={beside.filter(
+                      (o) =>
+                        o.label.trim() &&
+                        o.kind === c.kind &&
+                        (o.kind !== 'money' ||
+                          c.kind !== 'money' ||
+                          (o.currency ?? 'EUR') === (c.currency ?? 'EUR')),
+                    )}
                     onChange={(calc) =>
                       set(c.id, { calc, ...(calc && { start: undefined, required: false }) })
                     }

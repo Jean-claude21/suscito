@@ -2,9 +2,8 @@
 import { isDeepStrictEqual } from 'node:util';
 import { type Actor, KeteError, type Scoped } from '@kete/core';
 import { type Access, hiddenKeys, requireWrite, seenFields } from './access.ts';
-import { fieldsProblem, isDerived, linksIn, type StoredField, TITLE } from './fields.ts';
+import { fieldsProblem, isDerived, type StoredField, TITLE } from './fields.ts';
 import { derived, isFrozen } from './form.ts';
-import { gathersFrom } from './gather.ts';
 import { checkFreeze, type Freeze, frozenError } from './freeze.ts';
 import { type Entry, lockEntry, lockModel, type Model, upToDate } from './model.ts';
 import type { Effect, ModelState, Op, RecordState, Sources } from './ops.ts';
@@ -142,17 +141,6 @@ export async function apply(
         [model.id],
       );
       if (used.rowCount) throw new KeteError('model_in_use', 409);
-      const others = await tx.query<{ fields: StoredField[] }>(
-        'select fields from models where deleted_at is null and id <> $1',
-        [model.id],
-      );
-      if (
-        others.rows.some(
-          (o) =>
-            linksIn(o.fields).some((l) => l.model === model.id) || gathersFrom(o.fields, model.id),
-        )
-      )
-        throw new KeteError('model_linked', 409);
       await saveModel(tx, model.id, null);
       return {
         effect: { on: 'model', id: model.id, before: modelState(model), after: null },

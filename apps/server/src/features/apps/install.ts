@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import type { Account } from '../accounts/index.ts';
 import type { Engine } from '../../engine.ts';
 import type { Page } from '@kete/views';
+import { keepPaper } from '../papers/index.ts';
 import { bringRights, closeTo } from './access.ts';
 import { type AppFile, EVERYWHERE, INSTALLER, renamed } from './shape.ts';
 
@@ -302,6 +303,11 @@ export async function install(
       },
     );
   for (const m of app.models) made.push({ kind: 'model', id: m.id });
+  // The documents of a table already here stay as they are.
+  for (const { model, paper } of app.papers) {
+    const m = app.models.find((x) => x.id === model);
+    if (m) await keepPaper(tx, m, paper);
+  }
   const someone = (s: { kind: 'agent' | 'person'; id: string }) =>
     s.kind === 'agent' ? { ...s, id: ids.get(s.id)! } : { ...s, id: by.id };
   for (const { id: named, ...s } of app.skills) {

@@ -191,7 +191,8 @@ export function readLines(columns: Column[], raw: unknown): { lines?: Line[]; wr
   // What is calculated may come back as it was read, never otherwise.
   for (const [i, line] of done.entries())
     for (const c of columns) {
-      const said = 'calc' in c && c.calc ? given[i]![c.key] : undefined;
+      // A share is worked out from an amount beside the lines: only the record knows it.
+      const said = 'calc' in c && c.calc && !('share' in c.calc) ? given[i]![c.key] : undefined;
       if (said === undefined || said === null) continue;
       if (!isDeepStrictEqual(readValue(asField(c), said), line[c.key]))
         return { wrong: `line ${i + 1}, ${c.key}: ${ALONE}` };

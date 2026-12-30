@@ -3,7 +3,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { KeteError, type Scoped } from '@kete/core';
 import { type Access, sees } from './access.ts';
-import type { Field, Gather, StoredField } from './fields.ts';
+import { type Field, type Gather, linksIn, type StoredField } from './fields.ts';
 import { derived, readsOf, sharesIn } from './form.ts';
 import type { ModelRow } from './model.ts';
 import type { Effect, RecordState, Sources } from './ops.ts';
@@ -141,9 +141,12 @@ function checkCircles(models: Models, model: string, fields: StoredField[]): voi
   }
 }
 
-/** Where a table is added up elsewhere: it cannot go away alone. */
-export const gathersFrom = (fields: StoredField[], model: string) =>
-  gathered(fields).some((f) => gatherOf(f)!.some((t) => t.model === model));
+/** The tables these fields are added up from. */
+export const gathersFrom = (fields: StoredField[]) =>
+  gathered(fields).flatMap((f) => gatherOf(f)!.map((t) => t.model));
+/** A table others link to, or add up, cannot go away alone. */
+export const leadsTo = (fields: StoredField[], model: string) =>
+  linksIn(fields).some((l) => l.model === model) || gathersFrom(fields).includes(model);
 
 /** Whom these values count for, by one term. */
 const towards = (term: Term, values: Values | undefined): string[] => {

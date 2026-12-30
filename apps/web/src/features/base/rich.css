@@ -355,3 +355,27 @@ form .lns td {
   margin-right: 5px;
   vertical-align: -2px;
 }
+
+/* What a field gathers from other records: one block for each table. */
+.gths {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  min-width: 0;
+}
+.gth {
+  width: 100%;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--b1);
+  border-radius: 4px;
+}
+.gth .opnds > span {
+  width: 100%;
+  justify-content: space-between;
+}
+.gth-f a {
+  margin: 0;
+}

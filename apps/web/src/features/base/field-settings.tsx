@@ -5,6 +5,7 @@ import { t } from '../../i18n/index.ts';
 import type { Draft } from './drafts.ts';
 import { restarted } from '@kete/base/blocks';
 import { Control } from './inputs.tsx';
+import { Among } from './gather-pick.tsx';
 import { CalcPick, CurrencyPick, PullPick } from './pickers.tsx';
 
 type Asked = NonNullable<Draft['show']>[number];
@@ -253,12 +254,15 @@ const fromStart = (d: Draft, value: unknown): Value | undefined =>
 export function FieldSettings({
   draft: d,
   drafts,
+  here,
   sections,
   onChange,
   onMove,
 }: {
   draft: Draft;
   drafts: Draft[];
+  /** The table it is in, once that is kept. */
+  here: string | undefined;
   sections: string[];
   onChange(patch: object): void;
   /** Among those of its section. Undefined at the end of the way. */
@@ -270,8 +274,14 @@ export function FieldSettings({
     (o) => o.id !== d.id && o.label.trim() && (o.kind === 'number' || o.kind === 'money'),
   );
   const lines = drafts.filter((o) => o.kind === 'lines');
+  const instead = counts ? d.instead : undefined;
+  const alike = among.filter(
+    (o) =>
+      o.kind === d.kind &&
+      (o.kind !== 'money' || d.kind !== 'money' || (o.currency ?? 'EUR') === (d.currency ?? 'EUR')),
+  );
   const said = [
-    calc && t('is_calculated'),
+    calc && t('gather' in calc ? 'is_gathered' : 'is_calculated'),
     'start' in d && d.start && t('by' in d.start ? 'is_pulled' : 'is_started'),
     d.show && t('is_sometimes'),
     d.help && t('is_explained'),
@@ -291,9 +301,24 @@ export function FieldSettings({
             calc={calc}
             among={among}
             lines={lines}
+            here={here}
+            counting={d}
             onChange={(next) =>
-              onChange({ calc: next, ...(next && { start: undefined, required: false }) })
+              onChange({
+                calc: next,
+                ...(next ? { start: undefined, required: false } : { instead: undefined }),
+              })
             }
+          />
+        )}
+        {calc && (alike.length > 0 || instead) && (
+          <Among
+            label={t('instead')}
+            help={t('instead_tip')}
+            all={alike}
+            value={instead}
+            none={t('instead_none')}
+            onChange={(id) => onChange({ instead: id || undefined })}
           />
         )}
         {!calc && starts(d) && <StartPick draft={d} drafts={drafts} set={onChange} />}

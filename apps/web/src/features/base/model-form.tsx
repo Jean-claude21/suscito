@@ -100,6 +100,7 @@ export function ModelForm({
         <FieldsEditor
           drafts={fields}
           ofModel={{
+            id: model?.id,
             doubles: said?.unique ?? {},
             onBlock: () => setBeside('blocks'),
             onKeep: (keep) => setBeside({ keep }),
