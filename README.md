@@ -17,8 +17,8 @@ ailleurs : il ne connaît ni Suscito, ni un métier.
 | `apps/machine`     | Le programme qui tourne sur la machine d'une personne et fait agir l'agent |
 | `apps/web`         | Les écrans                                                                 |
 
-> En construction : les modules, le serveur, la machine et les écrans sont faits et essayés. Rien n'est
-> encore en ligne.
+> En construction : les modules, le serveur, la machine et les écrans sont faits et essayés sur
+> une adresse d'essai. La production n'est pas ouverte.
 
 ## Démarrer
 

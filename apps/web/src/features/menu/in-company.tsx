@@ -1,4 +1,4 @@
-import type { IconName } from '@kete/ui';
+import { Icon, type IconName } from '@kete/ui';
 import { Navigate, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useCompany } from '../../shared/api.ts';
@@ -15,7 +15,7 @@ import { Add } from './line.tsx';
 /** Who is here, how the work goes, and what the company knows. */
 export function InCompany() {
   const { id: company, mayManage } = useCompany();
-  const { teams, work } = useTeam();
+  const { teams, work, alone } = useTeam();
   const { seesCases } = useMay();
   const going = (work?.projects ?? []).filter((p) => !p.definition.ended);
   const rows = useRows();
@@ -28,12 +28,21 @@ export function InCompany() {
   return (
     <div className="in2">
       <Set>
-        {line('map', t('nav_organisation'), 'diagram')}
+        {!alone && line('map', t('nav_organisation'), 'diagram')}
         {line('flag', t('nav_goals'), 'objectives')}
         {line('users', t('people_and_agents'), 'teams', page === 'teams' && !which)}
         {seesCases && line('folder', t('nav_cases'), 'cases')}
+        {mayManage && line('columns', t('company_models'), 'models')}
       </Set>
-      {(teams.length > 0 || mayManage) && (
+      {alone && mayManage && (
+        <Set>
+          <button type="button" className="nv" onClick={() => make('team')}>
+            <Icon name="plus" />
+            <span>{t('create_team')}</span>
+          </button>
+        </Set>
+      )}
+      {!alone && (teams.length > 0 || mayManage) && (
         <Set
           title={t('nav_teams')}
           add={mayManage && <Add name={t('new_team')} onClick={() => make('team')} />}
@@ -85,5 +94,9 @@ export function InCompany() {
 
 export function Company() {
   const { id: company } = useCompany();
-  return narrow() ? null : <Navigate to="/c/$company/diagram" params={{ company }} replace />;
+  const { loaded, alone } = useTeam();
+  if (narrow() || !loaded) return null;
+  return (
+    <Navigate to={`/c/$company/${alone ? 'objectives' : 'diagram'}`} params={{ company }} replace />
+  );
 }

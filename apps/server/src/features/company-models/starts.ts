@@ -66,6 +66,8 @@ export async function startOf(tx: Scoped, can: { mail: boolean }) {
   const own = await written(tx, models, sample);
   const { rows: boxes } = await tx.query(`select 1 from mail_boxes where state = 'on' limit 1`);
   return {
+    /** Whether this company ever began from a model. */
+    begun: starts.length > 0,
     name: now?.name ?? null,
     first: first.map((f) => ({
       ...f,

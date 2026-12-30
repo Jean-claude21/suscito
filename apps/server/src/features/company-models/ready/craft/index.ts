@@ -66,7 +66,7 @@ export function craft(locale: Locale): CompanyModelInput {
       { what: t('Le devis est relu et envoyé', 'The quote is read and sent'), who: '{me}' },
       {
         what: t(
-          'Accepté : un acompte de 30 % et un solde se préparent',
+          'Accepté : un acompte de 30 % et un solde se préparent',
           'Accepted: a 30% deposit and a balance are prepared',
         ),
         who: alone,

@@ -7,6 +7,8 @@ export interface Node {
   gives: string;
   /** Those it wakes by what it writes in a table. */
   through?: string[];
+  /** Among them, those that look at what it writes. */
+  moves?: string[];
 }
 export interface Place {
   x: number;
@@ -171,9 +173,8 @@ export function doubts(nodes: Node[], outside: string[]): Doubt[] {
   const found: Doubt[] = [];
   for (const n of nodes)
     for (const fact of n.wakes) if (!given.has(fact)) found.push({ id: n.id, kind: 'dead', fact });
-  const loop = nodes.find((n) => {
-    return trail(nodes, n.gives, after(nodes, n)).some((s) => s.id === n.id);
-  });
+  const tight = nodes.map((n) => ({ ...n, through: n.moves ?? n.through ?? [] }));
+  const loop = tight.find((n) => trail(tight, n.gives, after(tight, n)).some((s) => s.id === n.id));
   if (loop) found.push({ id: loop.id, kind: 'loop' });
   return found;
 }

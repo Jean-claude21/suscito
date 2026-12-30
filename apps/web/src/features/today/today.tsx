@@ -15,7 +15,9 @@ import {
 } from '../../shared/api.ts';
 import { BackCard, ForWhom } from '../absences/index.ts';
 import { doubts, nodesOf } from '../attributions/index.ts';
+import { useOpenApps } from '../../shared/apps.ts';
 import { fullDate, t, when } from '../../i18n/index.ts';
+import { Beginning, useBegun } from '../company-models/index.ts';
 import { LatestBriefings } from '../briefings/index.ts';
 import { TodayGoals, useBetsWaiting, useGoals, waiting, WhatFor } from '../goals/index.ts';
 import { InviteDevice } from '../notices/index.ts';
@@ -57,6 +59,7 @@ export function Today() {
         </p>
         <BackCard />
         <MachineNotice />
+        <Beginning />
         <FirstSteps />
         {/* Before anything happened there is nothing to be told. */}
         {!!recent?.length && <InviteDevice />}
@@ -258,11 +261,15 @@ function FirstSteps() {
   const team = useTeam();
   const cases = useCases('case');
   const [writing, write] = useState(false);
+  const begun = useBegun();
+  const apps = useOpenApps();
   const install = useDo<void>((path) => call('POST', `${path}/starter`), {
     then: ['work', 'models'],
   });
-  if (!cases.data || !mayManage) return null;
+  if (!cases.data || !mayManage || !apps) return null;
   const designed = team.work!.attributions.length > 0;
+  // Begun from a model, or with nothing at all: something else says where to go.
+  if (begun !== false || (!designed && !apps.length)) return null;
   const steps = [
     {
       done: designed,

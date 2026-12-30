@@ -48,7 +48,7 @@ export interface Plan {
   path: CompanyModel['path'];
   agents: Planned<Of<'agents'>, Agent>[];
   teams: Planned<Of<'teams'>, Team>[];
-  apps: (Planned<Of<'apps'>, { id: string; tables: Tables }> & {
+  apps: (Planned<Of<'apps'>, { id: string; name: string; tables: Tables }> & {
     file: AppFile;
     /** Tables here that will serve, rather than new ones. */
     uses: Reused;
@@ -151,7 +151,7 @@ export async function planOf(
     return {
       of,
       name,
-      had: found && { id: found.id, tables: tables! },
+      had: found && { id: found.id, name: found.name, tables: tables! },
       on: on('app', of.key),
       file: withoutPeople({ ...of.file, name }, absent),
       uses: found ? {} : standing(of.file, Object.fromEntries(alike), here),
@@ -208,7 +208,7 @@ export function told(model: CompanyModel, p: Plan) {
     path: p.path.map(({ what, who: by }) => ({ what, who: who(by) })),
     apps: p.apps.map((a) => ({
       key: a.of.key,
-      name: a.name,
+      name: a.had?.name ?? a.name,
       about: a.of.file.about,
       icon: a.of.file.icon,
       kept: kept(a),

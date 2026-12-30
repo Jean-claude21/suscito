@@ -20,6 +20,7 @@ const IN: Record<string, Place> = {
   boards: 'apps',
   base: 'apps',
   company: 'company',
+  models: 'company',
   teams: 'company',
   diagram: 'company',
   projects: 'company',

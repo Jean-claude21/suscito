@@ -32,6 +32,7 @@ import { Attribution } from './features/attributions/index.ts';
 import { Organisation, type View } from './features/organisation/index.ts';
 import { Project } from './features/projects/index.ts';
 import { BaseDiagram, Record } from './features/base/index.ts';
+import { CompanyModels, OneModel } from './features/company-models/index.ts';
 import {
   GoBack,
   HistoryPage,
@@ -431,6 +432,8 @@ const tree = root.addChildren([
           return { ...(agent && { agent }), ...(period && { period }) };
         },
       }),
+      createRoute({ getParentRoute: under, path: 'models', component: CompanyModels }),
+      createRoute({ getParentRoute: under, path: 'models/$model', component: OneModel }),
       createRoute({ getParentRoute: under, path: 'company', component: Company }),
       createRoute({
         getParentRoute: under,

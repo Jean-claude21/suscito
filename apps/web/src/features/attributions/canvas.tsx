@@ -1,6 +1,6 @@
 import { Icon } from '@kete/ui';
 import type { Attribution } from '@kete/work';
-import { writesFor } from '@kete/work/path';
+import { movesFor, writesFor } from '@kete/work/path';
 import { Link } from '@tanstack/react-router';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { type AttributionJ, useCompany, useRequests } from '../../shared/api.ts';
@@ -10,12 +10,16 @@ import { startIcon, useWakes } from './start.tsx';
 import { useConditions } from './told.ts';
 import { after, BOX, type Doubt, layout, type Node } from './layout.ts';
 
+const reached = (list: AttributionJ[], a: AttributionJ, by: typeof writesFor) =>
+  list
+    .filter((b) => b !== a && by(a.definition as Attribution, b.definition as Attribution))
+    .map((b) => b.id);
+
 export const nodesOf = (list: AttributionJ[]): Node[] =>
   list.map((a) => ({
     id: a.id,
-    through: list
-      .filter((b) => b !== a && writesFor(a.definition as Attribution, b.definition as Attribution))
-      .map((b) => b.id),
+    through: reached(list, a, writesFor),
+    moves: reached(list, a, movesFor),
     holder: a.definition.holder.id,
     wakes: a.definition.wake.facts,
     gives: a.definition.result.fact,
