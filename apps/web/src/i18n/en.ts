@@ -2431,7 +2431,7 @@ export const en: Record<keyof typeof fr, string> = {
   no_goals_tip: 'One is enough to begin: what you want to reach, and by when.',
   no_goals_yours:
     'Whoever leads a team or a project sets its objectives. Those that concern you will appear here.',
-  goals_of_its_teams: 'What its teams aim at',
+  goals_of_its_teams: 'What it helps to reach',
   goals_answered_for: 'Answers for',
   what_work_is_for: 'What your work is for',
   goal_you_can: 'What you can do: {text}',

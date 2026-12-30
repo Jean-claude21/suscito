@@ -71,7 +71,9 @@ export function GoalsOf({ id, page }: { id: string; page?: boolean }) {
     ...projectsOf(id).map((p) => p.project.id),
   ]);
   const of = (data?.goals ?? []).filter(
-    (g) => !g.paused && (agent ? places.has(g.place.id) : g.definition.owner === id),
+    (g) =>
+      !g.paused &&
+      (agent ? g.place.kind === 'company' || places.has(g.place.id) : g.definition.owner === id),
   );
   if (!of.length) return null;
   return (

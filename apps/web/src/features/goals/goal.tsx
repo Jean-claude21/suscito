@@ -272,6 +272,7 @@ function Beside({
       <Fact name={t(d.kind === 'bold' ? 'goal_bold' : 'goal_firm')}>
         {t(d.kind === 'bold' ? 'goal_bold_tip' : 'goal_firm_tip')}
       </Fact>
+      {place.kind === 'company' && <Fact name={t('goal_place')}>{t('review_whole')}</Fact>}
       {(team || project) && (
         <Fact name={t('goal_place')}>
           {team ? (

@@ -60,7 +60,7 @@ export function appRoutes(co: App, { db, engine, hub }: Services) {
     const by = c.get('account');
     const made = await here(c, (tx) => install(tx, engine, corrected(given), { reused, by, open }));
     changed(c.get('company'));
-    return c.json({ id: made }, 201);
+    return c.json({ id: made.id }, 201);
   });
   co.get('/apps/:id', may('manage'), async (c) =>
     c.json(await here(c, (tx) => wholeApp(tx, engine, id(c)))),

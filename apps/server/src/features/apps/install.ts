@@ -7,6 +7,7 @@ import type { Engine } from '../../engine.ts';
 import type { Page } from '@kete/views';
 import { keepPaper } from '../papers/index.ts';
 import { bringRights, closeTo } from './access.ts';
+import { bringPeople } from './people.ts';
 import { without } from './guests.ts';
 import { ACTED, type AppFile, EVERYWHERE, INSTALLER, renamed } from './shape.ts';
 
@@ -42,8 +43,8 @@ export interface Look {
   pages: { id: string; name: string; aim: Page['aim']; model: string | null }[];
 }
 
-const live = (m: Model) => m.fields.filter((f) => !f.archived) as Field[];
-const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
+export const live = (m: Model) => m.fields.filter((f) => !f.archived) as Field[];
+export const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
 
 /** The name, or the name and a number when it is taken. */
 export function free(name: string, taken: string[], most = 60, between = ' '): string {
@@ -64,7 +65,7 @@ const allFree = (names: string[], taken: string[]) => {
 };
 
 /** Whether a model already here can stand for one of the file. Links are compared once all is chosen. */
-function fits(
+export function fits(
   wanted: Field[],
   here: Field[],
   modelOf: (id: string) => string | undefined,
@@ -274,27 +275,41 @@ export async function look(
   );
 }
 
+export interface Installed {
+  id: string;
+  /** Its tables, as the file names them and as they are here. */
+  models: Record<string, string>;
+  /** Everything it named, by the id it has now. */
+  ids: Map<string, string>;
+}
+
 export async function install(
   tx: Scoped,
   engine: Engine,
   file: AppFile,
   {
     reused = {},
+    have = new Map(),
     by,
     open = true,
   }: {
     reused?: Reused;
+    /** Its agents and its teams that are here already, by the id the file gives them. */
+    have?: Map<string, string>;
     by: Pick<Account, 'id' | 'zone'>;
     /** Otherwise what it brings is seen by those who manage, and by its own agents and teams. */
     open?: boolean;
   },
-): Promise<string> {
+): Promise<Installed> {
   const { base, work, views } = engine;
   await alone(tx);
   const { next } = await plan(tx, engine, file, reused);
   const ids = new Map<string, string>(
     file.models.flatMap((m) => (reused[m.id] ? [[m.id, reused[m.id]!] as const] : [])),
   );
+  // Named once more by their own id: what is renamed below is looked up again.
+  for (const [named, id] of have) ids.set(named, id).set(id, id);
+  const isHere = ({ id }: { id: string }) => [...have.values()].includes(id);
   const made: Made[] = [];
   // Agents and views are named where they are written: the others choose their own now.
   const to = (kind: string, id: string) => {
@@ -321,44 +336,18 @@ export async function install(
   }
   const someone = (s: { kind: 'agent' | 'person'; id: string }) =>
     s.kind === 'agent' ? { ...s, id: ids.get(s.id)! } : { ...s, id: by.id };
-  for (const { id: named, ...s } of app.skills) {
-    const { id } = await work.saveSkill(tx, s);
-    ids.set(named, id);
-    made.push({ kind: 'skill', id });
-  }
-  const known = (d: { skills: string[] }) => d.skills.map((s) => ids.get(s)!);
-  for (const a of app.agents) {
-    const { id } = await work.saveAgent(tx, {
-      owner: by.id,
-      definition: { ...a.definition, skills: known(a.definition) },
-    });
-    ids.set(a.id, id);
-    made.push({ kind: 'agent', id });
-  }
-  for (const t of app.teams) {
-    // Whoever installs it is of the team: they see what it does.
-    const members = [...t.definition.members.map(someone), { kind: 'person' as const, id: by.id }];
-    const place = (who: string | null) => who && (who === INSTALLER ? by.id : ids.get(who)!);
-    const roles = t.definition.roles.map((r) => ({ ...r, who: place(r.who) }));
-    const { id } = await work.saveTeam(tx, {
-      definition: {
-        ...t.definition,
-        skills: known(t.definition),
-        members,
-        roles,
-        lead: place(t.definition.lead),
+  made.push(
+    ...(await bringPeople(
+      tx,
+      work,
+      {
+        skills: app.skills,
+        agents: app.agents.filter((a) => !isHere(a)),
+        teams: app.teams.filter((t) => !isHere(t)),
       },
-    });
-    ids.set(t.id, id);
-    made.push({ kind: 'team', id });
-  }
-  // Once they are all there: one may be above another that came before it.
-  const placed = new Map((await work.teams(tx)).map((g) => [g.id, g]));
-  for (const t of app.teams)
-    if (t.parent) {
-      const { id, definition } = placed.get(ids.get(t.id)!)!;
-      await work.saveTeam(tx, { id, definition, parent: ids.get(t.parent)! });
-    }
+      { by, ids },
+    )),
+  );
   for (const { definition: d, enabled, team, role } of app.attributions) {
     const { start } = d.wake;
     const { id } = await work.saveAttribution(tx, {
@@ -413,9 +402,12 @@ export async function install(
     id: randomUUID(),
     agent: task.agent && ids.get(task.agent)!,
   }));
+  const tables = Object.fromEntries(
+    file.models.flatMap((m) => (ids.has(m.id) ? [[m.id, ids.get(m.id)!]] : [])),
+  );
   const { rows } = await tx.query<{ id: string }>(
-    `insert into apps (space_id, name, about, icon, holder, made, pages, tasks, installed_by)
-     values (kete_space(), $1, $2, $3, $4, $5, $6, $7, $8) returning id`,
+    `insert into apps (space_id, name, about, icon, holder, made, pages, tasks, installed_by, origin)
+     values (kete_space(), $1, $2, $3, $4, $5, $6, $7, $8, $9) returning id`,
     [
       app.name,
       app.about,
@@ -425,7 +417,8 @@ export async function install(
       JSON.stringify(pages),
       JSON.stringify(tasks),
       by.id,
+      file.from ? JSON.stringify({ from: file.from, models: tables }) : null,
     ],
   );
-  return rows[0]!.id;
+  return { id: rows[0]!.id, models: tables, ids };
 }

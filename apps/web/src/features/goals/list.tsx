@@ -32,6 +32,11 @@ export function Goals() {
   const off = goals.filter((g) => g.paused);
   const wait = waiting(goals);
   const groups = [
+    {
+      name: t('review_whole'),
+      of: on.filter((g) => g.place.kind === 'company'),
+      full: true,
+    },
     ...teams.map((g) => ({
       name: g.definition.name,
       of: on.filter((o) => o.place.kind === 'team' && o.place.id === g.id),
@@ -96,7 +101,7 @@ export function Goals() {
 
 /** Where they may set a goal: what they lead, or all of it for who manages. */
 export function useMyPlaces() {
-  const { me, mayManage, mayWork } = useCompany();
+  const { id: company, me, mayManage, mayWork } = useCompany();
   const { teams, work } = useTeam();
   const leads = (lead: string | null) => mayManage || (mayWork && lead === me.id);
   return [
@@ -104,6 +109,9 @@ export function useMyPlaces() {
     ...(work?.projects ?? [])
       .filter((p) => !p.definition.ended)
       .map(({ id, definition: d }) => ({ kind: 'project', id, name: d.name, lead: d.lead })),
+    ...(mayManage
+      ? [{ kind: 'company', id: company, name: t('review_whole'), lead: me.id as string | null }]
+      : []),
   ].filter((p) => leads(p.lead));
 }
 
@@ -184,11 +192,12 @@ export function WhatFor() {
     ({ place, paused, may }) =>
       !paused &&
       !may.change &&
-      (place.kind === 'team'
-        ? teams.some((g) => g.id === place.id && isIn(g, me.id))
-        : work?.projects.some(
-            (p) => p.id === place.id && p.definition.members.some((m) => m.id === me.id),
-          )),
+      (place.kind === 'company' ||
+        (place.kind === 'team'
+          ? teams.some((g) => g.id === place.id && isIn(g, me.id))
+          : work?.projects.some(
+              (p) => p.id === place.id && p.definition.members.some((m) => m.id === me.id),
+            ))),
   );
   if (!mine.length) return null;
   return (

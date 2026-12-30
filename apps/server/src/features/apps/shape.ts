@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
 const Id = z.uuid();
+export const Key = z.string().regex(/^[a-z][a-z0-9-]{0,39}$/);
 /** Stands for whoever installs it: a file names no one. */
 export const INSTALLER = 'installer';
 /** What happens in any company, whoever does the work. */
@@ -20,6 +21,8 @@ export const Icon = z.string().regex(/^[a-z]{1,30}$/);
 export const AppFile = z.object({
   /** The version of this format. */
   suscito: z.literal(1),
+  /** Which ready application it is. One made here has none. */
+  from: Key.optional(),
   name: z.string().trim().min(1).max(60),
   about: z.string().trim().max(1000).default(''),
   icon: Icon.default('box'),

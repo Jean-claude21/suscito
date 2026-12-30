@@ -168,7 +168,8 @@ function StartPick({
   drafts: Draft[];
   set(patch: object): void;
 }) {
-  if (!('start' in d || starts(d))) return null;
+  // The lines it begins with come with its application, and stay as they are.
+  if (d.kind === 'lines' || !('start' in d || starts(d))) return null;
   const start = 'start' in d ? d.start : undefined;
   const links = drafts.flatMap((l) =>
     l.kind === 'link' && !l.multiple && l.id !== d.id && l.label.trim()

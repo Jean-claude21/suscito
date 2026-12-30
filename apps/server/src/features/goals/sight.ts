@@ -1,9 +1,12 @@
-// Who sees a goal, and who changes it. A place is a team or a project; the module of goals knows neither.
+// Who sees a goal, and who changes it. A place is a team, a project or the whole company: the module of
+// goals knows none of them.
 import { KeteError, type Scoped } from '@kete/core';
 import type { Place } from '@kete/goals';
 import type { Team, Work } from '@kete/work';
 import { stoodFor } from '../absences/index.ts';
 
+/** The whole company: everyone sees what it wants, and only who manages it says so. */
+export const ALL = 'company';
 export interface Sight {
   /** Of their teams and those above them, of their projects, and theirs to answer for. */
   sees(goal: { place: Place; definition: { owner: string } }): boolean;
@@ -42,6 +45,7 @@ export async function sightOf(
     sees: ({ place, definition }) =>
       who.manages ||
       as.has(definition.owner) ||
+      place.kind === ALL ||
       (place.kind === 'team' ? mine : joined).has(place.id),
     leads: (place) => who.manages || (who.works && as.has(leadOf(place) ?? '')),
   };
@@ -53,6 +57,11 @@ export async function placeThere(
   work: Pick<Work, 'teams' | 'projects'>,
   { kind, id }: Place,
 ): Promise<void> {
+  if (kind === ALL) {
+    const { rows } = await tx.query<{ here: string }>('select kete_space() as here');
+    if (rows[0]!.here !== id) throw new KeteError('bad_request');
+    return;
+  }
   if (kind !== 'team' && kind !== 'project') throw new KeteError('bad_request');
   const all = kind === 'team' ? await work.teams(tx) : await work.projects(tx);
   if (!all.some((p) => p.id === id)) throw new KeteError(`${kind}_unknown`, 404);

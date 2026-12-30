@@ -42,6 +42,12 @@ const aim = ({ text, now, target, unit, by }: Objective) =>
 const wanted = (aims: string[] | undefined) =>
   aims?.length ? ['What is to be reached:', ...aims.map((a) => `- ${a}`)] : [];
 
+/** What the whole company wants: every agent works for it, in a team or not. */
+export async function tellCompany(tx: Scoped, work: Work): Promise<string[]> {
+  const aims = (await work.aims(tx)).get('company');
+  return aims?.length ? [['# The whole company', ...wanted(aims)].join('\n')] : [];
+}
+
 /** What a member reads of its own team, before its skills. */
 export async function tellTeams(
   tx: Scoped,

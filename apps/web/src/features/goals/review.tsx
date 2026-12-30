@@ -274,11 +274,10 @@ function Note({ goals, onClose }: { goals: GoalJ[]; onClose(): void }) {
 
 /** Written by who leads, for the place they lead. */
 function Finish() {
-  const { id: company, mayManage } = useCompany();
   const led = useMyPlaces();
   const places = [
-    ...(mayManage ? [{ kind: 'company', id: company, name: t('review_whole') }] : []),
-    ...led,
+    ...led.filter((p) => p.kind === 'company'),
+    ...led.filter((p) => p.kind !== 'company'),
   ];
   const [at, setAt] = useState('');
   const [text, setText] = useState('');

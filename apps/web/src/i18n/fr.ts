@@ -2475,7 +2475,7 @@ export const fr = {
   no_goals_tip: 'Un seul suffit pour commencer : ce que vous voulez atteindre, et pour quand.',
   no_goals_yours:
     'Qui dirige une équipe ou un projet fixe ses objectifs. Ceux qui vous concernent apparaîtront ici.',
-  goals_of_its_teams: 'Ce que visent ses équipes',
+  goals_of_its_teams: 'Ce qu’il aide à atteindre',
   goals_answered_for: 'Répond de',
   what_work_is_for: 'À quoi sert votre travail',
   goal_you_can: 'Ce que vous pouvez faire : {text}',

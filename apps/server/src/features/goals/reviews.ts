@@ -15,10 +15,8 @@ import {
   type Services,
 } from '../../platform/http.ts';
 import { dayOf } from './day.ts';
-import { type Sight, sightOf } from './sight.ts';
+import { ALL, type Sight, sightOf } from './sight.ts';
 
-/** The whole company, looked at at once: only whoever manages it does. */
-const ALL = 'company';
 const WEEK = 7 * 86_400_000;
 const weekBefore = (day: string) =>
   new Date(Date.parse(`${day}T00:00:00Z`) - WEEK).toISOString().slice(0, 10);

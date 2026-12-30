@@ -312,7 +312,10 @@ export interface WorkOptions {
   reads?: boolean;
   /** Every person here, by name: on a record, one calls whoever is needed. */
   people?: (tx: Scoped) => Promise<{ id: string; name: string }[]>;
-  /** What each team and project wants to reach, by its id, in words: they are kept elsewhere. */
+  /**
+   * What each team and project wants to reach, by its id, in words: they are kept elsewhere. Under
+   * `company`, what is for everyone.
+   */
   aims?: (tx: Scoped) => Promise<Map<string, string[]>>;
 }
 /** Without news from a machine for this long, its run is taken back. */
