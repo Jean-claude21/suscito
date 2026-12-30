@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useCompany, useRecent } from '../../shared/api.ts';
 import { Canvas, nodesOf } from './canvas.tsx';
+import { useWakes } from './start.tsx';
 import { doubts, takers, trail } from './layout.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
@@ -20,11 +21,14 @@ export function Attributions({
   const team = useTeam();
   const { data: recent } = useRecent();
   const [start, setStart] = useState('message');
+  const wakesOf = useWakes(team.factName);
   if (!team.loaded) return <Loading />;
   const list = team.work!.attributions;
   const nodes = nodesOf(list.filter((a) => a.enabled));
-  const path = trail(nodes, start);
+  const own = nodes.filter((n) => n.id === start);
+  const path = trail(nodes, start, own.length ? own : undefined);
   const starts = team.outsideFacts.filter((f) => takers(nodes, f).length);
+  const begins = list.filter((a) => a.enabled && a.definition.wake.start);
   if (!list.length)
     return (
       <div className="empty big">
@@ -51,12 +55,17 @@ export function Attributions({
                   {team.factName(f)}
                 </option>
               ))}
+              {begins.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {wakesOf({ ...a.definition.wake, facts: [] } as never)[0]}
+                </option>
+              ))}
             </select>
           </Field>
           <ol className="st">
             {path.map((s, i) => {
               const a = list.find((x) => x.id === s.id)!.definition;
-              const w = team.who(a.holder.id);
+              const w = team.holding(a.holder.id);
               return (
                 <li key={s.id}>
                   <em>{i + 1}</em>

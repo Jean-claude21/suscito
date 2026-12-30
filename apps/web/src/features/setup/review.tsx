@@ -166,7 +166,8 @@ export function Contents({ look, children }: { look: Look; children?: React.Reac
           <dd>
             {look.attributions.map((a) => (
               <p key={a.name}>
-                <b>{a.name}</b> {a.holder ?? t('you')} {a.paused && <i>· {t('app_paused')}</i>}
+                <b>{a.name}</b> {a.auto ? t('by_itself') : (a.holder ?? t('you'))}{' '}
+                {a.paused && <i>· {t('app_paused')}</i>}
               </p>
             ))}
           </dd>

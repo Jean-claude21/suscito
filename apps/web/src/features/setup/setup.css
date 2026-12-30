@@ -245,3 +245,48 @@
     height: 44px;
   }
 }
+/* The steps of an application */
+.stps {
+  display: grid;
+  margin-top: 14px;
+}
+.stps a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 6px;
+  border-bottom: 1px solid var(--b1);
+}
+.stps a:hover b {
+  color: var(--acc-ink);
+}
+.stps a > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.stps b,
+.stps i,
+.stps em {
+  display: block;
+}
+.stps i {
+  font-size: 12.5px;
+  color: var(--t3);
+}
+.stps em {
+  font-style: normal;
+  font-size: 12.5px;
+  color: var(--t2);
+}
+.stps .gvs {
+  flex: 0 1 240px;
+  min-width: 0;
+}
+.stps .off {
+  opacity: 0.6;
+}
+@media (max-width: 700px) {
+  .stps .gvs {
+    display: none;
+  }
+}

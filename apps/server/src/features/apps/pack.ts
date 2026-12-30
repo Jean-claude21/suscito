@@ -2,7 +2,7 @@
 import { type Field, linksIn, type Model } from '@kete/base';
 import { KeteError, type Scoped } from '@kete/core';
 import type { Page } from '@kete/views';
-import type { HeldAttribution, Skill } from '@kete/work';
+import type { Attribution, HeldAttribution, Skill } from '@kete/work';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { Engine } from '../../engine.ts';
@@ -34,10 +34,32 @@ export type Picked = z.infer<typeof Picked>;
 const none = { icon: 'box', holder: null, pages: [], tasks: [] };
 
 const live = (m: Model) => m.fields.filter((f) => !f.archived) as Field[];
-const modelsOf = ({ definition: { wake, result } }: HeldAttribution) => [
+const modelsOf = ({ definition: { wake, result, does } }: HeldAttribution) => [
+  ...(does?.kind === 'make' ? [does.model] : []),
   ...(wake.start?.on === 'record' ? [wake.start.model] : []),
   ...result.fields.flatMap((f) => (f.kind === 'link' ? [f.model] : [])),
 ];
+
+/** Whether what a person or nobody does begins in what is taken, and ends there. */
+function follows(
+  { wake, does }: Attribution,
+  { models, facts }: { models: Set<string>; facts: Set<string> },
+): boolean {
+  const { start } = wake;
+  if (does?.kind === 'make' && !models.has(does.model)) return false;
+  if (start) return start.on === 'record' && models.has(start.model);
+  return wake.facts.every((f) => facts.has(f));
+}
+
+const isNamed = (v: unknown) => z.uuid().safeParse(v).success;
+/** What a step does, without what names something or someone of the company it comes from. */
+function travels(does: NonNullable<Attribution['does']>) {
+  const all = Object.entries(does.values);
+  const kept = all.filter(([, from]) => !('value' in from && [from.value].flat().some(isNamed)));
+  // Without one of its values, someone completes it first.
+  const agree = does.agree || kept.length < all.length;
+  return { ...does, agree, who: INSTALLER, values: Object.fromEntries(kept) };
+}
 
 export async function pack(
   tx: Scoped,
@@ -89,10 +111,14 @@ export async function pack(
   for (let size = -1; size !== held.size;) {
     size = held.size;
     const awaited = new Set([...held].flatMap((a) => a.definition.wake.facts));
+    const given = new Set([...held].map((a) => a.definition.result.fact));
     for (const a of known.attributions) {
       const { holder, result } = a.definition;
-      if (!awaited.has(result.fact) && !(holder.kind === 'agent' && agents.has(holder.id)))
-        continue;
+      const comes =
+        holder.kind === 'agent'
+          ? agents.has(holder.id)
+          : follows(a.definition, { models, facts: given });
+      if (!awaited.has(result.fact) && !comes) continue;
       held.add(a);
       if (holder.kind === 'agent') agents.add(holder.id);
     }
@@ -211,8 +237,10 @@ export async function pack(
             wake: {
               ...d.wake,
               facts: awaited,
+              when: d.wake.when.filter((c) => awaited.includes(c.fact)),
               ...(start?.on === 'record' && { start: { ...start, where: kept } }),
             },
+            ...(d.does && { does: travels(d.does) }),
           },
         },
       ];

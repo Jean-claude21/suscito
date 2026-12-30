@@ -1,4 +1,5 @@
 import { type Scoped } from '@kete/core';
+import { around } from './around.ts';
 import { createAnswers } from './answers.ts';
 import { arrive, createChannels, depart } from './channels.ts';
 import { find } from './finding.ts';
@@ -198,6 +199,8 @@ export function createWork({
     ring: starts.ring,
     startNow: starts.startNow,
     goOn: starts.goOn,
+    goAhead: matters.goAhead,
+    around,
     examples: trials.examples,
     tryOut: trials.tryOut,
     finish: passes.finish,

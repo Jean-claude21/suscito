@@ -1,7 +1,9 @@
 // What is asked, as one reads it before deciding.
 import { Markdown } from '@kete/ui';
 import type { Field, Values } from '@kete/base';
-import type { AskJ } from '../../shared/api.ts';
+import { Link } from '@tanstack/react-router';
+import { ApiError, type AskJ, useCompany, useModels } from '../../shared/api.ts';
+import { errorText } from '@kete/ui';
 import { has, t } from '../../i18n/index.ts';
 import { ToolInput } from '../tools/index.ts';
 import { Shown, ValueList } from '../base/index.ts';
@@ -33,6 +35,7 @@ function Whole({ ask }: { ask: AskJ }) {
   return (
     <>
       {body.purpose && <Markdown text={body.purpose} hand />}
+      {body.step && <Step step={body.step} />}
       {body.values && (
         <ValueList fields={body.fields ?? []} values={body.values} own={ask.kind === 'action'} />
       )}
@@ -56,7 +59,45 @@ const Mail = ({ values, fields }: { values: Values; fields?: Field[] | undefined
   </div>
 );
 
+/** What would be made or changed, before one says yes. */
+function Step({ step }: { step: NonNullable<Body['step']> }) {
+  const { id: company } = useCompany();
+  const { data: models = [] } = useModels();
+  const model = models.find((m) => m.id === step.model)?.name ?? '';
+  if (step.does === 'change')
+    return (
+      <p>
+        <Link
+          className="lnk"
+          to="/c/$company/base/$model/$record"
+          params={{ company, model: step.model, record: step.record! }}
+        >
+          {t('would_change', { model })}
+        </Link>
+      </p>
+    );
+  return (
+    <>
+      <p>{t('would_make', { n: step.titles.length, model })}</p>
+      {step.titles.length > 1 && (
+        <ul className="ttl">
+          {step.titles.map((title, i) => (
+            <li key={i}>{title || '…'}</li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
 function Trouble({ body }: { body: Body }) {
+  if (body.problem === 'step_failed')
+    return (
+      <>
+        <p>{t('problem_step_failed')}</p>
+        <Reason body={body} />
+      </>
+    );
   const tool = isTool(body);
   const why = `error_${body.detail}`;
   const key = tool && has(why) ? why : `problem_${body.problem}${tool ? '_tool' : ''}`;
@@ -76,5 +117,22 @@ function Trouble({ body }: { body: Body }) {
         </details>
       )}
     </>
+  );
+}
+
+/** Why, in the words of any other refusal. */
+function Reason({ body }: { body: Body }) {
+  const { code = 'unexpected', details } = body;
+  const { data: models = [] } = useModels();
+  const made = body.fields?.find((f) => f.kind === 'link');
+  const fields = models.find((m) => made?.kind === 'link' && m.id === made.model)?.fields ?? [];
+  const problems = (details?.problems as { key: string }[] | undefined)?.map(
+    (p) => fields.find((f) => f.key === p.key)?.label ?? p.key,
+  );
+  return (
+    <p className="warn">
+      {errorText(new ApiError(code, 409, details))}
+      {!!problems?.length && ` (${problems.join(', ')})`}
+    </p>
   );
 }

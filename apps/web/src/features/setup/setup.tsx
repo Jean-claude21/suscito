@@ -8,6 +8,7 @@ import { About } from './about.tsx';
 import { Access } from './access.tsx';
 import { useWholeApp, type WholeApp } from './api.ts';
 import { Documents } from './documents.tsx';
+import { Flows } from './flows.tsx';
 import { NewPage } from './new-page.tsx';
 import { Pages } from './pages.tsx';
 import { Tables } from './tables.tsx';
@@ -15,6 +16,7 @@ import { Tables } from './tables.tsx';
 export const SETUP = [
   ['pages', 'columns', 'app_pages'],
   ['tables', 'table', 'data_tables'],
+  ['steps', 'arrow', 'app_steps'],
   ['access', 'users', 'app_access'],
   ['documents', 'file', 'documents'],
   ['about', 'sliders', 'settings'],
@@ -23,6 +25,7 @@ const SHOWN = {
   pages: Pages,
   page: NewPage,
   tables: Tables,
+  steps: Flows,
   access: Access,
   documents: Documents,
   about: About,

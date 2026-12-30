@@ -65,7 +65,7 @@ export function RequestCard({
   const title = requestTitle(ask);
   const version = versionOf(ask);
   const from = [agent?.name, ask.attribution ?? (inCase ? null : ask.caseTitle)]
-    .filter(Boolean)
+    .filter((part) => part && part !== title)
     .join(' · ');
   const top = (
     <>

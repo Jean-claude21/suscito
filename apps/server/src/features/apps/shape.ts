@@ -155,6 +155,9 @@ export function renamed(file: AppFile, to: (kind: Named, id: string) => string):
             ...(start?.on === 'record' && { start: { ...start, model: model(start.model) } }),
           },
           result: { ...d.result, fields: fields(d.result.fields) },
+          ...(d.does && {
+            does: d.does.kind === 'make' ? { ...d.does, model: model(d.does.model) } : d.does,
+          }),
         },
       };
     }),
@@ -286,6 +289,8 @@ export function readApp(raw: unknown): AppFile {
     ...file.teams.flatMap((t) => t.definition.members),
   ];
   if (people.some((p) => p.kind === 'person' && p.id !== INSTALLER)) throw broken('person');
+  const steps = file.attributions.flatMap((a) => a.definition.does ?? []);
+  if (steps.some((s) => s.who !== INSTALLER)) throw broken('person');
   const roles = new Set(
     file.teams.flatMap((t) => t.definition.roles.map((r) => `${t.id} ${r.id}`)),
   );

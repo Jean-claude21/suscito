@@ -7,46 +7,60 @@ import {
   Loading,
   PageHead,
   Problem,
-  Seg,
   Sure,
   tell,
 } from '@kete/ui';
 import { Writing } from '@kete/writing';
-import type { Attribution as Definition, Right } from '@kete/work';
+import type { After, Attribution as Definition, Does, Right } from '@kete/work';
+import { modelBefore } from '@kete/work/path';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
 import {
   ApiError,
   type AttributionJ,
   call,
+  type ModelJ,
   useCompany,
   useDo,
   useModels,
 } from '../../shared/api.ts';
 import { nodesOf } from './canvas.tsx';
-import { finished, isReady, newStart, StartEditor, startIcon, useWakes } from './start.tsx';
+import { Doing, isDone, newDoes, settled } from './doing.tsx';
+import { finished, isReady, newStart, startIcon, useWakes } from './start.tsx';
+import { toldOf, useConditions } from './told.ts';
+import { finishedWhen, OnlyIf, Wait } from './wait.tsx';
+import { Wakes } from './wakes.tsx';
 import { TryOut } from './try-out.tsx';
-import { takers } from './layout.ts';
+import { after } from './layout.ts';
 import { t } from '../../i18n/index.ts';
-import { Face, type Team, useTeam } from '../../shared/team.tsx';
+import { AUTO, Face, type Team, useTeam } from '../../shared/team.tsx';
 import { type Draft, FieldsEditor, fromDrafts, newDraft, slug, toDrafts } from '../base/index.ts';
 import { RightsList } from '../agents/index.ts';
 
 export function Attribution() {
   const { attribution: id } = useParams({ strict: false }) as { attribution: string };
   const team = useTeam();
-  if (!team.loaded) return <Loading />;
+  const { data: models } = useModels();
+  if (!team.loaded || !models) return <Loading />;
   const found = team.work!.attributions.find((a) => a.id === id);
   if (id !== 'new' && !found) return <Problem error={new ApiError('attribution_unknown', 404)} />;
-  return <Form key={id} team={team} found={found} />;
+  return <Form key={id} team={team} found={found} models={models} />;
 }
 
 /** A team, and a role in it when there is one. */
 const placeKey = (team: string | null, role?: string | null) =>
   !team ? '' : role ? `${team} ${role}` : team;
 
-function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) {
-  const { id: company, mayManage, mayWork } = useCompany();
+function Form({
+  team,
+  found,
+  models,
+}: {
+  team: Team;
+  found: AttributionJ | undefined;
+  models: ModelJ[];
+}) {
+  const { id: company, me, mayManage, mayWork } = useCompany();
   const go = useNavigate();
   const d = found?.definition;
   const [name, setName] = useState(d?.name ?? '');
@@ -56,10 +70,17 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
     role?: string;
     who?: string;
     wakes?: string;
+    /** Begins when a record of this table is made. */
+    model?: string;
   };
-  const [wakes, setWakes] = useState(d?.wake.facts ?? (asked.wakes ? [asked.wakes] : []));
-  const [start, setStart] = useState(d?.wake.start);
-  const [mode, setMode] = useState<'any' | 'all'>(d?.wake.mode ?? 'any');
+  const [wake, setWake] = useState<Definition['wake']>(() => ({
+    facts: asked.wakes ? [asked.wakes] : [],
+    mode: 'any',
+    when: [],
+    ...(asked.model && { start: { ...newStart.record(models), model: asked.model } }),
+    ...d?.wake,
+  }));
+  const { facts: wakes, start } = wake;
   // Given from the page of a team: its place is chosen already.
   const [holder, setHolder] = useState(d?.holder.id ?? asked.who ?? '');
   const [place, setPlace] = useState(() =>
@@ -74,28 +95,43 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
       ? toDrafts(d.result.fields)
       : [{ ...newDraft(), label: t('default_field'), required: true, long: true } as Draft],
   );
+  const [does, setDoes] = useState<Does | undefined>(d?.does);
   const [removing, remove] = useState(false);
   const [trying, tryIt] = useState(false);
 
-  const { data: models = [] } = useModels();
   const wakesOf = useWakes(team.factName);
   const woken = (wakes.length > 0 || !!start) && (!start || isReady(start));
   const list = team.work!.attributions;
   const others = list.filter((a) => a.id !== found?.id);
   const facts = [...team.outsideFacts, ...others.map((a) => a.definition.result.fact)];
-  const w = team.who(holder);
+  const told = toldOf(team, wakes);
+  const before = modelBefore({ wake }, others);
+  const source = models.find((m) => m.id === before);
+  const waits = useConditions()({ wake });
+  const setAfter = (after: After | undefined) => {
+    const { after: _, ...bare } = wake;
+    setWake({ ...bare, ...(after && { after }) });
+  };
+  const take = (id: string) => {
+    setHolder(id);
+    if (id === AUTO.id && !does && models.length) setDoes(newDoes(source, models, me.id));
+  };
+  const auto = holder === AUTO.id && does;
+  const w = team.holding(holder);
   /** Where this can belong: the teams of whoever takes it, and the roles they hold there. */
-  const places = team
-    .placesOf(holder)
-    .flatMap(({ team: g }) => [
+  const places = (auto ? team.teams.map((g) => ({ team: g })) : team.placesOf(holder)).flatMap(
+    ({ team: g }) => [
       ...g.definition.roles
         .filter((r) => r.who === holder)
         .map((r) => ({ key: placeKey(g.id, r.id), name: `${r.name}, ${g.definition.name}` })),
       { key: placeKey(g.id, null), name: g.definition.name },
-    ]);
+    ],
+  );
   const kept = places.some((p) => p.key === place) || place === '' ? place : null;
-  const at = kept ?? places[0]?.key ?? '';
-  const next = found ? takers(nodesOf(others), found.definition.result.fact) : [];
+  const at = kept ?? (auto ? '' : places[0]?.key) ?? '';
+  const nodes = nodesOf(list);
+  const mine = nodes.find((n) => n.id === found?.id);
+  const next = mine ? after(nodes, mine).filter((n) => n !== mine) : [];
 
   const save = useDo<object, AttributionJ>(
     (path, input) => call('POST', `${path}/attributions`, input),
@@ -108,20 +144,31 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
     (path) => call('POST', `${path}/attributions/${found!.id}/start`),
     { then: ['cases'] },
   );
+  const ready =
+    name.trim() &&
+    title.trim() &&
+    w &&
+    woken &&
+    (auto ? isDone(auto, source, models) : purpose.trim() && fields.some((f) => f.label.trim()));
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!w || !woken || !fields.some((f) => f.label.trim())) return;
+    if (!w || !ready) return;
     // The short name never changes: what already happened bears it.
     const fact = d?.result.fact ?? slug(title, [...facts, 'message'], 'result');
     const definition: Definition = {
       name,
       purpose,
-      holder: { kind: w.kind, id: w.id },
-      wake: { facts: wakes, mode, ...(start ? { start: finished(start) } : {}) },
+      holder: { kind: w.kind, id: w.id } as Definition['holder'],
+      ...(auto && { does: settled(auto) }),
+      wake: {
+        ...wake,
+        when: finishedWhen(wake.when, wakes),
+        ...(start && { start: finished(start) }),
+      },
       result: {
         fact,
         title,
-        fields: fromDrafts(fields) as Definition['result']['fields'],
+        fields: auto ? [] : (fromDrafts(fields) as Definition['result']['fields']),
         review: w.kind === 'agent' && review,
       },
       rights: w.kind === 'agent' ? rights : {},
@@ -148,14 +195,6 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
       },
     );
   };
-  const ready =
-    name.trim() &&
-    purpose.trim() &&
-    title.trim() &&
-    w &&
-    woken &&
-    fields.some((f) => f.label.trim());
-  const free = facts.filter((f) => !wakes.includes(f));
 
   return (
     <>
@@ -215,101 +254,39 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
                   />
                 </Field>
               </div>
+              {!auto && (
+                <div className="q">
+                  <Writing
+                    label={t('when_well_done')}
+                    help={t('when_well_done_tip')}
+                    required
+                    max={4000}
+                    value={purpose}
+                    onChange={setPurpose}
+                  />
+                </div>
+              )}
               <div className="q">
-                <Writing
-                  label={t('when_well_done')}
-                  help={t('when_well_done_tip')}
-                  required
-                  max={4000}
-                  value={purpose}
-                  onChange={setPurpose}
+                <Wakes team={team} others={others} wake={wake} onChange={setWake} />
+                <OnlyIf
+                  when={wake.when}
+                  told={told}
+                  onChange={(when) => setWake({ ...wake, when })}
                 />
               </div>
-              <div className="q">
-                <h2>{t('what_wakes_it')}</h2>
-                {start && (
-                  <StartEditor
-                    start={start}
-                    onChange={setStart}
-                    onRemove={() => setStart(undefined)}
-                  />
-                )}
-                {wakes.map((f) => {
-                  const from = others.find((a) => a.definition.result.fact === f);
-                  const lost = !from && !team.outsideFacts.includes(f);
-                  return (
-                    <div key={f} className="lk">
-                      <span className="xt">
-                        <Icon name={f === 'message' ? 'mail' : 'arrow'} size={13} />
-                      </span>
-                      <span>
-                        <b>{team.factName(f)}</b>
-                        <i className={lost ? 'warn' : ''}>
-                          {from
-                            ? `${team.who(from.definition.holder.id)?.name ?? ''}, ${from.definition.name}`
-                            : lost
-                              ? t('nobody_gives')
-                              : t('from_outside')}
-                        </i>
-                      </span>
-                      <IconButton
-                        small
-                        icon="x"
-                        name={t('remove_wake', { name: team.factName(f) })}
-                        onClick={() => setWakes(wakes.filter((x) => x !== f))}
-                      />
-                    </div>
-                  );
-                })}
-                {(free.length > 0 || !start) && wakes.length < 8 && (
-                  <select
-                    className="inp"
-                    aria-label={t('add_wake')}
-                    value=""
-                    required={!wakes.length && !start}
-                    onChange={(e) => {
-                      const chosen = e.target.value;
-                      if (chosen === ':record') setStart(newStart.record(models));
-                      else if (chosen === ':time') setStart(newStart.time());
-                      else if (chosen) setWakes([...wakes, chosen]);
-                    }}
-                  >
-                    <option value="">{t(wakes.length || start ? 'add_wake' : 'choose')}</option>
-                    {!start && models.length > 0 && (
-                      <option value=":record">{t('when_record')}</option>
-                    )}
-                    {!start && <option value=":time">{t('when_time')}</option>}
-                    {free.map((f) => (
-                      <option key={f} value={f}>
-                        {team.factName(f)}
-                      </option>
-                    ))}
-                  </select>
-                )}
-                {wakes.length > 1 && (
-                  <Seg
-                    name={t('when_to_start')}
-                    value={mode}
-                    onChange={setMode}
-                    options={[
-                      ['any', t('wake_any')],
-                      ['all', t('wake_all')],
-                    ]}
-                  />
-                )}
-              </div>
+              <Wait after={wake.after} source={source} onChange={setAfter} />
               <div className="q">
                 <h2>{t('who_takes_it')}</h2>
                 <div className="wh" role="group" aria-label={t('who_takes_it')}>
-                  {team.all
-                    .filter((x) => x.kind === 'agent' || x.member.role !== 'reader')
+                  {[...(models.length ? [AUTO] : []), ...team.all]
+                    .filter((x) => x.kind !== 'person' || x.member.role !== 'reader')
                     .map((x) => (
                       <button
                         key={x.id}
                         type="button"
                         className={x.id === holder ? 'on' : ''}
                         aria-pressed={x.id === holder}
-                        onClick={() => setHolder(x.id)}
+                        onClick={() => take(x.id)}
                       >
                         <Face who={x} size={30} awake={x.id === holder} />
                         <span>{x.name}</span>
@@ -338,8 +315,14 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
                   </Field>
                 )}
               </div>
+              {auto && (
+                <Doing does={auto} source={source} told={told} team={team} onChange={setDoes} />
+              )}
               <div className="q">
-                <Field label={t('what_it_gives')} help={t('what_it_gives_tip')}>
+                <Field
+                  label={t(auto ? 'what_is_said_done' : 'what_it_gives')}
+                  help={t('what_it_gives_tip')}
+                >
                   <input
                     className="inp"
                     required
@@ -350,10 +333,12 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
                   />
                 </Field>
               </div>
-              <div className="q">
-                <h2>{t('what_to_fill')}</h2>
-                <FieldsEditor drafts={fields} onChange={setFields} without={['file', 'who']} />
-              </div>
+              {!auto && (
+                <div className="q">
+                  <h2>{t('what_to_fill')}</h2>
+                  <FieldsEditor drafts={fields} onChange={setFields} without={['file', 'who']} />
+                </div>
+              )}
               {w?.kind === 'agent' && (
                 <div className="q">
                   <h2>{t('its_rights_here')}</h2>
@@ -406,11 +391,10 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
               <span>
                 <b>
                   {woken
-                    ? wakesOf({
-                        facts: wakes,
-                        mode,
-                        ...(start ? { start: finished(start) } : {}),
-                      }).join(', ')
+                    ? [
+                        ...wakesOf({ ...wake, ...(start && { start: finished(start) }) }),
+                        ...waits,
+                      ].join(', ')
                     : t('its_wake')}
                 </b>
                 <i>{t(woken ? 'wakes_it' : 'to_choose')}</i>
@@ -430,10 +414,10 @@ function Form({ team, found }: { team: Team; found: AttributionJ | undefined }) 
                 const a = others.find((x) => x.id === n.id)!.definition;
                 return (
                   <div key={n.id} className="pv">
-                    <Face who={team.who(a.holder.id)} size={26} />
+                    <Face who={team.holding(a.holder.id)} size={26} />
                     <span>
                       <b>{a.name}</b>
-                      <i>{team.who(a.holder.id)?.name}</i>
+                      <i>{team.holding(a.holder.id)?.name}</i>
                     </span>
                   </div>
                 );

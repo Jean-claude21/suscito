@@ -15,6 +15,8 @@ export {
   TeamDefinition,
   TeamRole,
 } from './domain.ts';
+export type { After, Does, From, Holder } from './domain.ts';
+export type { Next } from './around.ts';
 export {
   type BaseTools,
   createBaseTools,

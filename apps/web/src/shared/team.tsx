@@ -8,11 +8,21 @@ import {
   useWork,
 } from './api.ts';
 import { has, type Key, t } from '../i18n/index.ts';
+import { Icon } from '@kete/ui';
 import { AgentFace, type Mood, PersonFace } from './face.tsx';
 
 export type Who =
   | { kind: 'agent'; id: string; name: string; look: number; mood: Mood; agent: AgentJ }
   | { kind: 'person'; id: string; name: string; you: boolean; member: Member };
+/** Nobody: the application does it by itself. */
+export type Auto = { kind: 'auto'; id: 'auto'; name: string };
+export const AUTO: Auto = {
+  kind: 'auto',
+  id: 'auto',
+  get name() {
+    return t('by_itself');
+  },
+};
 
 export const label = (name: string) => {
   const words = name.replace(/_/g, ' ');
@@ -53,7 +63,10 @@ export function useTeam() {
     member,
   }));
   const all: Who[] = [...agents, ...people];
-  const who = (id: string | null | undefined) => all.find((w) => w.id === id);
+  const who = (id: string | null | undefined): Who | undefined => all.find((w) => w.id === id);
+  /** Who holds this, a step that nobody holds included. */
+  const holding = (id: string | null | undefined): Who | Auto | undefined =>
+    id === AUTO.id ? AUTO : who(id);
 
   /** How people call a fact: its title, or what the application itself publishes. */
   function factName(name: string): string {
@@ -67,8 +80,12 @@ export function useTeam() {
     'message',
     ...(work?.actions ?? []).filter((a) => !a.inner).map((a) => `${a.name}_done`),
   ];
+  /** A step that nobody holds signs with its own id. */
+  const stepOf = (id: string) => work?.attributions.find((a) => a.id === id);
   const nameOf = (actor: { kind: string; id: string }) =>
-    actor.kind === 'system' ? 'Suscito' : (who(actor.id)?.name ?? t('someone_gone'));
+    actor.kind === 'system'
+      ? (stepOf(actor.id)?.definition.name ?? 'Suscito')
+      : (who(actor.id)?.name ?? t('someone_gone'));
 
   /** Where someone is, and what they do there. */
   const placesOf = (id: string) =>
@@ -103,6 +120,7 @@ export function useTeam() {
     people,
     all,
     who,
+    holding,
     nameOf,
     factName,
     outsideFacts,
@@ -120,11 +138,17 @@ export function Face({
   size = 32,
   awake,
 }: {
-  who: Who | undefined;
+  who: Who | Auto | undefined;
   size?: number;
   awake?: boolean;
 }) {
   if (!who) return <PersonFace name="?" size={size} />;
+  if (who.kind === 'auto')
+    return (
+      <span className="auto" style={{ width: size, height: size }} aria-hidden="true">
+        <Icon name="gear" size={Math.round(size * 0.56)} />
+      </span>
+    );
   return who.kind === 'person' ? (
     <PersonFace name={who.name} size={size} />
   ) : (

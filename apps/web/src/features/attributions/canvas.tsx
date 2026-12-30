@@ -1,15 +1,21 @@
 import { Icon } from '@kete/ui';
+import type { Attribution } from '@kete/work';
+import { writesFor } from '@kete/work/path';
 import { Link } from '@tanstack/react-router';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { type AttributionJ, useCompany, useRequests } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
-import { Face, moodText, type Team } from '../../shared/team.tsx';
+import { AUTO, Face, moodText, type Team } from '../../shared/team.tsx';
 import { startIcon, useWakes } from './start.tsx';
-import { BOX, type Doubt, layout, type Node } from './layout.ts';
+import { useConditions } from './told.ts';
+import { after, BOX, type Doubt, layout, type Node } from './layout.ts';
 
 export const nodesOf = (list: AttributionJ[]): Node[] =>
   list.map((a) => ({
     id: a.id,
+    through: list
+      .filter((b) => b !== a && writesFor(a.definition as Attribution, b.definition as Attribution))
+      .map((b) => b.id),
     holder: a.definition.holder.id,
     wakes: a.definition.wake.facts,
     gives: a.definition.result.fact,
@@ -35,6 +41,7 @@ export function Canvas({
   const { id: company } = useCompany();
   const { data: requests } = useRequests();
   const wakesOf = useWakes(team.factName);
+  const conditions = useConditions();
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 1000, height: 700 });
   useLayoutEffect(() => {
@@ -51,7 +58,9 @@ export function Canvas({
   const holders = team.all.filter((w) => used.has(w.id));
   const nodes = nodesOf(list);
   const placed = nodes.map((n, i) => ({ ...n, holder: laneOf(list[i]!) }));
-  const lanes = [...groups, ...holders].map((l) => l.id);
+  // Steps that nobody holds and that belong to no team stand together.
+  const alone = used.has(AUTO.id);
+  const lanes = [...groups, ...holders, ...(alone ? [AUTO] : [])].map((l) => l.id);
   let g = layout(placed, lanes, size.width - 4);
   const zoom = fit ? Math.min(1, Math.max(0.45, (size.height - 90) / (g.height + 60), 0)) : 1;
   if (zoom < 1) g = layout(placed, lanes, (size.width - 4) / zoom);
@@ -91,6 +100,14 @@ export function Canvas({
               </span>
             </Link>
           ))}
+          {alone && (
+            <div className="hd" style={{ width: g.lane }}>
+              <Face who={AUTO} size={38} />
+              <span>
+                <b>{AUTO.name}</b>
+              </span>
+            </div>
+          )}
         </div>
         <div className={`lanes ${path ? 'dim' : ''}`} style={{ height: g.height }}>
           {lanes.map((id, i) => (
@@ -133,7 +150,7 @@ export function Canvas({
             return (
               <div key={a.id}>
                 <Link
-                  className={`bx ${off}`}
+                  className={`bx ${off} ${a.definition.does ? 'itself' : ''}`}
                   style={{ left: p.x - g.box / 2, top: p.y, width: g.box, height: BOX.height }}
                   to="/c/$company/diagram/$attribution"
                   params={{ company, attribution: a.id }}
@@ -154,10 +171,19 @@ export function Canvas({
                     <i>{wakesOf(a.definition.wake).join(', ')}</i>
                   </span>
                   <b>{a.definition.name}</b>
-                  {a.team && (
+                  {conditions(a.definition as Attribution).length > 0 && (
+                    <span
+                      className="cnd"
+                      title={conditions(a.definition as Attribution).join(', ')}
+                    >
+                      <Icon name={a.definition.wake.after ? 'clock' : 'swap'} size={12} />
+                      <i>{conditions(a.definition as Attribution).join(', ')}</i>
+                    </span>
+                  )}
+                  {a.team && !conditions(a.definition as Attribution).length && (
                     <span className="held">
-                      <Face who={team.who(a.definition.holder.id)} size={16} />
-                      <i>{team.who(a.definition.holder.id)?.name}</i>
+                      <Face who={team.holding(a.definition.holder.id)} size={16} />
+                      <i>{team.holding(a.definition.holder.id)?.name}</i>
                     </span>
                   )}
                   {step >= 0 ? (
@@ -174,7 +200,14 @@ export function Canvas({
                   )}
                 </Link>
                 <span
-                  className={`fx ${off} ${nodes.some((n) => n.wakes.includes(a.definition.result.fact)) ? '' : 'fin'}`}
+                  className={`fx ${off} ${
+                    after(
+                      nodes,
+                      nodes.find((n) => n.id === a.id)!,
+                    ).length
+                      ? ''
+                      : 'fin'
+                  }`}
                   style={{ left: p.x, top: p.y + BOX.height - 3, maxWidth: g.box - 4 }}
                 >
                   <i>{team.factName(a.definition.result.fact)}</i>

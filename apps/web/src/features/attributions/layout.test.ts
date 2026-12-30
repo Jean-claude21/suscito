@@ -26,6 +26,12 @@ describe('diagram', () => {
     expect(trail(circle, 'message').map((s) => s.id)).toEqual(['a', 'b']);
     expect(doubts(circle, ['message'])).toEqual([{ id: 'a', kind: 'loop' }]);
   });
+  it('follows a step that wakes another by the record it writes', () => {
+    const steps = [{ ...n('a', 'x', ['message'], 'A'), through: ['b'] }, n('b', 'x', [], 'B')];
+    expect([...rowsOf(steps).values()]).toEqual([0, 1]);
+    expect(layout(steps, ['x'], 800).wires.map((w) => `${w.from}>${w.to}`)).toEqual(['a>b']);
+    expect(trail(steps, 'message').map((s) => s.id)).toEqual(['a', 'b']);
+  });
   it('says what waits for something nobody gives', () => {
     expect(doubts([n('a', 'x', ['ghost'], 'A')], ['message'])).toEqual([
       { id: 'a', kind: 'dead', fact: 'ghost' },

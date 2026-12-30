@@ -32,7 +32,7 @@ export interface Look {
   skills: string[];
   teams: string[];
   /** `paused`: it waits for someone to start it, since another already answers the same messages. */
-  attributions: { name: string; holder: string | null; paused: boolean }[];
+  attributions: { name: string; holder: string | null; auto: boolean; paused: boolean }[];
   views: { name: string; model: string }[];
   boards: string[];
   pages: { id: string; name: string; aim: Page['aim']; model: string | null }[];
@@ -162,8 +162,23 @@ async function plan(tx: Scoped, { base, work }: Engine, file: AppFile, reused: R
       definition: {
         ...d,
         rights: neverOnly(d.rights),
-        wake: { ...d.wake, facts: d.wake.facts.map((f) => facts.get(f) ?? f) },
+        wake: {
+          ...d.wake,
+          facts: d.wake.facts.map((f) => facts.get(f) ?? f),
+          when: d.wake.when.map((c) => ({ ...c, fact: facts.get(c.fact) ?? c.fact })),
+        },
         result: { ...d.result, fact: facts.get(d.result.fact)! },
+        ...(d.does && {
+          does: {
+            ...d.does,
+            values: Object.fromEntries(
+              Object.entries(d.does.values).map(([key, from]) => [
+                key,
+                'said' in from ? { ...from, fact: facts.get(from.fact) ?? from.fact } : from,
+              ]),
+            ),
+          },
+        }),
       },
     })),
   };
@@ -194,6 +209,7 @@ export function told(file: AppFile, models: Look['models']): Look {
     attributions: file.attributions.map(({ definition: d, enabled }) => ({
       name: d.name,
       holder: file.agents.find((a) => a.id === d.holder.id)?.definition.name ?? null,
+      auto: d.holder.kind === 'auto',
       paused: !enabled,
     })),
     views: file.views.map(({ view }) => ({
@@ -334,7 +350,9 @@ export async function install(
       role,
       definition: {
         ...d,
-        holder: someone(d.holder),
+        holder: d.holder.kind === 'auto' ? d.holder : someone(d.holder),
+        // Whoever installs it answers for what is done by itself.
+        ...(d.does && { does: { ...d.does, who: by.id } }),
         wake: { ...d.wake, ...(start?.on === 'time' && { start: { ...start, zone: by.zone } }) },
       },
     });

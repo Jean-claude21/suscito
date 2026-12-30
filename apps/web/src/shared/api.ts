@@ -24,6 +24,7 @@ import type {
   HeldAttribution,
   Lesson,
   Listed,
+  Next,
   RankedAgent,
   Review,
   Project,
@@ -301,6 +302,9 @@ export function useRecordsOf(ids: string[]): Map<string, EntryJ> {
 export const useTitles = (ids: string[]): Map<string, string> =>
   new Map([...useRecordsOf(ids)].map(([id, r]) => [id, r.title]));
 /** The records that lead to this one, by model and field. */
+/** What is asked about a record, and what is to come of it. */
+export const useNext = (id: string) =>
+  useRead<Json<Next>[]>(['record', id, 'next'], `/records/${id}/next`);
 export const useLinked = (id: string) =>
   useRead<Linked[]>(['record', id, 'linked'], `/records/${id}/linked`);
 /** The talk held on a record, once someone began it. */

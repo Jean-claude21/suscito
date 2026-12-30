@@ -4,9 +4,10 @@ import { type Change, TITLE, type Values } from '@kete/base';
 import { type Actor, KeteError, type Scoped } from '@kete/core';
 import { nextTime, type Time } from './clock.ts';
 import { HOUR_CAME, RECORD_MOVED } from './domain.ts';
+import { chainOf } from './doing.ts';
 import type { Holders } from './holders.ts';
 import type { Matters } from './matters.ts';
-import { type Case, type HeldAttribution, type Kit, TURNS } from './model.ts';
+import { type HeldAttribution, type Kit, TURNS } from './model.ts';
 
 /** Beyond, someone is tidying up or filling the base: nobody is called for each one. */
 const MANY = 20;
@@ -22,6 +23,7 @@ export function createStarts({
   start,
   moved,
   signal,
+  goAhead,
 }: Kit & Holders & Matters) {
   /** The matter of this record or of this hour: the one still open, or a new one. */
   async function matter(tx: Scoped, about: string, title: string, by: Actor): Promise<string> {
@@ -29,10 +31,25 @@ export function createStarts({
       `select id from cases where about = $1 and state = 'open'`,
       [about],
     );
-    if (rows[0]) return rows[0].id;
-    const made: Case = await openCase(tx, { title, by });
-    await tx.query('update cases set about = $2 where id = $1', [made.id, about]);
-    return made.id;
+    const id = rows[0]?.id ?? (await openCase(tx, { title, by })).id;
+    // The steps that led here on their own. Someone who does it breaks the chain.
+    await tx.query('update cases set about = $2, chain = $3 where id = $1', [
+      id,
+      about,
+      await ledBy(tx, by),
+    ]);
+    return id;
+  }
+  async function ledBy(tx: Scoped, by: Actor): Promise<string[]> {
+    if (by.kind === 'system') return chainOf(tx);
+    if (by.kind !== 'agent') return [];
+    const { rows } = await tx.query<{ chain: string[] }>(
+      `select c.chain || r.attribution_id as chain from runs r join cases c on c.id = r.case_id
+       where r.agent_id::text = $1 and r.state = 'running' and r.attribution_id is not null
+       order by cardinality(c.chain) desc limit 1`,
+      [by.id],
+    );
+    return rows[0]?.chain ?? [];
   }
 
   async function begin(
@@ -65,16 +82,27 @@ export function createStarts({
     return id;
   }
 
-  /** Agents that change what wakes them, one after the other: a person looks, once. */
+  /** Agents and steps that change what wakes them, one after the other: a person looks, once. */
   async function turnsOf(tx: Scoped, about: string): Promise<number> {
     const { rows } = await tx.query<{ n: number }>(
       `select count(*)::int as n from facts f join cases c on c.id = f.case_id
-       where c.about = $1 and c.state = 'open' and f.name = $2 and f.actor ->> 'kind' = 'agent'
+       where c.about = $1 and c.state = 'open' and f.name = $2 and f.actor ->> 'kind' <> 'person'
          and f.at > greatest(now() - interval '1 hour', coalesce((select max(p.at) from facts p
-           where p.case_id = c.id and p.name = $2 and p.actor ->> 'kind' <> 'agent'), '-infinity'))`,
+           where p.case_id = c.id and p.name = $2 and p.actor ->> 'kind' = 'person'), '-infinity'))`,
       [about, RECORD_MOVED],
     );
     return rows[0]!.n;
+  }
+
+  /** The record is no longer as it must be: what was to come of it does not come. */
+  async function forget(tx: Scoped, about: string) {
+    const { rows } = await tx.query<{ id: string }>(
+      `update runs r set state = 'dropped', not_before = null, ended_at = now() from cases c
+       where c.id = r.case_id and c.about = $1 and c.state = 'open' and r.state = 'waiting'
+       returning c.id`,
+      [about],
+    );
+    for (const id of new Set(rows.map((r) => r.id))) await moved(tx, id);
   }
 
   /** Told of every change of the base, inside its transaction. */
@@ -99,8 +127,9 @@ export function createStarts({
       for (const held of watching) {
         const { wake, holder, name } = held.definition;
         if (wake.start?.on !== 'record' || wake.start.model !== model) continue;
-        // What it writes itself is its own work, not news.
-        if (holder.id === change.actor.id) continue;
+        // What an agent or a step writes is its own work, not news. A person alone in a company takes
+        // what follows from what they did themselves.
+        if (holder.kind !== 'person' && [holder.id, held.id].includes(change.actor.id)) continue;
         const { field, where, change: which } = wake.start;
         if (which === 'created' && before) continue;
         const keys = Object.keys({ ...before?.values, ...after!.values }).filter(
@@ -114,9 +143,12 @@ export function createStarts({
             if (error instanceof KeteError) return false;
             throw error;
           });
-        if (!holds) continue;
         const about = `record:${held.id}:${id}`;
-        const turns = change.actor.kind === 'agent' ? await turnsOf(tx, about) : 0;
+        if (!holds) {
+          await forget(tx, about);
+          continue;
+        }
+        const turns = change.actor.kind === 'person' ? 0 : await turnsOf(tx, about);
         if (turns > TURNS) continue;
         const found = models.find((m) => m.id === model);
         const title = String(after!.values[TITLE] ?? name);
@@ -179,6 +211,18 @@ export function createStarts({
   /** A person decides of a return: at once, or never. */
   async function goOn(tx: Scoped, caseId: string, run: string, what: 'now' | 'never') {
     await lockCase(tx, caseId);
+    const waiting = await tx.query(
+      `select 1 from runs where id = $1 and case_id = $2 and state = 'waiting'`,
+      [run, caseId],
+    );
+    if (waiting.rowCount) {
+      if (what === 'now') return goAhead(tx, run, { now: true });
+      await tx.query(
+        `update runs set state = 'dropped', not_before = null, ended_at = now() where id = $1`,
+        [run],
+      );
+      return moved(tx, caseId);
+    }
     const { rows } = await tx.query<{ owner: string }>(
       what === 'now'
         ? `update runs set not_before = null where id = $1 and case_id = $2

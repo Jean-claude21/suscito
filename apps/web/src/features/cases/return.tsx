@@ -13,7 +13,7 @@ export function Return({ run, talk }: { run: RunJ; talk: string }) {
     <div className="ret">
       <Icon name="clock" size={14} />
       <span>
-        <b>{t('comes_back', { at: fullDate(run.notBefore!) })}</b>
+        <b>{t(run.back ? 'comes_back' : 'planned_at', { at: fullDate(run.notBefore!) })}</b>
         <i>{run.back}</i>
       </span>
       {mayWork && (

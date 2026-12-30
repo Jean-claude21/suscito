@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { flushSync } from 'react-dom';
 import {
   Button,
   type Choice,
@@ -218,9 +219,12 @@ export function Composer({
         if (rewriting) return;
         // What was typed while it left is the next message.
         const now = box.current?.text ?? '';
-        change(now.startsWith(text) ? now.slice(text.length).trimStart() : '');
-        setJoined([]);
-        setFull(false);
+        // Drawn at once: a letter typed before that would bring back what has left.
+        flushSync(() => {
+          change(now.startsWith(text) ? now.slice(text.length).trimStart() : '');
+          setJoined([]);
+          setFull(false);
+        });
       },
       () => {},
     );

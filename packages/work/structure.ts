@@ -26,6 +26,7 @@ async function namesFor(
   const people = [...new Set(all.filter((m) => m.kind === 'person').map((m) => m.id))];
   const agents = await work.agents(tx);
   return new Map([
+    ['auto', 'done by itself'],
     ...agents.map((a) => [a.id, a.definition.name] as const),
     ...(await work.peopleNames(tx, people)),
   ]);

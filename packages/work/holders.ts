@@ -2,11 +2,12 @@
 import { randomUUID } from 'node:crypto';
 import { KeteError, type Scoped } from '@kete/core';
 import type { z } from 'zod';
+import { createDoing } from './doing.ts';
 import { AgentDefinition, Attribution, HOUR_CAME, RECORD_MOVED } from './domain.ts';
 import { read as check, known as asKnown } from './read.ts';
 import { stillThere } from './skills.ts';
 import { setAlarm } from './starts.ts';
-import { leaveTeams, saveTeam, type TeamInput, teamsOf } from './teams.ts';
+import { leaveTeams, saveTeam, type TeamInput, teams, teamsOf } from './teams.ts';
 import {
   type Agent,
   type RankedAgent,
@@ -16,7 +17,9 @@ import {
   type Kit,
 } from './model.ts';
 
-export function createHolders({ base, kinds, signal }: Kit) {
+export function createHolders(kit: Kit) {
+  const { base, kinds, signal } = kit;
+  const doing = createDoing(kit);
   async function agents(tx: Scoped): Promise<RankedAgent[]> {
     const { rows } = await tx.query<RankedAgent>(
       `select ${AGENT}, rank from (
@@ -92,7 +95,7 @@ export function createHolders({ base, kinds, signal }: Kit) {
       role?: string | null | undefined;
     },
   ): Promise<HeldAttribution> {
-    const definition = check(Attribution, input.definition);
+    let definition = check(Attribution, input.definition);
     known(definition.rights);
     if (definition.holder.kind === 'agent' && (await agent(tx, definition.holder.id)).gone)
       throw new KeteError('agent_unknown', 404);
@@ -116,6 +119,9 @@ export function createHolders({ base, kinds, signal }: Kit) {
           { model: start.model, where: [{ field: start.field, is: 'filled' }] },
         );
     }
+    const fields = await doing.check(tx, definition, others);
+    const review = definition.result.review && definition.holder.kind === 'agent';
+    definition = { ...definition, result: { ...definition.result, fields, review } };
     const was = all.find((a) => a.id === input.id);
     const { team, role } = await placeIn(tx, definition, input, was);
     const enabled = input.enabled ?? true;
@@ -153,6 +159,12 @@ export function createHolders({ base, kinds, signal }: Kit) {
     asked: { team?: string | null | undefined; role?: string | null | undefined },
     was: HeldAttribution | undefined,
   ): Promise<{ team: string | null; role: string | null }> {
+    if (holder.kind === 'auto') {
+      const team = asked.team === undefined ? (was?.team ?? null) : asked.team;
+      if (team && !(await teams(tx)).some((g) => g.id === team))
+        throw new KeteError('team_unknown', 404);
+      return { team, role: null };
+    }
     const theirs = await teamsOf(tx, holder);
     if (asked.team === undefined) {
       const same = was?.definition.holder.id === holder.id;

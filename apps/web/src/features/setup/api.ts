@@ -27,7 +27,7 @@ export interface Look {
   agents: { name: string; role: string; level: 'read' | 'propose' | 'write' }[];
   skills: string[];
   teams: string[];
-  attributions: { name: string; holder: string | null; paused: boolean }[];
+  attributions: { name: string; holder: string | null; auto: boolean; paused: boolean }[];
   views: { name: string; model: string }[];
   boards: string[];
   pages: { id: string; name: string; aim: Aim; model: string | null }[];

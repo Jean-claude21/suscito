@@ -295,7 +295,7 @@ function About({
                   to="/c/$company/diagram/$attribution"
                   params={{ company, attribution: a.id }}
                 >
-                  <Face who={team.who(a.definition.holder.id)} size={20} />
+                  <Face who={team.holding(a.definition.holder.id)} size={20} />
                   {a.definition.name}
                 </Link>
               </li>
