@@ -60,7 +60,7 @@ export function useLive(company: string) {
     const heard = ({ data }: MessageEvent<string>) => {
       // Listening from now on: what happened just before, or while the line was cut, was not heard.
       if (data === 'hello') return makeOld(client);
-      if (data === 'machine') return makeOld(client, { queryKey: ['me'] });
+      if (data === 'machine' || data === 'ended') return makeOld(client, { queryKey: ['me'] });
       if (data === 'sign_in') return makeOld(client, { queryKey: ['sign-in'] });
       // Who sees what has changed: all that is on the screen may have.
       if (data === 'rights') return makeOld(client, { queryKey: [company] });

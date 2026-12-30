@@ -1688,7 +1688,7 @@ export const fr = {
   away_alone: 'Personne d’autre ne peut décider ici',
   your_data: 'Vos données',
   your_data_tip:
-    'La base s’exporte en CSV, table par table. Pour supprimer votre compte ou une entreprise, écrivez à contact@kete.digital.',
+    'La base s’exporte en CSV, table par table. Une entreprise se supprime dans Administration, votre compte ci-dessous.',
   // public
   sign_in: 'Se connecter',
   create_account: 'Créer un compte',
@@ -3070,4 +3070,30 @@ export const fr = {
   create_team: 'Créer une équipe',
   set_company_model_made: 'est parti du modèle « {name} »',
   error_nothing_to_add: 'Tout ce que donne ce modèle est déjà là.',
+  the_company: 'L’entreprise',
+  end_company: 'Supprimer l’entreprise',
+  end_company_tip:
+    'Tout part : fiches, fichiers, messages, agents, applications et réglages. Exportez d’abord ce que vous voulez garder.',
+  end_company_go: 'Supprimer l’entreprise…',
+  end_company_sure: 'Supprimer {name} ?',
+  end_company_what:
+    'Personne ne pourra plus l’ouvrir, et rien ne se récupère d’ici. Les autres membres sont prévenus par e-mail.',
+  write_its_name: 'Écrivez « {name} » pour confirmer',
+  end_company_yes: 'Supprimer pour toujours',
+  company_ended: '{name} est supprimée.',
+  end_account: 'Supprimer votre compte',
+  end_account_tip:
+    'Votre adresse, vos connexions et ce qui n’est qu’à vous sont effacés. Ce que vous avez écrit dans une entreprise y reste.',
+  end_account_go: 'Supprimer votre compte…',
+  end_account_what:
+    'Vous quittez toutes vos entreprises et vos machines sont retirées. Rien ne se récupère. Entrez votre mot de passe pour confirmer.',
+  end_account_yes: 'Supprimer mon compte',
+  account_held_tip: 'Avant de partir, il reste ceci à régler :',
+  held_agents: 'Des agents y travaillent avec votre machine. Supprimez-les d’abord.',
+  held_alone: 'Vous y êtes seul. Supprimez l’entreprise d’abord.',
+  held_admin: 'Personne d’autre ne l’administre. Donnez ce rôle à quelqu’un.',
+  set_company_renamed: 'a renommé l’entreprise « {name} »',
+  error_name_differs: 'Ce n’est pas le nom de l’entreprise.',
+  error_wrong_password: 'Ce mot de passe ne va pas.',
+  error_account_held: 'Quelque chose dépend encore de vous. Regardez à nouveau.',
 };

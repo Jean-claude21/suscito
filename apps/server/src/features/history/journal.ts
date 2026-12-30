@@ -2,6 +2,7 @@
 import type { Actor, Scoped } from '@kete/core';
 
 export type What =
+  | 'company'
   | 'agent'
   | 'step'
   | 'team'

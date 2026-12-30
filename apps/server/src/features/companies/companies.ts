@@ -55,6 +55,15 @@ export function createCompanies(db: Database, mailer: Mailer, publicUrl: string)
       });
     },
 
+    async rename(company: string, raw: unknown): Promise<string> {
+      const name = Name.safeParse(raw);
+      if (!name.success) throw new KeteError('bad_name');
+      await inSystem(db, (tx) =>
+        tx.query('update companies set name = $2 where id = $1', [company, name.data]),
+      );
+      return name.data;
+    },
+
     async of(account: string): Promise<{ id: string; name: string; role: Role }[]> {
       const { rows } = await inSystem(db, (tx) =>
         tx.query<{ id: string; name: string; role: Role }>(
@@ -161,6 +170,29 @@ export function createCompanies(db: Database, mailer: Mailer, publicUrl: string)
         );
         if (!done.rowCount) throw new KeteError('last_admin', 409);
       });
+    },
+
+    /** Told to those who were in it: it is not there to be looked for any more. */
+    async ended(
+      name: string,
+      by: Account,
+      people: { id: string; email: string; locale: string }[],
+    ) {
+      for (const p of people)
+        if (p.id !== by.id)
+          await mailer.send(
+            p.locale === 'fr'
+              ? {
+                  to: p.email,
+                  subject: `${name} n’est plus sur Suscito`,
+                  text: `${by.name} a supprimé l’entreprise ${name}, avec tout ce qu’elle contenait. Votre compte reste ouvert.`,
+                }
+              : {
+                  to: p.email,
+                  subject: `${name} is no longer on Suscito`,
+                  text: `${by.name} deleted the company ${name}, with everything in it. Your account stays open.`,
+                },
+          );
     },
 
     /** A new address for messages; the previous one stops working. */

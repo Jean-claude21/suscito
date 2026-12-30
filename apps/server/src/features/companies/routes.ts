@@ -1,10 +1,11 @@
 import { inSpace, KeteError } from '@kete/core';
 import { note } from '../history/index.ts';
-import { forgetRights } from '../rights/index.ts';
-import { type App, id, inCompany, json, may, type Services } from '../../platform/http.ts';
+import { createPace } from '../../platform/pace.ts';
+import { eraseAccount, eraseCompany, holdsOf, leaveCompany } from './erase.ts';
+import { type App, id, inCompany, json, may, me, type Services } from '../../platform/http.ts';
 
 /** Making a company, or entering one by an invitation. */
-export function joinRoutes(app: App, { db, engine, companies }: Services) {
+export function joinRoutes(app: App, { db, engine, companies, accounts, places, log }: Services) {
   app.post('/v1/companies', async (c) =>
     c.json(await companies.create(c.get('account'), (await json(c)).name), 201),
   );
@@ -17,12 +18,42 @@ export function joinRoutes(app: App, { db, engine, companies }: Services) {
     });
     return c.json({ company });
   });
+
+  // ---- leaving for good
+  const guess = createPace(10);
+  app.get('/v1/me/holds', async (c) => c.json(await holdsOf(db, c.get('account').id)));
+  app.post('/v1/me/erase', async (c) => {
+    const who = c.get('account');
+    guess(who.id);
+    await accounts.isTheirs(who.id, (await json(c)).password);
+    if ((await holdsOf(db, who.id)).length) throw new KeteError('account_held', 409);
+    for (const { id: company } of await companies.of(who.id)) {
+      await companies.remove(company, who.id);
+      await leaveCompany(db, engine, company, who.id);
+    }
+    // Where their agents thought: at the host first, then here.
+    for (const place of await places.seen(who.id)) await places.remove(who.id, place.id);
+    await eraseAccount(db, who.id);
+    accounts.farewell(who).catch((error) => log('farewell mail', error));
+    return c.body(null, 204);
+  });
 }
 
 /** The people of a company, and its first loop. */
-export function companyRoutes(co: App, { db, engine, companies }: Services) {
+export function companyRoutes(co: App, { db, engine, companies, hub, log }: Services) {
   const { work, absences } = engine;
   const here = inCompany(db);
+  co.post('/name', may('manage'), async (c) => {
+    const name = await companies.rename(c.get('company'), (await json(c)).name);
+    await here(c, (tx) => note(tx, me(c), { what: 'company', did: 'renamed', name }));
+    return c.body(null, 204);
+  });
+  co.post('/erase', may('manage'), async (c) => {
+    const { name, people } = await eraseCompany(db, engine, c.get('company'), (await json(c)).name);
+    hub.tell(`company:${c.get('company')}`, 'ended');
+    companies.ended(name, c.get('account'), people).catch((error) => log('ended mail', error));
+    return c.body(null, 204);
+  });
   co.get('/members', async (c) => c.json(await companies.members(c.get('company'))));
   co.post('/members', may('manage'), async (c) =>
     c.json(
@@ -45,13 +76,7 @@ export function companyRoutes(co: App, { db, engine, companies }: Services) {
     const held = await here(c, (tx) => work.agents(tx));
     if (held.some((a) => a.owner === id(c))) throw new KeteError('member_has_agents', 409);
     await companies.remove(c.get('company'), id(c));
-    // As the company, not as whoever removes them: a briefing is seen by its person only.
-    await inSpace(db, c.get('company'), async (tx) => {
-      await absences.without(tx, id(c), true);
-      await work.leave(tx, id(c));
-      await forgetRights(tx, id(c));
-      await work.removeBriefings(tx, { person: id(c) });
-    });
+    await leaveCompany(db, engine, c.get('company'), id(c));
     return c.body(null, 204);
   });
 }

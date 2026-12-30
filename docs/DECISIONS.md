@@ -312,6 +312,8 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-261 | 2026-12-30 | Deux étapes qui se défont l'une l'autre ne sont pas une boucle si leurs conditions ne peuvent pas être vraies ensemble. Une fausse alerte apprend à ne plus lire les vraies.                                                                                        |
 | D-262 | 2026-12-31 | Un e-mail trop imbriqué pour être mis en page est lu sans sa forme, avec ses mots. On mesure en une seule traversée avant de confier la page à une bibliothèque.                                                                                                    |
 | D-263 | 2026-12-31 | La CI refuse une faille connue, grave ou critique, dans ce qui est servi.                                                                                                                                                                                           |
+| D-264 | 2026-12-31 | Une entreprise se supprime d'un coup, après avoir écrit son nom. Les tables sont lues dans la base elle-même : une table ajoutée plus tard ne peut pas être oubliée. Les autres membres sont prévenus.                                                              |
+| D-265 | 2026-12-31 | Un compte ne se supprime pas tant qu'une entreprise n'aurait plus personne pour l'administrer, ou que des agents y pensent sur sa machine : on dit laquelle et quoi faire. Ce qui a été écrit dans une entreprise lui appartient et y reste.                        |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 

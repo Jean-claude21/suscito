@@ -117,6 +117,33 @@ export function createAccounts(db: Database, mailer: Mailer, publicUrl: string) 
       };
     },
 
+    /** Asked again before what cannot be undone. */
+    async isTheirs(id: string, password: unknown): Promise<void> {
+      const { rows } = await inSystem(db, (tx) =>
+        tx.query<{ sealed: string }>('select password_hash as sealed from accounts where id = $1', [
+          id,
+        ]),
+      );
+      const given = typeof password === 'string' ? password.slice(0, 200) : '';
+      if (!rows[0] || !(await opens(given, rows[0].sealed))) throw new KeteError('wrong_password');
+    },
+    /** A last word, at the address that is about to be forgotten. */
+    async farewell({ email, locale }: Account): Promise<void> {
+      await mailer.send(
+        locale === 'fr'
+          ? {
+              to: email,
+              subject: 'Votre compte Suscito est supprimé',
+              text: 'Votre compte et ce qui n’était qu’à vous sont supprimés. Si cela ne vient pas de vous, écrivez à contact@kete.digital.',
+            }
+          : {
+              to: email,
+              subject: 'Your Suscito account is deleted',
+              text: 'Your account and what was yours alone are deleted. If this was not you, write to contact@kete.digital.',
+            },
+      );
+    },
+
     async signOut(token: string): Promise<void> {
       await inSystem(db, (tx) =>
         tx.query('delete from sessions where token_hash = $1', [hash(token)]),

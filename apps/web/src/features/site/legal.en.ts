@@ -106,7 +106,7 @@ export const legalEn: LegalTexts = {
       ],
       [
         'For how long',
-        'As long as your account or the company exists. A deleted record stays in the history, so it can be undone. A file sent but never attached to a message is erased after a day. Complete deletion is asked for at contact@kete.digital.',
+        'As long as your account or the company exists. A deleted record stays in the history, so it can be undone. A file sent but never attached to a message is erased after a day. You delete a company (Administration, The company) or your account (Your account) yourself: all that is its own, or yours alone, is erased at once. What you wrote in a company that goes on stays there, without your address.',
       ],
       [
         'Your rights',

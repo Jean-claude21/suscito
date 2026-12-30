@@ -9,6 +9,7 @@ import { AllTables } from '../setup/index.ts';
 import { ReviewAll } from '../review/index.ts';
 import { AwayDialog, useAbsences, useAbsenceText } from '../absences/index.ts';
 import { ADMIN_PAGES } from './pages.ts';
+import { TheCompany } from './the-company.tsx';
 
 const ROLES: Role[] = ['admin', 'member', 'reader'];
 
@@ -32,6 +33,8 @@ export function Administration() {
             <ReviewAll />
           ) : show === 'tables' ? (
             <AllTables />
+          ) : show === 'company' ? (
+            <TheCompany />
           ) : null}
         </div>
       </div>
