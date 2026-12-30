@@ -1,7 +1,7 @@
 import type { AppFileInput } from '../shape.ts';
 import { part } from '../part.ts';
 
-const TEXT = {
+export const TEXT = {
   fr: {
     app: 'Équipe contenus',
     about:

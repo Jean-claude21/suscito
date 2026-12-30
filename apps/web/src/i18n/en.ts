@@ -1959,6 +1959,12 @@ export const en: Record<keyof typeof fr, string> = {
   app_new_model: 'Create a new table',
   app_use_model: 'Use “{name}”, already here',
   app_here: 'Already here',
+  app_leans_on: 'Leans on',
+  app_leans_on_tip:
+    'These tables belong to other applications. It works without them too, and changes nothing there when it leaves.',
+  app_link_to: 'Link to “{name}”',
+  app_unlinked: 'Do not link',
+  app_guests_missing: 'Not here for now: {names}.',
   app_remove: 'Remove “{name}”',
   app_goes: 'Goes',
   app_stays: 'Stays',

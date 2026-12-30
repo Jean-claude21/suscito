@@ -22,6 +22,8 @@ export interface Look {
     name: string;
     fields: string[];
     reused: boolean;
+    /** Of another application: it links to it when it is here, and does without otherwise. */
+    guest: boolean;
     fits: { id: string; name: string }[];
   }[];
   agents: { name: string; role: string; level: 'read' | 'propose' | 'write' }[];

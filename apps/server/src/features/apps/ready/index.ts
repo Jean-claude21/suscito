@@ -5,6 +5,7 @@ import { equipment } from './equipment.ts';
 import { events } from './events.ts';
 import { firstLoop } from './first-loop.ts';
 import { hiring } from './hiring.ts';
+import { making } from './making.ts';
 import { meetings } from './meetings.ts';
 import { projects } from './projects.ts';
 import { sales } from './sales.ts';
@@ -16,6 +17,7 @@ const READY = {
   'first-loop': firstLoop,
   projects,
   sales,
+  making,
   'content-team': contentTeam,
   meetings,
   spending,

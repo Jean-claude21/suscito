@@ -15,17 +15,18 @@ export function texts<K extends string>(all: Record<Locale, Record<K, string>>) 
   const ready = { fr, en: all.en };
   return (key: K, params: Record<string, string | number> = {}): string => {
     const now = locale();
-    return ready[now][key].replace(
-      /\{(\w+)(?:\|([^|}]*)\|([^}]*))?\}/g,
-      (_, name: string, one?: string, many?: string) => {
+    const told = (text: string): string =>
+      text.replace(CHOICE, (_, name: string, one?: string, many?: string) => {
         const value = params[name] ?? '';
         if (one === undefined) return String(value);
         const alone = now === 'fr' ? Number(value) < 2 : Number(value) === 1;
-        return alone ? one : many!;
-      },
-    );
+        return told(alone ? one : many!);
+      });
+    return told(ready[now][key]);
   };
 }
+/** Either side of a choice may hold a `{name}` of its own. */
+const CHOICE = /\{(\w+)(?:\|((?:[^{}|]|\{\w+\})*)\|((?:[^{}]|\{\w+\})*))?\}/g;
 
 const fr = {
   loading: 'Chargement…',

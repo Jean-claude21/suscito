@@ -126,9 +126,10 @@ export async function removeApp(
   const still = await work.attributions(tx);
   const tables = named(await base.models(tx, all), (m) => [m.id, m.name]);
   const awaited = (id: string) =>
-    still.some(({ definition: { wake, result } }) =>
+    still.some(({ definition: { wake, result, does } }) =>
       [
         wake.start?.on === 'record' ? wake.start.model : null,
+        does?.kind === 'make' ? does.model : null,
         ...result.fields.map((f) => (f.kind === 'link' ? f.model : null)),
       ].includes(id),
     );

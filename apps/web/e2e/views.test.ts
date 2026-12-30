@@ -225,6 +225,27 @@ describe('views', () => {
     await expect.poll(async () => (await read(id)).values.jour).toBe(day(18));
   });
 
+  it('3. moved twice in a row, it is where one left it', async () => {
+    const id = await create({ title: 'Deux fois', jour: day(10) });
+    const page = await s.open(show('Calendrier'), { as: anne });
+    const pick = page.getByLabel(/Deux fois/);
+    await pick.waitFor();
+    // Written at once, and read again late: the second gesture comes in between.
+    await page.route('**/records/**', async (route) => {
+      await new Promise((r) => setTimeout(r, 800));
+      await route.continue().catch(() => {});
+    });
+    await pick.fill(day(12));
+    await expect.poll(async () => (await read(id)).values.jour).toBe(day(12));
+    await pick.fill(day(18));
+    await page
+      .locator(`[data-drop="${day(18)}"]`)
+      .getByText('Deux fois')
+      .waitFor();
+    await expect.poll(async () => (await read(id)).values.jour).toBe(day(18));
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+
   it('3. what another changed meanwhile is never overwritten', async () => {
     const id = await create({ title: 'À deux', etape: 'Idée' });
     const page = await s.open(show('Par étape'), { as: anne });
