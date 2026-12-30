@@ -105,7 +105,7 @@ export async function createStage(more?: Parameters<typeof createWorld>[2]) {
     );
     const page = await context.newPage();
     page.setDefaultTimeout(10_000);
-    page.on('pageerror', (e) => complaints.push(`${page.url()} ${e.message}`));
+    page.on('pageerror', (e) => complaints.push(`${page.url()} ${e.stack ?? e.message}`));
     page.on('console', (line) => {
       if (line.text().startsWith('Applying inline style')) return;
       if (['error', 'warning'].includes(line.type()))

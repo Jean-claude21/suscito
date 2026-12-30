@@ -353,6 +353,11 @@ describe.skipIf(!url)('fields gathered from other records', () => {
       ],
     });
     expect(await cents('all')).toEqual(['36.00', '84.00']);
+    // Sent back as they were read, with what is worked out from the shares.
+    await set(q, { parts: (await read(q))['parts'] });
+    expect(await cents('all')).toEqual(['36.00', '84.00']);
+    await set(q, { parts: [33.33, 33.33, 33.34].map((part) => ({ what: 'x', part })) });
+    expect(await cents('net')).toEqual(['33.33', '33.33', '33.34']);
   });
 
   it('7. what is said takes the place of a calculation, and gives it back', async () => {

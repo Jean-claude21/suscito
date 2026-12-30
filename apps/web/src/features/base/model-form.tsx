@@ -67,10 +67,12 @@ export function ModelForm({
         : { kind: 'model.create', ...shape, ...(settled && { freeze: settled }) },
       (change) => {
         tell(t('saved'));
-        if (onDone) return onDone(change.effects[0]!.id);
+        // Saved as it was, nothing changed.
+        const id = model?.id ?? change.effects[0]!.id;
+        if (onDone) return onDone(id);
         void go({
           to: '/c/$company/base/$model',
-          params: { company, model: change.effects[0]!.id },
+          params: { company, model: id },
         });
       },
     );

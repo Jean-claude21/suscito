@@ -155,6 +155,8 @@
   border-bottom: 1px solid var(--b1);
   text-align: left;
   vertical-align: top;
+  /* A narrow column is as wide as its longest word. */
+  overflow-wrap: break-word;
 }
 .lns th {
   color: var(--t2);
