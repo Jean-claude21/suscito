@@ -22,14 +22,22 @@ const renamed = (field: BlockField, to: (key: string) => string): BlockField => 
   const start = 'start' in field ? field.start : undefined;
   if (start && 'by' in start) Object.assign(f, { start: { ...start, by: to(start.by) } });
   const calc = 'calc' in field ? field.calc : undefined;
-  if (calc)
+  // What is gathered leads to the table it comes from: elsewhere, it is written by hand.
+  if (calc && 'gather' in calc) delete f['calc'];
+  else if (calc)
     Object.assign(f, {
       calc:
-        'gather' in calc
-          ? calc
-          : 'sum' in calc
-            ? { ...calc, sum: to(calc.sum) }
-            : { ...calc, of: calc.of.map((p) => (typeof p === 'number' ? p : to(p))) },
+        'sum' in calc
+          ? { ...calc, sum: to(calc.sum) }
+          : { ...calc, of: calc.of.map((p) => (typeof p === 'number' ? p : to(p))) },
+    });
+  if (field.kind === 'lines')
+    Object.assign(f, {
+      columns: field.columns.map((c) =>
+        'calc' in c && c.calc && 'share' in c.calc
+          ? { ...c, calc: { ...c.calc, share: to(c.calc.share) } }
+          : c,
+      ),
     });
   if ('instead' in field && field.instead) Object.assign(f, { instead: to(field.instead) });
   return f;

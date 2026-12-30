@@ -36,7 +36,10 @@ const none = { icon: 'box', holder: null, pages: [], tasks: [] };
 
 const live = (m: Model) => m.fields.filter((f) => !f.archived) as Field[];
 /** The tables this one cannot do without. */
-const beside = (fields: Field[]) => [...linksIn(fields).map((l) => l.model), ...gathersFrom(fields)];
+const beside = (fields: Field[]) => [
+  ...linksIn(fields).map((l) => l.model),
+  ...gathersFrom(fields),
+];
 const modelsOf = ({ definition: { wake, result, does } }: HeldAttribution) => [
   ...(does?.kind === 'make' ? [does.model] : []),
   ...(wake.start?.on === 'record' ? [wake.start.model] : []),
