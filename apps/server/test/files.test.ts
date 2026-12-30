@@ -126,6 +126,7 @@ describe.skipIf(!url)('files', () => {
         attribution: null,
         teams: [],
         skills: [],
+        closed: new Set(),
       } as never;
       const ask = (file: string) => tools.call(tx, now, 'read_file', { file });
       expect(await ask(alone.body.id)).toMatchObject({ refused: true });

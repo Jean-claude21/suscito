@@ -208,17 +208,19 @@ function Path({ story }: { story: Story }) {
 function Written({ story }: { story: Story }) {
   const { path, name } = useCompany();
   const { who } = useTeam();
-  const sheets: { key: string; at: string; view: ReactNode }[] = [];
+  const sheets: { key: string; at: string; view: ReactNode; of?: string | undefined }[] = [];
   const cards = (ids: unknown) =>
     story.files.filter((f) => [ids ?? []].flat().includes(f.id)).map((f) => cardOf(path, f));
   for (const f of story.facts) {
-    // Taken up again by someone: it is the same letter.
-    if (f.name !== 'message' || f.actor.kind === 'person') continue;
+    if (f.name !== 'message') continue;
     const v = f.values as Record<string, string>;
+    // Taken up again by someone: it is the same letter.
+    if (f.actor.kind === 'person' && sheets.some((s) => s.of === v.text)) continue;
     const left = (f.values.files_left_out ?? []) as string[];
     sheets.push({
       key: f.id,
       at: f.at,
+      of: v.text,
       view: (
         <Sheet
           face={

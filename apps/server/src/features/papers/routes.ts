@@ -62,7 +62,7 @@ const SENT = `id, name, recipient as "to", sent_by as by, at, file_id as file, s
 
 /** Documents made from records: how they look, what they say, and what left. */
 export function paperRoutes(co: App, services: Services & { mailer: Mailer }) {
-  const { db, engine, hub, mailer, companies } = services;
+  const { db, engine, hub, mailer } = services;
   const { base, files } = engine;
   const here = inCompany(db);
   const told = (c: Asked) => hub.tell(`company:${c.get('company')}`, 'base');

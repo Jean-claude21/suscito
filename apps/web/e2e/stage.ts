@@ -109,7 +109,7 @@ export async function createStage(more?: Parameters<typeof createWorld>[2]) {
     page.on('console', (line) => {
       if (line.text().startsWith('Applying inline style')) return;
       if (['error', 'warning'].includes(line.type()))
-        complaints.push(`${page.url()} ${line.text()}`);
+        complaints.push(`${page.url()} ${line.text()} ${line.location().url}`);
     });
     opened.push(page);
     await page.goto(world.url + path);
