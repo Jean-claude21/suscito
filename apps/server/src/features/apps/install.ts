@@ -7,6 +7,7 @@ import type { Engine } from '../../engine.ts';
 import type { Page } from '@kete/views';
 import { keepPaper } from '../papers/index.ts';
 import { bringRights, closeTo } from './access.ts';
+import { without } from './guests.ts';
 import { type AppFile, EVERYWHERE, INSTALLER, renamed } from './shape.ts';
 
 /** Each model of the file that one already here replaces. */
@@ -27,6 +28,8 @@ export interface Look {
     name: string;
     fields: string[];
     reused: boolean;
+    /** Of another application: never made here. */
+    guest: boolean;
     fits: { id: string; name: string }[];
   }[];
   agents: { name: string; role: string; level: 'read' | 'propose' | 'write' }[];
@@ -89,9 +92,13 @@ function fits(
 export const alone = (tx: Scoped) =>
   tx.query(`select pg_advisory_xact_lock(hashtextextended(kete_space()::text, 2))`);
 
-async function plan(tx: Scoped, { base, work }: Engine, file: AppFile, reused: Reused) {
+async function plan(tx: Scoped, { base, work }: Engine, given: AppFile, reused: Reused) {
   const here = await base.models(tx, { level: 'manage' });
   const chosen = (id: string) => (Object.hasOwn(reused, id) ? reused[id] : undefined);
+  const file = without(
+    given,
+    new Set(given.models.flatMap((m) => (m.guest && !chosen(m.id) ? [m.id] : []))),
+  );
   for (const m of file.models) {
     const taken = chosen(m.id);
     if (!taken) continue;
@@ -236,6 +243,7 @@ export const asIs = (file: AppFile): Look =>
       name,
       fields: fields.map((f) => f.label),
       reused: false,
+      guest: !!file.models.find((m) => m.id === id)?.guest,
       fits: [],
     })),
   );
@@ -248,7 +256,8 @@ export async function look(
 ): Promise<Look> {
   const { here, next } = await plan(tx, engine, file, reused);
   const nameOf = (id: string) =>
-    here.find((m) => m.id === reused[id])?.name ?? next.models.find((m) => m.id === id)!.name;
+    here.find((m) => m.id === reused[id])?.name ??
+    [...next.models, ...file.models].find((m) => m.id === id)!.name;
   return told(
     next,
     file.models.map((m) => ({
@@ -256,6 +265,7 @@ export async function look(
       name: nameOf(m.id),
       fields: m.fields.map((f) => f.label),
       reused: Object.hasOwn(reused, m.id),
+      guest: !!m.guest,
       fits: here
         .filter((h) => fits(m.fields, live(h), () => undefined))
         .map(({ id, name }) => ({ id, name })),
@@ -299,7 +309,7 @@ export async function install(
         actor: { kind: 'person', id: by.id },
         via: 'app',
         reason: app.name,
-        ops: app.models.map((m) => ({ kind: 'model.create' as const, ...m })),
+        ops: app.models.map(({ guest: _, ...m }) => ({ kind: 'model.create' as const, ...m })),
       },
     );
   for (const m of app.models) made.push({ kind: 'model', id: m.id });

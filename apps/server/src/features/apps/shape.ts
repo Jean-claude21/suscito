@@ -32,6 +32,8 @@ export const AppFile = z.object({
         fields: ModelFields,
         rules: Rules.optional(),
         freeze: Freeze.optional(),
+        /** Of another application: it leans on it when it is there, and does without otherwise. */
+        guest: z.boolean().optional(),
       }),
     )
     .max(40)
@@ -297,6 +299,14 @@ export function readApp(raw: unknown): AppFile {
     if (!held[kind].has(id)) throw broken(kind);
     return id;
   });
+  // It says how it leans on what is not its own, and nothing of how that is seen.
+  const guests = new Set(file.models.flatMap((m) => (m.guest ? [m.id] : [])));
+  const speaks = [
+    ...file.pages.map((p) => p.model),
+    ...file.views.map((v) => v.view.model),
+    ...[...file.tasks, ...file.papers, ...file.rights].map((x) => x.model),
+  ];
+  if (speaks.some((m) => m && guests.has(m))) throw broken('guest');
   // A page looks at one thing, and its views at the same.
   const modelOf = new Map(file.views.map((v) => [v.id, v.view.model]));
   if (file.pages.some((p) => !onBoard(p.aim) && p.views.some((v) => modelOf.get(v) !== p.model)))

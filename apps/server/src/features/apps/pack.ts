@@ -7,6 +7,8 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { Engine } from '../../engine.ts';
 import { papers } from '../papers/index.ts';
+import { without } from './guests.ts';
+import type { Made } from './install.ts';
 import { rightsOf } from './access.ts';
 import { type AppRow, holdApp } from './pages.ts';
 import {
@@ -46,15 +48,33 @@ const modelsOf = ({ definition: { wake, result, does } }: HeldAttribution) => [
   ...result.fields.flatMap((f) => (f.kind === 'link' ? [f.model] : [])),
 ];
 
-/** Whether what a person or nobody does begins in what is taken, and ends there. */
+/**
+ * Whether what a person or nobody does begins in what is taken, and ends there. Between this
+ * application and another, one of the two ends is enough.
+ */
 function follows(
   { wake, does }: Attribution,
-  { models, facts }: { models: Set<string>; facts: Set<string> },
+  { models, facts, others }: Record<'models' | 'facts' | 'others', Set<string>>,
 ): boolean {
   const { start } = wake;
-  if (does?.kind === 'make' && !models.has(does.model)) return false;
+  const makes = does?.kind === 'make' ? does.model : undefined;
+  const taken = (id: string) => models.has(id) && !others.has(id);
+  if (makes && start?.on === 'record' && (taken(makes) || taken(start.model)))
+    return [makes, start.model].every((id) => models.has(id) || others.has(id));
+  if (makes && !models.has(makes)) return false;
   if (start) return start.on === 'record' && models.has(start.model);
   return wake.facts.every((f) => facts.has(f));
+}
+
+/** What the other applications of the company made. */
+async function madeByOthers(tx: Scoped, app: string): Promise<Set<string>> {
+  const { rows } = await tx.query<{ id: string; made: Made[] }>(
+    'select id, made from apps where gone_at is null',
+  );
+  const own = new Set(rows.find((r) => r.id === app)?.made.map((m) => m.id));
+  return new Set(
+    rows.flatMap((r) => (r.id === app ? [] : r.made.map((m) => m.id))).filter((id) => !own.has(id)),
+  );
 }
 
 const isNamed = (v: unknown) => z.uuid().safeParse(v).success;
@@ -96,6 +116,8 @@ export async function pack(
   const boards = known.boards.filter((b) => wanted.has(b.id));
   if (boards.length !== wanted.size) throw new KeteError('not_found', 404);
 
+  // What another application brought stays its own: this one only leans on it.
+  const others = picked.app ? await madeByOthers(tx, picked.app) : new Set<string>();
   // What was picked, then what it cannot work without, until nothing more is needed.
   const agents = new Set(picked.agents);
   if (from.holder && known.agents.has(from.holder)) agents.add(from.holder);
@@ -119,20 +141,27 @@ export async function pack(
     const awaited = new Set([...held].flatMap((a) => a.definition.wake.facts));
     const given = new Set([...held].map((a) => a.definition.result.fact));
     for (const a of known.attributions) {
+      if (others.has(a.id)) continue;
       const { holder, result } = a.definition;
       const comes =
         holder.kind === 'agent'
           ? agents.has(holder.id)
-          : follows(a.definition, { models, facts: given });
+          : follows(a.definition, { models, facts: given, others });
       if (!awaited.has(result.fact) && !comes) continue;
       held.add(a);
       if (holder.kind === 'agent') agents.add(holder.id);
     }
   }
   for (const a of held) modelsOf(a).forEach((id) => known.models.has(id) && models.add(id));
-  for (const id of models)
+  const guests = new Set<string>();
+  for (const id of models) {
+    if (others.has(id) && !picked.models.includes(id)) {
+      guests.add(id);
+      continue;
+    }
     for (const model of beside(live(known.models.get(id)!)))
       if (known.models.has(model)) models.add(model);
+  }
   if (!agents.size && !models.size) throw new KeteError('app_empty', 400);
 
   const taken = new Set(
@@ -146,7 +175,8 @@ export async function pack(
   const fieldsOf = (model: string) =>
     known.models.has(model) ? live(known.models.get(model)!) : [];
   const facts = new Set([...EVERYWHERE, ...[...held].map((a) => a.definition.result.fact)]);
-  const shown = known.views.filter((v) => models.has(v.view.model));
+  const own = (model: string) => models.has(model) && !guests.has(model);
+  const shown = known.views.filter((v) => own(v.view.model));
   // Nothing in it leads back to the company it comes from.
   const names = new Map<string, string>();
   const other = (_: string, id: string) => names.get(id) ?? names.set(id, randomUUID()).get(id)!;
@@ -165,12 +195,12 @@ export async function pack(
     })),
     // Asked of an agent that does not come: whoever keeps the application there answers.
     tasks: from.tasks
-      .filter((task) => models.has(task.model))
+      .filter((task) => own(task.model))
       .map((task) => ({ ...task, agent: agents.has(task.agent ?? '') ? task.agent : null })),
     papers: Object.entries(await papers(tx)).flatMap(([model, paper]) =>
-      models.has(model) ? [{ model, paper }] : [],
+      own(model) ? [{ model, paper }] : [],
     ),
-    rights: await rightsOf(tx, { models, teams, agents }),
+    rights: (await rightsOf(tx, { models, teams, agents })).filter((r) => own(r.model)),
     models: [...models].map((id) => {
       const m = known.models.get(id)!;
       const fields = live(m);
@@ -184,8 +214,9 @@ export async function pack(
         name,
         description,
         fields: fields.map((f) => travelling(f, fields, fieldsOf)),
-        ...(rules.length && { rules }),
-        ...(freeze && { freeze }),
+        ...(guests.has(id)
+          ? { guest: true }
+          : { ...(rules.length && { rules }), ...(freeze && { freeze }) }),
       };
     }),
     skills: known.skills
@@ -268,7 +299,11 @@ export async function pack(
       };
     }),
   };
-  const sent = renamed(file, other);
+  // A guest leads to more of its own application: that is not spoken of.
+  const further = new Set(
+    [...guests].flatMap((id) => beside(fieldsOf(id)).filter((m) => !models.has(m))),
+  );
+  const sent = renamed(without(file, further), other);
   return readApp({
     ...sent,
     tasks: sent.tasks.map((task) => ({ ...task, id: other('task', task.id) })),
