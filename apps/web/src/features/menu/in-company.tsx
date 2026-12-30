@@ -15,7 +15,9 @@ import { Add } from './line.tsx';
 /** Who is here, how the work goes, and what the company knows. */
 export function InCompany() {
   const { id: company, mayManage } = useCompany();
-  const { teams, work, alone } = useTeam();
+  const { teams, work, alone, loaded } = useTeam();
+  // Until it is known, neither is shown: nothing comes to leave at once.
+  const several = loaded && !alone;
   const { seesCases } = useMay();
   const going = (work?.projects ?? []).filter((p) => !p.definition.ended);
   const rows = useRows();
@@ -28,7 +30,7 @@ export function InCompany() {
   return (
     <div className="in2">
       <Set>
-        {!alone && line('map', t('nav_organisation'), 'diagram')}
+        {several && line('map', t('nav_organisation'), 'diagram')}
         {line('flag', t('nav_goals'), 'objectives')}
         {line('users', t('people_and_agents'), 'teams', page === 'teams' && !which)}
         {seesCases && line('folder', t('nav_cases'), 'cases')}
@@ -42,7 +44,7 @@ export function InCompany() {
           </button>
         </Set>
       )}
-      {!alone && (teams.length > 0 || mayManage) && (
+      {several && (teams.length > 0 || mayManage) && (
         <Set
           title={t('nav_teams')}
           add={mayManage && <Add name={t('new_team')} onClick={() => make('team')} />}

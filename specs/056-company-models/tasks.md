@@ -7,4 +7,4 @@
 - [x] T005 · Exemple et premières choses ; essais
 - [x] T006 · Écrans : choisir, relire, Aujourd'hui, menu
 - [x] T007 · Essais du navigateur, captures relues
-- [ ] T008 · Roadmap, décisions, preuve en ligne
+- [x] T008 · Roadmap, décisions, preuve en ligne

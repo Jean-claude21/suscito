@@ -37,7 +37,10 @@ test('1. a team above, one below it, who leads, what it aims at', async () => {
   const box = page.getByRole('dialog');
   for (const [name, above] of [['Direction'], ['Ventes', 'Direction']] as [string, string?][]) {
     await page.goto(`${s.world.url}${c.at}/teams`);
-    await page.locator('#second').getByRole('button', { name: 'Nouvelle équipe' }).click();
+    await page
+      .locator('#second')
+      .getByRole('button', { name: /^(Nouvelle|Créer une) équipe$/ })
+      .click();
     await box.getByLabel('Son nom').fill(name);
     await box.getByLabel('À quoi elle sert').fill('Un devis juste sous vingt-quatre heures.');
     if (above) {
