@@ -14,6 +14,9 @@
   gap: 4px;
   margin-top: 6px;
 }
+.col > .app-in + .tx {
+  margin-top: 16px;
+}
 .dlg-f {
   display: grid;
   gap: 16px;

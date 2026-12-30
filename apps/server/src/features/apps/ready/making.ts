@@ -135,8 +135,8 @@ export function making(locale: Locale): AppFileInput {
       { kind: 'text', key: 'supplier', label: t.supplier },
     ],
     buys: [
-      title(t.article),
-      link('article', t.articles, 'articles', { required: true }),
+      title(t.buy),
+      link('article', t.article, 'articles', { required: true }),
       number('quantity', t.quantity, { required: true, min: 0 }),
       step(t.step, [...t.buySteps]),
       { kind: 'text', key: 'supplier', label: t.supplier },
@@ -323,9 +323,19 @@ export function making(locale: Locale): AppFileInput {
     },
   ].map((view, i) => ({ id: part(300 + i), view: { ...view, shape: 'number' as const } }));
   const [first, ...boards] = file.boards!;
+  // What one looks for on a card, before one opens it.
+  const said = new Map<string, string[]>([
+    [id('orders'), ['client', 'day', 'who']],
+    [id('buys'), ['quantity', 'supplier', 'due']],
+  ]);
+  const views = file.views!.map((v) =>
+    v.view.shape === 'columns'
+      ? { ...v, view: { ...v.view, fields: said.get(v.view.model) ?? [] } }
+      : v,
+  );
   return {
     ...file,
-    views: [...waits, ...file.views!] as AppFileInput['views'],
+    views: [...waits, ...views] as AppFileInput['views'],
     boards: [
       {
         ...first!,

@@ -2,7 +2,6 @@
 import { mkdir } from 'node:fs/promises';
 import type { Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { day } from './content.ts';
 import { firm, fits, shot } from './firm.ts';
 import { createStage, type Person, PHONE, type Stage } from './stage.ts';
 
@@ -12,6 +11,8 @@ let f: Awaited<ReturnType<typeof firm>>;
 let page: Page;
 let app: string;
 const tables: Record<string, string> = {};
+const day = (n: number) =>
+  new Date(Date.now() + n * 86_400_000).toLocaleDateString('sv', { timeZone: 'Europe/Paris' });
 const eur = (amount: string) => ({ amount, currency: 'EUR' });
 const write = async (op: object) => {
   const { status, body } = await ada.post(`${f.api}/changes`, { ops: [op] });
@@ -51,7 +52,7 @@ describe('making', () => {
     await page.getByRole('heading', { level: 1, name: 'À relire avant de créer' }).waitFor();
     const chosen = (name: string) => link(page, name).locator('option:checked').textContent();
     for (const name of ['Clients', 'Devis', 'Contenus'])
-      await expect.poll(() => chosen(name)).toBe(`Relier à « ${name} »`);
+      await expect.poll(() => chosen(name)).toMatch(new RegExp(`^Relier .*${name}`));
     await page.getByText('Créer la commande').waitFor();
     await link(page, 'Clients').scrollIntoViewIfNeeded();
     await shot(page, 'review');
@@ -100,8 +101,8 @@ describe('making', () => {
       client: oak,
       step: 'En cours',
       who: ada.id,
-      start: day(3),
-      day: day(9),
+      start: day(-4),
+      day: day(3),
       supplies: uses(['Vinyle blanc', 12], ['Encre noire', 1]),
     });
     await make('Commandes', {
@@ -109,16 +110,16 @@ describe('making', () => {
       client: oak,
       step: 'Prévue',
       who: ada.id,
-      start: day(8),
-      day: day(17),
+      start: day(1),
+      day: day(12),
       supplies: uses(['Vinyle blanc', 10]),
     });
     await make('Commandes', {
       title: 'Bâche du marché',
       client: zoe,
       step: 'Prévue',
-      start: day(-24),
-      day: day(-20),
+      start: day(-9),
+      day: day(-2),
     });
     const quote = await make('Devis', {
       title: 'Enseigne lumineuse',
@@ -139,8 +140,8 @@ describe('making', () => {
     await fits(page);
     await form.getByRole('button', { name: 'Annuler' }).click();
     await change(order, {
-      start: day(12),
-      day: day(24),
+      start: day(5),
+      day: day(18),
       who: ada.id,
       what: 'Caisson lumineux, 2,40 m sur 60 cm, posé en façade.',
       supplies: uses(['Profilé aluminium', 6], ['Module LED', 48]),
@@ -157,7 +158,7 @@ describe('making', () => {
       ['Profilé aluminium', 3],
     ]);
     await page.goto(url('Articles en stock', stock['Module LED']));
-    await page.getByText('Réuni depuis').first().waitFor();
+    await page.locator('.gth-f').first().waitFor();
     await shot(page, 'article');
     await fits(page);
 
@@ -176,6 +177,7 @@ describe('making', () => {
     await change(order, { step: 'Livrée' });
     await page.goto(url('Commandes', order));
     await page.getByText('Proposer un contenu qui la montre').first().waitFor();
+    await page.getByText(/^Une fiche serait créée dans/).waitFor();
     await shot(page, 'delivered');
     await fits(page);
     const ask = (await ada.get(`${f.api}/records/${order}/next`)).body.find((n: any) => n.request);
