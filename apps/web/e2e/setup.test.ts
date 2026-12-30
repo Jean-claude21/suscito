@@ -187,8 +187,8 @@ describe('what sets an application', () => {
     await phone.locator('input[type=file]').setInputFiles(broken);
     await phone.getByText(/il est abîmé/).waitFor();
     // The browser says that the file was refused, as it must be.
-    expect(new Set(s.complaints.splice(0).map((c) => c.split(' status of ')[1]))).toEqual(
-      new Set(['422 (Unprocessable Entity)']),
+    expect(new Set(s.complaints.splice(0).map((c) => c.match(/status of (\d+)/)?.[1]))).toEqual(
+      new Set(['422']),
     );
     await phone.context().close();
   });

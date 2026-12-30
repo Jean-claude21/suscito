@@ -246,6 +246,33 @@ describe('views', () => {
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 
+  it('3. taken in hand while it is written, let go after, it moves', async () => {
+    const id = await create({ title: 'En main', jour: day(10) });
+    const page = await s.open(show('Calendrier'), { as: anne });
+    const pick = page.getByLabel(/En main/);
+    await pick.waitFor();
+    let written = () => {};
+    const held = new Promise<void>((ok) => (written = ok));
+    await page.route('**/changes', async (route) => {
+      const response = await route.fetch();
+      await held;
+      await route.fulfill({ response });
+    });
+    await pick.fill(day(12));
+    const event = page.locator(`[data-drop="${day(12)}"] .vw-ev`, { hasText: 'En main' });
+    await event.waitFor();
+    await event.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    await page.mouse.move(...(await middle(page, event)));
+    await page.mouse.down();
+    written();
+    await page.getByText('Déplacé').first().waitFor();
+    await page.waitForTimeout(500);
+    const box = (await page.locator(`[data-drop="${day(18)}"]`).boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + 30, { steps: 6 });
+    await page.mouse.up();
+    await expect.poll(async () => (await read(id)).values.jour).toBe(day(18));
+  });
+
   it('3. what another changed meanwhile is never overwritten', async () => {
     const id = await create({ title: 'À deux', etape: 'Idée' });
     const page = await s.open(show('Par étape'), { as: anne });
