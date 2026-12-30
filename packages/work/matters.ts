@@ -38,13 +38,17 @@ export function createMatters(kit: Kit & Holders & Requests) {
     publish: (tx, input) => publish(tx, input),
   });
   const { meets, dueOf, rounds, doIt, stillHolds } = steps;
-  async function openCase(tx: Scoped, input: { title: string; by: Actor }): Promise<Case> {
+  async function openCase(
+    tx: Scoped,
+    /** `quiet`: nobody is woken by what happens there. */
+    input: { title: string; by: Actor; quiet?: boolean },
+  ): Promise<Case> {
     const { rows } = await tx.query<Case>(
       `insert into cases (space_id, title, plan, created_by)
        values (kete_space(), $1, $2, $3) returning ${CASE}`,
       [
         input.title.replace(/\s+/g, ' ').trim().slice(0, 200) || '…',
-        json(await presentPlan(tx)),
+        json(input.quiet ? {} : await presentPlan(tx)),
         json(input.by),
       ],
     );
@@ -74,7 +78,7 @@ export function createMatters(kit: Kit & Holders & Requests) {
       ]);
       if (before.rows[0]) return before.rows[0];
     }
-    if (held.state === 'closed')
+    if (held.state === 'closed' && (!held.aside || held.aside.back))
       await tx.query(`update cases set state = 'open' where id = $1`, [held.id]);
     const last = latest(await facts(tx, held.id)).get(input.name);
     // Worked out again and found the same: what follows stands, nobody is woken for nothing.
@@ -101,7 +105,8 @@ export function createMatters(kit: Kit & Holders & Requests) {
     await sweep(tx, held.id);
     await wake(tx, held, input.name);
     await moved(tx, held.id);
-    if (held.kind === 'case') await signal(tx, { kind: 'news', by: input.by });
+    if (held.kind === 'case' && (!held.aside || held.aside.back))
+      await signal(tx, { kind: 'news', by: input.by });
     return rows[0]!;
   }
   async function wake(

@@ -5,7 +5,7 @@ import { type Actor, KeteError, type Scoped } from '@kete/core';
 import type { Pointed } from './pointed.ts';
 import type { Piece } from '@kete/pieces';
 import type { z } from 'zod';
-import { AgentDefinition, Attribution, type FactRef } from './domain.ts';
+import { AgentDefinition, Attribution, type FactRef, type Right } from './domain.ts';
 import type { Redo } from './redo.ts';
 import type { TalkMember } from './talks.ts';
 import type { Channel } from './channels.ts';
@@ -61,6 +61,18 @@ export interface Case {
   /** The agent that answers when nobody is named and none was given what answers; `none`: nobody. */
   lead: string | null;
   members: TalkMember[];
+  /** It is not for the company, or not to be done. */
+  aside: Aside | null;
+}
+type Seen = { by: Actor; at: string };
+export interface Aside extends Seen {
+  /** In one word, that the application knows how to say. */
+  why: string;
+  text: string;
+  /** Someone wanted it treated all the same. */
+  back?: Seen;
+  /** Someone read it, and left it there. */
+  seen?: Seen;
 }
 /** As it stands in a list, for who looks. */
 export type Listed = Case & {
@@ -235,6 +247,19 @@ export interface Gate {
   /** False in a trial, for what would have been done without asking. */
   asks?: boolean;
 }
+/** What the application narrows in one matter. It never gives more than the agent has. */
+export interface Bounds {
+  access?: Access;
+  /** At most this. Without what it holds: whether it may be asked for at all. */
+  right(
+    name: string,
+    input?: Values,
+  ): Promise<{
+    right: Right;
+    /** A person decides, and may only have this done of it: one of its `others`. */
+    just?: string;
+  }>;
+}
 /** What the application is told, inside the transaction. Reach outside only `afterCommit`. */
 export type Signal =
   | { kind: 'run.ready'; owner: string }
@@ -269,6 +294,8 @@ export interface WorkOptions {
   /** What people and agents are allowed, by id. One that is not told of is not limited. */
   limits?: (tx: Scoped, ids: string[]) => Promise<Map<string, Limit>>;
   actions?: ActionKind[];
+  /** What holds in this matter, beside what its agents may do. */
+  within?: (tx: Scoped, held: Case) => Promise<Bounds | null>;
   tell?: (tx: Scoped, signal: Signal) => void | Promise<void>;
   /** Who answers for a person today: their replacement when they are away. */
   answersFor?: (tx: Scoped, person: string) => Promise<string>;
@@ -297,7 +324,7 @@ export const BACKS = 12;
 export const AGENT = 'id, owner, definition';
 export const CASE = `id, kind, title, state, agent_id as agent, created_by as by,
   created_at as created, moved_at as moved, private, team_id as team,
-  record_id as record, project_id as project, channel, purpose as about, of_team as "ofTeam",
+  record_id as record, project_id as project, channel, aside, purpose as about, of_team as "ofTeam",
   of_project as "ofProject", tries, lead,
   (kind = 'talk' and num_nonnulls(agent_id, team_id, record_id, project_id) = 0 and pair is null
     and channel is null) as "group",
@@ -352,6 +379,7 @@ export interface Kit {
   signal(tx: Scoped, s: Signal): Promise<void>;
   answersFor: WorkOptions['answersFor'];
   limits: NonNullable<WorkOptions['limits']>;
+  within: NonNullable<WorkOptions['within']>;
   zoneOf: NonNullable<WorkOptions['zoneOf']>;
   peopleNames: WorkOptions['peopleNames'];
   people: WorkOptions['people'];

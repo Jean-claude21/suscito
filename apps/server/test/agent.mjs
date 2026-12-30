@@ -50,11 +50,17 @@ async function work(prompt) {
   const todo = [...prompt.matchAll(/^DO (\w+) (.+)$/gm)];
   if (todo.length) {
     const made = read.what_you_had_made;
+    // `RECORD`: what it was woken for. `FILE`: the document it has just made.
+    const record = read.facts.find((f) => f.name === 'record_moved')?.values.record;
+    let file;
     for (const [, name, input] of todo) {
-      const given = JSON.parse(input);
+      const given = JSON.parse(input.replaceAll('RECORD', record).replaceAll('FILE', file));
       const mine = made && Object.keys(given).every((k) => k in made);
       if (!(back && name === 'come_back'))
-        await tool(name, mine ? reworded(made, read.answer_from_a_person.answer) : given);
+        file =
+          /"file":"([^"]+)"/.exec(
+            await tool(name, mine ? reworded(made, read.answer_from_a_person.answer) : given),
+          )?.[1] ?? file;
     }
     return '';
   }

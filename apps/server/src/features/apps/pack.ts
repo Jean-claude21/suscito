@@ -13,6 +13,7 @@ import { rightsOf } from './access.ts';
 import { type AppRow, holdApp } from './pages.ts';
 import {
   type AppFile,
+  ACTED,
   EVERYWHERE,
   INSTALLER,
   isPersonal,
@@ -63,7 +64,8 @@ function follows(
     return [makes, start.model].every((id) => models.has(id) || others.has(id));
   if (makes && !models.has(makes)) return false;
   if (start) return start.on === 'record' && models.has(start.model);
-  return wake.facts.every((f) => facts.has(f));
+  const own = wake.facts.filter((f) => !ACTED.includes(f));
+  return own.length > 0 && own.every((f) => facts.has(f));
 }
 
 /** What the other applications of the company made. */
@@ -174,7 +176,11 @@ export async function pack(
     if (taken.has(id)) known.skills.push(await work.skill(tx, id));
   const fieldsOf = (model: string) =>
     known.models.has(model) ? live(known.models.get(model)!) : [];
-  const facts = new Set([...EVERYWHERE, ...[...held].map((a) => a.definition.result.fact)]);
+  const facts = new Set([
+    ...EVERYWHERE,
+    ...ACTED,
+    ...[...held].map((a) => a.definition.result.fact),
+  ]);
   const own = (model: string) => models.has(model) && !guests.has(model);
   const shown = known.views.filter((v) => own(v.view.model));
   // Nothing in it leads back to the company it comes from.

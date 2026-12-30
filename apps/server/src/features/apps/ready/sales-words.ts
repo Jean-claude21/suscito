@@ -71,7 +71,7 @@ export const SALES = {
     paid: 'Déjà payé',
     left: 'Reste à payer',
     reminder: 'Dernière relance',
-    reminded: 'Préparée le',
+    reminded: 'Relancé le',
     invoice: 'Facture',
     reference: 'Référence',
     received: 'Reçu le',
@@ -103,13 +103,13 @@ export const SALES = {
       paid: 'Marquer la facture payée',
       again: 'Rouvrir une facture',
       remind: {
-        name: 'Préparer une relance',
+        name: 'Relancer le client',
         purpose:
-          'La facture est échue depuis trois jours et il reste à payer. Lire la facture, ses paiements et le client. Écrire une relance courte et polie : le numéro de la facture, le reste à payer, la date prévue. N’inventer ni frais, ni pénalité, ni menace. Ne rien envoyer : une personne relit et décide.',
+          'La facture est échue depuis trois jours et il reste à payer. Lire la facture, ses paiements et le client. Écrire une relance courte et polie : le numéro de la facture, le reste à payer, la date prévue. N’inventer ni frais, ni pénalité, ni menace. Faire le document de la facture, puis demander l’envoi à l’adresse e-mail du client, avec ce document : une personne relit et décide. Sans adresse, ne rien envoyer, et le dire dans le résultat.',
         result: 'Relance préparée',
         text: 'Texte de la relance',
       },
-      keep: 'Garder la relance sur la facture',
+      keep: 'Noter la relance partie',
     },
     asks: [
       [
@@ -200,7 +200,7 @@ export const SALES = {
     paid: 'Already paid',
     left: 'Left to pay',
     reminder: 'Last reminder',
-    reminded: 'Prepared on',
+    reminded: 'Sent on',
     invoice: 'Invoice',
     reference: 'Reference',
     received: 'Received on',
@@ -232,13 +232,13 @@ export const SALES = {
       paid: 'Mark the invoice paid',
       again: 'Reopen an invoice',
       remind: {
-        name: 'Prepare a reminder',
+        name: 'Remind the client',
         purpose:
-          'The invoice was due three days ago and is not fully paid. Read the invoice, its payments and the client. Write a short and polite reminder: the number of the invoice, what is left to pay, the day it was due. Invent no fee, no penalty, no threat. Send nothing: a person reads it and decides.',
+          'The invoice was due three days ago and is not fully paid. Read the invoice, its payments and the client. Write a short and polite reminder: the number of the invoice, what is left to pay, the day it was due. Invent no fee, no penalty, no threat. Make the document of the invoice, then ask to send it to the e-mail address of the client with this document: a person reads it and decides. Without an address, send nothing, and say so in the result.',
         result: 'Reminder prepared',
         text: 'Text of the reminder',
       },
-      keep: 'Keep the reminder on the invoice',
+      keep: 'Note the reminder that left',
     },
     asks: [
       [

@@ -182,6 +182,7 @@ export function createBriefings({
          left(f.values::text, 600) as values
        from facts f join cases c on c.id = f.case_id
        where f.at > $1 and c.kind = 'case' and not c.private and $3
+         and (c.aside is null or c.aside ? 'back')
        order by f.at desc, f.id limit $2`,
       [since, FACTS, now.cases !== 'none'],
     );

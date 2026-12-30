@@ -13,7 +13,7 @@ import { looked } from './briefings.ts';
 import type { Piece } from '@kete/pieces';
 import type { z } from 'zod';
 import { keepPass, type Used } from './review.ts';
-import { rightOf, wakeKey } from './domain.ts';
+import { most, rightOf, wakeKey } from './domain.ts';
 import { skillsOf } from './skills.ts';
 import { teamsOf } from './teams.ts';
 import { note, triedBase, tryAct } from './tried.ts';
@@ -124,12 +124,18 @@ export function createPasses({
     if (!run) throw new KeteError('run_over', 410);
     const at = await agent(tx, run.agent!);
     const teams = await teamsOf(tx, { kind: 'agent', id: run.agent! });
+    const far = await reachOfRun(tx, run, held, at);
+    /** What is not even to be asked for here. */
+    const closed = new Set<string>();
+    for (const name of far.bounds ? kinds.keys() : [])
+      if ((await far.bounds!.right(name)).right === 'never') closed.add(name);
     return {
       run,
       case: held,
       agent: at,
       /** What it may see and write here, and whom it works for. */
-      ...(await reachOfRun(tx, run, held, at)),
+      ...far,
+      closed,
       attribution: run.attribution
         ? await definitionOf(tx, run.attribution, run.attributionVersion!)
         : null,
@@ -220,15 +226,18 @@ export function createPasses({
     gate?: Gate,
   ) {
     const kind = kinds.get(name);
-    const right = !kind
+    const own = !kind
       ? 'never'
       : kind.inner
         ? gate
           ? 'ask'
           : 'never'
         : rightOf(name, now.agent.definition, now.attribution ?? undefined);
-    if (!kind || right === 'never') throw new KeteError('not_allowed', 403);
+    if (!kind || own === 'never') throw new KeteError('not_allowed', 403);
     const input = checked(kind.fields, raw);
+    const here = await now.bounds?.right(name, input);
+    const right = here ? most(own, here.right) : own;
+    if (right === 'never') throw new KeteError('not_allowed', 403);
     if (now.case.kind === 'trial')
       return tryAct(tx, publish, now.run, kind, input, gate?.asks ?? right === 'ask');
     const reason = createHash('sha256')
@@ -275,6 +284,7 @@ export function createPasses({
           fields: kind.fields,
           values: input,
           ...(kind.others ? { others: kind.others.map((o) => o.name) } : {}),
+          ...(here?.just ? { just: here.just } : {}),
         },
       });
     await moved(tx, now.run.case);

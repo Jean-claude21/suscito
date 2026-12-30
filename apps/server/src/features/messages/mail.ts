@@ -3,7 +3,7 @@ import { FILE_SIZE } from '@kete/files';
 import { convert } from 'html-to-text';
 import { createHash } from 'node:crypto';
 import type { MailCome } from '../../platform/mail-in.ts';
-import type { Incoming } from './receive.ts';
+import type { Incoming, Machine } from './receive.ts';
 
 const MOST = 20;
 /** Together, what one e-mail may bring. */
@@ -11,11 +11,17 @@ const ROOM = 40 * 2 ** 20;
 const LONG = 20_000;
 
 /** Written by a machine that answers machines: two of them would never stop. */
-export const isAutomatic = ({ headers, from }: MailCome) =>
+const isAutomatic = ({ headers, from }: MailCome) =>
   !/^(no)?$/i.test((headers['auto-submitted'] ?? '').trim()) ||
   'x-autoreply' in headers ||
-  /^(auto_reply|bulk)$/i.test((headers.precedence ?? '').trim()) ||
+  /^auto_reply$/i.test((headers.precedence ?? '').trim()) ||
   /(^|<)(mailer-daemon|postmaster)@/i.test(from);
+/** Sent to many at once, by those who say so themselves. */
+const isAd = ({ headers }: MailCome) =>
+  'list-unsubscribe' in headers || /^(bulk|list|junk)$/i.test((headers.precedence ?? '').trim());
+/** What the message says of itself, without anyone reading it. */
+export const machineOf = (mail: MailCome): Machine | undefined =>
+  isAutomatic(mail) ? 'automatic' : isAd(mail) ? 'ad' : undefined;
 
 export const textOf = ({ text, html }: Pick<MailCome, 'text' | 'html'>) =>
   (

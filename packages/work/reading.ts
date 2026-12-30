@@ -86,6 +86,7 @@ export function createReading({
          and ($7::text is null or pair = $7) and ($8::uuid is null or tries = $8)
          and ($9::uuid[] is null or id = any($9))
          and (not $10 or num_nonnulls(team_id, project_id, channel) > 0)
+         and ($9::uuid[] is not null or aside is null or aside ? 'back')
        order by moved_at desc, id limit $4`,
       [
         state ?? null,
@@ -130,7 +131,8 @@ export function createReading({
   async function recent(tx: Scoped, limit = 20): Promise<(Fact & { caseTitle: string })[]> {
     const { rows } = await tx.query<Fact & { caseTitle: string }>(
       `select ${FACT}, (select title from cases c where c.id = facts.case_id) as "caseTitle"
-       from facts where not exists (select 1 from cases t where t.id = facts.case_id and t.kind = 'trial')
+       from facts where not exists (select 1 from cases t where t.id = facts.case_id
+         and (t.kind = 'trial' or (t.aside is not null and not t.aside ? 'back')))
        order by at desc, id limit $1`,
       [Math.min(Math.max(limit, 1), 100)],
     );

@@ -1,5 +1,6 @@
 import { type Scoped } from '@kete/core';
 import { around } from './around.ts';
+import { createAside } from './aside.ts';
 import { createAnswers } from './answers.ts';
 import { arrive, createChannels, depart } from './channels.ts';
 import { find } from './finding.ts';
@@ -37,6 +38,7 @@ export function createWork({
   tell,
   answersFor,
   limits = async () => new Map(),
+  within = async () => null,
   peopleNames,
   people,
   reads = false,
@@ -50,6 +52,7 @@ export function createWork({
     signal: async (tx: Scoped, s: Signal) => tell?.(tx, s),
     answersFor,
     limits,
+    within,
     peopleNames,
     people,
     reads,
@@ -59,6 +62,7 @@ export function createWork({
   const holders = createHolders(kit);
   const requests = createRequests({ ...kit, ...holders });
   const matters = createMatters({ ...kit, ...holders, ...requests });
+  const aside = createAside({ ...kit, ...holders, ...matters });
   const starts = createStarts({ ...kit, ...holders, ...matters });
   const waking = createWaking({ ...kit, ...holders, ...matters });
   const words = createWords({ ...kit, ...holders, ...matters, ...waking });
@@ -159,6 +163,7 @@ export function createWork({
     hearers: reach.hearers,
     setCase: matters.setCase,
     replan: matters.replan,
+    ...aside,
     publish: matters.publish,
     say: words.say,
     requests: requests.requests,

@@ -361,18 +361,18 @@ export function sales(locale: Locale): AppFileInput {
               fields: [
                 { kind: 'text', key: 'text', label: s.remind.text, long: true, required: true },
               ],
-              review: true,
             },
           },
         },
+        // Noted once it left, and never before.
         auto(
           s.keep,
           'reminder_kept',
-          { facts: ['reminder_ready'] },
+          { facts: ['reminder_ready', 'send_message_done'], mode: 'all' },
           {
             kind: 'change',
             values: {
-              reminder: { said: 'text', fact: 'reminder_ready' },
+              reminder: { said: 'text', fact: 'send_message_done' },
               reminded: { day: 0 },
             },
           },

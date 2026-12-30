@@ -65,6 +65,8 @@ export {
 } from './tools.ts';
 export {
   type Action,
+  type Aside,
+  type Bounds,
   type ActionKind,
   type Gate,
   type ActionState,

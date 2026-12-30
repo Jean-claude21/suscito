@@ -32,7 +32,12 @@ const LATE = 5 * 60;
 const Told = z.object({
   type: z.string(),
   data: z
-    .object({ email_id: z.string().max(100), to: z.array(z.string()).default([]) })
+    .object({
+      email_id: z.string().max(100),
+      to: z.array(z.string()).default([]),
+      // Sent on by another mailbox, it keeps in `to` the address it was first written to.
+      received_for: z.array(z.string()).nullish(),
+    })
     .optional()
     .catch(undefined),
 });
@@ -91,8 +96,9 @@ export function httpMailIn(
       if (!isSigned(secret, headers, body)) throw new KeteError('not_found', 404);
       const { type, data } = Told.parse(JSON.parse(body));
       if (type !== 'email.received' || !data) return null;
+      const to = [...(data.received_for ?? []), ...data.to];
       return {
-        to: data.to,
+        to,
         async read() {
           const at = encodeURIComponent(data.email_id);
           const mail = Whole.parse(await ask(at));
@@ -102,7 +108,7 @@ export function httpMailIn(
           return {
             id: mail.message_id || data.email_id,
             from: mail.from,
-            to: data.to,
+            to,
             subject: mail.subject,
             text: mail.text,
             html: mail.html,
