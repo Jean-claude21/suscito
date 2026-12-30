@@ -1,8 +1,8 @@
 // From an e-mail to a message: what it says, what it carries, and what is no one's word.
 import { FILE_SIZE } from '@kete/files';
-import { convert } from 'html-to-text';
 import { createHash } from 'node:crypto';
 import type { MailCome } from '../../platform/mail-in.ts';
+import { wordsOf } from './html.ts';
 import type { Incoming, Machine } from './receive.ts';
 
 const MOST = 20;
@@ -24,17 +24,7 @@ export const machineOf = (mail: MailCome): Machine | undefined =>
   isAutomatic(mail) ? 'automatic' : isAd(mail) ? 'ad' : undefined;
 
 export const textOf = ({ text, html }: Pick<MailCome, 'text' | 'html'>) =>
-  (
-    text.trim() ||
-    convert(html.slice(0, 500_000), {
-      wordwrap: false,
-      limits: { maxInputLength: 500_000 },
-      selectors: [
-        { selector: 'img', format: 'skip' },
-        { selector: 'a', options: { hideLinkHrefIfSameAsText: true, noAnchorUrl: true } },
-      ],
-    })
-  )
+  (text.trim() || wordsOf(html))
     .replace(/\r\n?/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();

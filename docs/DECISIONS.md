@@ -310,6 +310,8 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-259 | 2026-12-30 | Une personne seule ne voit ni équipe ni organigramme : ils viennent avec la première équipe ou la deuxième personne.                                                                                                                                                |
 | D-260 | 2026-12-30 | L'exemple se dit exemple, ne réveille personne quand il est écrit, et part d'un geste avec ce qui en est né. Ce qu'une personne a écrit reste.                                                                                                                      |
 | D-261 | 2026-12-30 | Deux étapes qui se défont l'une l'autre ne sont pas une boucle si leurs conditions ne peuvent pas être vraies ensemble. Une fausse alerte apprend à ne plus lire les vraies.                                                                                        |
+| D-262 | 2026-12-31 | Un e-mail trop imbriqué pour être mis en page est lu sans sa forme, avec ses mots. On mesure en une seule traversée avant de confier la page à une bibliothèque.                                                                                                    |
+| D-263 | 2026-12-31 | La CI refuse une faille connue, grave ou critique, dans ce qui est servi.                                                                                                                                                                                           |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 
