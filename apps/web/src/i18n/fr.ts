@@ -1985,6 +1985,12 @@ export const fr = {
   app_new_model: 'Créer une nouvelle table',
   app_use_model: 'Utiliser « {name} », déjà là',
   app_here: 'Déjà là',
+  app_leans_on: 'S’appuie sur',
+  app_leans_on_tip:
+    'Ces tables sont à d’autres applications. Elle marche aussi sans, et n’y change rien en partant.',
+  app_link_to: 'Relier à « {name} »',
+  app_unlinked: 'Ne pas relier',
+  app_guests_missing: 'Pas ici pour l’instant : {names}.',
   app_remove: 'Retirer « {name} »',
   app_goes: 'Part',
   app_stays: 'Reste',
