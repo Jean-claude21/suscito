@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { t } from '../../i18n/index.ts';
 import { useCompany } from '../../shared/api.ts';
 import './letters.css';
+import { apart, type ReadList } from './groups.ts';
 import { type Group, type Letter, nameIn, useBoxes, useLetters, useLettersToRead } from './data.ts';
 
 const GROUPS: Group[] = ['read', 'busy', 'done', 'aside'];
@@ -19,6 +20,11 @@ export function Letters() {
     done: useLetters('done'),
     aside: useLetters('aside'),
   };
+  const lists = apart(
+    Object.fromEntries(
+      GROUPS.map((g) => [g, { list: all[g].data?.pages.flat() ?? [], at: all[g].dataUpdatedAt }]),
+    ) as Record<Group, ReadList<Letter>>,
+  );
   return (
     <>
       {GROUPS.map((group) => (
@@ -26,6 +32,7 @@ export function Letters() {
           key={group}
           group={group}
           letters={all[group]}
+          list={lists[group]}
           n={group === 'read' ? waiting : 0}
         />
       ))}
@@ -45,16 +52,17 @@ export function Letters() {
 function Several({
   group,
   letters,
+  list,
   n,
 }: {
   group: Group;
   letters: ReturnType<typeof useLetters>;
+  list: Letter[];
   n: number;
 }) {
   const { letter: here } = useParams({ strict: false }) as { letter?: string };
   // What is behind one is opened when one wants it, or when one is in it.
   const [chosen, choose] = useState<boolean>();
-  const list = letters.data?.pages.flat() ?? [];
   if (!list.length) return null;
   const shown = chosen ?? (group === 'read' || group === 'busy' || list.some((l) => l.id === here));
   return (
