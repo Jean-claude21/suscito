@@ -1,4 +1,4 @@
-import type { Condition, Field, Value } from '@kete/base';
+import type { Condition, Field } from '@kete/base';
 import {
   addDays,
   addMonths,
@@ -22,24 +22,15 @@ import {
   weeksOf,
 } from '@kete/displays';
 import type { View } from '@kete/views';
-import { Button, Empty, Loading, Problem, tell } from '@kete/ui';
+import { Button, Empty, Loading, Problem } from '@kete/ui';
 import { useState } from 'react';
-import {
-  client,
-  type EntryJ,
-  type ModelJ,
-  useCompany,
-  useRecords,
-  useSummary,
-  useTitles,
-  useWrite,
-} from '../../shared/api.ts';
+import { type ModelJ, useCompany, useRecords, useSummary, useTitles } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
-import { useMay } from '../../shared/rights.ts';
-import { live, Shown, useUndo } from '../base/index.ts';
+import { live, Shown } from '../base/index.ts';
 import { inColumn, partOf } from './fits.ts';
 import { AsLines, Foot } from './lines.tsx';
+import { useMove } from './move.ts';
 
 export interface ShapeProps {
   view: View;
@@ -173,70 +164,6 @@ function AsList({ view, model, onOpen, onOrder, opened, small }: ShapeProps) {
       )}
     </>
   );
-}
-
-interface Moving {
-  row: EntryJ;
-  value: Value | null;
-}
-/**
- * Writes one field of a record by moving it. It is shown in its place at once, and goes back if the
- * write is refused; whoever moved it can take it back.
- */
-function useMove(field: Field, model: ModelJ) {
-  const { id: company } = useCompany();
-  const mayMove = useMay().write(model.id);
-  const [moving, setMoving] = useState<Record<string, Moving>>({});
-  const write = useWrite();
-  const undo = useUndo();
-  const find = (id: string) => {
-    for (const [, data] of client.getQueriesData<{ pages?: { records: EntryJ[] }[] }>({
-      queryKey: [company, 'records'],
-    }))
-      for (const page of data?.pages ?? []) {
-        const row = page.records.find((r) => r.id === id);
-        if (row) return row;
-      }
-    return undefined;
-  };
-  async function move(id: string, value: Value | null) {
-    const row = moving[id]?.row ?? find(id);
-    if (!row || (row.values[field.key] ?? null) === value) return;
-    setMoving((all) => ({ ...all, [id]: { row, value } }));
-    try {
-      const change = await write.mutateAsync({
-        ops: [
-          {
-            kind: 'record.update',
-            record: id,
-            values: { [field.key]: value },
-            expect: row.version,
-          },
-        ],
-      });
-      tell(t('moved'), () => undo.mutate(change.id));
-    } catch {
-      // Said already. It goes back where it was.
-    }
-    setMoving((all) => Object.fromEntries(Object.entries(all).filter(([one]) => one !== id)));
-  }
-  /** The records of a place, with those that come and without those that leave. */
-  const placed = (rows: EntryJ[], here: (value: Value | null) => boolean): EntryJ[] => [
-    ...Object.values(moving)
-      .filter((m) => here(m.value) && !rows.some((r) => r.id === m.row.id))
-      .map(after),
-    ...rows.flatMap((r) => {
-      const m = moving[r.id];
-      return !m ? [r] : here(m.value) ? [after(m)] : [];
-    }),
-  ];
-  const after = ({ row, value }: Moving): EntryJ => {
-    const values = { ...row.values };
-    if (value === null) delete values[field.key];
-    else values[field.key] = value;
-    return { ...row, values };
-  };
-  return { move: mayMove ? move : undefined, placed, moving: Object.values(moving) };
 }
 
 function InColumns({ view, model, onOpen }: ShapeProps) {

@@ -283,6 +283,7 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-232 | 2026-12-30 | Exporter une application laisse ce qu'une autre a apporté ; les étapes entre les deux partent avec elle, et leurs tables deviennent invitées. Prendre des tables une à une les emporte, comme avant.                                                                |
 | D-233 | 2026-12-30 | Le stock n'est écrit nulle part : il est réuni depuis les achats reçus, les mouvements et les commandes livrées. Le manque se lit par article, pas par commande.                                                                                                    |
 | D-234 | 2026-12-30 | Un achat proposé est une fiche « À commander », comptée comme attendue : il n'en vient pas deux pour le même manque. L'annuler arrête les propositions de cet article, jusqu'à ce que l'on remette le réglage.                                                      |
+| D-235 | 2026-12-30 | Une fiche déplacée deux fois de suite est écrite deux fois, dans l'ordre : le second geste attend le premier et part de ce qu'il a laissé. Si le premier est refusé, le second ne part pas.                                                                         |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 
