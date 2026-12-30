@@ -32,6 +32,14 @@ import { Attribution } from './features/attributions/index.ts';
 import { Organisation, type View } from './features/organisation/index.ts';
 import { Project } from './features/projects/index.ts';
 import { BaseDiagram, Record } from './features/base/index.ts';
+import {
+  GoBack,
+  HistoryPage,
+  type Kind,
+  KINDS,
+  type Period,
+  PERIODS,
+} from './features/history/index.ts';
 import { Case, Cases } from './features/cases/index.ts';
 import { Files } from './features/files/index.ts';
 import { BoxPage, JoinAddress, LetterPage, MailStart } from './features/messages/index.ts';
@@ -404,14 +412,34 @@ const tree = root.addChildren([
         }),
       }),
       createRoute({ getParentRoute: under, path: 'alone/$app', component: Alone }),
+      createRoute({
+        getParentRoute: under,
+        path: 'history',
+        component: HistoryPage,
+        validateSearch: (search): { kind?: Kind } => {
+          const kind = KINDS.find((k) => k === search.kind);
+          return kind ? { kind } : {};
+        },
+      }),
+      createRoute({
+        getParentRoute: under,
+        path: 'history/back',
+        component: GoBack,
+        validateSearch: (search): { agent?: string; period?: Period } => {
+          const agent = text(search.agent);
+          const period = PERIODS.find((p) => p === search.period);
+          return { ...(agent && { agent }), ...(period && { period }) };
+        },
+      }),
       createRoute({ getParentRoute: under, path: 'company', component: Company }),
       createRoute({
         getParentRoute: under,
         path: 'administration',
         component: Administration,
-        // Where applications were installed before they had a place of their own.
+        // What had its page here before it had a place of its own.
         beforeLoad: ({ search, params }) => {
           if (search.show === 'apps') throw redirect({ to: '/c/$company/apps', params });
+          if (search.show === 'journal') throw redirect({ to: '/c/$company/history', params });
         },
         validateSearch: (search): { show?: string } => {
           const show = text(search.show);

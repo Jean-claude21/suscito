@@ -57,6 +57,7 @@ export function InCompany() {
       <Set title={t('company_memory')}>
         {line('file', t('nav_files'), 'files')}
         {line('brain', t('memory'), 'memory')}
+        {line('clock', t('nav_history'), 'history')}
       </Set>
       {making === 'project' && (
         <ProjectForm

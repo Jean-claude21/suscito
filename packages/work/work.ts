@@ -173,6 +173,7 @@ export function createWork({
     handOver: requests.handOver,
     handBack: requests.handBack,
     decidedFor: requests.decidedFor,
+    settled: requests.settled,
     answer: answers.answer,
     sumUp: calls.sumUp,
     startCall: calls.startCall,

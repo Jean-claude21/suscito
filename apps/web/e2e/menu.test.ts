@@ -69,14 +69,20 @@ test('1. four places, what one pinned, and the settings apart', async () => {
 
 test('2 and 3. every page is two gestures away, and a place opens where it was left', async () => {
   for (const [where, names] of Object.entries({
-    Entreprise: ['Organigramme', 'Personnes et agents', 'Dossiers', 'Fichiers', 'Mémoire'],
+    Entreprise: [
+      'Organigramme',
+      'Personnes et agents',
+      'Dossiers',
+      'Fichiers',
+      'Historique',
+      'Mémoire',
+    ],
     Administration: [
       'Personnes',
       'Droits',
       'Travail des agents',
       'Toutes les tables',
       'Connexions',
-      'Journal',
     ],
   })) {
     await place(page, where).click();
@@ -97,7 +103,7 @@ test('2 and 3. every page is two gestures away, and a place opens where it was l
   await place(page, 'Entreprise').click();
   await page.waitForURL(/\/memory$/);
   await place(page, 'Administration').click();
-  await page.waitForURL(/show=journal/);
+  await page.waitForURL(/\/connections$/);
 });
 
 test('4. what is not read is counted on the place, the list and the line', async () => {

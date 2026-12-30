@@ -1,0 +1,69 @@
+/* The versions of a record, and one of them beside today */
+.vrs {
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--card);
+}
+.vrs li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  min-height: 52px;
+  padding: 8px 14px;
+}
+.vrs li + li {
+  border-top: 1px solid var(--b1);
+}
+.vrs b,
+.vrs i {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.vrs i {
+  color: var(--t3);
+  font-size: 12.5px;
+}
+.dif {
+  display: grid;
+}
+.dif > div {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--b1);
+}
+.dif > div > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dif [role='columnheader'],
+.dif b {
+  color: var(--t3);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+@media (max-width: 860px) {
+  .vrs li {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+  .vrs .btn {
+    grid-column: 2;
+    justify-self: start;
+    margin-left: -10px;
+  }
+  .dif > div:first-child {
+    display: none;
+  }
+  .dif > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .dif [data-of]::before {
+    content: attr(data-of);
+    display: block;
+    color: var(--t3);
+    font-size: 12px;
+  }
+}

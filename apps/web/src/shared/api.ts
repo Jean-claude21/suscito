@@ -82,7 +82,6 @@ export interface Member {
   name: string;
   email: string;
   role: Role;
-  replacedBy: string | null;
 }
 export type AgentJ = Json<RankedAgent>;
 export type TeamJ = Json<Team>;

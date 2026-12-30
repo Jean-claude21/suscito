@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { type Actor, KeteError, type Scoped } from '@kete/core';
 import { type Access, hiddenKeys, reachSql, requireWrite, sees } from './access.ts';
-import { apply, modelState, recordState } from './apply.ts';
+import { apply } from './apply.ts';
 import { createBlocks } from './own-blocks.ts';
 import { type Column, type Field, linksIn } from './fields.ts';
 import { linked } from './linked.ts';
@@ -16,8 +16,6 @@ import {
   outOfReach,
   view,
   publicPart,
-  type EntryRow,
-  ENTRY,
 } from './model.ts';
 import {
   type Named,
@@ -37,13 +35,13 @@ import {
 } from './reading.ts';
 import { createGoingBack } from './going-back.ts';
 import { claimRules } from './rules.ts';
-import { checkGathers, follow, leadsTo, putBack, sameButFollowed } from './gather.ts';
+import { checkGathers, follow, leadsTo, sameButFollowed } from './gather.ts';
 import { unnumbered } from './serials.ts';
 import { mayHold } from './shape.ts';
 import { Params } from './query.ts';
 import type { Line } from './values.ts';
 import { holdUnique } from './unique.ts';
-import { named, saveEntry, saveModel } from './saving.ts';
+import { named } from './saving.ts';
 import { createImporting } from './importing.ts';
 import { createTrying, waitsFor, withIds, WriteInput, type WriteRequest } from './trying.ts';
 

@@ -1,7 +1,8 @@
-import { Button, Field, PageHead, tell } from '@kete/ui';
+import { Button, PageHead, tell } from '@kete/ui';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { call, client, useCompany, useDo, useMembers } from '../../shared/api.ts';
+import { call, client, useCompany } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
+import { AwaySetting } from '../absences/index.ts';
 import { drafts } from '../../shared/keep.ts';
 import { forgetHere, Notices } from '../notices/index.ts';
 import { LegalLinks } from '../site/index.ts';
@@ -25,14 +26,7 @@ export function useSignOut() {
 
 export function Account() {
   const { id: company, name, me, role, mayWork, mayManage } = useCompany();
-  const { data: members } = useMembers();
   const signOut = useSignOut();
-  const self = members?.find((m) => m.id === me.id);
-  const away = useDo<string | null>(
-    (path, replacedBy) => call('POST', `${path}/members/${me.id}`, { replacedBy }),
-    { then: ['members'] },
-  );
-  const able = members?.filter((m) => m.id !== me.id && m.role !== 'reader') ?? [];
   return (
     <>
       <PageHead title={t('your_account')}>
@@ -59,23 +53,8 @@ export function Account() {
           {mayWork && (
             <>
               <h2>{t('away_title')}</h2>
-              <Field label={t('away_label')} help={t('away_tip')}>
-                <select
-                  className="inp"
-                  value={self?.replacedBy ?? ''}
-                  disabled={!able.length || away.isPending}
-                  onChange={(e) =>
-                    away.mutate(e.target.value || null, { onSuccess: () => tell(t('saved')) })
-                  }
-                >
-                  <option value="">{t(able.length ? 'away_nobody' : 'away_alone')}</option>
-                  {able.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
+              <p className="tx">{t('away_tip')}</p>
+              <AwaySetting person={me.id} />
             </>
           )}
           {!mayManage && (

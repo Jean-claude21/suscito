@@ -1,7 +1,7 @@
 // The settings that are followed. One list: an address that is not in it leaves no line.
-import { type Database, inSpace } from '@kete/core';
+import { afterCommit, inSpace } from '@kete/core';
 import type { MiddlewareHandler } from 'hono';
-import { type Env, json, me } from '../../platform/http.ts';
+import { type Env, json, me, type Services } from '../../platform/http.ts';
 import { nameOf, note, type What } from './journal.ts';
 
 type Body = Record<string, unknown>;
@@ -106,7 +106,7 @@ const WATCHED: Watched[] = [
 
 /** Writes a line once it is done, with the names as they are, or as they were if it is gone. */
 export const watching =
-  (db: Database, log: (message: string, error?: unknown) => void): MiddlewareHandler<Env> =>
+  ({ db, hub, log }: Pick<Services, 'db' | 'hub' | 'log'>): MiddlewareHandler<Env> =>
   async (c, next) => {
     const path = c.req.path.split('/').slice(4).join('/');
     const rule = WATCHED.find((w) => w.method === c.req.method && w.path.test(path));
@@ -138,6 +138,7 @@ export const watching =
           if (value !== null)
             detail[key] = Array.isArray(value) ? await nameOf(tx, ...value) : value;
         const did = typeof rule.did === 'string' ? rule.did : rule.did(body);
+        afterCommit(tx, () => hub.tell(`company:${space}`, 'history'));
         await note(tx, me(c), { what: rule.what, did, on, ...(name && { name }), detail });
       });
     } catch (error) {

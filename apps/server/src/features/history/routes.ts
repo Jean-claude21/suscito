@@ -29,7 +29,7 @@ export function historyRoutes(co: App, { db, engine, hub }: Services) {
     const who = { me: c.get('account').id, access: access(c), manages: allowed(c, 'manage') };
     return c.json(
       await here(c, (tx) =>
-        past(tx, base, who, { kind, ...(at && last && { before: { at, id: last } }) }),
+        past(tx, engine, who, { kind, ...(at && last && { before: { at, id: last } }) }),
       ),
     );
   });

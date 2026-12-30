@@ -138,7 +138,7 @@ export function createApp(options: AppOptions) {
     }),
   );
 
-  co.use(watching(db, log));
+  co.use(watching(options));
   companyRoutes(co, options);
   absenceRoutes(co, options);
   historyRoutes(co, options);

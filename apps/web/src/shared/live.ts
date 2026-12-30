@@ -5,7 +5,10 @@ import { stepped, wrote } from '../features/talks/index.ts';
 
 /** What each thing said by the server makes old. */
 const MOVES: Record<string, string[]> = {
+  absences: ['absence', 'absences', 'goals'],
+  history: ['history'],
   case: [
+    'history',
     'letters',
     'briefings',
     'cases',
@@ -22,11 +25,12 @@ const MOVES: Record<string, string[]> = {
   work: ['mail', 'work', 'menu', 'apps', 'app', 'goals'],
   goals: ['goals'],
   menu: ['menu', 'apps', 'app', 'form'],
-  request: ['requests', 'request', 'cases', 'case'],
+  request: ['absence', 'history', 'requests', 'request', 'cases', 'case'],
   // One read a conversation, here or on another screen.
   read: ['cases'],
   files: ['files'],
   base: [
+    'history',
     'models',
     'records',
     'record',

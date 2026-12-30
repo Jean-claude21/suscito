@@ -8,5 +8,4 @@ export const ADMIN_PAGES = [
   ['agents', 'chart', 'agents_work'],
   ['tables', 'table', 'all_tables'],
   ['connections', 'plug', 'nav_connections'],
-  ['journal', 'clock', 'journal'],
 ] as const satisfies (readonly [string, IconName, Key])[];

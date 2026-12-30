@@ -26,4 +26,7 @@ export const useLocale = () =>
 
 export const t = texts<Key>({ fr, en });
 export const has = (key: string): key is Key => key in fr;
+/** « d’Awa », « de Claire »: what French puts before a name. */
+export const ofName = (name: string) =>
+  locale === 'fr' ? (/^[aeiouhàâéèêëîïôœùû]/i.test(name) ? `d’${name}` : `de ${name}`) : name;
 export { clock, fullDate, money, number, when } from '@kete/ui';

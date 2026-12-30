@@ -1,7 +1,7 @@
 // What happened in the company, in one line of time: records, what left, decisions, settings.
 import type { Access, Base, Change } from '@kete/base';
 import type { Actor, Scoped } from '@kete/core';
-import type { Ask } from '@kete/work';
+import type { Ask, Work } from '@kete/work';
 import type { Setting } from './journal.ts';
 
 export const KINDS = ['all', 'people', 'agents', 'records', 'sent', 'settings'] as const;
@@ -26,14 +26,10 @@ export interface Sent {
   agreed: Actor | null;
   standsFor: string | null;
 }
-export type Decision = Pick<
-  Ask,
-  'id' | 'kind' | 'case' | 'caseTitle' | 'agent' | 'attribution' | 'answeredBy' | 'standsFor'
-> & { did: string; title: string };
 export type Past =
   | { kind: 'change'; mark: Mark; change: Change; standsFor: string | null }
   | { kind: 'sent'; mark: Mark; sent: Sent }
-  | { kind: 'decision'; mark: Mark; decision: Decision }
+  | { kind: 'decision'; mark: Mark; decision: Ask }
   | { kind: 'setting'; mark: Mark; setting: Setting };
 
 const stamp = (of: string) => `to_char(${of} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
@@ -72,36 +68,6 @@ export async function sentOnes(
   return rows.map(({ mark, ...sent }) => ({ kind: 'sent', mark: { at: mark, id: sent.id }, sent }));
 }
 
-/** Decisions that show nowhere else: an accepted change or a message that left already says by whom. */
-async function decisions(
-  tx: Scoped,
-  before: Mark | undefined,
-  limit: number,
-  { me, manages }: { me: string; manages: boolean },
-): Promise<Past[]> {
-  const run = `coalesce(q.run_id, (select a.run_id from actions a where a.id = q.action_id))`;
-  const { rows } = await tx.query<Decision & { mark: string }>(
-    `select q.id, q.kind, q.case_id as case, c.title as "caseTitle", q.answered_by as "answeredBy",
-       q.stands_for as "standsFor", coalesce(q.answer ->> 'do', '') as did,
-       coalesce(nullif(q.body ->> 'subject', ''), q.body #>> '{values,subject}', q.body ->> 'title', '') as title,
-       r.agent_id as agent, v.definition ->> 'name' as attribution, ${stamp('q.answered_at')} as mark
-     from requests q left join cases c on c.id = q.case_id left join runs r on r.id = ${run}
-       left join attribution_versions v
-         on v.attribution_id = r.attribution_id and v.version = r.attribution_version
-     where q.state = 'answered' and coalesce(c.kind, '') <> 'trial'
-       and not (q.kind in ('action', 'change') and q.answer ->> 'do' = 'accept')
-       -- That someone lacks an access is between them and who manages.
-       and (q.kind <> 'access' or $4 or q.body ->> 'who' = $5)
-       and ${page('q.answered_at', 'q.id')} ${order('q.answered_at', 'q.id')}`,
-    [...under(before, limit), manages, me],
-  );
-  return rows.map(({ mark, ...decision }) => ({
-    kind: 'decision',
-    mark: { at: mark, id: decision.id },
-    decision,
-  }));
-}
-
 async function settings(tx: Scoped, before: Mark | undefined, limit: number): Promise<Past[]> {
   const { rows } = await tx.query<Setting & { mark: string }>(
     `select id, at, actor, what, did, on_id as "on", name, detail, ${stamp('at')} as mark
@@ -124,7 +90,7 @@ const later = (a: Mark, b: Mark) => (a.at === b.at ? a.id > b.id : a.at > b.at);
  */
 export async function past(
   tx: Scoped,
-  base: Base,
+  { base, work }: { base: Base; work: Pick<Work, 'settled'> },
   who: { me: string; access: Access; manages: boolean },
   { kind, before, limit = 40 }: { kind: Kind; before?: Mark | undefined; limit?: number },
 ): Promise<{ lines: Past[]; next: Mark | null }> {
@@ -156,7 +122,16 @@ export async function past(
     );
   }
   if (['all', 'agents', 'sent'].includes(kind)) full(await sentOnes(tx, before, limit));
-  if (['all', 'people'].includes(kind)) full(await decisions(tx, before, limit, who));
+  if (['all', 'people'].includes(kind))
+    full(
+      (await work.settled(tx, { before, limit, manages, me: who.me })).map(
+        ({ mark, ...decision }) => ({
+          kind: 'decision',
+          mark: { at: mark, id: decision.id },
+          decision,
+        }),
+      ),
+    );
   if (manages && ['all', 'people', 'settings'].includes(kind))
     full(await settings(tx, before, limit));
   const end: Mark | null = edge;

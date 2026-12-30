@@ -80,6 +80,34 @@ export function createRequests({ signal, answersFor, definitionOf }: Kit & Holde
     );
     return rows;
   }
+  /**
+   * Decisions that show nowhere else, newest first and below a moment: an accepted change, or a message
+   * that left, already says by whom.
+   */
+  async function settled(
+    tx: Scoped,
+    given: {
+      before?: { at: string; id: string } | undefined;
+      limit: number;
+      me: string;
+      manages: boolean;
+    },
+  ): Promise<(Ask & { mark: string })[]> {
+    const { before, limit, me, manages } = given;
+    const { rows } = await tx.query<Ask & { mark: string }>(
+      `select ${ASK},
+         to_char(answered_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as mark
+       from requests where state = 'answered'
+         and not (kind in ('action', 'change') and answer ->> 'do' = 'accept')
+         and not exists (select 1 from cases c where c.id = requests.case_id and c.kind = 'trial')
+         -- That someone lacks an access is between them and who manages.
+         and (kind <> 'access' or $4 or body ->> 'who' = $5)
+         and ($1::timestamptz is null or (answered_at, id) < ($1::timestamptz, $2::uuid))
+       order by answered_at desc, id desc limit $3`,
+      [before?.at ?? null, before?.id ?? null, limit, manages, me],
+    );
+    return rows;
+  }
   /** Puts to a person a change someone proposed in their name, outside any matter. */
   const askChange = (tx: Scoped, person: string, change: Change) =>
     ask(tx, {
@@ -157,6 +185,7 @@ export function createRequests({ signal, answersFor, definitionOf }: Kit & Holde
     handOver,
     handBack,
     decidedFor,
+    settled,
     askChange,
     askAccess,
     trouble,
