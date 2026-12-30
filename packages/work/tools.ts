@@ -113,12 +113,12 @@ export function createTools(
     ];
     for (const extra of extras) tools.push(...extra.list(now));
     for (const kind of work.actions) {
-      if (kind.inner) continue;
+      if (kind.inner || now.closed.has(kind.name)) continue;
       const right = rightOf(kind.name, agent.definition, attribution ?? undefined);
       if (right === 'never') continue;
       tools.push({
         name: ACT + kind.name,
-        description: `${kind.title}. ${right === 'ask' ? 'A person must accept it first: ask once, then go on without waiting.' : 'Done at once.'}`,
+        description: `${kind.title}. ${right === 'ask' || now.bounds ? 'A person must accept it first: ask once, then go on without waiting.' : 'Done at once.'}`,
         inputSchema: asJsonSchema(kind.fields),
       });
     }

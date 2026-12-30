@@ -8,7 +8,7 @@ import type { Page } from '@kete/views';
 import { keepPaper } from '../papers/index.ts';
 import { bringRights, closeTo } from './access.ts';
 import { without } from './guests.ts';
-import { type AppFile, EVERYWHERE, INSTALLER, renamed } from './shape.ts';
+import { ACTED, type AppFile, EVERYWHERE, INSTALLER, renamed } from './shape.ts';
 
 /** Each model of the file that one already here replaces. */
 export type Reused = Record<string, string>;
@@ -140,6 +140,7 @@ async function plan(tx: Scoped, { base, work }: Engine, given: AppFile, reused: 
       ...file.attributions.map((a) => a.definition.result.fact).filter((f) => f !== fact),
       ...facts.values(),
       ...EVERYWHERE,
+      ...ACTED,
     ];
     facts.set(fact, free(fact, taken, 40, '_'));
   }

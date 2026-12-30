@@ -1,6 +1,7 @@
 import { type Database, inSpace, KeteError } from '@kete/core';
 import { z } from 'zod';
 import type { Engine } from '../../engine.ts';
+import { addressOf } from './address.ts';
 import { withoutQuoted } from './mail.ts';
 
 export const Incoming = z.object({
@@ -14,12 +15,23 @@ export const Incoming = z.object({
   left: z.array(z.string().max(200)).max(20).optional(),
 });
 
+export type Machine = 'ad' | 'automatic';
+/** What is known of one that came by e-mail. */
+export interface Way {
+  /** The address of the company it was written to. */
+  box: string;
+  machine?: Machine | undefined;
+  /** Nobody reads it: it is set aside as it comes. */
+  aside?: boolean;
+}
+
 /** A message from outside finds the case it answers, or opens one. The same one twice counts once. */
 export async function receive(
   { db, engine: { work, files } }: { db: Database; engine: Engine },
   space: string,
   m: z.infer<typeof Incoming>,
   carried: { name: string; bytes: Uint8Array }[] = [],
+  way?: Way,
 ): Promise<string> {
   return inSpace(db, space, async (tx) => {
     const once = m.id ? `message:${m.id}` : undefined;
@@ -33,20 +45,23 @@ export async function receive(
     }
     const mark = /\[([0-9a-f]{8})\]/.exec(m.subject)?.[1];
     let found = m.case;
-    if (!found && mark) {
+    const from = addressOf(m.from);
+    if (!found && mark && from && !way?.aside) {
       // The mark alone is not proof: the sender must be someone this case already wrote to. An
       // answer can come before the sending itself is noted as done.
       const { rows } = await tx.query<{ id: string }>(
         `select c.id from cases c where c.kind = 'case' and left(c.id::text, 8) = $1 and exists (
            select 1 from actions a where a.case_id = c.id and a.state in ('doing', 'done', 'unsure')
-             and position(lower(a.input ->> 'to') in lower($2)) > 0) limit 1`,
-        [mark, m.from],
+             and lower(a.input ->> 'to') = $2) limit 1`,
+        [mark, from],
       );
       found = rows[0]?.id;
     }
     const by = { kind: 'system', id: 'message' } as const;
+    const title = m.subject || m.text.slice(0, 80);
     const target =
-      found ?? (await work.openCase(tx, { title: m.subject || m.text.slice(0, 80), by })).id;
+      found ?? (await work.openCase(tx, { title, by, ...(way?.aside && { quiet: true }) })).id;
+    if (way?.aside) await work.setAside(tx, target, { why: way.machine!, by });
     const kept: string[] = [];
     const left = [...(m.left ?? [])];
     for (const f of carried) {
@@ -72,6 +87,8 @@ export async function receive(
         text: found ? withoutQuoted(m.text) : m.text,
         ...(kept.length ? { files: kept } : {}),
         ...(left.length ? { files_left_out: left } : {}),
+        ...(way ? { box: way.box } : {}),
+        ...(way?.machine ? { machine: way.machine } : {}),
       },
       by,
       outside: true,

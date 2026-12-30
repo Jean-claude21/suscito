@@ -17,3 +17,111 @@
 .way .how {
   justify-self: stretch;
 }
+.way.bxs {
+  justify-items: stretch;
+  max-width: none;
+}
+.bxs > .btn {
+  justify-self: start;
+}
+/* Joining an address */
+.jn {
+  max-width: 660px;
+}
+.jn p {
+  margin: 0;
+}
+.stage {
+  display: flex;
+  gap: 4px;
+}
+.stage li {
+  flex: 1;
+  min-width: 0;
+}
+.stage button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: var(--r2);
+  background: var(--sec);
+  color: var(--t2);
+  font-size: 13px;
+}
+.stage button:hover:enabled {
+  background: var(--sec-h);
+}
+.stage .past button {
+  color: var(--ok);
+}
+.stage .now button {
+  background: var(--soft);
+  color: var(--acc-ink);
+  font-weight: 550;
+  opacity: 1;
+}
+.vias {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+}
+.vias legend {
+  margin-bottom: 8px;
+}
+label.opt1 {
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  cursor: pointer;
+}
+.opt1:has(input:checked) {
+  border-color: var(--acc-ink);
+  background: var(--soft);
+}
+.opt1 b {
+  font-weight: 550;
+}
+.how1 {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  list-style: decimal;
+}
+.rls {
+  display: grid;
+}
+.rls li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--b1);
+}
+.rls li > span {
+  flex: 1 1 260px;
+}
+.rls :is(b, i) {
+  display: block;
+  line-height: 1.45;
+}
+.rls b {
+  font-weight: 550;
+}
+.rls i {
+  color: var(--t3);
+  font-size: 12.5px;
+}
+.asd {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}

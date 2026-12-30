@@ -12,6 +12,8 @@ const Id = z.uuid();
 export const INSTALLER = 'installer';
 /** What happens in any company, whoever does the work. */
 export const EVERYWHERE = ['message'];
+/** What the engine tells once something left, or was kept instead: no step gives it. */
+export const ACTED = ['send_message_done', 'send_message_draft', 'use_tool_done'];
 
 export const Icon = z.string().regex(/^[a-z]{1,30}$/);
 
@@ -325,7 +327,7 @@ export function readApp(raw: unknown): AppFile {
     throw broken('role');
   const facts = file.attributions.map((a) => a.definition.result.fact);
   if (new Set(facts).size !== facts.length) throw broken('fact');
-  const known = new Set([...EVERYWHERE, ...facts]);
+  const known = new Set([...EVERYWHERE, ...ACTED, ...facts]);
   if (file.attributions.some((a) => a.definition.wake.facts.some((f) => !known.has(f))))
     throw broken('fact');
   return file;

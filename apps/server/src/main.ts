@@ -69,6 +69,7 @@ const { app, engine, places, calling } = createServer({
   // At home only: what is connected there is worth no key of its own.
   secretsKey: config.SECRETS_KEY ?? Buffer.alloc(32, 'suscito').toString('base64'),
   mailer,
+  mailFrom: config.MAIL_FROM,
   ...(mailIn ? { mailIn } : {}),
   store,
   publicUrl: config.PUBLIC_URL,

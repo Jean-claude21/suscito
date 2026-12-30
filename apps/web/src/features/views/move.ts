@@ -33,8 +33,9 @@ export function useMove(field: Field, model: ModelJ) {
   // Moved again before it is written: the second waits for the first, and starts from what it left.
   const turns = useRef(new Map<string, Promise<boolean>>());
   async function move(id: string, value: Value | null) {
-    const row = moving[id]?.row ?? find(id);
     const before = turns.current.get(id);
+    // Taken in hand while it was being written, and let go after: what was seen then is old.
+    const row = (before && moving[id]?.row) || find(id);
     if (!row || (!before && (row.values[field.key] ?? null) === value)) return;
     setMoving((all) => ({ ...all, [id]: { row, value } }));
     const turn = written(id, value, row, before);

@@ -62,7 +62,11 @@ describe.skipIf(!url)('from a deal to a paid invoice', () => {
     const { body: file } = await ada.get(`${at}/apps/ready/sales`);
     // What the agent of the trials does is said in what it is asked.
     const remind = file.attributions.find((a: any) => a.definition.holder.kind === 'agent');
-    remind.definition.purpose = 'DO publish_result {"text":"The invoice waits."}';
+    remind.definition.purpose = [
+      'DO make_document {"record":"RECORD"}',
+      'DO act_send_message {"to":"zoe@example.org","subject":"Invoice","text":"The invoice waits.","files":["FILE"]}',
+      'DO publish_result {"text":"Asked."}',
+    ].join('\n');
     const { status, body } = await ada.post(`${at}/apps`, { file });
     expect(status, JSON.stringify(body)).toBe(201);
     of = Object.fromEntries((await ada.get(`${at}/models`)).body.map((m: any) => [m.name, m.id]));
@@ -184,7 +188,7 @@ describe.skipIf(!url)('from a deal to a paid invoice', () => {
     expect(await list('Invoices', 'quote', quote)).toEqual([]);
   });
 
-  test('13. three days late: a reminder is prepared and waits; paid meanwhile, none is', async () => {
+  test('13. three days late: a reminder waits, leaves with the invoice once accepted, and is noted then', async () => {
     const make1 = async (title: string) => {
       const id = await make('Invoices', { title, client, lines, due: day(5) });
       await change(id, { step: 'Sent' });
@@ -202,6 +206,12 @@ describe.skipIf(!url)('from a deal to a paid invoice', () => {
     expect((await one(kept.id)).values.reminder).toBeUndefined();
     const { status } = await ada.post(`${at}/requests/${ask.request}`, { do: 'accept' });
     expect(status).toBe(204);
+    await until(async () => (await one(kept.id)).values.reminded);
+    const mail = world.sent.at(-1)!;
+    expect(mail).toMatchObject({ to: 'zoe@example.org', fromName: 'Studio' });
+    expect(await textOf('application/pdf', mail.files![0]!.bytes)).toContain('Slow');
+    // One word was enough.
+    expect((await next(kept.id)).filter((n) => n.request)).toEqual([]);
     expect((await one(kept.id)).values).toMatchObject({
       reminder: 'The invoice waits.',
       reminded: day(0),

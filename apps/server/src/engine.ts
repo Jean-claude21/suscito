@@ -6,6 +6,7 @@ import type { Push } from '@kete/push';
 import type { Connections, Reach, Seal } from '@kete/tools';
 import { createViews } from '@kete/views';
 import { type Action, createTools, createWork, type Signal, type Work } from '@kete/work';
+import { answersTo, mailBounds, mailTools } from './features/messages/index.ts';
 import { recordContext } from './features/base/index.ts';
 import { peopleTools } from './features/companies/index.ts';
 import { limitContext, limitsOf, reachFor } from './features/rights/index.ts';
@@ -58,8 +59,6 @@ export interface EngineOptions {
   reach: Reach;
   /** Says to whom a message goes, when it names no one. */
   reader?: Reader;
-  /** Where a company is written to, when it has an address. */
-  mailOf(company: string): Promise<string | null>;
   /** Work is ready for this person: calls the places where their agents think. */
   wanted(owner: string): Promise<void>;
   log(message: string, error?: unknown): void;
@@ -67,7 +66,7 @@ export interface EngineOptions {
 
 /** Joins the modules to the world: wakes machines, performs what was accepted, tells people. */
 export function createEngine(options: EngineOptions) {
-  const { db, hub, mailer, store, connections, wanted, mailOf, log } = options;
+  const { db, hub, mailer, store, connections, wanted, log } = options;
   const heard = (what: string) => async (tx: Scoped) => {
     const space = await spaceOf(tx);
     afterCommit(tx, () => hub.tell(`company:${space}`, what));
@@ -88,9 +87,11 @@ export function createEngine(options: EngineOptions) {
   });
   const views = createViews({ base, onChange: heard('views') });
   const goals = createGoals({ base });
+  const within = mailBounds(base);
   const work: Work = createWork({
     base,
     limits: limitsOf,
+    within: (tx, held) => within(tx, held),
     actions: ACTIONS,
     tell,
     answersFor,
@@ -126,6 +127,7 @@ export function createEngine(options: EngineOptions) {
       recordContext(base, joined),
       limitContext(base, work, options.publicUrl),
       peopleTools,
+      mailTools(base, work),
       goalTools(goals, work),
       serviceTools(connections, (...given) => work.act(...given)),
     ],
@@ -335,14 +337,18 @@ export function createEngine(options: EngineOptions) {
     }
     // The answer to this message finds its case again.
     const mark = `[${action.case.slice(0, 8)}]`;
-    const replyTo = await mailOf(space);
     let end: Parameters<typeof work.ended>[2];
     try {
-      const joined = await inSpace(db, space, (tx) => joinedTo(tx, action));
+      const { joined, replyTo, fromName } = await inSpace(db, space, async (tx) => ({
+        joined: await joinedTo(tx, action),
+        replyTo: await answersTo(tx, action.case),
+        fromName: await nameOf(tx),
+      }));
       await mailer.send({
         to: to!,
         subject: subject!.includes(mark) ? subject! : `${subject} ${mark}`,
         text: text!,
+        fromName,
         ...(replyTo ? { replyTo } : {}),
         key: `action:${id}`,
         ...(joined.length && { files: joined }),
@@ -356,6 +362,10 @@ export function createEngine(options: EngineOptions) {
     }
     await inSpace(db, space, (tx) => work.ended(tx, id, end));
   }
+
+  const nameOf = async (tx: Scoped) =>
+    (await tx.query<{ name: string }>('select name from companies where id = kete_space()'))
+      .rows[0]!.name;
 
   /** The files that leave with an e-mail. One that is gone stops it: it would say what is not there. */
   async function joinedTo(tx: Scoped, action: Action) {

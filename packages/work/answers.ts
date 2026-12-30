@@ -106,6 +106,7 @@ export function createAnswers({
           const way = given.do === 'other' ? given.other : null;
           if (way !== null && !kind.others?.some((o) => o.name === way))
             throw new KeteError('bad_answer', 400);
+          if (asked.body.just && asked.body.just !== way) throw new KeteError('not_allowed', 403);
           if (given.values && kind.inner) throw new KeteError('bad_answer', 400);
           // Files are taken off by hand, never added: nobody checked that this person may give them.
           for (const f of kind.fields) {

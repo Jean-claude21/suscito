@@ -20,6 +20,8 @@ export function modelBefore(
     // Someone did it about a record: it is still about this one.
     else from.add(before && modelBefore(before, held, [...passed, name]));
   }
+  // All of them are there: one that leads to a record is enough.
+  if (wake.mode === 'all') from.delete(undefined);
   return from.size === 1 ? [...from][0] : undefined;
 }
 

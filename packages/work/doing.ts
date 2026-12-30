@@ -29,7 +29,13 @@ type Line = Record<string, unknown>;
 const text = (key: string, long = false): Field =>
   ({ kind: 'text', key, label: key, long, format: 'plain', required: false }) as Field;
 /** What a message from outside holds. */
-export const MESSAGE_FIELDS: Field[] = [text('from'), text('subject'), text('text', true)];
+export const MESSAGE_FIELDS: Field[] = [
+  text('from'),
+  text('subject'),
+  text('text', true),
+  // Where it was received, when there are several places.
+  text('box'),
+];
 
 /** What a result holds, by its name. Undefined when nothing gives it. */
 export function fieldsOfFact(

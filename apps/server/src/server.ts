@@ -30,6 +30,8 @@ export interface ServerOptions extends Pick<
   db: Database;
   mailer: Mailer;
   mailIn?: MailIn;
+  /** The address our own messages leave from. */
+  mailFrom?: string;
   publicUrl: string;
   /** Where the bytes of the files are. */
   store: FileStore;
@@ -51,7 +53,7 @@ export interface ServerOptions extends Pick<
 }
 
 export function createServer(options: ServerOptions) {
-  const { db, mailer, mailIn, publicUrl, anywhere = false, log } = options;
+  const { db, mailer, publicUrl, anywhere = false, log } = options;
   const reach = publicFetch({ anywhere });
   const hub = createHub();
   const places = createPlaces({ ...options, hub });
@@ -71,7 +73,7 @@ export function createServer(options: ServerOptions) {
     check: anywhere ? () => {} : checkAddress,
     log,
   });
-  const companies = createCompanies(db, mailer, publicUrl, mailIn?.domain);
+  const companies = createCompanies(db, mailer, publicUrl);
   const engine = createEngine({
     ...options,
     hub,
@@ -80,7 +82,6 @@ export function createServer(options: ServerOptions) {
     seal,
     reach,
     wanted: places.wanted,
-    mailOf: companies.mailOf,
   });
   const calling = createCalling();
   const accounts = createAccounts(db, mailer, publicUrl);

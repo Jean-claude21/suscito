@@ -17,6 +17,7 @@ import {
   type Services,
 } from '../../platform/http.ts';
 import { type Mailer, NotSent } from '../../platform/mail.ts';
+import { answersTo } from '../messages/index.ts';
 import { describe } from './describe.ts';
 import {
   firstPaper,
@@ -61,7 +62,7 @@ const SENT = `id, name, recipient as "to", sent_by as by, at, file_id as file, s
 
 /** Documents made from records: how they look, what they say, and what left. */
 export function paperRoutes(co: App, services: Services & { mailer: Mailer }) {
-  const { db, engine, hub, mailer, companies } = services;
+  const { db, engine, hub, mailer } = services;
   const { base, files } = engine;
   const here = inCompany(db);
   const told = (c: Asked) => hub.tell(`company:${c.get('company')}`, 'base');
@@ -80,7 +81,7 @@ export function paperRoutes(co: App, services: Services & { mailer: Mailer }) {
     };
   };
   const answersAt = async (c: Asked) =>
-    (await companies.mailOf(c.get('company'))) ?? c.get('account').email;
+    (await here(c, (tx) => answersTo(tx))) ?? c.get('account').email;
   /** Whether they see all that this document shows. */
   const opens = async (c: Asked, tx: Scoped, sent: Sent, model: string) => {
     const hidden = hiddenKeys(access(c), model);

@@ -34,6 +34,7 @@ import { Project } from './features/projects/index.ts';
 import { BaseDiagram, Record } from './features/base/index.ts';
 import { Case, Cases } from './features/cases/index.ts';
 import { Files } from './features/files/index.ts';
+import { BoxPage, JoinAddress, LetterPage, MailStart } from './features/messages/index.ts';
 import {
   BetPage,
   Bets,
@@ -368,6 +369,16 @@ const tree = root.addChildren([
           ...(typeof search.problem === 'string' && { problem: search.problem }),
         }),
       }),
+      createRoute({
+        getParentRoute: under,
+        path: 'connections/mail/new',
+        component: JoinAddress,
+        validateSearch: (search): { box?: string } =>
+          typeof search.box === 'string' ? { box: search.box } : {},
+      }),
+      createRoute({ getParentRoute: under, path: 'connections/mail/$box', component: BoxPage }),
+      createRoute({ getParentRoute: under, path: 'mail', component: MailStart }),
+      createRoute({ getParentRoute: under, path: 'mail/$letter', component: LetterPage }),
       createRoute({ getParentRoute: under, path: 'memory', component: Memory }),
       createRoute({ getParentRoute: under, path: 'apps', component: Shelf }),
       createRoute({ getParentRoute: under, path: 'apps/new', component: NewApp }),

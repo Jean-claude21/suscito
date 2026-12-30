@@ -36,6 +36,7 @@ export async function ownAccess(
 export function createReach({
   base,
   limits,
+  within,
   people,
   lockCase,
   signal,
@@ -65,7 +66,11 @@ export function createReach({
     (await together(tx, agent, asker)).access;
   async function reachOfRun(tx: Scoped, run: Run, held: Case, agent: Agent) {
     const asker = await askerOf(tx, run, held);
-    return { asker, ...(await together(tx, agent, asker)) };
+    const far = await together(tx, agent, asker);
+    /** What the application narrows here. */
+    const bounds = await within(tx, held);
+    const access = bounds?.access ? narrow(far.access, bounds.access) : far.access;
+    return { asker, ...far, access, bounds };
   }
 
   /** The people who read this talk: those who are in it, or on a record, all who see the record. */

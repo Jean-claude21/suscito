@@ -12,11 +12,11 @@ import { versionOf } from './versions.tsx';
 
 /** What is asked, in one line. */
 export function requestTitle(ask: AskJ): string {
-  const { title = '', action, values, problem } = ask.body as Body;
+  const { title = '', action, values, problem, just } = ask.body as Body;
   switch (ask.kind) {
     case 'action':
       return action === 'send_message'
-        ? t('ask_send', { to: String(values?.to ?? '') })
+        ? t(just ? 'ask_read_answer' : 'ask_send', { to: String(values?.to ?? '') })
         : action === 'use_tool'
           ? t('ask_tool', { service: String(values?.service ?? ''), what: title })
           : t('ask_action', { what: actionName(action ?? title) });

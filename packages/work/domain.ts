@@ -211,6 +211,11 @@ export const rightOf = (
   attribution?: { rights: Record<string, Right> },
 ): Right => attribution?.rights[action] ?? agent.rights[action] ?? 'ask';
 
+const ORDER: Right[] = ['never', 'ask', 'alone'];
+/** What both allow. */
+export const most = (a: Right, b: Right): Right =>
+  ORDER[Math.min(ORDER.indexOf(a), ORDER.indexOf(b))]!;
+
 export interface FactRef {
   name: string;
   version: number;

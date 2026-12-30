@@ -58,7 +58,8 @@ export function Decide({ ask }: { ask: AskJ }) {
   };
   const accept = (e?: FormEvent) => {
     e?.preventDefault();
-    send('accept', corrected());
+    if (body.just) send('other', { other: body.just, ...corrected() });
+    else send('accept', corrected());
   };
   const busy = answer.isPending;
   const fields = useRef<HTMLFormElement>(null);
@@ -211,11 +212,19 @@ export function Decide({ ask }: { ask: AskJ }) {
           <>
             {editing ? (
               <Button type="submit" form={`f-${ask.id}`} kind="pri" busy={busy}>
-                {byHand ? t('its_done') : mail ? t('send_this') : t('accept_this')}
+                {body.just
+                  ? otherName(body.just)
+                  : byHand
+                    ? t('its_done')
+                    : mail
+                      ? t('send_this')
+                      : t('accept_this')}
               </Button>
             ) : (
               <Button kind="pri" busy={busy} onClick={() => accept()}>
-                {t(mail ? 'send' : body.step ? 'do_it' : 'accept')}
+                {body.just
+                  ? otherName(body.just)
+                  : t(mail ? 'send' : body.step ? 'do_it' : 'accept')}
               </Button>
             )}
             {again && !editing && (
@@ -223,7 +232,7 @@ export function Decide({ ask }: { ask: AskJ }) {
                 {t('change_this')}
               </Button>
             )}
-            {body.others?.map((other) => (
+            {(body.just ? [] : body.others)?.map((other) => (
               <Button
                 key={other}
                 busy={busy}
