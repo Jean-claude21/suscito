@@ -7,6 +7,7 @@ import { type Key, t } from '../../i18n/index.ts';
 import { Mark } from '../../shared/mark.tsx';
 import { useUnread } from '../../shared/talks.tsx';
 import { useBetsWaiting, useSaid } from '../goals/index.ts';
+import { useLettersToRead } from '../messages/index.ts';
 import { Line } from './line.tsx';
 import { useRows } from './pins.ts';
 import { lastIn, type Place, useHere } from './places.ts';
@@ -24,6 +25,7 @@ export function usePlaces() {
   const { mayManage, me } = useCompany();
   const { data: requests } = useRequests();
   const unread = useUnread();
+  const letters = useLettersToRead();
   const waiting =
     (requests?.filter((r) => r.person === me.id).length ?? 0) + useSaid() + useBetsWaiting().length;
   const there: Partial<Record<Place, boolean>> = {
@@ -31,7 +33,15 @@ export function usePlaces() {
   };
   const count: Partial<Record<Place, [number, string]>> = {
     today: [waiting, t('n_decisions', { n: waiting })],
-    talks: [unread.talks, t('n_talks_unread', { n: unread.talks })],
+    talks: [
+      unread.talks + letters,
+      [
+        unread.talks && t('n_talks_unread', { n: unread.talks }),
+        letters && t('n_letters_to_read', { n: letters }),
+      ]
+        .filter(Boolean)
+        .join(', '),
+    ],
   };
   return PLACES.filter(([place]) => there[place] !== false).map(([place, icon, key]) => ({
     place,

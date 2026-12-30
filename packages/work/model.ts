@@ -183,6 +183,7 @@ export interface Ask {
   state: 'open' | 'answered' | 'withdrawn';
   answer: Record<string, unknown> | null;
   answeredBy: Actor | null;
+  answeredAt: Date | null;
   at: Date;
   /** Where it comes from, to say who asks. */
   caseTitle: string | null;
@@ -344,7 +345,8 @@ export const ACTION =
 export const ASK_RUN =
   'coalesce(requests.run_id, (select a.run_id from actions a where a.id = requests.action_id))';
 export const ASK = `id, case_id as "case", run_id as run, action_id as action, change_id as change, kind,
-  person, body, state, answer, answered_by as "answeredBy", at,
+  person, body, state, answer, answered_by as "answeredBy",
+  answered_at as "answeredAt", at,
   (select title from cases c where c.id = requests.case_id) as "caseTitle",
   coalesce((select c.kind = 'trial' from cases c where c.id = requests.case_id), false) as trial,
   (select r.agent_id from runs r where r.id = ${ASK_RUN}) as agent,

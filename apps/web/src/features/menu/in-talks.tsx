@@ -5,12 +5,14 @@ import { type CaseJ, useCases, useCompany, useKeptTalks, useMyTalks } from '../.
 import { t } from '../../i18n/index.ts';
 import { useTalkAs } from '../../shared/talks.tsx';
 import { moodText, useTeam, type Who } from '../../shared/team.tsx';
+import { useMay } from '../../shared/rights.ts';
+import { Letters, useLettersToRead } from '../messages/index.ts';
 import { ChannelForm } from '../talks/index.ts';
 import { Add, Line, Set, useOn } from './line.tsx';
 import { type Row, useRows } from './pins.ts';
 import { useHere } from './places.ts';
 
-type Tab = 'groups' | 'direct';
+type Tab = 'groups' | 'direct' | 'mail';
 
 /** Those one speaks with: together, or one by one. */
 export function InTalks() {
@@ -26,11 +28,19 @@ export function InTalks() {
   const open = all.find((c) => c.id === which);
   const alone = page === 'agents' || page === 'people' || (!!open && !open.group && !isKept(open));
   const here: Tab | undefined =
-    page === 'talks' && !open ? undefined : alone && !open?.record ? 'direct' : 'groups';
+    page === 'mail'
+      ? 'mail'
+      : page === 'talks' && !open
+        ? undefined
+        : alone && !open?.record
+          ? 'direct'
+          : 'groups';
   // The bar follows the page; one may still look at the other list from there.
   const [chosen, choose] = useState<Tab | null>(null);
   useEffect(() => choose(null), [here, which]);
 
+  const { seesCases } = useMay();
+  const letters = useLettersToRead();
   const kinds = all.map((c) => [as(c).kind, c] as const);
   const of = (kind: string) => kinds.filter(([k]) => k === kind).map(([, c]) => rows.talk(c));
   const channels = keptTalks.filter((c) => c.channel);
@@ -79,6 +89,7 @@ export function InTalks() {
   const tabs: [Tab, string, number][] = [
     ['groups', t('groups'), unread([...kept, ...groups, ...records])],
     ['direct', t('direct'), unread([...direct.agents, ...direct.people])],
+    ...(seesCases ? ([['mail', t('mail'), letters]] as [Tab, string, number][]) : []),
   ];
   /** Nothing is open: the list where something waits, or is. */
   const usual =
@@ -109,12 +120,18 @@ export function InTalks() {
             onClick={() => choose(key)}
           >
             {name}
-            {n > 0 && <em aria-label={t('n_talks_unread', { n })}>{n}</em>}
+            {n > 0 && (
+              <em aria-label={t(key === 'mail' ? 'n_letters_to_read' : 'n_talks_unread', { n })}>
+                {n}
+              </em>
+            )}
           </button>
         ))}
       </div>
       <div className="in2">
-        {tab === 'groups' ? (
+        {tab === 'mail' ? (
+          <Letters />
+        ) : tab === 'groups' ? (
           <>
             {everyone.length > 0 && <Lines title={t('whole_company')} rows={everyone} />}
             {projects.length > 0 && (

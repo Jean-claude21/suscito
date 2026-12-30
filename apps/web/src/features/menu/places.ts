@@ -14,6 +14,7 @@ const IN: Record<string, Place> = {
   talks: 'talks',
   people: 'talks',
   agents: 'talks',
+  mail: 'talks',
   apps: 'apps',
   setup: 'apps',
   boards: 'apps',

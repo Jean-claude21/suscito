@@ -25,6 +25,8 @@ export interface Body {
   details?: Record<string, unknown>;
   /** What may be done instead of the action. */
   others?: string[];
+  /** The only thing that may be done of it: it cannot be accepted as it is. */
+  just?: string;
   /** Theirs alone to decide: it is done in their name. */
   only?: boolean;
   /** It takes the place of a version that was sent back. */

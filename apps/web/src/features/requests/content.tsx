@@ -31,7 +31,12 @@ function Whole({ ask }: { ask: AskJ }) {
   if (ask.kind === 'action' && isTool(body)) return <ToolInput values={body.values ?? {}} />;
   if (ask.kind === 'trouble') return <Trouble body={body} />;
   if (ask.kind === 'action' && body.action === 'send_message')
-    return <Mail values={body.values ?? {}} fields={body.fields} />;
+    return (
+      <>
+        {body.just && <p className="tx">{t('does_not_leave')}</p>}
+        <Mail values={body.values ?? {}} fields={body.fields} />
+      </>
+    );
   return (
     <>
       {body.purpose && <Markdown text={body.purpose} hand />}

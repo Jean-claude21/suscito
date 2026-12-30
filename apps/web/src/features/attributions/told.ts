@@ -23,6 +23,7 @@ export function toldOf(team: Team, facts: string[]): Told[] {
             text('from', t('message_from')),
             text('subject', t('message_subject')),
             text('text', t('message_text'), true),
+            text('box', t('message_box')),
           ]
         : ((attributions.find((a) => a.definition.result.fact === fact)?.definition.result.fields ??
             actions.find((a) => fact.startsWith(`${a.name}_`))?.fields ??
