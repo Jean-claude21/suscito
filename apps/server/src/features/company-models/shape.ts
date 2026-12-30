@@ -50,7 +50,10 @@ export const CompanyModel = z.object({
     )
     .min(1)
     .max(4),
-  /** What becomes of one request, in order. `{key}` stands for the name of an agent. */
+  /**
+   * What becomes of one request, in order. `{key}` stands for the name of an agent, `{me}` for whoever
+   * reads it.
+   */
   path: z
     .array(z.object({ what: Words, who: Words, when: When }))
     .min(2)
@@ -104,9 +107,7 @@ export const CompanyModel = z.object({
    * `{ day }` so many days from today, `{ me: true }` whoever installs it.
    */
   sample: z
-    .array(
-      Table.extend({ key: Key, values: z.record(z.string(), z.unknown()), when: When }),
-    )
+    .array(Table.extend({ key: Key, values: z.record(z.string(), z.unknown()), when: When }))
     .max(40)
     .default([]),
   first: z
@@ -167,9 +168,14 @@ export function readModel(raw: unknown): CompanyModel {
   ])
     for (const [q, those] of Object.entries(when))
       if (!those.every((o) => questions.get(q)?.includes(o))) throw broken('when');
-  const agents = new Set(m.agents.map((a) => a.key));
+  // `{me}`: whoever reads it.
+  const agents = new Set(['me', ...m.agents.map((a) => a.key)]);
   for (const text of [...m.path.map((p) => p.who), ...m.first.flatMap((f) => [f.title, f.say])])
-    for (const [, key] of text.matchAll(/\{([^}]+)\}/g)) if (!agents.has(key!)) throw broken('name');
+    for (const [, key] of text.matchAll(/\{([^}]+)\}/g))
+      if (!agents.has(key!)) throw broken('name');
+  // What acts outside is asked for: nobody has agreed to anything yet.
+  if (m.agents.some((a) => Object.values(a.definition.rights).includes('alone')))
+    throw broken('right');
   for (const answers of everyAnswer(m)) whole(chosen(m, answers));
   return m;
 }

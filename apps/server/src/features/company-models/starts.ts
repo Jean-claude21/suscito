@@ -96,7 +96,7 @@ export async function example(tx: Scoped, { base }: Pick<Engine, 'base'>) {
   const sample = (await all(tx)).flatMap((s) => s.sample);
   const ids = sample.length ? await base.hanging(tx, sample) : [];
   const { rows } = await tx.query<{ id: string; title: string; model: string }>(
-    `select r.id, r.title, m.definition ->> 'name' as model from records r
+    `select r.id, r.title, m.name as model from records r
      join models m on m.id = r.model_id where r.id = any($1::uuid[]) order by r.created_at, r.id`,
     [ids],
   );

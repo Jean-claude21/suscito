@@ -157,16 +157,16 @@ async function bringSample(
   const wanted = p.sample.filter((s) => made.includes(s.app));
   if (!wanted.length) return [];
   const ids = new Map(wanted.map((s) => [s.key, randomUUID()]));
+  const day = (n: unknown) =>
+    new Date(Date.parse(`${today}T12:00:00Z`) + Number(n) * 86_400_000).toISOString().slice(0, 10);
+  const each = (values: object): object =>
+    Object.fromEntries(Object.entries(values).map(([k, v]) => [k, said(v)]));
   const said = (value: unknown): unknown => {
-    if (Array.isArray(value)) return value.map(said);
-    if (!value || typeof value !== 'object') return value;
+    // Several of them, or lines, each with its own values.
+    if (Array.isArray(value)) return value.map((v) => (v instanceof Object ? each(v) : v));
+    if (!(value instanceof Object)) return value;
     if ('sample' in value) return ids.get(String(value.sample));
-    if ('me' in value) return by;
-    if ('day' in value)
-      return new Date(Date.parse(`${today}T12:00:00Z`) + Number(value.day) * 86_400_000)
-        .toISOString()
-        .slice(0, 10);
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, said(v)]));
+    return 'day' in value ? day(value.day) : by;
   };
   await base.write(
     tx,
@@ -178,7 +178,7 @@ async function bringSample(
         kind: 'record.create' as const,
         id: ids.get(s.key)!,
         model: at.get(s.app)!.tables[s.model]!,
-        values: said(s.values) as Values,
+        values: each(s.values) as Values,
       })),
     },
   );

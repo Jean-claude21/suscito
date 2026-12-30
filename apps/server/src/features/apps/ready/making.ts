@@ -14,6 +14,7 @@ const GUESTS = ['clients', 'quotes', 'contents'] as const;
 type Table = (typeof OWN)[number] | (typeof GUESTS)[number];
 const at = (t: (typeof OWN)[number]) => OWN.indexOf(t);
 const id = (t: Table) => part([...OWN, ...GUESTS].indexOf(t) + 1);
+export { id as makingTable };
 const AGENT = part(90);
 
 const link = (key: string, label: string, to: Table, more: object = {}): FieldInput => ({

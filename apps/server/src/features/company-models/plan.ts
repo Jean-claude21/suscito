@@ -72,7 +72,9 @@ export function standing(file: AppFile, wanted: Reused, here: Model[]): Reused {
     kept = kept.filter(([id, to]) => {
       const fields = file.models.find((m) => m.id === id)?.fields;
       const own = here.find((m) => m.id === to);
-      return !!fields && !!own && canStand(fields as Field[], live(own), (x) => now.get(x) ?? 'new');
+      return (
+        !!fields && !!own && canStand(fields as Field[], live(own), (x) => now.get(x) ?? 'new')
+      );
     });
   }
   return Object.fromEntries(kept);

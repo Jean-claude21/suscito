@@ -9,7 +9,7 @@ import { keepPaper } from '../papers/index.ts';
 import { bringRights, closeTo } from './access.ts';
 import { bringPeople } from './people.ts';
 import { without } from './guests.ts';
-import { ACTED, type AppFile, EVERYWHERE, INSTALLER, renamed } from './shape.ts';
+import { ACTED, type AppFile, EVERYWHERE, renamed } from './shape.ts';
 
 /** Each model of the file that one already here replaces. */
 export type Reused = Record<string, string>;

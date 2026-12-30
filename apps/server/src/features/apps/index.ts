@@ -6,6 +6,7 @@ export {
   INSTALLER,
   Key,
   readApp,
+  renamed,
 } from './shape.ts';
 export {
   alone,
@@ -20,7 +21,7 @@ export {
 } from './install.ts';
 export { less, teamWithout, withoutPeople } from './less.ts';
 export { bringPeople } from './people.ts';
-export { build } from './build.ts';
+export { build, type Built } from './build.ts';
 export { part } from './part.ts';
 export * as ready from './ready/tables.ts';
 export { apps, appsOpenTo, hangView, holdApp, type OpenApp } from './pages.ts';

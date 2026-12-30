@@ -10,9 +10,7 @@ import { close, example, removeExample, seen, startOf } from './starts.ts';
 /** Starting from the shape of a company: chosen, read whole, then installed. */
 export function companyModelRoutes(co: App, { db, engine, hub, mailIn }: Services) {
   const here = inCompany(db);
-  co.get('/company-models', may('manage'), (c) =>
-    c.json(readyModels(c.get('account').locale)),
-  );
+  co.get('/company-models', may('manage'), (c) => c.json(readyModels(c.get('account').locale)));
   co.post('/company-models/:key/look', may('manage'), async (c) => {
     const model = readyModel(c.req.param('key'), c.get('account').locale);
     const said = read(Said, await json(c));
@@ -24,7 +22,7 @@ export function companyModelRoutes(co: App, { db, engine, hub, mailIn }: Service
     const model = readyModel(key, by.locale);
     const { sample, ...said } = read(Said.extend({ sample: z.boolean() }), await json(c));
     await here(c, (tx) => installModel(tx, engine, key, model, said, { by, sample }));
-    for (const what of ['menu', 'work', 'goals', 'history'] as const)
+    for (const what of ['company', 'work', 'goals', 'rights'] as const)
       hub.tell(`company:${c.get('company')}`, what);
     return c.body(null, 201);
   });
