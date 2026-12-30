@@ -114,7 +114,7 @@ function Read({ of }: { of: string }) {
         <Button
           kind="pri"
           busy={install.isPending}
-          disabled={!m.brings || look.isPlaceholderData}
+          disabled={!m.brings}
           onClick={() =>
             install.mutate(undefined, {
               onSuccess: () => {
