@@ -13,6 +13,7 @@ import {
   useSend,
   ready,
 } from '../../shared/api.ts';
+import { BackCard, ForWhom } from '../absences/index.ts';
 import { doubts, nodesOf } from '../attributions/index.ts';
 import { fullDate, t, when } from '../../i18n/index.ts';
 import { LatestBriefings } from '../briefings/index.ts';
@@ -36,7 +37,8 @@ export function Today() {
   const mine = requests.filter((r) => r.person === me.id);
   const asked = mine.length + goals.filter((w) => w.why === 'said').length + bets;
   const others = requests.filter((r) => r.person !== me.id);
-  const open = opened ?? mine[0]?.id;
+  // The first on the page: those one stands in for come before.
+  const open = opened ?? (mine.find((r) => r.standsFor) ?? mine[0])?.id;
   const nodes = nodesOf(team.work!.attributions.filter((a) => a.enabled));
   const found = doubts(nodes, team.outsideFacts);
   const evening = new Date().getHours() >= 18;
@@ -53,6 +55,7 @@ export function Today() {
               ? t('goals_to_look', { n: goals.length })
               : t('nothing_waits')}
         </p>
+        <BackCard />
         <MachineNotice />
         <FirstSteps />
         {/* Before anything happened there is nothing to be told. */}
@@ -70,11 +73,10 @@ export function Today() {
             ))}
           </div>
         )}
-        {mine.length > 0 && (
-          <>
-            <h2>{t('to_decide')}</h2>
+        <ForWhom asks={mine}>
+          {(these) => (
             <div className="dl">
-              {mine.map((r) => (
+              {these.map((r) => (
                 <RequestCard
                   key={r.id}
                   ask={r}
@@ -83,8 +85,8 @@ export function Today() {
                 />
               ))}
             </div>
-          </>
-        )}
+          )}
+        </ForWhom>
         <TodayGoals />
         <WhatFor />
         {others.length > 0 && (

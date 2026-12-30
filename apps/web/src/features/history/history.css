@@ -1,0 +1,129 @@
+/* What happened, line by line, and going back on it */
+.past h2 {
+  margin: 30px 0 6px;
+}
+.past h2::first-letter {
+  text-transform: uppercase;
+}
+.past > section li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto auto;
+  align-items: start;
+  gap: 4px 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--b1);
+}
+.past > section .dec {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.past .act {
+  margin: -6px 0;
+}
+.past .act .btn {
+  min-height: 32px;
+}
+.past > .btn {
+  margin-top: 18px;
+}
+.past time,
+.udo time {
+  color: var(--t3);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.what {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.what .of {
+  color: var(--t3);
+}
+.was {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 7px;
+  margin-top: 2px;
+  color: var(--t3);
+  font-size: 12.5px;
+}
+.was del {
+  color: var(--t3);
+}
+.was .ic {
+  flex: none;
+}
+.what details {
+  margin-top: 4px;
+}
+.what summary {
+  color: var(--t3);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+.what .fx1 {
+  margin-top: 10px;
+}
+.udo > .row .inp {
+  width: auto;
+}
+.udo section > ul {
+  margin-top: 6px;
+}
+.udo h2 {
+  margin: 34px 0 6px;
+}
+.udo .num {
+  color: var(--t3);
+  font-weight: 450;
+}
+.udo li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--b1);
+}
+.udo li > :is(input, .ic) {
+  margin-top: 3px;
+  color: var(--t3);
+}
+.cap {
+  display: inline-block;
+}
+.cap::first-letter {
+  text-transform: uppercase;
+}
+.udo footer {
+  display: grid;
+  gap: 14px;
+  margin-top: 28px;
+}
+.udo .yes {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.udo .wait {
+  opacity: 0.6;
+}
+@media (max-width: 860px) {
+  .udo .seg {
+    flex: 1 1 100%;
+  }
+  .udo .seg button {
+    flex: 1 1 auto;
+    padding: 0 6px;
+  }
+  .past > section li:not(.dec) {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+  }
+  .past > section li:not(.dec) .act {
+    grid-area: 2 / 2;
+    margin: 0 0 0 -10px;
+  }
+  .past .act:empty {
+    display: none;
+  }
+}

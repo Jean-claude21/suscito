@@ -1,8 +1,10 @@
 import { type Database, inSpace, inSystem, type Scoped } from '@kete/core';
 import type { Ask, Signal, Work } from '@kete/work';
+import type { Absence } from '../absences/index.ts';
 import type { Notices } from './notices.ts';
 
 type Said = Extract<Signal, { kind: 'said' }>;
+type Began = { absence: Absence; waiting: number };
 type Words = Record<'fr' | 'en', string>;
 const DECISION: Words = { fr: 'une décision vous attend', en: 'a decision awaits you' };
 const OPENED: Words = { fr: 'un accès vous est ouvert', en: 'an access is open to you' };
@@ -13,6 +15,16 @@ const BROUGHT = {
   briefing: { fr: 'votre point est prêt', en: 'your briefing is ready' },
   alert: { fr: 'un problème à regarder', en: 'a problem to look at' },
 } satisfies Record<string, Words>;
+const INSTEAD = {
+  title: { fr: (who) => `vous remplacez ${who}`, en: (who) => `you stand in for ${who}` },
+  text: {
+    fr: (n) => (n ? `Déjà en attente : ${n}` : 'Ce qui lui est demandé arrive chez vous.'),
+    en: (n) => (n ? `Already waiting: ${n}` : 'What is asked of them comes to you.'),
+  },
+} satisfies {
+  title: Record<'fr' | 'en', (who: string) => string>;
+  text: Record<'fr' | 'en', (n: number) => string>;
+};
 const REVIEWED: Words = { fr: 'ce que la revue décide', en: 'what the review decides' };
 
 /** What a small screen holds, without the marks of a document. */
@@ -40,7 +52,10 @@ export interface NewsOptions {
 /** What happened, in the words of whoever learns it. */
 export function createNews({ db, work, notices, names }: NewsOptions) {
   /** Which company, and what: whoever works in several must know. */
-  async function headed(space: string, person: string, words: Words): Promise<string> {
+  async function told(
+    space: string,
+    person: string,
+  ): Promise<{ locale: 'fr' | 'en'; company: string }> {
     const { rows } = await inSystem(db, (tx) =>
       tx.query<{ locale: string; company: string }>(
         `select a.locale, c.name as company from accounts a, companies c
@@ -49,6 +64,10 @@ export function createNews({ db, work, notices, names }: NewsOptions) {
       ),
     );
     const { locale, company } = rows[0] ?? { locale: 'fr', company: 'Suscito' };
+    return { locale: locale === 'fr' ? 'fr' : 'en', company };
+  }
+  async function headed(space: string, person: string, words: Words): Promise<string> {
+    const { locale, company } = await told(space, person);
     return locale === 'fr' ? `${company}\u00a0: ${words.fr}` : `${company}: ${words.en}`;
   }
   return {
@@ -72,6 +91,22 @@ export function createNews({ db, work, notices, names }: NewsOptions) {
         path: yes ? (page === 'cases' ? page : `base/${page}`) : 'home',
         title: await headed(space, String(body.who), yes ? OPENED : CLOSED),
         text: brief(String(body.title)),
+      });
+    },
+    /** Someone is away from now on: whoever stands in for them learns of it. */
+    async standsIn(space: string, { absence, waiting }: Began) {
+      const { person, standIn, id } = absence;
+      const who = (await inSpace(db, space, (tx) => names(tx, [person]))).get(person) ?? '';
+      const { locale } = await told(space, standIn);
+      await notices.tell(space, standIn, {
+        about: 'decision',
+        key: `absence:${id}:${standIn}`,
+        path: 'home',
+        title: await headed(space, standIn, {
+          fr: INSTEAD.title.fr(who),
+          en: INSTEAD.title.en(who),
+        }),
+        text: INSTEAD.text[locale](waiting),
       });
     },
     async said(space: string, { case: talk, thread, by, text, to }: Said) {

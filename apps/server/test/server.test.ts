@@ -166,8 +166,8 @@ describe.skipIf(!url)('server', () => {
     ).toBe('last_admin');
     expect((await admin.delete(`${c.path}/members/${admin.id}`)).status).toBe(409);
     // Away: their requests go to someone who can answer.
-    const away = (replacedBy: string) =>
-      admin.post(`${c.path}/members/${admin.id}`, { replacedBy });
+    const away = (standIn: string) =>
+      admin.put(`${c.path}/members/${admin.id}/absence`, { standIn });
     expect((await away(reader.id)).status).toBe(409);
     expect((await away(member.id)).status).toBe(204);
     await w.machine(admin);

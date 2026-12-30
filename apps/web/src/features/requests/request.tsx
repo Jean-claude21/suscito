@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { type AskJ, useCompany } from '../../shared/api.ts';
-import { fullDate, t, when } from '../../i18n/index.ts';
+import { fullDate, ofName, t, when } from '../../i18n/index.ts';
 import { actionName, Face, useTeam } from '../../shared/team.tsx';
 import { AccessAsked, accessTitle } from '../rights/index.ts';
 import { LessonAsked, lessonTitle } from '../memory/index.ts';
@@ -8,6 +8,7 @@ import type { Body, Kept } from './body.ts';
 import { Content } from './content.tsx';
 import { Decide } from './decide.tsx';
 import { PieceShown } from './piece.tsx';
+import { Decider } from './settled.tsx';
 import { versionOf } from './versions.tsx';
 
 /** What is asked, in one line. */
@@ -93,7 +94,14 @@ export function RequestCard({
       {open && (
         <div className="db">
           {ask.state !== 'open' ? (
-            <Answered ask={ask} />
+            <>
+              {ask.standsFor && ask.answeredBy && (
+                <p>
+                  <Decider by={ask.answeredBy.id} standsFor={ask.standsFor} /> {t('decided')}
+                </p>
+              )}
+              <Answered ask={ask} />
+            </>
           ) : may ? (
             ask.kind === 'lesson' ? (
               <LessonAsked key={ask.id} ask={ask} />
@@ -105,7 +113,11 @@ export function RequestCard({
           ) : (
             <>
               <Content ask={ask} />
-              <p className="tx">{t('ask_waits', { who: who(ask.person)?.name ?? '' })}</p>
+              <p className="tx">
+                {t('ask_waits', { who: who(ask.person)?.name ?? '' })}
+                {ask.standsFor &&
+                  t('standing_for_end', { of: ofName(who(ask.standsFor)?.name ?? '') })}
+              </p>
             </>
           )}
           {!inCase && ask.case && (

@@ -79,3 +79,15 @@
   min-height: 30px;
   font-weight: 400;
 }
+.setl {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 11px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.setl i {
+  display: block;
+  color: var(--t3);
+  font-size: 12.5px;
+}

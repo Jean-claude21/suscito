@@ -7,7 +7,7 @@ import { PersonFace } from '../../shared/face.tsx';
 import { PersonRights, Rights } from '../rights/index.ts';
 import { AllTables } from '../setup/index.ts';
 import { ReviewAll } from '../review/index.ts';
-import { History } from '../base/index.ts';
+import { AwayDialog, useAbsences, useAbsenceText } from '../absences/index.ts';
 import { ADMIN_PAGES } from './pages.ts';
 
 const ROLES: Role[] = ['admin', 'member', 'reader'];
@@ -32,12 +32,7 @@ export function Administration() {
             <ReviewAll />
           ) : show === 'tables' ? (
             <AllTables />
-          ) : (
-            <>
-              <p className="lead">{t('journal_tip')}</p>
-              <History />
-            </>
-          )}
+          ) : null}
         </div>
       </div>
     </>
@@ -62,7 +57,14 @@ function Members() {
     (path, who) => call('POST', `${path}/members`, who),
     { quiet: true },
   );
+  const { data: absences } = useAbsences();
+  const said = useAbsenceText();
+  const [away, setAway] = useState<Member | null>(null);
   if (!members) return <Loading />;
+  const awayText = (id: string) => {
+    const now = absences?.find((a) => a.person === id);
+    return now && said(now, members.find((o) => o.id === now.standIn)?.name ?? '');
+  };
   const send = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
@@ -80,13 +82,7 @@ function Members() {
             <PersonFace name={m.name} />
             <span>
               <b>{m.name}</b>
-              <i>
-                {m.replacedBy
-                  ? t('replaced_by', {
-                      name: members.find((o) => o.id === m.replacedBy)?.name ?? '',
-                    })
-                  : m.email}
-              </i>
+              <i>{awayText(m.id) ?? m.email}</i>
             </span>
             <select
               className="inp"
@@ -105,6 +101,11 @@ function Members() {
               icon="eye"
               name={t('what_sees', { name: m.name })}
               onClick={() => look(m.id)}
+            />
+            <IconButton
+              icon="calendar"
+              name={t('absence_of', { name: m.name })}
+              onClick={() => setAway(m)}
             />
             {m.id !== me.id ? (
               <IconButton
@@ -158,6 +159,7 @@ function Members() {
           <CopyLine name={t('invite_link')} value={invited.link} />
         </div>
       )}
+      {away && <AwayDialog person={away.id} name={away.name} onClose={() => setAway(null)} />}
       {looked && <PersonRights id={looked} onClose={() => look(null)} />}
       {leaving && (
         <Sure

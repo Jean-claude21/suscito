@@ -26,6 +26,7 @@ const IN: Record<string, Place> = {
   objectives: 'company',
   files: 'company',
   memory: 'company',
+  history: 'company',
   cases: 'company',
   administration: 'administration',
 };

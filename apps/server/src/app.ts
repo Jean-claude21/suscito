@@ -6,6 +6,8 @@ import { accountRoutes, whoIs } from './features/accounts/index.ts';
 import { baseRoutes, tableSending } from './features/base/index.ts';
 import { menuRoutes } from './features/menu/index.ts';
 import { enter, rightRoutes } from './features/rights/index.ts';
+import { absenceRoutes } from './features/absences/index.ts';
+import { historyRoutes, watching } from './features/history/index.ts';
 import { companyRoutes, joinRoutes } from './features/companies/index.ts';
 import { fileRoutes, fileSending } from './features/files/index.ts';
 import { paperRoutes } from './features/papers/index.ts';
@@ -136,7 +138,10 @@ export function createApp(options: AppOptions) {
     }),
   );
 
+  co.use(watching(options));
   companyRoutes(co, options);
+  absenceRoutes(co, options);
+  historyRoutes(co, options);
   rightRoutes(co, options);
   menuRoutes(co, options);
   baseRoutes(co, options);

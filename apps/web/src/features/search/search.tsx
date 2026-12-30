@@ -28,6 +28,7 @@ const PAGES = [
   ['diagram', 'map', 'nav_organisation'],
   ['files', 'file', 'nav_files'],
   ['memory', 'brain', 'memory'],
+  ['history', 'clock', 'nav_history'],
   ['connections', 'plug', 'nav_connections'],
   ['account', 'gear', 'your_account'],
 ] as const satisfies (readonly [string, IconName, Key])[];

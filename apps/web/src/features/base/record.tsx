@@ -32,6 +32,7 @@ import { sectioned } from './drafts.ts';
 import { GatheredFrom } from './gathered-from.tsx';
 import { NextSteps } from './next-steps.tsx';
 import { RecordForm } from './record-form.tsx';
+import { Versions } from './versions.tsx';
 
 /** Each value of a record, and where it comes from. */
 export function RecordValues({
@@ -257,6 +258,7 @@ export function RecordSheet({
       <RecordValues record={record} model={model} brief numbered />
       <Joined record={record} model={model} />
       <LinkedRecords record={record} />
+      <Versions record={record} model={model} />
       <Part title={t('history')}>
         <History record={id} />
       </Part>
@@ -363,6 +365,7 @@ export function Record() {
             <RecordValues record={record} model={model} numbered />
             <Joined record={record} model={model} />
             <LinkedRecords record={record} />
+            <Versions record={record} model={model} />
           </div>
         </div>
         {beside !== 'no' && (

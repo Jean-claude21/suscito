@@ -183,7 +183,7 @@ Des modèles à installer et à modifier, faits de données. Jamais du code prop
 | [048 sales](../specs/048-sales/spec.md)                                 | Clients, contacts, affaires, suivi, catalogue, devis, factures, paiements en plusieurs fois ; pour toutes les tables, des champs réunis depuis d'autres fiches                   | ✅   |
 | [049 making-and-publishing](../specs/049-making-and-publishing/spec.md) | Commandes, planning, stock et achats proposés ; une application s'appuie sur les tables d'une autre, ou s'en passe                                                               | ✅   |
 | [050 mail](../specs/050-mail/spec.md)                                   | Plusieurs adresses reliées et essayées ; les messages reçus, triés par les agents, la réponse préparée, l'envoi après accord ; la relance d'une facture part pour de bon         | ✅   |
-| 051 relay-and-history                                                   | Remplacer une personne absente, le journal de l'entreprise, revenir en arrière                                                                                                   | ⏳   |
+| [051 relay-and-history](../specs/051-relay-and-history/spec.md)         | Se faire remplacer entre deux jours ; un historique réuni de l'entreprise ; les versions d'une fiche ; revenir sur le travail d'un agent                                         | ✅   |
 | 056 company-models                                                      | Partir d'une forme d'entreprise : quelques questions, tout relire, installer, modifier. Travailler seul d'abord, puis un métier très différent, sans changer une ligne du moteur | ⏳   |
 
 ## Phase 7 · Ouvrir

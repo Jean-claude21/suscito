@@ -2,6 +2,7 @@
 import { KeteError, type Scoped } from '@kete/core';
 import type { Place } from '@kete/goals';
 import type { Team, Work } from '@kete/work';
+import { stoodFor } from '../absences/index.ts';
 
 export interface Sight {
   /** Of their teams and those above them, of their projects, and theirs to answer for. */
@@ -27,7 +28,9 @@ export async function sightOf(
 ): Promise<Sight> {
   const teams = await work.teams(tx);
   const projects = await work.projects(tx);
-  const isIn = ({ members }: { members: { id: string }[] }) => members.some((m) => m.id === who.id);
+  // Whoever stands in for someone answers for what they lead, until they are back.
+  const as = new Set([who.id, ...(await stoodFor(tx, who.id))]);
+  const isIn = ({ members }: { members: { id: string }[] }) => members.some((m) => as.has(m.id));
   const mine = up(
     teams,
     teams.filter((t) => isIn(t.definition)),
@@ -38,9 +41,9 @@ export async function sightOf(
   return {
     sees: ({ place, definition }) =>
       who.manages ||
-      definition.owner === who.id ||
+      as.has(definition.owner) ||
       (place.kind === 'team' ? mine : joined).has(place.id),
-    leads: (place) => who.manages || (who.works && leadOf(place) === who.id),
+    leads: (place) => who.manages || (who.works && as.has(leadOf(place) ?? '')),
   };
 }
 
