@@ -10,6 +10,7 @@ export type What =
   | 'member'
   | 'absence'
   | 'app'
+  | 'company_model'
   | 'mailbox'
   | 'service'
   | 'skill';

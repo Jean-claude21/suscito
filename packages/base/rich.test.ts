@@ -214,6 +214,61 @@ describe.skipIf(!url)('rich records', () => {
     expect(await values(bare)).not.toHaveProperty('address');
   });
 
+  it('tells all that hangs on a record, however far', async () => {
+    const orders = randomUUID();
+    await say([
+      {
+        kind: 'model.create',
+        id: orders,
+        name: 'Orders',
+        fields: [title, { kind: 'link', key: 'quote', label: 'Quote', model: quotes }],
+      },
+    ]);
+    const [aubry, roux] = [
+      await add(customers, { title: 'A' }),
+      await add(customers, { title: 'R' }),
+    ];
+    const chair = await add(articles, { title: 'Chair', price: '40' });
+    const lines = [{ article: chair, quantity: 1 }];
+    const quote = await add(quotes, { customer: aubry });
+    const order = await add(orders, { title: 'O', quote });
+    const other = await add(quotes, { customer: roux, lines });
+    const on = async (...ids: string[]) => (await inside((tx) => base.hanging(tx, ids))).sort();
+    expect(await on(aubry)).toEqual([aubry, quote, order].sort());
+    expect(await on(chair, order)).toEqual([chair, order, other].sort());
+    await say([{ kind: 'record.delete', record: quote }]);
+    expect(await on(aubry)).toEqual([aubry]);
+  });
+
+  it('begins with lines when there are some, and with what one wrote otherwise', async () => {
+    const plans = randomUUID();
+    const parts = (start: object[]) => ({
+      kind: 'lines' as const,
+      key: 'parts',
+      label: 'Parts',
+      columns: [
+        { kind: 'text' as const, key: 'label', label: 'Part' },
+        { kind: 'number' as const, key: 'percent', label: 'Per cent' },
+      ],
+      start: { value: start },
+    });
+    const first = { label: 'First', percent: 30 };
+    const model = (start: object[]) =>
+      ({
+        kind: 'model.create',
+        id: plans,
+        name: 'Plans',
+        fields: [title, parts(start)],
+      }) as OpInput;
+    await expect(say([model([{ nowhere: 1 }])])).rejects.toMatchObject({ code: 'start_wrong' });
+    await say([model([first, { label: 'Rest', percent: 70 }])]);
+    const id = await add(plans, { title: 'P' });
+    expect((await values(id))['parts']).toMatchObject([first, { label: 'Rest', percent: 70 }]);
+    const own = await add(plans, { title: 'P', parts: [{ label: 'All', percent: 100 }] });
+    expect((await values(own))['parts']).toHaveLength(1);
+    expect(await values(await add(plans, { title: 'P', parts: null }))).not.toHaveProperty('parts');
+  });
+
   it('gives tomorrow what was shown today', async () => {
     const aubry = await add(customers, { title: 'Aubry', address: 'Lyon' });
     const asked = await say(

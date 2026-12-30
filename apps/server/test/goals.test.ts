@@ -292,6 +292,21 @@ describe.skipIf(!url)('goals', () => {
     expect((await ada!.delete(`${c}/teams/${team}`)).status).toBe(204);
     expect(await all(ada!)).toEqual([]);
   });
+
+  test('the whole company is a place: everyone sees it, who manages sets it, agents read it', async () => {
+    const whole = { place: { kind: 'company', id: space } };
+    expect(code(await save(bea!, { text: 'Stay open' }, whole))).toEqual([403, 'not_allowed']);
+    const other = { place: { kind: 'company', id: randomUUID() } };
+    expect(code(await save(ada!, { text: 'Stay open' }, other))).toEqual([400, 'bad_request']);
+    const made = await save(ada!, { text: 'Stay open', count: null, owner: ada!.id }, whole);
+    expect(made.status).toBe(201);
+    for (const who of [ada, bea, cyd, dan, eve])
+      expect((await seen(who!, made.body.id)).may.change).toBe(who === ada);
+    const { rows } = await inSpace(world.db, space, async (tx) => ({
+      rows: (await world.engine.work.aims(tx)).get('company'),
+    }));
+    expect(rows).toEqual([expect.stringContaining('Stay open')]);
+  });
 });
 
 describe('what was proposed is kept only where it means something', () => {

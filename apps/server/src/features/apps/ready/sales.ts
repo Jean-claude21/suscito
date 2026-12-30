@@ -18,6 +18,7 @@ const TABLES = [
 type Table = (typeof TABLES)[number];
 const at = (t: Table) => TABLES.indexOf(t);
 const id = (t: Table) => part(at(t) + 1);
+export { id as salesTable };
 const AGENT = part(90);
 
 const link = (key: string, label: string, to: Table, more: object = {}): FieldInput => ({

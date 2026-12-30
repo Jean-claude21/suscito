@@ -13,6 +13,7 @@ import { fileRoutes, fileSending } from './features/files/index.ts';
 import { paperRoutes } from './features/papers/index.ts';
 import { viewRoutes } from './features/views/index.ts';
 import { appRoutes } from './features/apps/index.ts';
+import { companyModelRoutes } from './features/company-models/index.ts';
 import { answerRoutes, formRoutes } from './features/forms/index.ts';
 import { allowRoutes, assistantRoutes, oauthRoutes } from './features/assistants/index.ts';
 import { noticeRoutes } from './features/notices/index.ts';
@@ -160,6 +161,7 @@ export function createApp(options: AppOptions) {
   toolRoutes(co, options);
   briefingRoutes(co, options);
   appRoutes(co, options);
+  companyModelRoutes(co, options);
   formRoutes(co, options);
   assistantRoutes(co, options);
   // Mounting copies the routes: only once they are all there.

@@ -46,7 +46,7 @@ describe('entering', () => {
 
     await page.getByLabel('Son nom').fill('Atelier');
     await page.getByRole('button', { name: 'Créer' }).click();
-    await page.getByRole('heading', { name: 'Les premiers pas' }).waitFor();
+    await page.getByRole('heading', { name: 'Votre entreprise est vide' }).waitFor();
     // 13. the logo leads to the application for someone signed in
     await page.goto(`${s.world.url}/legal/terms`);
     await page.getByRole('link', { name: 'Accueil' }).click();

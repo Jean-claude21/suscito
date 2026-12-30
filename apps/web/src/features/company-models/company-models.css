@@ -1,0 +1,242 @@
+/* Starting from the shape of a company, and its first days */
+.col.w > .mdl + .tx {
+  margin-top: 18px;
+}
+.mdw {
+  display: grid;
+  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+  align-items: start;
+  gap: 44px;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 24px 28px 64px;
+}
+.mdq {
+  position: sticky;
+  top: 24px;
+  display: grid;
+  gap: 22px;
+}
+.mdq legend {
+  margin-bottom: 8px;
+  font-weight: 550;
+}
+.mdq .seg {
+  display: grid;
+  width: 100%;
+}
+.mdq .seg button {
+  min-height: 34px;
+  padding: 6px 10px;
+  text-align: left;
+  white-space: normal;
+}
+.mdp {
+  display: grid;
+  gap: 30px;
+  min-width: 0;
+}
+.mdp section {
+  margin: 0;
+  padding: 0;
+}
+.mdp section > h2:first-child {
+  margin: 0 0 10px;
+}
+.mdp h2 .num {
+  color: var(--t3);
+  font-size: 13px;
+  font-weight: 500;
+}
+.way1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px 8px;
+}
+.way1 li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.way1 .ic {
+  flex: none;
+  color: var(--t3);
+}
+.way1 li > span {
+  align-self: stretch;
+  max-width: 210px;
+  padding: 8px 12px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--card);
+}
+.way1 :is(b, i) {
+  display: block;
+  line-height: 1.35;
+}
+.way1 b {
+  font-size: 13px;
+  font-weight: 550;
+}
+.way1 i {
+  margin-top: 2px;
+  color: var(--t3);
+  font-size: 12px;
+}
+.mds > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--b1);
+}
+.mds .mi {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  min-height: 32px;
+  color: var(--t2);
+}
+.mds .pg-n b {
+  line-height: 32px;
+}
+.mds .pg-n > i {
+  display: block;
+  line-height: 1.5;
+}
+.mds > li > input {
+  flex: none;
+  margin-top: 9px;
+}
+.mds .okl {
+  margin: 6px 0 0;
+}
+.mds .offr :is(.mi, .pg-n) {
+  opacity: 0.55;
+}
+.lims {
+  display: grid;
+  gap: 2px;
+  margin-top: 4px;
+}
+.lims li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--t2);
+  font-size: 12.5px;
+}
+.lims .ic {
+  flex: none;
+}
+.ex1 .tx {
+  margin-top: 6px;
+}
+.blank1 {
+  display: grid;
+  gap: 12px;
+  padding: 28px 0;
+}
+.blank1 h2 {
+  margin: 0;
+}
+.first5 {
+  margin: 26px 0 0;
+}
+.first5 header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.first5 h2 {
+  flex: 1;
+  margin: 0;
+}
+.first5 li a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 6px;
+  border-bottom: 1px solid var(--b1);
+}
+.first5 li a:hover {
+  background: var(--sec);
+}
+.first5 li a > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.first5 li :is(b, i) {
+  display: block;
+  line-height: 1.45;
+}
+.first5 li b {
+  font-weight: 550;
+}
+.first5 li i,
+.first5 li a > .ic {
+  color: var(--t3);
+  font-size: 12.5px;
+}
+.first5 .tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--b2);
+  border-radius: 50%;
+}
+.first5 .done .tick {
+  border-color: transparent;
+  background: var(--soft);
+  color: var(--ok);
+}
+.first5 .done b {
+  color: var(--t2);
+}
+.ex2 {
+  margin: 16px 0 24px;
+}
+.gone2 {
+  max-height: 32vh;
+  overflow: auto;
+}
+.gone2 li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--b1);
+}
+.gone2 i {
+  color: var(--t3);
+}
+@media (max-width: 1100px) {
+  .mdw {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .mdq {
+    position: static;
+  }
+}
+@media (max-width: 700px) {
+  .mdw {
+    padding: 18px 14px 48px;
+  }
+  .way1 {
+    display: grid;
+  }
+  .way1 li {
+    display: grid;
+    justify-items: center;
+  }
+  .way1 li > .ic {
+    transform: rotate(90deg);
+  }
+  .way1 li > span {
+    width: 100%;
+    max-width: none;
+  }
+}

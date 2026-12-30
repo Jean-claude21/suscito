@@ -15,6 +15,41 @@ export interface Linked {
   records: { id: string; title: string }[];
 }
 
+/** Those that lead to one of these, then those that lead to them, and so on: all that hangs on them. */
+export async function hanging(tx: Scoped, ids: string[]): Promise<string[]> {
+  const access: Access = { level: 'manage' };
+  const { rows } = await tx.query<{ id: string; model: string }>(
+    'select id, model_id as model from records where id = any($1::uuid[]) and deleted_at is null',
+    [ids],
+  );
+  const found = new Map(rows.map((r) => [r.id, r.model]));
+  const all = await models(tx, access);
+  for (let last = rows; last.length;) {
+    const next: typeof rows = [];
+    for (const model of all)
+      for (const { key, column, model: to } of linksIn(model.fields)) {
+        const wanted = last.filter((r) => r.model === to).map((r) => r.id);
+        if (!wanted.length) continue;
+        const { rows: led } = await tx.query<{ id: string }>(
+          `select id from records where model_id = $1 and deleted_at is null and ${
+            column
+              ? `exists (select 1 from jsonb_array_elements(values -> $2::text) l
+                   where l ->> $4::text = any($3::text[]))`
+              : `values -> $2::text ?| $3::text[]`
+          }`,
+          [model.id, key, wanted, ...(column ? [column] : [])],
+        );
+        for (const { id } of led)
+          if (!found.has(id)) {
+            found.set(id, model.id);
+            next.push({ id, model: model.id });
+          }
+      }
+    last = next;
+  }
+  return [...found.keys()];
+}
+
 /** By model and field, as far as this access sees. Those with none are there too: one may add. */
 export async function linked(tx: Scoped, access: Access, id: string): Promise<Linked[]> {
   const entry = await get(tx, access, id);

@@ -45,6 +45,8 @@ export const Start = z.union([
       z.number(),
       z.boolean(),
       z.array(z.string().max(500)).max(60),
+      /** Of lines: what each one holds. */
+      z.array(z.record(Key, z.union([z.string().max(500), z.number(), z.boolean()]))).max(60),
     ]),
   }),
 ]);
@@ -194,6 +196,7 @@ export const Field = z.discriminatedUnion('kind', [
   z.object({
     ...base,
     kind: z.literal('lines'),
+    start,
     columns: z
       .array(Column)
       .min(1)

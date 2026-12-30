@@ -27,9 +27,12 @@ const READY = {
 };
 
 export const readyApps = (locale: Locale): { key: string; file: AppFile }[] =>
-  Object.entries(READY).map(([key, of]) => ({ key, file: readApp(of(locale)) }));
+  Object.entries(READY).map(([key, of]) => ({
+    key,
+    file: readApp({ ...of(locale), from: key }),
+  }));
 
 export function ready(key: string, locale: Locale): AppFile {
   if (!Object.hasOwn(READY, key)) throw new KeteError('app_unknown', 404);
-  return readApp(READY[key as keyof typeof READY](locale));
+  return readApp({ ...READY[key as keyof typeof READY](locale), from: key });
 }

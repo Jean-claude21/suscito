@@ -4,7 +4,7 @@ import { type Access, hiddenKeys, reachSql, requireWrite, sees } from './access.
 import { apply } from './apply.ts';
 import { createBlocks } from './own-blocks.ts';
 import { type Column, type Field, linksIn } from './fields.ts';
-import { linked } from './linked.ts';
+import { hanging, linked } from './linked.ts';
 import type { Effect, ModelState, Op } from './ops.ts';
 import {
   type Change,
@@ -267,6 +267,7 @@ export function createBase({ onChange, outside, day }: BaseOptions = {}) {
     past,
     tryRules,
     linked,
+    hanging,
     importing: createImporting({ write, preview }),
     ...createBlocks(),
   };

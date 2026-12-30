@@ -33,6 +33,8 @@ test('an answer is read while it is written, and stands once when it is over', a
 test('every page is two gestures away at most, on a computer and on a phone', async () => {
   const eve = await s.world.person('eve', 'fr');
   const c = await s.company(eve);
+  // The chart is there as soon as there is a team.
+  await eve.post(`${c.api}/teams`, { definition: { name: 'Accueil' } });
   /** A place, then what is named in its own bar. */
   const places: [place: string, name?: string, at?: string][] = [
     ['Aujourd’hui'],

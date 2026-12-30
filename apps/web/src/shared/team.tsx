@@ -113,6 +113,8 @@ export function useTeam() {
   return {
     agents,
     teams: work?.teams ?? [],
+    /** One person and no team: nobody to place, and nothing to draw. */
+    alone: members?.length === 1 && work?.teams.length === 0,
     isIn,
     placesOf,
     placeText,

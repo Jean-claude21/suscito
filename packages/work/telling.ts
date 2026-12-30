@@ -7,7 +7,7 @@ import type { ActionState, Message } from './model.ts';
 import type { Current } from './passes.ts';
 import { POINTED_WORDS } from './pointed.ts';
 import { tellSkills } from './skills.ts';
-import { tellProjects, tellTeams } from './structure.ts';
+import { tellCompany, tellProjects, tellTeams } from './structure.ts';
 import { speakersOf, tellDecided, tellMessage, tellThread } from './talk-tools.ts';
 import type { ToolExtras } from './tools.ts';
 import type { Work } from './work.ts';
@@ -258,6 +258,7 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
       `You are ${name}${role ? `, ${role}` : ''}. You are a full member of a team of people and agents.`,
       how,
       tellSkills(now.skills),
+      ...(await tellCompany(tx, work)),
       ...(await tellTeams(tx, work, teams, agent.id)),
       ...(await tellProjects(tx, work, agent.id)),
       run.call

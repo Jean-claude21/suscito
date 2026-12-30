@@ -288,7 +288,7 @@ describe('objectives', () => {
     await page.getByRole('heading', { name: 'Répond de' }).waitFor();
     await shot(page, 'person');
     await to(page, `${f.at}/agents/${agent}?show=sheet`);
-    await page.getByRole('heading', { name: 'Ce que visent ses équipes' }).waitFor();
+    await page.getByRole('heading', { name: 'Ce qu’il aide à atteindre' }).waitFor();
     await shot(page, 'agent');
   });
 
