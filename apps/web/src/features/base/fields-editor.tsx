@@ -26,6 +26,8 @@ const ONLY_IN_MODEL: FieldKind[] = ['lines', 'serial'];
 
 /** What a model has and a form filled once does not: sections, blocks, what works by itself. */
 export interface OfModel {
+  /** Which one, once it is kept: others may lead to it. */
+  id: string | undefined;
   /** What is known of the doubles, by field. */
   doubles: Record<string, Breaches>;
   onBlock(): void;
@@ -269,7 +271,11 @@ function OneField({
       )}
       {d.kind === 'serial' && <SerialSettings draft={d} set={set} />}
       {d.kind === 'lines' && (
-        <ColumnsEditor columns={d.columns} onChange={(columns) => set({ columns })} />
+        <ColumnsEditor
+          columns={d.columns}
+          beside={drafts}
+          onChange={(columns) => set({ columns })}
+        />
       )}
       {(!fixed || ofModel) && !derived && <Options {...{ d, fixed, ofModel, set }} />}
       {ofModel && 'unique' in d && d.unique && <Breach unique of={ofModel.doubles[d.key]} />}
@@ -277,6 +283,7 @@ function OneField({
         <FieldSettings
           draft={d}
           drafts={drafts}
+          here={ofModel.id}
           sections={[...new Set(drafts.flatMap((x) => x.section ?? []))]}
           onChange={set}
           onMove={{ up: swap(among[here - 1]), down: swap(among[here + 1]) }}

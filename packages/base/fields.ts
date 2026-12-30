@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { Condition } from './condition.ts';
 
 /** Every model has this field: the name people call a record by. It is never removed nor hidden. */
 export const TITLE = 'title';
@@ -54,10 +55,35 @@ const Operation = z.strictObject({
   do: z.enum(['multiply', 'add', 'subtract']),
   of: z.array(z.union([Key, z.number()])).max(8),
 });
-/** Or added up from a column of lines. */
-export const Calc = z.union([Operation, z.strictObject({ sum: Key, of: Key })]);
+/** What the records that lead here come to. */
+export const Gather = z
+  .array(
+    z.strictObject({
+      /** Added, or taken away. */
+      way: z.enum(['add', 'less']).default('add'),
+      model: z.uuid(),
+      /** The link that leads here: one of its fields, or a column of these lines. */
+      by: Key,
+      lines: Key.optional(),
+      /** What is added up, beside that link. Without it, they are counted. */
+      of: Key.optional(),
+      /** Only the records where all of these hold. */
+      where: z.array(Condition).max(5).default([]),
+    }),
+  )
+  .min(1)
+  .max(6);
+export type Gather = z.infer<typeof Gather>;
+/** Or added up from a column of lines, or from other records. */
+export const Calc = z.union([
+  Operation,
+  z.strictObject({ sum: Key, of: Key }),
+  z.strictObject({ gather: Gather }),
+]);
 export type Calc = z.infer<typeof Calc>;
 const calc = Calc.optional();
+/** Once that field is filled, what it holds is taken instead of the calculation. */
+const instead = Key.optional();
 
 const unit = z.string().trim().max(12).optional();
 const currency = z
@@ -73,7 +99,12 @@ const cell = {
   required: base.required,
   start: Pull.optional(),
 };
-const counted = { calc: Operation.optional(), total: z.boolean().optional() };
+/** So many per cent of an amount of the record. All parts together, it is that amount to the last cent. */
+const Share = z.strictObject({ share: Key, by: Key });
+const counted = {
+  calc: z.union([Operation, Share]).optional(),
+  total: z.boolean().optional(),
+};
 /** What each line holds. A calculated column reads those before it. */
 export const Column = z.discriminatedUnion('kind', [
   z.object({ ...cell, kind: z.literal('text') }),
@@ -111,6 +142,7 @@ export const Field = z.discriminatedUnion('kind', [
     unique,
     start,
     calc,
+    instead,
     unit,
     min: z.number().optional(),
     max: z.number().optional(),
@@ -120,6 +152,7 @@ export const Field = z.discriminatedUnion('kind', [
     kind: z.literal('money'),
     start,
     calc,
+    instead,
     currency,
   }),
   z.object({

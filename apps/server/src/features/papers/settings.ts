@@ -52,7 +52,11 @@ export async function papers(tx: Scoped): Promise<Record<string, PaperOf>> {
   );
   return Object.fromEntries(rows.map((r) => [r.model, PaperOf.parse(r.paper)]));
 }
-export async function keepPaper(tx: Scoped, model: Model, paper: PaperOf | null) {
+export async function keepPaper(
+  tx: Scoped,
+  model: Pick<Model, 'id' | 'fields'>,
+  paper: PaperOf | null,
+) {
   if (!paper) {
     await tx.query('delete from papers where space_id = kete_space() and model_id = $1', [
       model.id,

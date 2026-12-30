@@ -4,6 +4,7 @@ import type { StoredField } from './fields.ts';
 import type { ModelRow } from './model.ts';
 import type { Effect } from './ops.ts';
 import type { Values } from './values.ts';
+import { isShown } from './form.ts';
 
 const serials = (fields: StoredField[] = []) =>
   fields.flatMap((f) => (!f.archived && f.kind === 'serial' ? [f] : []));
@@ -18,7 +19,8 @@ export async function number(
 ): Promise<Values> {
   const next = { ...values };
   for (const f of serials(fields)) {
-    if (next[f.key] !== undefined) continue;
+    // Until it is shown it is not given: a draft takes no number.
+    if (next[f.key] !== undefined || !isShown(f, next)) continue;
     const year = f.yearly ? day.slice(0, 4) : '';
     const { rows } = await tx.query<{ last: number }>(
       `insert into serials (space_id, model_id, key, period, last) values (kete_space(), $1, $2, $3, 1)

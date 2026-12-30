@@ -14,6 +14,11 @@ and a **history** that says who wrote what, from where, and can be undone.
   They hold for whoever writes, through whichever door; a record made before a rule stays as it is.
 - A field may hold **lines** (a small table, with totals), a **serial** number, a **calculation**, a
   value to start from, its own or one read through a link, and a condition for being asked.
+- A number or an amount may be **gathered** from the records that lead to it, added or taken away, on
+  conditions. It is brought up to date in the same transaction as what it counts, and never wrong.
+- A column may take a **share** of an amount beside the lines; all shares together make it to the cent.
+  A calculation may give way to a field that is filled (`instead`). A serial with a condition is given
+  when it first shows.
 - A model may **freeze** its records from a step: only the step and the fields left open change then.
 - **Blocks** are sections made ready, placed in a model by copy; a company keeps its own.
 - `@kete/base/form` and `@kete/base/blocks` also run in a browser: what one sees is what will be kept.

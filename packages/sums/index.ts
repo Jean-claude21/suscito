@@ -4,13 +4,18 @@ export interface Column {
   kind: string;
   currency?: string | undefined;
   /** Worked out from the columns before it, and from numbers. */
-  calc?: Calc | undefined;
+  calc?: Calc | Share | undefined;
   /** Added up under the table. */
   total?: boolean | undefined;
 }
 export interface Calc {
   do: 'multiply' | 'add' | 'subtract';
   of: (string | number)[];
+}
+/** So many per cent, read in a column, of an amount that stands beside the lines. */
+export interface Share {
+  share: string;
+  by: string;
 }
 export type Line = Record<string, unknown>;
 
@@ -57,19 +62,62 @@ const asValue = (e: Exact, { kind, currency }: Column) =>
     : Number(written(rounded(e, FINE)));
 
 /**
+ * Each part is what the whole comes to so far, less what the parts before it took: rounding never
+ * loses nor makes a cent, and a hundred per cent is the whole.
+ */
+function sharesOf(columns: Column[], lines: Line[], beside: Line) {
+  const found = new Map<string, (Exact | undefined)[]>();
+  for (const { key, kind, calc } of columns) {
+    if (!calc || !('share' in calc)) continue;
+    const whole = exact(beside[calc.share]);
+    const fine = kind === 'money' ? 2 : FINE;
+    let far: Exact = { n: 0n, s: 0 };
+    let taken: Exact = { n: 0n, s: fine };
+    found.set(
+      key,
+      lines.map((line) => {
+        const part = exact(line[calc.by]);
+        if (!whole || !part) return undefined;
+        far = join(far, part, 'add');
+        const { n, s } = join(whole, far, 'multiply');
+        const now = rounded({ n, s: s + 2 }, fine);
+        const own = join(now, taken, 'subtract');
+        taken = now;
+        return own;
+      }),
+    );
+  }
+  return found;
+}
+
+/**
  * The lines with their calculated columns, and the totals. A cell left empty gives no result: nothing
  * is made up. A total adds what is shown, so it can be checked by hand.
  */
-export function worked(columns: Column[], lines: Line[]): { lines: Line[]; totals: Line } {
-  const done = lines.map((given) => {
+export function worked(
+  columns: Column[],
+  lines: Line[],
+  /** What stands beside the lines. Without it, a share is left as it is. */
+  beside?: Line,
+): { lines: Line[]; totals: Line } {
+  const shares = beside ? sharesOf(columns, lines, beside) : undefined;
+  const done = lines.map((given, i) => {
     const line = { ...given };
     for (const column of columns) {
       if (!column.calc) continue;
+      if ('share' in column.calc) {
+        if (!shares) continue;
+        const part = shares.get(column.key)![i];
+        if (part) line[column.key] = asValue(part, column);
+        else delete line[column.key];
+        continue;
+      }
       const parts = column.calc.of.map((p) => exact(typeof p === 'number' ? p : line[p]));
       const all = parts.every((p) => p !== undefined);
+      const { do: how } = column.calc;
       if (all && parts.length)
         line[column.key] = asValue(
-          parts.reduce((a, b) => join(a, b, column.calc!.do)),
+          parts.reduce((a, b) => join(a, b, how)),
           column,
         );
       else delete line[column.key];

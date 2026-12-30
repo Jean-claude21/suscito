@@ -24,15 +24,27 @@ export const isShown = (field: Pick<Field, 'show'>, values: Values): boolean =>
 export const isFrozen = (freeze: Freeze | null | undefined, values: Values): boolean =>
   !!freeze && freeze.at.includes(values[freeze.field] as string);
 
+/** What the columns of these lines take a share of. */
+export const sharesIn = (f: Field): string[] =>
+  f.kind === 'lines'
+    ? f.columns.flatMap((c) => ('calc' in c && c.calc && 'share' in c.calc ? [c.calc.share] : []))
+    : [];
+
 /** What a calculated field reads. */
 export const readsOf = (f: Field): string[] => {
   const calc = 'calc' in f ? f.calc : undefined;
   if (!calc) return [];
-  return 'sum' in calc ? [calc.sum] : calc.of.filter((p) => typeof p === 'string');
+  const own = ('instead' in f && f.instead) || [];
+  if ('gather' in calc) return [own].flat();
+  return ['sum' in calc ? calc.sum : calc.of.filter((p) => typeof p === 'string'), own].flat(2);
 };
 
 function result(field: Field & { kind: 'number' | 'money' }, fields: Field[], values: Values) {
   const calc = field.calc!;
+  const said = field.instead && values[field.instead];
+  if (said !== undefined) return said;
+  // Added up from elsewhere: brought here, never worked out here.
+  if ('gather' in calc) return values[field.key];
   const own = field.kind === 'money' ? field.currency : undefined;
   if ('sum' in calc) {
     const from = fields.find((f) => f.key === calc.sum);
@@ -72,12 +84,19 @@ export function derived(given: StoredField[], values: Values, only?: ReadonlySet
   const next: Values = { ...values };
   const moved = new Set(only);
   const done = new Set<string>();
-  for (const f of fields)
-    if (f.kind === 'lines' && next[f.key] && (!only || only.has(f.key)))
-      next[f.key] = worked(f.columns, next[f.key] as Line[]).lines as Line[];
   const settle = (f: Field) => {
-    if (done.has(f.key) || (f.kind !== 'number' && f.kind !== 'money') || !f.calc) return;
+    if (done.has(f.key)) return;
     done.add(f.key);
+    if (f.kind === 'lines') {
+      const from = sharesIn(f);
+      for (const other of fields) if (from.includes(other.key)) settle(other);
+      if (!next[f.key] || (only && ![f.key, ...from].some((key) => moved.has(key)))) return;
+      const { lines } = worked(f.columns, next[f.key] as Line[], next);
+      next[f.key] = lines as Line[];
+      moved.add(f.key);
+      return;
+    }
+    if ((f.kind !== 'number' && f.kind !== 'money') || !f.calc) return;
     const reads = readsOf(f);
     for (const other of fields) if (reads.includes(other.key)) settle(other);
     if (only && !reads.some((key) => moved.has(key))) return;

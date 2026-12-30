@@ -27,7 +27,10 @@ export function LinesTable({
   value?: Line[];
   onChange?(next: Line[]): void;
 }) {
-  const { columns } = field;
+  // Read, a column nobody filled says nothing.
+  const columns = field.columns.filter(
+    (c) => onChange || value.some((line) => line[c.key] !== undefined),
+  );
   const pulled = usePulled(columns, onChange ? value : []);
   // What a link brings is shown at once; it is written only if someone changes it.
   const { lines, totals } = worked(

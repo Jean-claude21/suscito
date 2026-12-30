@@ -1,5 +1,5 @@
 // Fields while they are written: one has no key until it is saved, so all is said by its draft.
-import type { FieldInput, FieldKind, Freeze } from '@kete/base';
+import type { Condition, FieldInput, FieldKind, Freeze } from '@kete/base';
 import { restarted } from '@kete/base/blocks';
 
 type Meta = { kept?: boolean; id: string };
@@ -63,14 +63,24 @@ function keyed(drafts: (Meta & { key: string; label: string })[]): Map<string, s
 }
 export const keysOf = (drafts: Draft[]): Map<string, string> => keyed(drafts);
 
-type Leaning = Partial<Record<'show' | 'start' | 'calc', unknown>> & { key: string };
+/** Half written, a condition asks nothing yet. */
+export const complete = (c: Pick<Condition, 'is' | 'than' | 'value'>) =>
+  ['filled', 'empty'].includes(c.is) ||
+  !!c.than ||
+  (c.value !== undefined && c.value !== '' && !(Array.isArray(c.value) && !c.value.length));
+
+type Leaning = Partial<Record<'show' | 'start' | 'calc' | 'instead', unknown>> & { key: string };
 type To = (id: string) => string | undefined;
-/** What a field says of the others, by another name. What names one that is gone is left out. */
-function said<F extends Leaning>(field: F, to: To, inLines: (id: string) => To): F {
-  const { show, start, calc, ...rest } = field as Leaning & {
+/**
+ * What a field says of the others, by another name. What names one that is gone is left out.
+ * `outer`: of a column, the fields beside its lines.
+ */
+function said<F extends Leaning>(field: F, to: To, inLines: (id: string) => To, outer = to): F {
+  const { show, start, calc, instead, ...rest } = field as Leaning & {
     show?: Extract<Draft, { kind: 'text' }>['show'];
     start?: Of<'text'>['start'];
-    calc?: Of<'number'>['calc'];
+    calc?: Of<'number'>['calc'] | { share: string; by: string };
+    instead?: string;
   };
   const next: Record<string, unknown> = { ...rest };
   const asked = show?.flatMap((c) => {
@@ -87,10 +97,22 @@ function said<F extends Leaning>(field: F, to: To, inLines: (id: string) => To):
     const sum = to(calc.sum);
     const of = inLines(calc.sum)(calc.of);
     if (sum && of) next['calc'] = { sum, of };
+  } else if (calc && 'share' in calc) {
+    const [share, by] = [outer(calc.share), to(calc.by)];
+    if (share && by) next['calc'] = { share, by };
+  } else if (calc && 'gather' in calc) {
+    // Said in the keys of other tables, that are kept already.
+    const gather = calc.gather.map((g) => ({
+      ...g,
+      where: (g.where ?? []).filter((c) => complete(c as Condition)),
+    }));
+    next['calc'] = { gather };
   } else if (calc) {
     const of = calc.of.map((p) => (typeof p === 'number' ? p : to(p)));
     if (!of.includes(undefined)) next['calc'] = { ...calc, of };
   }
+  const over = instead && to(instead);
+  if (over && next['calc']) next['instead'] = over;
   return next as F;
 }
 const bare = <D extends Meta>({ kept: _, id: __, ...rest }: D) => rest;
@@ -114,7 +136,7 @@ export function fromDrafts(drafts: Draft[]): FieldInput[] {
     return {
       ...field,
       columns: named(d.columns).map((c) =>
-        options({ ...bare(said(c, inside, none)), key: inside(c.id)! }),
+        options({ ...bare(said(c, inside, none, (id) => keys.get(id))), key: inside(c.id)! }),
       ),
     } as FieldInput;
   });

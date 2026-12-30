@@ -22,13 +22,24 @@ const renamed = (field: BlockField, to: (key: string) => string): BlockField => 
   const start = 'start' in field ? field.start : undefined;
   if (start && 'by' in start) Object.assign(f, { start: { ...start, by: to(start.by) } });
   const calc = 'calc' in field ? field.calc : undefined;
-  if (calc)
+  // What is gathered leads to the table it comes from: elsewhere, it is written by hand.
+  if (calc && 'gather' in calc) delete f['calc'];
+  else if (calc)
     Object.assign(f, {
       calc:
         'sum' in calc
           ? { ...calc, sum: to(calc.sum) }
           : { ...calc, of: calc.of.map((p) => (typeof p === 'number' ? p : to(p))) },
     });
+  if (field.kind === 'lines')
+    Object.assign(f, {
+      columns: field.columns.map((c) =>
+        'calc' in c && c.calc && 'share' in c.calc
+          ? { ...c, calc: { ...c.calc, share: to(c.calc.share) } }
+          : c,
+      ),
+    });
+  if ('instead' in field && field.instead) Object.assign(f, { instead: to(field.instead) });
   return f;
 };
 
@@ -111,7 +122,11 @@ export function detached(fields: BlockField[]): BlockField[] {
     const start = 'start' in field ? field.start : undefined;
     if (start && 'by' in start && !here.has(start.by)) delete (f as { start?: unknown }).start;
     const calc = 'calc' in field ? field.calc : undefined;
-    const reads = !calc ? [] : 'sum' in calc ? [calc.sum] : calc.of;
+    // What leads to one table says nothing of another.
+    if (calc && 'gather' in calc) delete (f as { calc?: unknown }).calc;
+    if ('instead' in field && field.instead && !here.has(field.instead))
+      delete (f as { instead?: unknown }).instead;
+    const reads = !calc || 'gather' in calc ? [] : 'sum' in calc ? [calc.sum] : calc.of;
     if (reads.some((p) => typeof p === 'string' && !here.has(p)))
       delete (f as { calc?: unknown }).calc;
     return f as BlockField;

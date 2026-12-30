@@ -1,11 +1,12 @@
 // Makes the file of an application from what a company has: only how it works, nothing of what it holds.
-import { type Field, linksIn, type Model } from '@kete/base';
+import { type Field, gathersFrom, linksIn, type Model } from '@kete/base';
 import { KeteError, type Scoped } from '@kete/core';
 import type { Page } from '@kete/views';
 import type { Attribution, HeldAttribution, Skill } from '@kete/work';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { Engine } from '../../engine.ts';
+import { papers } from '../papers/index.ts';
 import { rightsOf } from './access.ts';
 import { type AppRow, holdApp } from './pages.ts';
 import {
@@ -34,6 +35,11 @@ export type Picked = z.infer<typeof Picked>;
 const none = { icon: 'box', holder: null, pages: [], tasks: [] };
 
 const live = (m: Model) => m.fields.filter((f) => !f.archived) as Field[];
+/** The tables this one cannot do without. */
+const beside = (fields: Field[]) => [
+  ...linksIn(fields).map((l) => l.model),
+  ...gathersFrom(fields),
+];
 const modelsOf = ({ definition: { wake, result, does } }: HeldAttribution) => [
   ...(does?.kind === 'make' ? [does.model] : []),
   ...(wake.start?.on === 'record' ? [wake.start.model] : []),
@@ -125,7 +131,7 @@ export async function pack(
   }
   for (const a of held) modelsOf(a).forEach((id) => known.models.has(id) && models.add(id));
   for (const id of models)
-    for (const { model } of linksIn(live(known.models.get(id)!)))
+    for (const model of beside(live(known.models.get(id)!)))
       if (known.models.has(model)) models.add(model);
   if (!agents.size && !models.size) throw new KeteError('app_empty', 400);
 
@@ -161,6 +167,9 @@ export async function pack(
     tasks: from.tasks
       .filter((task) => models.has(task.model))
       .map((task) => ({ ...task, agent: agents.has(task.agent ?? '') ? task.agent : null })),
+    papers: Object.entries(await papers(tx)).flatMap(([model, paper]) =>
+      models.has(model) ? [{ model, paper }] : [],
+    ),
     rights: await rightsOf(tx, { models, teams, agents }),
     models: [...models].map((id) => {
       const m = known.models.get(id)!;
@@ -174,7 +183,7 @@ export async function pack(
         id,
         name,
         description,
-        fields: fields.map((f) => travelling(f, fields)),
+        fields: fields.map((f) => travelling(f, fields, fieldsOf)),
         ...(rules.length && { rules }),
         ...(freeze && { freeze }),
       };

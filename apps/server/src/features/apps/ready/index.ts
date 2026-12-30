@@ -7,6 +7,7 @@ import { firstLoop } from './first-loop.ts';
 import { hiring } from './hiring.ts';
 import { meetings } from './meetings.ts';
 import { projects } from './projects.ts';
+import { sales } from './sales.ts';
 import { spending } from './spending.ts';
 
 type Locale = 'fr' | 'en';
@@ -14,6 +15,7 @@ type Locale = 'fr' | 'en';
 const READY = {
   'first-loop': firstLoop,
   projects,
+  sales,
   'content-team': contentTeam,
   meetings,
   spending,

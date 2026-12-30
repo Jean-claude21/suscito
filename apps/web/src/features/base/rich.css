@@ -155,6 +155,8 @@
   border-bottom: 1px solid var(--b1);
   text-align: left;
   vertical-align: top;
+  /* A narrow column is as wide as its longest word. */
+  overflow-wrap: break-word;
 }
 .lns th {
   color: var(--t2);
@@ -354,4 +356,28 @@ form .lns td {
 .cmg i .ic {
   margin-right: 5px;
   vertical-align: -2px;
+}
+
+/* What a field gathers from other records: one block for each table. */
+.gths {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  min-width: 0;
+}
+.gth {
+  width: 100%;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--b1);
+  border-radius: 4px;
+}
+.gth .opnds > span {
+  width: 100%;
+  justify-content: space-between;
+}
+.gth-f a {
+  margin: 0;
 }

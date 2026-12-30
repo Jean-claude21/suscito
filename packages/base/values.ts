@@ -188,10 +188,15 @@ export function readLines(columns: Column[], raw: unknown): { lines?: Line[]; wr
   }
   if (lines.length > LINES) return { wrong: `${LINES} lines at most` };
   const done = worked(columns, lines).lines as Line[];
+  // A share, and what is worked out from one, hangs on what stands beside: only the record knows it.
+  const beside = new Set<string>();
+  for (const c of columns)
+    if ('calc' in c && c.calc)
+      if ('share' in c.calc || c.calc.of.some((k) => beside.has(String(k)))) beside.add(c.key);
   // What is calculated may come back as it was read, never otherwise.
   for (const [i, line] of done.entries())
     for (const c of columns) {
-      const said = 'calc' in c && c.calc ? given[i]![c.key] : undefined;
+      const said = 'calc' in c && c.calc && !beside.has(c.key) ? given[i]![c.key] : undefined;
       if (said === undefined || said === null) continue;
       if (!isDeepStrictEqual(readValue(asField(c), said), line[c.key]))
         return { wrong: `line ${i + 1}, ${c.key}: ${ALONE}` };

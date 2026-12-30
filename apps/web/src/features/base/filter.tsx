@@ -41,7 +41,9 @@ export const how = (field: Field, is: Is) => {
   return t(has(own) ? own : `is_${is}`);
 };
 /** `impersonal`: nobody in particular asks, so « me » means nobody. */
-export const begin = (field: Field, impersonal = false): Condition => {
+export const begin = (field: Field, impersonal = false, lasting = false): Condition => {
+  // « This week » is another one every week.
+  if (lasting && field.kind === 'date') return { field: field.key, is: 'filled' };
   const is = MEANS[field.kind][0]!;
   const value = {
     date: 'week',
@@ -53,11 +55,7 @@ export const begin = (field: Field, impersonal = false): Condition => {
   }[field.kind as string];
   return { field: field.key, is, ...(value === undefined ? {} : { value }) };
 };
-/** Half written, it asks nothing yet. */
-export const complete = (c: Condition) =>
-  ['filled', 'empty'].includes(c.is) ||
-  !!c.than ||
-  (c.value !== undefined && c.value !== '' && !(Array.isArray(c.value) && !c.value.length));
+export { complete } from './drafts.ts';
 
 /** Conditions, all of which hold. `pairs`: a field may be compared to another one of its kind. */
 export function Filter({
@@ -66,6 +64,7 @@ export function Filter({
   most = 20,
   impersonal = false,
   pairs = false,
+  lasting = false,
   name,
   onChange,
 }: {
@@ -74,6 +73,8 @@ export function Filter({
   most?: number;
   impersonal?: boolean;
   pairs?: boolean;
+  /** Said once and for all: only days that stay the same. */
+  lasting?: boolean;
   /** What they are for. By default, to filter. */
   name?: string;
   onChange(next: Condition[]): void;
@@ -101,6 +102,7 @@ export function Filter({
                   begin(
                     fields.find((f) => f.key === e.target.value)!,
                     impersonal,
+                    lasting,
                   ),
                 )
               }
@@ -119,7 +121,7 @@ export function Filter({
                 onChange={(e) => {
                   const is = e.target.value as Is;
                   const bare = is === 'filled' || is === 'empty';
-                  const was = c.value ?? begin(field, impersonal).value;
+                  const was = c.value ?? begin(field, impersonal, lasting).value;
                   set(i, {
                     field: c.field,
                     is,
@@ -170,6 +172,7 @@ export function Filter({
               <What
                 field={field}
                 impersonal={impersonal}
+                lasting={lasting}
                 value={c.value}
                 onChange={(value) =>
                   set(i, { ...c, value, ...(Array.isArray(value) ? { is: 'any' } : {}) })
@@ -193,6 +196,7 @@ export function Filter({
             begin(
               fields.find((f) => MEANS[f.kind].length > 1 && f.key !== 'title') ?? fields[0]!,
               impersonal,
+              lasting,
             ),
           ])
         }
@@ -206,11 +210,13 @@ export function Filter({
 function What({
   field,
   impersonal,
+  lasting,
   value,
   onChange,
 }: {
   field: Field;
   impersonal: boolean;
+  lasting: boolean;
   value: Condition['value'];
   onChange(value: NonNullable<Condition['value']> | undefined): void;
 }) {
@@ -267,20 +273,22 @@ function What({
       const own = !exact && !DAYS.some(([d]) => d === text);
       return (
         <>
-          <select
-            className="inp"
-            aria-label={name}
-            value={exact ? '' : text}
-            onChange={(e) => onChange(e.target.value || new Date().toLocaleDateString('sv'))}
-          >
-            {DAYS.map(([d, label]) => (
-              <option key={d} value={d}>
-                {t(label)}
-              </option>
-            ))}
-            {own && <option value={text}>{text}</option>}
-            <option value="">{t('day_exact')}</option>
-          </select>
+          {!lasting && (
+            <select
+              className="inp"
+              aria-label={name}
+              value={exact ? '' : text}
+              onChange={(e) => onChange(e.target.value || new Date().toLocaleDateString('sv'))}
+            >
+              {DAYS.map(([d, label]) => (
+                <option key={d} value={d}>
+                  {t(label)}
+                </option>
+              ))}
+              {own && <option value={text}>{text}</option>}
+              <option value="">{t('day_exact')}</option>
+            </select>
+          )}
           {exact && (
             <input
               className="inp"

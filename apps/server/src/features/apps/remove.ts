@@ -124,25 +124,34 @@ export async function removeApp(
   const boards = await views.boards(tx);
   const shown = await views.list(tx, all);
   const still = await work.attributions(tx);
-  await each(
-    'model',
-    named(await base.models(tx, all), (m) => [m.id, m.name]),
-    async (id) => {
-      const used = still.some(({ definition: { wake, result } }) =>
-        [
-          wake.start?.on === 'record' ? wake.start.model : null,
-          ...result.fields.map((f) => (f.kind === 'link' ? f.model : null)),
-        ].includes(id),
-      );
-      if (used) throw new KeteError('model_awaited', 409);
-      await base.write(tx, all, {
-        actor: { kind: 'person', id: by },
-        via: 'app',
-        reason: app,
-        ops: [{ kind: 'model.delete', model: id }],
-      });
-    },
+  const tables = named(await base.models(tx, all), (m) => [m.id, m.name]);
+  const awaited = (id: string) =>
+    still.some(({ definition: { wake, result } }) =>
+      [
+        wake.start?.on === 'record' ? wake.start.model : null,
+        ...result.fields.map((f) => (f.kind === 'link' ? f.model : null)),
+      ].includes(id),
+    );
+  const drop = (ids: string[]) =>
+    base.write(tx, all, {
+      actor: { kind: 'person', id: by },
+      via: 'app',
+      reason: app,
+      ops: ids.map((model) => ({ kind: 'model.delete' as const, model })),
+    });
+  // Together first: those that lead to one another cannot go one by one.
+  const own = made.flatMap((m) =>
+    m.kind === 'model' && tables.has(m.id) && !awaited(m.id) ? [m.id] : [],
   );
+  if (own.length > 1 && !(await attempt(tx, () => drop(own))))
+    for (const id of own) {
+      result.gone.push({ kind: 'model', name: tables.get(id)! });
+      tables.delete(id);
+    }
+  await each('model', tables, async (id) => {
+    if (awaited(id)) throw new KeteError('model_awaited', 409);
+    await drop([id]);
+  });
   // What shows a model that stays stays with it.
   const models = new Set((await base.models(tx, all)).map((m) => m.id));
   const modelOf = new Map(shown.map((v) => [v.id, v.view.model]));

@@ -99,7 +99,7 @@ export function RecordForm({
         onSuccess: (change) => {
           onClose();
           tell(t('saved'));
-          onDone?.(change.effects[0]!.id);
+          onDone?.(record?.id ?? change.effects[0]!.id);
         },
       },
     );

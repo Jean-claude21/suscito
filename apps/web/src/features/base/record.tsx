@@ -29,6 +29,7 @@ import { Closed } from '../rights/index.ts';
 import { live } from './live.ts';
 import { Joined, LinkedRecords } from './around-record.tsx';
 import { sectioned } from './drafts.ts';
+import { GatheredFrom } from './gathered-from.tsx';
 import { NextSteps } from './next-steps.tsx';
 import { RecordForm } from './record-form.tsx';
 
@@ -63,6 +64,7 @@ export function RecordValues({
         <dt>{f.label}</dt>
         <dd>
           <Shown field={f} value={value} />
+          {!brief && <GatheredFrom field={f} />}
           {source && value !== undefined && (!brief || source.how !== 'said' || source.excerpt) && (
             <span className={`src h-${source.how}`} title={source.excerpt}>
               {t(`source_${source.how}`)}

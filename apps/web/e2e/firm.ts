@@ -9,6 +9,13 @@ import { DESK, type Person, PHONE, type Stage } from './stage.ts';
 export async function firm(s: Stage, owner: Person, ready: string[], name = 'Maison Colibri') {
   const c = await s.company(owner, name);
   await s.world.machine(owner);
+  // Before there is anything else: the agent of the trials writes in the first table it finds.
+  await owner.post(`${c.api}/messages`, {
+    from: 'Awa Mensah <awa@example.com>',
+    subject: 'Deux jours de plus ?',
+    text: 'Bonjour, pouvons-nous garder la salle deux jours de plus ?',
+  });
+  await until(async () => (await owner.get(`${c.api}/requests`)).body.length);
   const apps: Record<string, string> = {};
   for (const key of ready) {
     const { body: file } = await owner.get(`${c.api}/apps/ready/${key}`);
@@ -16,12 +23,6 @@ export async function firm(s: Stage, owner: Person, ready: string[], name = 'Mai
     expect(status, JSON.stringify(body)).toBe(201);
     apps[key] = body.id;
   }
-  await owner.post(`${c.api}/messages`, {
-    from: 'Awa Mensah <awa@example.com>',
-    subject: 'Deux jours de plus ?',
-    text: 'Bonjour, pouvons-nous garder la salle deux jours de plus ?',
-  });
-  await until(async () => (await owner.get(`${c.api}/requests`)).body.length);
   const models = (await owner.get(`${c.api}/models`)).body as { id: string; name: string }[];
   const model = (called: string) => models.find((m) => m.name === called)!.id;
   const write = async (called: string, all: object[]) => {

@@ -3,6 +3,14 @@ import { Button, Field, IconButton } from '@kete/ui';
 import { t } from '../../i18n/index.ts';
 import { useModels } from '../../shared/api.ts';
 import type { ColumnDraft, Draft } from './drafts.ts';
+import {
+  Among,
+  beginGather,
+  type Counting,
+  GatherPick,
+  type Gathering,
+  useSources,
+} from './gather-pick.tsx';
 import { currencies, takes } from './kinds.ts';
 
 export function CurrencyPick({
@@ -29,19 +37,30 @@ type Counted = { id: string; label: string };
 const DOES = ['multiply', 'add', 'subtract'] as const;
 type Operation = { do: (typeof DOES)[number]; of: (string | number)[] };
 type Sum = { sum: string; of: string };
+type Share = { share: string; by: string };
+type Any = Operation | Sum | Gathering | Share;
+const NONE: Counted[] = [];
 
-/** How a number is worked out: from others of the record, or from a column of its lines. */
+/** How a number is worked out: from others beside it, from a column of lines, or from other records. */
 export function CalcPick({
   calc,
   among,
   lines = [],
+  here,
+  counting,
+  wholes = NONE,
   onChange,
 }: {
-  calc: Operation | Sum | undefined;
+  calc: Any | undefined;
   /** What it may read. */
   among: Counted[];
   lines?: Extract<Draft, { kind: 'lines' }>[];
-  onChange(next: Operation | Sum | undefined): void;
+  /** Of a field: the table it is in, once that is kept. Others may lead to it. */
+  here?: string | undefined;
+  counting: Counting;
+  /** Of a column: the amounts beside the lines, that it may take a part of. */
+  wholes?: Counted[];
+  onChange(next: Any | undefined): void;
 }) {
   const sums = lines.flatMap((l) =>
     l.columns
@@ -53,15 +72,19 @@ export function CalcPick({
         name: `${l.label} · ${c.label}`,
       })),
   );
+  const sources = useSources(here, counting);
   const summed = calc && 'sum' in calc ? calc : undefined;
-  const op = calc && !('sum' in calc) ? calc : undefined;
-  const how = summed ? 'sum' : (op?.do ?? '');
+  const op = calc && 'do' in calc ? calc : undefined;
+  const brought = calc && 'gather' in calc ? calc : undefined;
+  const part = calc && 'share' in calc ? calc : undefined;
+  const how = summed ? 'sum' : brought ? 'gather' : part ? 'share' : (op?.do ?? '');
   const set = (i: number, part: string | number | undefined) =>
     onChange({
       ...op!,
       of: part === undefined ? op!.of.filter((_, n) => n !== i) : op!.of.with(i, part),
     });
-  if (!among.length && !sums.length && !calc) return <p className="tx">{t('calc_nothing')}</p>;
+  if (!among.length && !sums.length && !sources.length && !calc)
+    return <p className="tx">{t('calc_nothing')}</p>;
   return (
     <div className="calc" role="group" aria-label={t('calc')}>
       <Field label={t('calc')}>
@@ -72,6 +95,8 @@ export function CalcPick({
             const next = e.target.value;
             if (!next) return onChange(undefined);
             if (next === 'sum') return onChange({ sum: sums[0]!.sum, of: sums[0]!.of });
+            if (next === 'gather') return onChange({ gather: [beginGather(sources[0]!)] });
+            if (next === 'share') return onChange({ share: wholes[0]!.id, by: among[0]!.id });
             const first = among.slice(0, 2).map((a) => a.id);
             onChange({ do: next as Operation['do'], of: op?.of ?? first });
           }}
@@ -84,6 +109,10 @@ export function CalcPick({
               </option>
             ))}
           {(sums.length > 0 || summed) && <option value="sum">{t('calc_sum')}</option>}
+          {((wholes.length > 0 && among.length > 0) || part) && (
+            <option value="share">{t('calc_share')}</option>
+          )}
+          {(sources.length > 0 || brought) && <option value="gather">{t('calc_gather')}</option>}
         </select>
       </Field>
       {summed && (
@@ -103,6 +132,31 @@ export function CalcPick({
             ))}
           </select>
         </Field>
+      )}
+      {brought && (
+        <GatherPick
+          gather={brought.gather}
+          sources={sources}
+          counting={counting}
+          onChange={(gather) => onChange({ gather })}
+        />
+      )}
+      {part && (
+        <>
+          <Among
+            label={t('share_of')}
+            all={wholes}
+            value={part.share}
+            onChange={(share) => onChange({ ...part, share })}
+          />
+          <Among
+            label={t('share_by')}
+            help={t('share_tip')}
+            all={among}
+            value={part.by}
+            onChange={(by) => onChange({ ...part, by })}
+          />
+        </>
       )}
       {op && (
         <div className="opnds">

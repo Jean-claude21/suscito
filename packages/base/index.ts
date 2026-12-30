@@ -23,6 +23,7 @@ export { asJsonSchema } from './describe.ts';
 export { type Block, type BlockField, placeBlock, READY_BLOCKS, restarted } from './blocks.ts';
 export type { BlockInput } from './own-blocks.ts';
 export { derived, isFrozen, isShown } from './form.ts';
+export { gatherOf, gathersFrom } from './gather.ts';
 export { mayHold } from './shape.ts';
 export { Freeze } from './freeze.ts';
 export type { Linked } from './linked.ts';
@@ -47,6 +48,7 @@ export {
   Fields,
   isDerived,
   linksIn,
+  type Gather,
   ModelFields,
   type Start,
   type StoredField,
