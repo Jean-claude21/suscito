@@ -50,7 +50,7 @@ export function Message({ said, more, names }: { said: Said; more: boolean; name
   );
 }
 
-export function Doing({ face, text, before = [], since, said, onStop }: Working) {
+export function Doing({ face, text, before = [], since, said, onStop, action }: Working) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (!since) return;
@@ -71,6 +71,7 @@ export function Doing({ face, text, before = [], since, said, onStop }: Working)
           {/* Said once each time it changes; the time that passes is for the eyes. */}
           <span role="status">{text}</span>
           {since && <time aria-hidden="true">{lasted((now - Date.parse(since)) / 1000)}</time>}
+          {action}
           {onStop && <Button onClick={onStop}>{t('stop')}</Button>}
         </p>
         {before.length > 0 && (

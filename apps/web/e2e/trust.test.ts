@@ -143,6 +143,12 @@ test('corrected twice, it asks again by itself, and the history says so', async 
   await page.getByText('0 travail regardé sur 10.').waitFor();
   await page.goto(`${s.world.url}${c.at}/history`);
   await page.getByText(/demande de nouveau pour/).waitFor();
-  await page.getByText(/laisse faire/).waitFor();
+  // How many works it took is drawn: the older line may be a page further.
+  const given = page.getByText(/laisse faire/);
+  const older = page.getByRole('button', { name: 'Voir plus ancien' });
+  while (!(await given.count())) {
+    await given.or(older).first().waitFor();
+    if (await older.isEnabled().catch(() => false)) await older.click();
+  }
   await shot(page, 'history');
 }, 60_000);

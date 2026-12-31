@@ -98,3 +98,19 @@ test('an objective says what the agents did, and that it is not for it alone', a
   await page.getByText(/pas pour ce seul objectif/).waitFor();
   await shot(page, 'goal');
 });
+
+test('at the limit, a matter that waits is not said to be in hand', async () => {
+  const caps = [{ agent: null, works: 1 }];
+  expect((await ada.put(`${c.api}/caps`, { zone: 'Europe/Paris', caps })).status).toBe(200);
+  // One of them opens on her page; the other is told beside it.
+  await say('Un pont');
+  await say('Une passerelle');
+  await page.goto(`${s.world.url}${c.at}/agents/${nora}?beside=about`);
+  await page.getByText('Attend : plafond du mois atteint').first().waitFor();
+  expect(await page.getByText('Au travail').count()).toBe(0);
+});
+
+test('an address cut short opens the first page of the administration', async () => {
+  await page.goto(`${s.world.url}${c.at}/administration?show=age`);
+  await page.getByText(ada.email).first().waitFor();
+});

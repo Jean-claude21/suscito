@@ -64,6 +64,7 @@ export function createReading({
          (select count(*)::int from requests q where q.case_id = cases.id and q.state = 'open') as waiting,
          (select count(*)::int from runs r where r.case_id = cases.id and r.state in ('ready', 'running') and r.learns is null
            and (r.back is null or r.not_before is null or r.not_before <= now())) as working,
+         exists (select 1 from runs r where r.case_id = cases.id and r.state = 'running' and r.learns is null) as running,
          (select min(r.not_before) from runs r where r.case_id = cases.id and r.state = 'ready'
            and r.back is not null and r.not_before > now()) as back,
          (select count(*)::int from messages m join talk_members t on t.case_id = m.case_id

@@ -11,6 +11,7 @@ import {
 import { type Actor, KeteError, type Scoped } from '@kete/core';
 import { looked } from './briefings.ts';
 import { followedNone } from './first-skill.ts';
+import { joined } from './joined.ts';
 import type { Piece } from '@kete/pieces';
 import type { z } from 'zod';
 import { most, rightOf, wakeKey } from './domain.ts';
@@ -163,7 +164,9 @@ export function createPasses({
     const { run, attribution } = now;
     if (!attribution) throw new KeteError('no_result_expected', 409);
     const { result } = attribution;
-    const problems = await problemsOf(tx, now, result.fields, raw);
+    // A trial writes nothing for good: there is nothing to join.
+    const given = now.case.kind === 'trial' ? raw : await joined(tx, run.id, result.fields, raw);
+    const problems = await problemsOf(tx, now, result.fields, given);
     if ('problems' in problems) {
       const { rows } = await tx.query<Run>(
         `update runs set refusals = refusals + 1 where id = $1 returning ${RUN}`,

@@ -68,6 +68,8 @@ export interface Working {
   said?: string | undefined;
   /** Makes it stop. Without it, one waits for the end. */
   onStop?: (() => void) | undefined;
+  /** What the reader can do about it: a link, a button. */
+  action?: ReactNode;
 }
 
 /** Said within this time by the same person, messages stand together. */

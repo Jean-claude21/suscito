@@ -7,4 +7,4 @@
 - [x] T005 · Ce que les agents ont fait, à côté d'un objectif
 - [x] T006 · Essais du moteur, du serveur et des écrans
 - [x] T007 · Une correction dans des lignes dit lesquelles, sans les montants recalculés
-- [ ] T008 · Preuve en ligne
+- [x] T008 · Preuve en ligne : une entreprise d'essai, un vrai agent, le 31 décembre 2026

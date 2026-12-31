@@ -5,4 +5,4 @@
 - [x] T003 · Un travail relu dans chaque modèle
 - [x] T004 · La page « Comment ça marche » et les premières choses à faire
 - [x] T005 · Essais du moteur, du serveur et des écrans
-- [ ] T006 · Preuve en ligne
+- [x] T006 · Preuve en ligne : une entreprise d'essai, un vrai agent, le 31 décembre 2026

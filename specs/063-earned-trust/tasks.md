@@ -6,4 +6,4 @@
 - [x] T004 · Redemander de soi-même, prévenir, l'écrire dans l'historique
 - [x] T005 · Écrans, en français et en anglais, au clavier et sur un téléphone
 - [x] T006 · Essais du moteur, du serveur et des écrans
-- [ ] T007 · Preuve en ligne avec l'entreprise de démonstration
+- [x] T007 · Preuve en ligne : une entreprise d'essai, un vrai agent, le 31 décembre 2026
