@@ -20,6 +20,7 @@ import {
 import { nameOf, note } from '../history/index.ts';
 import { forgetRights, setRight } from '../rights/index.ts';
 import { mayShapeSkill } from '../skills/index.ts';
+import { decidedTrust } from '../trust/index.ts';
 
 /** Agents and attributions, cases and talks, and what is asked to people. */
 export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
@@ -333,7 +334,9 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
     // It was put to someone: they answer, or who manages the company.
     if (asked.person !== c.get('account').id && c.get('role') !== 'admin')
       throw new KeteError('not_yours', 403);
-    if (asked.kind === 'access' && !allowed(c, 'manage')) throw new KeteError('not_allowed', 403);
+    const goesAlone = asked.kind === 'trust' && what === 'accept';
+    if ((asked.kind === 'access' || goesAlone) && !allowed(c, 'manage'))
+      throw new KeteError('not_allowed', 403);
     // What every agent will follow is for who manages the company.
     if (
       asked.kind === 'lesson' &&
@@ -366,6 +369,10 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
         afterCommit(tx, () => {
           for (const moved of ['skills', 'history']) hub.tell(`company:${c.get('company')}`, moved);
         });
+      }
+      if (goesAlone) {
+        await decidedTrust(tx, me(c), String(asked.body.attribution));
+        afterCommit(tx, () => changed(c));
       }
       if (asked.kind !== 'access') return;
       const yes = what === 'accept';

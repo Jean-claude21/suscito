@@ -92,6 +92,7 @@ export {
 export { ownAccess, type Touched } from './reach.ts';
 export type { Correction } from './corrections.ts';
 export type { Reliability, SkillChange, SkillRecord } from './learning.ts';
+export type { Opens, Trust } from './trust.ts';
 export type { SkillVersion } from './skill-versions.ts';
 export type { ChangeTried, Compared } from './change-trials.ts';
 export type { Lesson } from './lessons.ts';

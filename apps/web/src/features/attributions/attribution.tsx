@@ -36,6 +36,7 @@ import { t } from '../../i18n/index.ts';
 import { AUTO, Face, type Team, useTeam } from '../../shared/team.tsx';
 import { type Draft, FieldsEditor, fromDrafts, newDraft, slug, toDrafts } from '../base/index.ts';
 import { RightsList } from '../agents/index.ts';
+import { TrustBox } from '../trust/index.ts';
 
 export function Attribution() {
   const { attribution: id } = useParams({ strict: false }) as { attribution: string };
@@ -135,7 +136,7 @@ function Form({
 
   const save = useDo<object, AttributionJ>(
     (path, input) => call('POST', `${path}/attributions`, input),
-    { then: ['work'], quiet: true },
+    { then: ['work', 'trust'], quiet: true },
   );
   const gone = useDo<void>((path) => call('DELETE', `${path}/attributions/${found!.id}`), {
     then: ['work'],
@@ -355,6 +356,7 @@ function Form({
                     />
                     {t('review_result')}
                   </label>
+                  {found && holder === d!.holder.id && <TrustBox attribution={found.id} />}
                 </div>
               )}
               <label className="yes">

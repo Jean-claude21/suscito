@@ -23,10 +23,10 @@ const MOVES: Record<string, string[]> = {
     'skill-change',
   ],
   mail: ['mail'],
-  work: ['mail', 'work', 'menu', 'apps', 'app', 'goals'],
+  work: ['trust', 'mail', 'work', 'menu', 'apps', 'app', 'goals'],
   goals: ['goals'],
   menu: ['menu', 'apps', 'app', 'form'],
-  request: ['absence', 'history', 'requests', 'request', 'cases', 'case', 'skills'],
+  request: ['trust', 'absence', 'history', 'requests', 'request', 'cases', 'case', 'skills'],
   // One read a conversation, here or on another screen.
   read: ['cases'],
   files: ['files'],

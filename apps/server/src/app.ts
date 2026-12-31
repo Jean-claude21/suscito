@@ -24,6 +24,7 @@ import { doorRoutes, messageRoutes } from './features/messages/index.ts';
 import { briefingRoutes } from './features/briefings/index.ts';
 import { talkRoutes } from './features/talks/index.ts';
 import { type FetchSkill, skillRoutes } from './features/skills/index.ts';
+import { trustRoutes } from './features/trust/index.ts';
 import { draftRoutes } from './features/drafts/index.ts';
 import { betRoutes, goalRoutes, reviewRoutes } from './features/goals/index.ts';
 import { workRoutes } from './features/work/index.ts';
@@ -171,6 +172,7 @@ export function createApp(options: AppOptions) {
   betRoutes(co, options);
   reviewRoutes(co, options);
   skillRoutes(co, options);
+  trustRoutes(co, options);
   draftRoutes(co, options);
   talkRoutes(co, options);
   callRoutes(co, options);

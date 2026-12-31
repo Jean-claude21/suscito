@@ -9,6 +9,7 @@ import { read } from './read.ts';
 import type { Requests } from './requests.ts';
 import { Edit, edited, outdated } from './skill-versions.ts';
 import { saveSkill, skill, type Skill } from './skills.ts';
+import { CORRECTED, SEEN } from './went.ts';
 
 /** They may still be correcting: all of it is looked at once. */
 const WAIT_MINUTES = 3;
@@ -57,13 +58,7 @@ export interface SkillRecord {
 }
 
 /** The works that followed a skill, and what became of them. Trials are none. */
-const WORKS = `select u.skill_id, u.version, u.run_id, u.at,
-    exists (select 1 from corrections c where c.run_id = u.run_id) as corrected,
-    exists (select 1 from corrections c where c.run_id = u.run_id)
-      or exists (select 1 from run_records w where w.run_id = u.run_id and w.seen_at is not null)
-      or exists (select 1 from requests q where q.run_id = u.run_id and q.state = 'answered'
-        and q.kind in ('action', 'result', 'change') and q.answer ->> 'do' in ('accept', 'refuse'))
-      as seen
+const WORKS = `select u.skill_id, u.version, u.run_id, u.at, ${CORRECTED} as corrected, ${SEEN} as seen
   from skill_uses u join runs r on r.id = u.run_id join cases k on k.id = r.case_id
   where k.kind <> 'trial'`;
 

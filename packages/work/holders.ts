@@ -1,5 +1,6 @@
 // Who answers for what: agents and attributions.
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { KeteError, type Scoped } from '@kete/core';
 import type { z } from 'zod';
 import { createDoing } from './doing.ts';
@@ -148,6 +149,9 @@ export function createHolders(kit: Kit) {
        values ($1, $2, kete_space(), $3)`,
       [id, version, json(definition)],
     );
+    // Another work, or another agent: what was seen of the one before says nothing of it.
+    const work = ({ purpose, holder, result }: Attribution) => [purpose, holder, result];
+    if (was && !isDeepStrictEqual(work(was.definition), work(definition))) await startOver(tx, id);
     const at = await setAlarm(tx, id, enabled && start?.on === 'time' ? start : null);
     if (at) await signal(tx, { kind: 'due', at });
     return { id, version, enabled, definition, team, role };
@@ -181,6 +185,22 @@ export function createHolders(kit: Kit) {
       throw new KeteError('role_held_by_other', 409);
     return { team: team.id, role };
   }
+  /** A person is asked again each time, and what was proposed about it no longer holds. */
+  async function startOver(tx: Scoped, id: string): Promise<void> {
+    await tx.query(
+      `insert into trusts (space_id, attribution_id, agent_id)
+       select kete_space(), $1, a.id from agents a join attribution_versions v on v.attribution_id = $1
+         where v.definition #>> '{holder,id}' = a.id::text order by v.version desc limit 1
+       on conflict (attribution_id) do update set agent_id = excluded.agent_id, state = 'asks',
+         opens = '{}', since = now(), actor = null`,
+      [id],
+    );
+    await tx.query(
+      `update requests set state = 'withdrawn'
+       where state = 'open' and kind = 'trust' and body ->> 'attribution' = $1`,
+      [id],
+    );
+  }
   async function removeAttribution(tx: Scoped, id: string): Promise<void> {
     const gone = await tx.query(
       'update attributions set deleted_at = now() where id = $1 and deleted_at is null',
@@ -188,6 +208,7 @@ export function createHolders(kit: Kit) {
     );
     if (!gone.rowCount) throw new KeteError('attribution_unknown', 404);
     await setAlarm(tx, id, null);
+    await startOver(tx, id);
   }
   async function definitionOf(tx: Scoped, id: string, version: number): Promise<Attribution> {
     const { rows } = await tx.query<{ definition: Attribution }>(

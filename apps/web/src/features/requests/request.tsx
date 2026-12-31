@@ -5,6 +5,7 @@ import { actionName, Face, useTeam } from '../../shared/team.tsx';
 import { AccessAsked, accessTitle } from '../rights/index.ts';
 import { LessonAsked, lessonTitle } from '../memory/index.ts';
 import { SkillChangeAsked, SkillChangeContent, skillChangeTitle } from '../skills/index.ts';
+import { TrustAsked, TrustContent, trustTitle } from '../trust/index.ts';
 import type { Body, Kept } from './body.ts';
 import { Content } from './content.tsx';
 import { Decide } from './decide.tsx';
@@ -32,6 +33,8 @@ export function requestTitle(ask: AskJ): string {
       return lessonTitle(ask);
     case 'skill':
       return skillChangeTitle(ask);
+    case 'trust':
+      return trustTitle(ask);
     case 'access':
       return accessTitle(ask);
     case 'trouble':
@@ -103,13 +106,21 @@ export function RequestCard({
                   <Decider by={ask.answeredBy.id} standsFor={ask.standsFor} /> {t('decided')}
                 </p>
               )}
-              {ask.kind === 'skill' ? <SkillChangeContent ask={ask} /> : <Answered ask={ask} />}
+              {ask.kind === 'skill' ? (
+                <SkillChangeContent ask={ask} />
+              ) : ask.kind === 'trust' ? (
+                <TrustContent ask={ask} />
+              ) : (
+                <Answered ask={ask} />
+              )}
             </>
           ) : may ? (
             ask.kind === 'lesson' ? (
               <LessonAsked key={ask.id} ask={ask} />
             ) : ask.kind === 'skill' ? (
               <SkillChangeAsked key={ask.id} ask={ask} />
+            ) : ask.kind === 'trust' ? (
+              <TrustAsked key={ask.id} ask={ask} />
             ) : ask.kind === 'access' ? (
               <AccessAsked key={ask.id} ask={ask} />
             ) : (

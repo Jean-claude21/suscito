@@ -29,6 +29,8 @@ export interface Body {
   just?: string;
   /** Theirs alone to decide: it is done in their name. */
   only?: boolean;
+  /** No longer asked for: this one is shown, to check. */
+  shown?: boolean;
   /** It takes the place of a version that was sent back. */
   before?: {
     id: string;
