@@ -1,4 +1,3 @@
- 
 import { testDatabaseUrl } from '@kete/testing';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { createWorld, type Person, until, type World } from './world.ts';
