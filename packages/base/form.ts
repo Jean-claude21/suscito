@@ -87,6 +87,11 @@ function result(field: Field & { kind: 'number' | 'money' }, fields: Field[], va
   return worked([{ key: 'x', kind: field.kind, currency, calc: { do: calc.do, of } }], [line])
     .lines[0]!['x'];
 }
+/** A number that is worked out stays within what its field allows: what is missing is never less than none. */
+function held(field: Field & { kind: 'number' | 'money' }, value: unknown) {
+  if (field.kind !== 'number' || typeof value !== 'number' || 'gather' in field.calc!) return value;
+  return Math.min(Math.max(value, field.min ?? value), field.max ?? Infinity);
+}
 const cut = (lines: Line[], key: string): Row[] => lines.map((l) => ({ x: l[key] }));
 
 /**
@@ -126,7 +131,7 @@ export function derived(given: StoredField[], values: Values, only?: ReadonlySet
     const reads = readsOf(f);
     for (const other of fields) if (reads.includes(other.key)) settle(other);
     if (only && !reads.some((key) => moved.has(key))) return;
-    const value = result(f, fields, next);
+    const value = held(f, result(f, fields, next));
     if (value === undefined) delete next[f.key];
     else next[f.key] = value as Value;
     moved.add(f.key);

@@ -116,6 +116,7 @@ export function NewTalk() {
   if (!others.length)
     return (
       <div className="cm">
+        <h1 className="sr">{t('new_talk')}</h1>
         <Empty>
           <p>{t('no_agent_yet')}</p>
           {mayManage && (
@@ -133,6 +134,7 @@ export function NewTalk() {
   const several = them.length > 1;
   return (
     <div className="cm">
+      <h1 className="sr">{t('new_talk')}</h1>
       <NewRoom
         to={
           them.length

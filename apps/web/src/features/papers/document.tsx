@@ -50,7 +50,7 @@ export function Document() {
         )}
       </PageHead>
       <div className="paper2">
-        <div className="paper2-p">
+        <div className="paper2-p" role="region" tabIndex={0} aria-label={t('paper_shown')}>
           <Sheets made={made} />
         </div>
         <aside aria-label={t('paper_sent')}>

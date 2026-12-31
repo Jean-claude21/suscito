@@ -323,6 +323,8 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-272 | 2026-12-31 | Un document peut rappeler ceux d'avant : la même table, le même lien, un numéro plus petit. Rien n'est recopié dans la fiche. Un montant réuni qui vaut zéro ne s'écrit pas.                                                                                        |
 | D-273 | 2026-12-31 | Une facture partie ne s'efface pas : elle est compensée par un avoir, qui a sa propre suite de numéros. L'annuler en prépare un tout seul ; il part quand une personne le décide.                                                                                   |
 | D-274 | 2026-12-31 | Une fiche numérotée citée ailleurs est dite par son numéro, puis son nom. Deux factures d'un même devis portent le même nom : seul le numéro les distingue.                                                                                                         |
+| D-275 | 2026-12-31 | Un nombre calculé reste entre le plus petit et le plus grand que son champ permet. Ce qui est réuni d'autres fiches n'est jamais borné : cela cacherait une erreur.                                                                                                 |
+| D-276 | 2026-12-31 | Un lien vers une table fermée au lecteur ne demande rien au serveur et dit « Fiche réservée ou supprimée » : ni son nom, ni laquelle des deux.                                                                                                                      |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 

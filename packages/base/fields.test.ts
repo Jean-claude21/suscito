@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyValues, asJsonSchema, exactAmount, Field, ModelFields, toCsv } from './index.ts';
+import { derived } from './form.ts';
 import { readValue } from './values.ts';
 import type { Entry } from './index.ts';
 
@@ -86,5 +87,29 @@ describe('csv', () => {
     const lines = csv.slice(1).split('\r\n');
     expect(lines[1]).toBe(`"'=HYPERLINK(""x"")",+33 6 12 34 56 78,-5.00`);
     expect(lines[2]).toBe(`'-2+cmd|x,'@SUM(A1),`);
+  });
+});
+
+describe('a number that is worked out', () => {
+  const left = (more: object) =>
+    ModelFields.parse([
+      { key: 'title', label: 'Name', kind: 'text' },
+      { key: 'min', label: 'Least', kind: 'number' },
+      { key: 'free', label: 'Free', kind: 'number' },
+      {
+        key: 'missing',
+        label: 'Missing',
+        kind: 'number',
+        calc: { do: 'subtract', of: ['min', 'free'] },
+        ...more,
+      },
+    ]);
+  it.each([
+    [{ min: 0 }, 40, 0],
+    [{ min: 0 }, 5, 15],
+    [{ min: 0, max: 10 }, 5, 10],
+    [{}, 40, -20],
+  ])('stays within what its field allows: %j, %j free', (more, free, missing) => {
+    expect(derived(left(more), { min: 20, free })['missing']).toBe(missing);
   });
 });
