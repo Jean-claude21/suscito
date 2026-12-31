@@ -1,6 +1,15 @@
 // What the assistant of a person does here: what they see, and what they let it do. It never decides.
 import { type Database, inSpace, KeteError, type Scoped } from '@kete/core';
-import { calledBy, createBaseTools, type Hand, read, say, schema, type Tool } from '@kete/work';
+import {
+  calledBy,
+  createBaseTools,
+  type Hand,
+  read,
+  say,
+  schema,
+  type Tool,
+  within,
+} from '@kete/work';
 import { z } from 'zod';
 import type { Engine } from '../../engine.ts';
 import type { Companies } from '../companies/index.ts';
@@ -142,7 +151,7 @@ export function createAssistantTools(
             return {
               title: story.case.title,
               state: story.case.state,
-              facts: story.facts.map((f) => ({
+              facts: (await within(tx, who.access, story.facts)).map((f) => ({
                 name: f.name,
                 version: f.version,
                 at: f.at,

@@ -15,7 +15,7 @@ export {
 export { type Base, type BaseOptions, createBase } from './base.ts';
 export type { Preview, WriteRequest } from './trying.ts';
 export type { Change, ChangeState, Entry, Model } from './model.ts';
-export type { Group, Named, SummaryResult } from './reading.ts';
+export { type Group, type Named, readMany, type SummaryResult } from './reading.ts';
 export { everyRecord, ledTo, toCsv } from './export.ts';
 export { folded, type Lang, type Names } from './cells.ts';
 export { type Brought, Import } from './importing.ts';

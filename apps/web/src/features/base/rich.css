@@ -219,9 +219,28 @@ form .lns td {
 .onrec > .sc {
   flex: 1;
   min-width: 0;
+  container-type: inline-size;
 }
 .onrec > .pan {
   width: 380px;
+}
+/* What is beside a record comes over it rather than crushing it. */
+@media (min-width: 861px) and (max-width: 1100px) {
+  .onrec {
+    position: relative;
+  }
+  .onrec > .pan {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 5;
+    box-shadow: var(--pop);
+  }
+}
+@container (max-width: 380px) {
+  .rec > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
 }
 .onrec .pan-in:has(> .cv) {
   display: flex;

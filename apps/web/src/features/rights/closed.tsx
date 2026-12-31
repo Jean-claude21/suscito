@@ -28,7 +28,7 @@ export function Closed({ page }: { page: string }) {
       <span className="bdg">
         <Icon name="lock" size={20} />
       </span>
-      <h2>{t('page_closed', { name })}</h2>
+      <h1>{t('page_closed', { name })}</h1>
       {data.asked ? (
         <p role="status">{t('access_asked')}</p>
       ) : seeing ? null : (

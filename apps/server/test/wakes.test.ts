@@ -60,6 +60,31 @@ describe.skipIf(!url)('wakes', () => {
     expect(told.facts[0]).toMatchObject({ name: 'record_moved', actor: { id: ada.id } });
   });
 
+  test('what moved is told, but not which record to someone it is closed to', async () => {
+    const bea = await world.person('bea');
+    await world.join(home.path, ada, bea, 'member');
+    const told = await given('welcomed');
+    const close = (level: string | null) =>
+      ada.put(`${home.path}/rights`, { who: { kind: 'one', id: bea.id }, page: model, level });
+    const seen = async () => {
+      const facts = [
+        ...(await bea.get(`${home.path}/cases/${told.case.id}`)).body.facts,
+        ...(await bea.get(`${home.path}/recent`)).body,
+      ].filter((f: any) => f.name === 'record_moved');
+      expect(facts).toHaveLength(2);
+      return facts.map((f: any) => f.values);
+    };
+    for (const values of await seen()) expect(values.title).toBe('Zoe');
+    // Neither at all, nor when only their own are open to them.
+    for (const level of ['none', 'mine']) {
+      expect((await close(level)).status).toBeLessThan(300);
+      for (const values of await seen())
+        expect(values).toEqual({ closed: true, change: 'created' });
+    }
+    await close(null);
+    for (const values of await seen()) expect(values.title).toBe('Zoe');
+  });
+
   test('an hour set starts the work when it comes, with nobody asking', async () => {
     const wake = { start: { on: 'time', every: 'day', hour: 9, zone: 'Europe/Paris' } };
     const { body } = await attribution('Morning', wake, gives);

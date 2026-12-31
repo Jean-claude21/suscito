@@ -1,0 +1,7 @@
+# Tâches · 061-wide-enough
+
+- [x] T001 · Une fiche fermée n'est pas nommée dans un dossier
+- [x] T002 · Dossier, fiche, objectif et titres de page à toutes les largeurs
+- [x] T003 · Le titre d'une page fermée
+- [x] T004 · Essais du serveur
+- [x] T005 · Roadmap, décisions
