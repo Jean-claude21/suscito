@@ -188,10 +188,10 @@ Des modèles à installer et à modifier, faits de données. Jamais du code prop
 
 ## Phase 7 · Ouvrir
 
-| Spec           | Ce que cela apporte                                                                                                             | État |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| 052 real-trial | Une vraie équipe pendant deux semaines, puis les corrections                                                                    | ⏳   |
-| 053 opening    | Comptes, pages légales, français et anglais, sécurité, sauvegardes et coûts vérifiés ; la production, avec l'accord de l'auteur | ⏳   |
+| Spec                                        | Ce que cela apporte                                                                                                                           | État |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| 052 real-trial                              | Une vraie équipe pendant deux semaines, puis les corrections                                                                                  | ⏳   |
+| [053 opening](../specs/053-opening/spec.md) | Sécurité, supprimer une entreprise ou son compte, copies de nuit remises à l’essai, coûts vérifiés ; la production, avec l'accord de l'auteur | ⏳   |
 
 ## Plus tard
 

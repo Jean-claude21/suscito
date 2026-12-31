@@ -6,6 +6,7 @@ import { AwaySetting } from '../absences/index.ts';
 import { drafts } from '../../shared/keep.ts';
 import { forgetHere, Notices } from '../notices/index.ts';
 import { LegalLinks } from '../site/index.ts';
+import { LeaveForGood } from './leave.tsx';
 
 /** Leaves nothing of the person in this browser. */
 export function useSignOut() {
@@ -70,6 +71,7 @@ export function Account() {
           <h2>{t('your_data')}</h2>
           <p>{t('your_data_tip')}</p>
           <LegalLinks />
+          <LeaveForGood />
         </div>
       </div>
     </>

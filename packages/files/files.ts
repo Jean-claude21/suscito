@@ -220,6 +220,32 @@ export function createFiles({ store, room = 2 * 2 ** 30, visible = 'true' }: Fil
     return rows.length;
   }
 
-  return { add, find, get, attach, on, list, isOn, places, detach, clear, bytes, text, tidy };
+  /** Nothing of this space is kept any more. In the system scope. */
+  async function forget(tx: Scoped, space: string): Promise<void> {
+    const { rows } = await tx.query<{ id: string }>(
+      'delete from files where space_id = $1 returning id',
+      [space],
+    );
+    afterCommit(tx, () => {
+      for (const { id } of rows) void store.remove(`${space}/${id}`).catch(() => {});
+    });
+  }
+
+  return {
+    forget,
+    add,
+    find,
+    get,
+    attach,
+    on,
+    list,
+    isOn,
+    places,
+    detach,
+    clear,
+    bytes,
+    text,
+    tidy,
+  };
 }
 export type Files = ReturnType<typeof createFiles>;

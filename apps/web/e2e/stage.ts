@@ -83,6 +83,7 @@ export async function createStage(more?: Parameters<typeof createWorld>[2]) {
     const context = await browser.newContext({
       viewport: size,
       locale: lang,
+      timezoneId: 'Europe/Paris',
       hasTouch: size.width < 500,
       reducedMotion: 'reduce',
       acceptDownloads: true,

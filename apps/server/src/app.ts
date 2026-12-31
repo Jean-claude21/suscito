@@ -51,6 +51,9 @@ export interface AppOptions extends Services {
   card: object;
 }
 
+/** Asking whether it is there changes nothing either. */
+const READS = new Set(['GET', 'HEAD']);
+
 /** Puts the features together: who may enter, then what each one answers. */
 export function createApp(options: AppOptions) {
   const { db, accounts, hub, publicUrl, version, log } = options;
@@ -76,6 +79,12 @@ export function createApp(options: AppOptions) {
     c.header('x-content-type-options', 'nosniff');
     c.header('referrer-policy', 'no-referrer');
     c.header('x-frame-options', 'DENY');
+    c.header('strict-transport-security', 'max-age=31536000; includeSubDomains');
+    // A call and a dictation need the microphone. Nothing else is asked for.
+    c.header(
+      'permissions-policy',
+      'microphone=(self), camera=(), geolocation=(), payment=(), usb=()',
+    );
   });
 
   app.get('/health', (c) => c.json({ ok: true, version }));
@@ -86,7 +95,7 @@ export function createApp(options: AppOptions) {
 
   // A write must come from our own pages: another site can send neither JSON nor our origin.
   const own: MiddlewareHandler = async (c, next) => {
-    if (c.req.method !== 'GET') {
+    if (!READS.has(c.req.method)) {
       const from = c.req.header('origin');
       const type = fileSending.is(c) ? 'application/octet-stream' : 'application/json';
       if (!c.req.header('content-type')?.startsWith(type) || (from && from !== origin))
@@ -175,7 +184,7 @@ export function createApp(options: AppOptions) {
 
   // ---- the screens
   app.notFound((c) => {
-    const page = c.req.method === 'GET' ? options.pages?.(c.req.path) : undefined;
+    const page = READS.has(c.req.method) ? options.pages?.(c.req.path) : undefined;
     return page ?? c.json({ error: { code: 'not_found' } }, 404);
   });
 

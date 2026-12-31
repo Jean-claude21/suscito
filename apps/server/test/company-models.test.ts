@@ -141,6 +141,8 @@ describe.skipIf(!url)('starting from the shape of a company', () => {
         expect(start.sample).toBe(look.sample);
         // Written like what is brought from elsewhere: nothing woke.
         expect(await c.get('/cases')).toEqual([]);
+        // Goals are counted beside the answer: the picture is taken once they are.
+        await world.engine.settle();
         const before = [await c.tables(), await c.get('/work'), await c.get('/goals')];
         expect((await c.look(key, answers)).brings).toBe(false);
         expect(code(await c.install(key, answers))).toEqual([409, 'nothing_to_add']);

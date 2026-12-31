@@ -106,7 +106,7 @@ export const legalFr: LegalTexts = {
       ],
       [
         'Combien de temps',
-        'Tant que votre compte ou l’entreprise existe. Une fiche supprimée reste dans l’historique, pour pouvoir annuler. Un fichier envoyé mais jamais joint à un message est effacé après un jour. Une suppression complète se demande à contact@kete.digital.',
+        'Tant que votre compte ou l’entreprise existe. Une fiche supprimée reste dans l’historique, pour pouvoir annuler. Un fichier envoyé mais jamais joint à un message est effacé après un jour. Vous supprimez vous-même une entreprise (Administration, L’entreprise) ou votre compte (Votre compte) : tout ce qui est à elle ou à vous seul est effacé aussitôt. Ce que vous avez écrit dans une entreprise qui continue y reste, sans votre adresse.',
       ],
       [
         'Vos droits',

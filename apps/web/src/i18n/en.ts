@@ -1669,7 +1669,7 @@ export const en: Record<keyof typeof fr, string> = {
   away_alone: 'Nobody else can decide here',
   your_data: 'Your data',
   your_data_tip:
-    'The base exports as CSV, table by table. To delete your account or a company, write to contact@kete.digital.',
+    'The base exports as CSV, table by table. A company is deleted in Administration, your account below.',
   // public
   sign_in: 'Sign in',
   create_account: 'Create an account',
@@ -3023,4 +3023,30 @@ export const en: Record<keyof typeof fr, string> = {
   create_team: 'Create a team',
   set_company_model_made: 'began from the model “{name}”',
   error_nothing_to_add: 'All that this model gives is already here.',
+  the_company: 'The company',
+  end_company: 'Delete the company',
+  end_company_tip:
+    'Everything goes: records, files, messages, agents, applications and settings. Export first what you want to keep.',
+  end_company_go: 'Delete the company…',
+  end_company_sure: 'Delete {name}?',
+  end_company_what:
+    'Nobody will be able to open it, and nothing can be brought back from here. The other members are told by email.',
+  write_its_name: 'Write “{name}” to confirm',
+  end_company_yes: 'Delete for ever',
+  company_ended: '{name} is deleted.',
+  end_account: 'Delete your account',
+  end_account_tip:
+    'Your address, your connections and what is yours alone are erased. What you wrote in a company stays there.',
+  end_account_go: 'Delete your account…',
+  end_account_what:
+    'You leave all your companies and your machines are removed. Nothing can be brought back. Enter your password to confirm.',
+  end_account_yes: 'Delete my account',
+  account_held_tip: 'Before you leave, this is still to be settled:',
+  held_agents: 'Agents there work with your machine. Delete them first.',
+  held_alone: 'You are alone there. Delete the company first.',
+  held_admin: 'Nobody else manages it. Give someone that role.',
+  set_company_renamed: 'renamed the company “{name}”',
+  error_name_differs: 'This is not the name of the company.',
+  error_wrong_password: 'This password is wrong.',
+  error_account_held: 'Something still leans on you. Look again.',
 };

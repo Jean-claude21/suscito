@@ -1,5 +1,8 @@
 import { defineConfig } from 'vitest/config';
 
+// People live somewhere: the days of a trial are those of Paris, wherever it runs.
+process.env.TZ = 'Europe/Paris';
+
 // Apart from `pnpm test`: these need the built screens and Chrome.
 export default defineConfig({
   test: {

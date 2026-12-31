@@ -234,7 +234,11 @@ test('16 to 20. goes back on an agent, as it is shown', async () => {
 test('9 to 12, 21 and 22. everything in one page, filtered, undone, at every size', async () => {
   const lines = page.locator('.past li');
   await page.getByRole('heading', { name: 'Aujourd’hui' }).waitFor();
-  await page.getByText(/Awa a confié à Claire ce qui l’attend, jusqu’au 2 janvier/).waitFor();
+  const last = new Date(`${day(3)}T12:00`).toLocaleDateString('fr', {
+    day: 'numeric',
+    month: 'long',
+  });
+  await page.getByText(`Awa a confié à Claire ce qui l’attend, jusqu’au ${last}`).waitFor();
   await page
     .getByText(/avec l’accord de Claire, à la place d’Awa/)
     .first()

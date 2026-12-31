@@ -8,3 +8,7 @@ allowBuilds:
 # The Codex program itself (hundreds of megabytes) comes with the machine, through CODEX_PATH.
 ignoredOptionalDependencies:
   - '@openai/codex-*'
+
+# What reads the e-mails that come in: older ones take ages on a deeply nested message.
+overrides:
+  domutils: ^4.1.2
