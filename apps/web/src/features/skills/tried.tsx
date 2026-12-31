@@ -3,10 +3,11 @@ import type { Field, Value } from '@kete/base';
 import { Icon, type IconName } from '@kete/ui';
 import { Link } from '@tanstack/react-router';
 import { t } from '../../i18n/index.ts';
-import { useCompany, useModels } from '../../shared/api.ts';
+import { type ModelJ, useCompany, useModels } from '../../shared/api.ts';
 import { Bits } from '../../shared/bits.tsx';
 import { sentences } from '../../shared/sentences.ts';
 import { Shown } from '../base/index.ts';
+import { linesMoved } from './lines.ts';
 import type { CorrectionJ, TriedJ } from './api.ts';
 
 type One = TriedJ['compared'][number];
@@ -20,18 +21,19 @@ function Said({
   value: unknown;
 }) {
   const { data: models = [] } = useModels();
-  const field =
-    (of.field as Field | null | undefined) ??
-    models.find((m) => m.id === of.model)?.fields.find((f) => f.key === of.key);
+  const field = (of.field as Field | null | undefined) ?? fieldOf(models, of);
   if (value === null || value === undefined) return <span className="tx">{t('not_filled')}</span>;
   if (field) return <Shown field={field as Field} value={value as Value} brief />;
   return <>{typeof value === 'object' ? JSON.stringify(value) : String(value)}</>;
 }
+const fieldOf = (models: ModelJ[], of: { model: string | null; key: string }) =>
+  models.find((m) => m.id === of.model)?.fields.find((f) => f.key === of.key) as Field | undefined;
 const long = (...all: unknown[]) =>
   all.every((v) => typeof v === 'string') && all.some((v) => (v as string).length > 60);
 
 /** What a person changed of what the agent had written. */
 export function Corrected({ all, closed }: { all: CorrectionJ[]; closed: number }) {
+  const { data: models = [] } = useModels();
   return (
     <>
       <dl className="vals">
@@ -43,6 +45,8 @@ export function Corrected({ all, closed }: { all: CorrectionJ[]; closed: number 
                 <span className="asis">{c.said}</span>
               ) : !c.key ? (
                 t('you_removed')
+              ) : Array.isArray(c.was) && fieldOf(models, c)?.kind === 'lines' ? (
+                <Bits bits={linesMoved(fieldOf(models, c)!, c.was, c.now)} />
               ) : long(c.was, c.now) ? (
                 <Bits bits={sentences(c.was as string, c.now as string)} />
               ) : (

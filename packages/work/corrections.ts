@@ -32,6 +32,14 @@ export const CORRECTION = `c.id, c.run_id as run, c.request_id as request, c.rec
 type OfRecord = Extract<Change['effects'][number], { on: 'record' }>;
 const same = (a: unknown, b: unknown) => isDeepStrictEqual(a ?? null, b ?? null);
 
+/** Of a value, what someone wrote: in lines, some columns are worked out from the others. */
+export function byHand(f: StoredField | Field, value: unknown): unknown {
+  if (f.kind !== 'lines' || !Array.isArray(value)) return value;
+  const kept = f.columns.filter((c) => !isDerived(c as Field)).map((c) => c.key);
+  return value.map((line: Values) =>
+    Object.fromEntries(kept.flatMap((key) => (key in line ? [[key, line[key]]] : []))),
+  );
+}
 /** What someone answers for in a record: not what is worked out, nor where it stands. */
 export const isWritten = (f: StoredField | Field) =>
   !isDerived(f as Field) && !(f.kind === 'choice' && f.step) && !('archived' in f && f.archived);
@@ -137,12 +145,13 @@ export function createCorrections({ base }: Kit) {
           continue;
         }
         for (const f of models.get(e.model) ?? []) {
-          const left = w.after.values[f.key];
+          const left = byHand(f, w.after.values[f.key]);
           // Each value is of the last one who wrote it.
-          if (!isWritten(f) || same(w.before?.values[f.key], left) || taken.has(f.key)) continue;
+          if (!isWritten(f) || same(byHand(f, w.before?.values[f.key]), left) || taken.has(f.key))
+            continue;
           taken.add(f.key);
           // It took something away, and it was filled again: that is a correction as well.
-          const is = now.values[f.key];
+          const is = byHand(f, now.values[f.key]);
           if (same(is, left))
             await tx.query(
               'delete from corrections where run_id = $1 and record_id = $2 and key = $3',

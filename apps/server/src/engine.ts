@@ -227,6 +227,11 @@ export function createEngine(options: EngineOptions) {
         return afterCommit(tx, () =>
           aside('reminder', () => news.brought(space, signal.case, signal.with)),
         );
+      case 'capped':
+        return afterCommit(tx, () => {
+          hub.tell(`company:${space}`, 'work');
+          aside('notice', () => news.capped(space, signal));
+        });
       case 'asks_again': {
         const name = await wentBack(tx, signal.agent, signal.attribution);
         return afterCommit(tx, () => {

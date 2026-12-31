@@ -2,7 +2,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { Field, RecordState, StoredField, Values } from '@kete/base';
 import { type Actor, KeteError, type Scoped } from '@kete/core';
-import { isWritten } from './corrections.ts';
+import { byHand, isWritten } from './corrections.ts';
 import type { Holders } from './holders.ts';
 import type { Learning } from './learning.ts';
 import type { Kit, RunState } from './model.ts';
@@ -164,8 +164,9 @@ export function createChangeTrials({
             : [...left.values()].find((l) => l.fresh && l.model === w.model);
           if (again && !w.before) again.fresh = false;
           for (const field of models.get(w.model)?.fields ?? []) {
-            const was = w.after.values[field.key];
-            if (!isWritten(field) || isDeepStrictEqual(w.before?.values[field.key], was)) continue;
+            const was = byHand(field, w.after.values[field.key]);
+            const had = byHand(field, w.before?.values[field.key]);
+            if (!isWritten(field) || isDeepStrictEqual(had, was)) continue;
             const c = corrected.find((o) => o.record === w.record && o.key === field.key);
             add(field, !!c, {
               model: w.model,
@@ -175,7 +176,7 @@ export function createChangeTrials({
               field: null,
               was,
               kept: c ? c.now : was,
-              now: (again?.values ?? w.before?.values)?.[field.key] ?? null,
+              now: byHand(field, (again?.values ?? w.before?.values)?.[field.key]) ?? null,
             });
           }
         }

@@ -18,6 +18,7 @@ import { doubts, nodesOf } from '../attributions/index.ts';
 import { useOpenApps } from '../../shared/apps.ts';
 import { fullDate, t, when } from '../../i18n/index.ts';
 import { Beginning, useBegun } from '../company-models/index.ts';
+import { CapNotice } from '../caps/index.ts';
 import { LatestBriefings } from '../briefings/index.ts';
 import { TodayGoals, useBetsWaiting, useGoals, waiting, WhatFor } from '../goals/index.ts';
 import { InviteDevice } from '../notices/index.ts';
@@ -59,6 +60,7 @@ export function Today() {
         </p>
         <BackCard />
         <MachineNotice />
+        <CapNotice />
         <Beginning />
         <FirstSteps />
         {/* Before anything happened there is nothing to be told. */}

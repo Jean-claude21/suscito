@@ -78,6 +78,7 @@ export function createPasses({
            and (a.definition #>> '{thinks,program}' is null
              or a.definition #>> '{thinks,program}' = any($5::text[]))
            and (r.not_before is null or r.not_before <= now())
+           and not kete_capped(r.space_id, r.agent_id)
            -- One at a time in a case: each sees what the previous one did.
            and not exists (select 1 from runs o where o.case_id = r.case_id and o.state = 'running')
          order by r.must desc, r.position limit 1 for update of r skip locked)

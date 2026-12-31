@@ -98,6 +98,7 @@ const WATCHED: Watched[] = [
     did: 'changed',
     detail: (_, { to }) => ({ to: ['agent', to] }),
   },
+  { method: 'PUT', path: at('caps'), what: 'company', did: 'caps' },
   { method: 'DELETE', path: at('attributions/:id/trust'), what: 'step', did: 'asks' },
   { method: 'POST', path: at('skills'), what: 'skill', did: saved },
   { method: 'POST', path: at('skills/:id/restore'), what: 'skill', did: 'back' },

@@ -42,6 +42,7 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
         attributions: await work.attributions(tx),
         actions: work.actions,
         busy: await work.busy(tx),
+        capped: await work.capped(tx),
       })),
     ),
   );

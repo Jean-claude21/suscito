@@ -39,7 +39,8 @@ export async function tidy(
   );
   const ready = await tx.query<{ owner: string }>(
     `select distinct owner from runs where state = 'ready' and owner is not null
-       and (not_before is null or not_before <= now())`,
+       and (not_before is null or not_before <= now())
+       and (agent_id is null or not kete_capped(space_id, agent_id))`,
   );
   const waited = await tx.query<{ space: string; run: string }>(
     `select space_id as space, id as run from runs where state = 'waiting' and not_before <= now()
@@ -59,6 +60,8 @@ export async function tidy(
        (select min(lease_until) from runs where state = 'running' and lease_until > now()),
        (select min(not_before) from runs where state = 'ready' and not_before > now()),
        (select min(not_before) from runs where state = 'waiting' and not_before > now()),
+       -- What was held goes on when the month begins.
+       (select min(kete_month(zone, 1)) from caps),
        (select min(at) from alarms where at > now()),
        (select min(at) from briefings where at > now()),
        (select min(watch_at) from briefings where watch_at > now())) as at`,

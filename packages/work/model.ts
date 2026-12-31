@@ -279,6 +279,8 @@ export type Signal =
   | { kind: 'came_back'; case: string; with: 'reminder' | 'briefing' | 'alert' }
   /** Something was said to these people: alone with them, or naming them. */
   | { kind: 'said'; case: string; thread: string | null; by: Actor; text: string; to: string[] }
+  /** As many as was allowed this month. `agent` null: all of them together. */
+  | { kind: 'capped'; agent: string | null; works: number }
   /** It went on by itself, and was corrected too often: a person is asked again. */
   | { kind: 'asks_again'; attribution: string; agent: string; owner: string }
   /** Something that the whole space may see happened. */

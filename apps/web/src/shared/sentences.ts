@@ -6,10 +6,12 @@ export interface Bit {
 /** Beyond, comparing every sentence with every other would hold the screen. */
 const MOST = 600;
 
+/** Not after the number of a line, nor before the mark that closes what is quoted. */
+const ENDS = /(?<=[.?!…])(?<!(?:^|\n)\s*\d{1,3}\.)(?!\s*[»”")\]])\s+|\n+/;
 /** A text in sentences and lines, as one reads it. */
 const cut = (text: string) =>
   text
-    .split(/(?<=[.?!…])\s+|\n+/)
+    .split(ENDS)
     .map((s) => s.trim())
     .filter(Boolean);
 

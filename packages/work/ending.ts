@@ -2,6 +2,7 @@
 import type { Actor, Scoped } from '@kete/core';
 import { looked } from './briefings.ts';
 import type { Calls } from './calls.ts';
+import type { CapsKept } from './caps.ts';
 import type { Matters } from './matters.ts';
 import { type Kit, PASSES, type Run, RUN } from './model.ts';
 import type { Requests } from './requests.ts';
@@ -20,7 +21,8 @@ export function createEnding({
   toPeople,
   trouble,
   endCall,
-}: Kit & Matters & Words & Requests & Calls) {
+  weighCaps,
+}: Kit & Matters & Words & Requests & Calls & CapsKept) {
   /** The agent stopped. Whatever it said is kept; without its result, it is tried again. */
   async function finish(
     tx: Scoped,
@@ -50,6 +52,7 @@ export function createEnding({
       program: end.program,
       used: end.used,
     });
+    await weighCaps(tx, run.agent!);
     // Stopped by a person: what it had written stays. A program that did not hear it went on for nothing.
     const cut = !!run.stopped && end.problem === STOPPED;
     // Called to learn, it speaks to nobody: what it proposes is a request.
@@ -128,6 +131,7 @@ export function createEnding({
     if (!rows[0]) return;
     if (rows[0].call) return endCall(tx, id, { problem: 'lost' });
     await keepPass(tx, rows[0], { how: 'failed', problem: 'machine_silent' });
+    await weighCaps(tx, rows[0].agent!);
     await failed(tx, rows[0], 'machine_silent');
     await moved(tx, first.case);
   }
