@@ -215,6 +215,15 @@ describe.skipIf(!url)('an agent that is no longer corrected', () => {
 
   // Twenty works one after the other: longer than the usual limit on a busy machine.
   it('starts from nothing when what it does changes, and is taken back by hand', async () => {
+    let step = 0;
+    const eye = setInterval(() => {
+      void inSystem(db, (tx) =>
+        tx.query(`select state, wait_event_type, wait_event, now() - query_start as for,
+          pg_blocking_pids(pid) as by, left(query, 1500) as query
+          from pg_stat_activity where datname = current_database() and pid <> pg_backend_pid()`),
+      ).then(({ rows }) => process.stderr.write(`EYE ${++step} ${JSON.stringify(rows)}\n`));
+    }, 7000);
+    setTimeout(() => clearInterval(eye), 30_000);
     await times(10);
     const [offer] = await offers();
     await define({ purpose: 'Fill it well.' }, fills);
