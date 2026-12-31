@@ -4,5 +4,5 @@
 - [x] T002 · Supprimer une entreprise ; essais sur chaque table
 - [x] T003 · Supprimer son compte ; page de confidentialité
 - [x] T004 · Copie de nuit, remise dans une base vide
-- [ ] T005 · Production préparée, migrations essayées sur une copie
+- [x] T005 · Production préparée, porte fermée ; migrations essayées sur une copie
 - [ ] T006 · Relecture par un comptable, puis ouverture

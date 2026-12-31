@@ -9,6 +9,7 @@ import {
   type Change,
   createBase,
   type FieldInput,
+  isShown,
   ModelFields,
   type OpInput,
   placeBlock,
@@ -21,6 +22,7 @@ import {
 const url = testDatabaseUrl();
 const manage: Access = { level: 'manage' };
 const jean = { kind: 'person', id: 'jean' } as const;
+const lea = { kind: 'person', id: randomUUID() } as const;
 const nora = { kind: 'agent', id: 'nora' } as const;
 const eur = (amount: string) => ({ amount, currency: 'EUR' });
 const title = { kind: 'text', key: 'title', label: 'Name' } as const;
@@ -30,7 +32,11 @@ describe.skipIf(!url)('rich records', () => {
   let db: Database;
   let space: string;
   let day = '2026-05-04';
-  const base = createBase({ day: async () => day });
+  const base = createBase({
+    day: async () => day,
+    // Lea is someone here; no one else is known outside.
+    outside: async (_, named) => named.filter((n) => n.id !== lea.id),
+  });
   const inside = <T>(job: Parameters<typeof inSpace<T>>[2]) => inSpace(db, space, job);
   const say = (ops: OpInput[], more: Partial<WriteRequest> = {}, access = manage) =>
     inside((tx) => base.write(tx, access, { actor: jean, via: 'test', ops, ...more }));
@@ -532,5 +538,46 @@ describe.skipIf(!url)('rich records', () => {
     expect(await inside((tx) => base.search(tx, manage, 'quantity'))).toEqual([]);
     await inside((tx) => base.undo(tx, manage, done.id, jean));
     await expect(values(idOf(done))).rejects.toMatchObject({ code: 'record_unknown' });
+  });
+
+  it('a day and a name with a condition are taken the moment they show, once', async () => {
+    const by = { actor: lea };
+    const step = { kind: 'choice', key: 'step', label: 'Step', options: ['Draft', 'Sent', 'Off'] };
+    const show = [{ field: 'step', is: 'equal', value: 'Sent' }];
+    const fields = [
+      title,
+      { ...step, start: { value: 'Draft' } },
+      { kind: 'date', key: 'left', label: 'Left', required: true, show, start: { now: true } },
+      { kind: 'who', key: 'by', label: 'By', show, start: { now: true } },
+      { kind: 'serial', key: 'number', label: 'Number', prefix: 'N', show },
+    ] as FieldInput[];
+    const model = idOf(await say([{ kind: 'model.create', name: 'Letters', fields }]));
+    day = '2026-05-04';
+    const one = await add(model, { title: 'One' });
+    expect(await values(one)).toEqual({ title: 'One', step: 'Draft' });
+    day = '2026-06-10';
+    await change(one, { step: 'Sent' }, by);
+    const there = { left: '2026-06-10', by: lea.id, number: 'N-0001' };
+    expect(await values(one)).toMatchObject(there);
+    // Never again, and it stays when what showed it is over.
+    day = '2026-07-01';
+    await change(one, { step: 'Off' });
+    expect(await values(one)).toMatchObject(there);
+    expect(isShown(ModelFields.parse(fields)[2]!, await values(one))).toBe(true);
+    await change(one, { step: 'Sent' });
+    expect(await values(one)).toMatchObject(there);
+    // Someone's own word comes first; what is made already shown has it at once.
+    const two = await add(model, { title: 'Two' });
+    await change(two, { step: 'Sent', left: '2026-06-30' });
+    expect((await values(two)).left).toBe('2026-06-30');
+    expect(await values(await add(model, { title: 'Three', step: 'Sent' }, by))).toMatchObject({
+      left: '2026-07-01',
+      by: lea.id,
+    });
+    // Undone, it never left.
+    const four = await add(model, { title: 'Four' });
+    const gone = await change(four, { step: 'Sent' });
+    await inside((tx) => base.undo(tx, manage, gone.id, jean));
+    expect((await values(four)).left).toBeUndefined();
   });
 });

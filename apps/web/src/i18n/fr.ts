@@ -1225,6 +1225,8 @@ export const fr = {
   start_value: 'Toujours la même',
   start_now_date: 'La date du jour',
   start_now_who: 'Qui crée la fiche',
+  start_now_shown:
+    'Ce champ a une condition : il prend le jour ou la personne au moment où il se montre, une seule fois.',
   start_by_link: 'Reprise d’une fiche liée',
   start_by: 'Par le lien',
   start_read: 'Champ à reprendre',

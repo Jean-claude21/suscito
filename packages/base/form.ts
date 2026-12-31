@@ -16,9 +16,22 @@ function holds(c: Asked, values: Values): boolean {
   return c.is === 'equal' ? has(c.value) : !has(c.value);
 }
 
-/** Whether what is answered elsewhere makes this field worth asking. */
-export const isShown = (field: Pick<Field, 'show'>, values: Values): boolean =>
+const asked = (field: Pick<Field, 'show'>, values: Values): boolean =>
   (field.show ?? []).every((c) => holds(c, values));
+
+const takesNow = (field: Partial<Field>) =>
+  'start' in field && !!field.start && 'now' in field.start;
+/** Whether it waits to be shown to take the day it is, or whoever shows it. */
+export const comesWhenShown = (field: Partial<Field>) => !!field.show?.length && takesNow(field);
+/** Whether it is given by itself: a number, the day, whoever did it. */
+const given = (field: Partial<Field>) => field.kind === 'serial' || takesNow(field);
+
+/**
+ * Whether what is answered elsewhere makes this field worth asking. What was given by itself at that
+ * moment stays seen: a cancelled document keeps its number and its day.
+ */
+export const isShown = (field: Pick<Field, 'show'> & Partial<Field>, values: Values): boolean =>
+  asked(field, values) || (!!field.key && given(field) && values[field.key] !== undefined);
 
 /** Whether a record is at a step where it no longer changes. */
 export const isFrozen = (freeze: Freeze | null | undefined, values: Values): boolean =>

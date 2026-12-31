@@ -5,7 +5,7 @@
 
 020 et 021 passent avant 006, à la demande de l'auteur : elles gardent leur numéro.
 
-✅ dans `staging` · 🔨 en cours · ⏳ à faire. Rien n'est encore en production.
+✅ dans `staging` · 🔨 en cours · ⏳ à faire. La production existe, porte fermée : seules des adresses invitées y entrent.
 
 Le 26 décembre 2026, l'ordre a changé : les modules génériques et la refonte sont passés devant.
 

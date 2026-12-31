@@ -318,6 +318,7 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-267 | 2026-12-31 | Une copie n'existe que si elle a été remise dans une base vide, avec les mêmes comptes de lignes, et que l'application y démarre. Un essai le refait à chaque changement.                                                                                           |
 | D-268 | 2026-12-31 | Une nuit sans copie se voit de l'extérieur, sans réveiller la base. Les vieilles copies ne partent qu'après une nouvelle copie entière.                                                                                                                             |
 | D-269 | 2026-12-31 | La production commence porte fermée : seules des adresses données, et celles qu'une entreprise invite, créent un compte. La page d'inscription le dit avant le formulaire.                                                                                          |
+| D-270 | 2026-12-31 | Un champ « aujourd'hui » ou « qui le fait » avec une condition se remplit au moment où il se montre, une seule fois. Une facture prend ainsi sa date en partant, avec son numéro, et les garde si elle est annulée.                                                 |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 
