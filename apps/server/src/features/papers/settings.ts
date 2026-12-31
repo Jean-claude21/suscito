@@ -24,6 +24,18 @@ export const PaperOf = z.object({
   /** The link that says for whom it is. */
   to: Key.nullable().default(null),
   fields: z.array(Key).max(80),
+  /**
+   * Recalls those of the same table numbered before this one that share a link with it: what was asked
+   * for already on the same order.
+   */
+  earlier: z
+    .object({
+      label: z.string().trim().min(1).max(60),
+      by: Key,
+      fields: z.array(Key).min(1).max(6),
+    })
+    .nullable()
+    .default(null),
   /** Said after everything else: conditions, thanks. */
   end: z.string().max(4000).default(''),
   /** Above the place to sign; empty, there is none. */
@@ -68,6 +80,17 @@ export async function keepPaper(
   if (wrong) throw new KeteError('unknown_field', 400, { key: wrong });
   if (paper.to && !live.some((f) => f.key === paper.to && f.kind === 'link'))
     throw new KeteError('unknown_field', 400, { key: paper.to });
+  const { earlier } = paper;
+  if (earlier) {
+    const lost = earlier.fields.find(
+      (key) => !live.some((f) => f.key === key && f.kind !== 'lines'),
+    );
+    if (lost) throw new KeteError('unknown_field', 400, { key: lost });
+    if (!live.some((f) => f.key === earlier.by && f.kind === 'link' && !f.multiple))
+      throw new KeteError('unknown_field', 400, { key: earlier.by });
+    if (!live.some((f) => f.kind === 'serial'))
+      throw new KeteError('unknown_field', 400, { key: 'serial' });
+  }
   await tx.query(
     `insert into papers (space_id, model_id, paper) values (kete_space(), $1, $2)
      on conflict (space_id, model_id) do update set paper = excluded.paper`,

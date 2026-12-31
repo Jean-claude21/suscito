@@ -83,6 +83,17 @@ export const Calc = z.union([
   z.strictObject({ gather: Gather }),
 ]);
 export type Calc = z.infer<typeof Calc>;
+/**
+ * Lines made of other lines: one for each value of a column, the amounts beside it added up. What each
+ * column takes, and the field of the record it comes to: a part of the whole keeps the same shape.
+ */
+export const Grouping = z.strictObject({
+  /** The lines it reads. Empty: whoever asks may not see them. */
+  group: z.union([Key, z.literal('')]),
+  by: z.union([Key, z.literal('')]),
+  take: z.array(z.strictObject({ as: Key, from: Key, whole: Key.optional() })).max(20),
+});
+export type Grouping = z.infer<typeof Grouping>;
 const calc = Calc.optional();
 /** Once that field is filled, what it holds is taken instead of the calculation. */
 const instead = Key.optional();
@@ -197,6 +208,7 @@ export const Field = z.discriminatedUnion('kind', [
     ...base,
     kind: z.literal('lines'),
     start,
+    calc: Grouping.optional(),
     columns: z
       .array(Column)
       .min(1)

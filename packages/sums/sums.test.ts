@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { type Column, worked } from './index.ts';
+import { type Column, grouped, worked } from './index.ts';
 
 const money = (amount: string) => ({ amount, currency: 'EUR' });
 const columns: Column[] = [
@@ -53,4 +53,44 @@ test('makes nothing up: an empty cell has no result, an empty table a total of n
   expect(worked(columns, [{ n: 1, price: money('5.00'), sum: money('9.00') }]).totals.sum).toEqual(
     money('5.00'),
   );
+});
+
+test('groups lines by a column, and comes to a whole without losing a cent', () => {
+  const made: Column[] = [
+    { key: 'rate', kind: 'number' },
+    { key: 'net', kind: 'money' },
+  ];
+  const take = [
+    { as: 'rate', from: 'r' },
+    { as: 'net', from: 'x', whole: 'all' },
+  ];
+  const line = (r: number | undefined, x: string) => ({
+    ...(r !== undefined && { r }),
+    x: money(x),
+  });
+  const lines = [line(20, '10.00'), line(5, '10.00'), line(undefined, '5.00'), line(20, '5.00')];
+  const by = (all?: string) =>
+    grouped(made, 'rate', take, lines, all === undefined ? {} : { all: money(all) });
+  // In the order they come; a line that says no rate is a line of its own.
+  expect(by()).toEqual([
+    { rate: 20, net: money('15.00') },
+    { rate: 5, net: money('10.00') },
+    { net: money('5.00') },
+  ]);
+  expect(by('30.00')).toEqual(by());
+  for (const all of ['10.00', '0.01', '99.99', '-10.00', '0.00', '100000000000000000.01']) {
+    const cents = by(all).map((l) => BigInt((l.net as { amount: string }).amount.replace('.', '')));
+    expect(cents.reduce((a, b) => a + b, 0n)).toBe(BigInt(all.replace('.', '')));
+  }
+  expect(by('10.00').map((l) => (l.net as { amount: string }).amount)).toEqual([
+    '5.00',
+    '3.33',
+    '1.67',
+  ]);
+  // Lines that cancel out have no proportions: they stay as they are.
+  const none = grouped(made, 'rate', take, [line(20, '5.00'), line(5, '-5.00')], {
+    all: money('9.00'),
+  });
+  expect(none.map((l) => l.net)).toEqual([money('5.00'), money('-5.00')]);
+  expect(grouped(made, 'rate', take, [], {})).toEqual([]);
 });

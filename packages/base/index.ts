@@ -22,7 +22,7 @@ export { type Brought, Import } from './importing.ts';
 export { asJsonSchema } from './describe.ts';
 export { type Block, type BlockField, placeBlock, READY_BLOCKS, restarted } from './blocks.ts';
 export type { BlockInput } from './own-blocks.ts';
-export { derived, isFrozen, isShown } from './form.ts';
+export { derived, isFrozen, isShown, serialOf } from './form.ts';
 export type { TakenBack, Version } from './going-back.ts';
 export { gatherOf, gathersFrom } from './gather.ts';
 export { mayHold } from './shape.ts';

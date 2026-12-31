@@ -15,6 +15,7 @@ export interface HeadJ {
 export interface PaperJ {
   title: string;
   to: string | null;
+  earlier?: { label: string; by: string; fields: string[] } | null;
   fields: string[];
   end: string;
   sign: string;

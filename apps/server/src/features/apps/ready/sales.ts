@@ -1,42 +1,13 @@
-import type { Condition, FieldInput } from '@kete/base';
+import type { Condition } from '@kete/base';
 import { build } from '../build.ts';
 import { part } from '../part.ts';
 import { type AppFileInput, INSTALLER } from '../shape.ts';
 import type { Locale } from '../words.ts';
-import { date, long, step, title, who } from './plain.ts';
+import { at, id, is, salesFields, type Table, TABLES } from './sales-tables.ts';
 import { SALES } from './sales-words.ts';
 
-const TABLES = [
-  'clients',
-  'contacts',
-  'deals',
-  'catalogue',
-  'quotes',
-  'invoices',
-  'payments',
-] as const;
-type Table = (typeof TABLES)[number];
-const at = (t: Table) => TABLES.indexOf(t);
-const id = (t: Table) => part(at(t) + 1);
 export { id as salesTable };
 const AGENT = part(90);
-
-const link = (key: string, label: string, to: Table, more: object = {}): FieldInput => ({
-  kind: 'link',
-  key,
-  label,
-  model: id(to),
-  ...more,
-});
-const money = (key: string, label: string, more: object = {}): FieldInput => ({
-  kind: 'money',
-  key,
-  label,
-  ...more,
-});
-/** What a link of the same record leads to is read there. */
-const pulled = (read: string, by: string) => ({ start: { by, read } });
-const is = (field: string, value: string) => ({ field, is: 'equal' as const, value });
 
 type Attributions = NonNullable<AppFileInput['attributions']>;
 type Definition = Attributions[number]['definition'];
@@ -47,165 +18,8 @@ export function sales(locale: Locale): AppFileInput {
   const [, proposal, won, lost] = t.dealSteps;
   const [, sent, accepted, refused] = t.quoteSteps;
   const [toSend, gone, paid, cancelled] = t.invoiceSteps;
-
-  /** The day it leaves: given by itself then, and written on the document. */
-  const sentOn = (at: string[]) =>
-    ({
-      ...date('sent_on', t.dated),
-      show: [{ field: 'step', is: 'any', value: at }],
-      start: { now: true },
-    }) as FieldInput;
-  const lines: FieldInput = {
-    kind: 'lines',
-    key: 'lines',
-    label: t.lines,
-    columns: [
-      { kind: 'link', key: 'article', label: t.article, model: id('catalogue') },
-      { kind: 'text', key: 'what', label: t.what, required: true, ...pulled('title', 'article') },
-      { kind: 'number', key: 'quantity', label: t.quantity, required: true },
-      {
-        kind: 'money',
-        key: 'price',
-        label: t.price,
-        required: true,
-        ...pulled('price', 'article'),
-      },
-      { kind: 'number', key: 'rate', label: t.rate, unit: '%', ...pulled('rate', 'article') },
-      {
-        kind: 'money',
-        key: 'amount',
-        label: t.amount,
-        total: true,
-        calc: { do: 'multiply', of: ['quantity', 'price'] },
-      },
-      {
-        kind: 'money',
-        key: 'taxes',
-        label: t.taxes,
-        calc: { do: 'multiply', of: ['quantity', 'price', 'rate', 0.01] },
-      },
-    ],
-  };
-  const whenParts = { show: [{ field: 'parts', is: 'filled' as const }] };
-  const fields: Record<Table, FieldInput[]> = {
-    clients: [
-      title(t.name),
-      { kind: 'text', key: 'email', label: t.email, format: 'email' },
-      { kind: 'text', key: 'phone', label: t.phone, format: 'phone' },
-      long('address', t.address),
-      { kind: 'text', key: 'tax_id', label: t.taxId },
-      who(t.who),
-      money('owes', t.owes, {
-        calc: {
-          gather: [{ model: id('invoices'), by: 'client', of: 'left', where: [is('step', gone)] }],
-        },
-      }),
-    ],
-    contacts: [
-      title(t.name),
-      link('client', t.client, 'clients'),
-      { kind: 'text', key: 'job', label: t.job },
-      { kind: 'text', key: 'email', label: t.email, format: 'email' },
-      { kind: 'text', key: 'phone', label: t.phone, format: 'phone' },
-    ],
-    deals: [
-      title(t.subject),
-      link('client', t.client, 'clients'),
-      link('contact', t.contact, 'contacts'),
-      step(t.step, [...t.dealSteps]),
-      money('worth', t.worth),
-      date('closing', t.closing),
-      who(t.who),
-      long('need', t.need),
-      { ...long('reason', t.reason), show: [is('step', lost)] },
-    ],
-    catalogue: [
-      title(t.article),
-      money('price', t.price),
-      { kind: 'number', key: 'rate', label: t.rate, unit: '%', min: 0, max: 100 },
-      { kind: 'text', key: 'unit', label: t.unit },
-      long('more', t.more),
-    ],
-    quotes: [
-      title(t.subject),
-      { kind: 'serial', key: 'number', label: t.number, prefix: 'DEV', yearly: true },
-      link('deal', t.deal, 'deals'),
-      link('client', t.client, 'clients', { required: true, ...pulled('client', 'deal') }),
-      step(t.step, [...t.quoteSteps]),
-      sentOn([sent, accepted, refused]),
-      date('until', t.until),
-      who(t.who),
-      lines,
-      money('net', t.net, { calc: { sum: 'lines', of: 'amount' } }),
-      money('tax', t.tax, { calc: { sum: 'lines', of: 'taxes' } }),
-      money('total', t.total, { calc: { do: 'add', of: ['net', 'tax'] } }),
-      {
-        kind: 'lines',
-        key: 'parts',
-        label: t.parts,
-        help: t.partsHelp,
-        columns: [
-          { kind: 'text', key: 'label', label: t.part, required: true },
-          { kind: 'number', key: 'percent', label: t.percent, required: true, min: 0, max: 100 },
-          { kind: 'money', key: 'net', label: t.partNet, calc: { share: 'net', by: 'percent' } },
-          { kind: 'money', key: 'tax', label: t.partTax, calc: { share: 'tax', by: 'percent' } },
-          {
-            kind: 'money',
-            key: 'gross',
-            label: t.partGross,
-            total: true,
-            calc: { do: 'add', of: ['net', 'tax'] },
-          },
-        ],
-      },
-      {
-        kind: 'number',
-        key: 'percent',
-        label: t.partsTotal,
-        unit: '%',
-        calc: { sum: 'parts', of: 'percent' },
-        ...whenParts,
-      },
-      long('terms', t.terms),
-    ],
-    invoices: [
-      title(t.subject),
-      {
-        kind: 'serial',
-        key: 'number',
-        label: t.number,
-        prefix: 'FAC',
-        yearly: true,
-        show: [{ field: 'step', is: 'any', value: [gone, paid] }],
-      },
-      link('client', t.client, 'clients', { required: true, ...pulled('client', 'quote') }),
-      link('quote', t.quote, 'quotes'),
-      step(t.step, [...t.invoiceSteps]),
-      sentOn([gone, paid]),
-      date('due', t.due),
-      { kind: 'text', key: 'part', label: t.partOf },
-      lines,
-      money('own_net', t.ownNet, { show: [{ field: 'part', is: 'filled' }] }),
-      money('own_tax', t.ownTax, { show: [{ field: 'part', is: 'filled' }] }),
-      money('net', t.net, { calc: { sum: 'lines', of: 'amount' }, instead: 'own_net' }),
-      money('tax', t.tax, { calc: { sum: 'lines', of: 'taxes' }, instead: 'own_tax' }),
-      money('total', t.total, { calc: { do: 'add', of: ['net', 'tax'] } }),
-      money('paid', t.paid, {
-        calc: { gather: [{ model: id('payments'), by: 'invoice', of: 'amount' }] },
-      }),
-      money('left', t.left, { calc: { do: 'subtract', of: ['total', 'paid'] } }),
-      long('terms', t.terms),
-      long('reminder', t.reminder),
-      date('reminded', t.reminded),
-    ],
-    payments: [
-      title(t.reference),
-      link('invoice', t.invoice, 'invoices', { required: true }),
-      money('amount', t.amount, { required: true }),
-      { ...date('received', t.received), required: true, start: { now: true } } as FieldInput,
-      { kind: 'choice', key: 'way', label: t.way, options: [...t.ways] },
-    ],
-  };
+  const [, credited] = t.creditSteps;
+  const fields = salesFields(locale);
 
   const auto = (
     name: string,
@@ -263,6 +77,7 @@ export function sales(locale: Locale): AppFileInput {
         ...(key === 'invoices' && {
           freeze: { field: 'step', at: [gone, paid, cancelled], open: ['reminder', 'reminded'] },
         }),
+        ...(key === 'credits' && { freeze: { field: 'step', at: [credited] } }),
       })),
       agents: [{ id: AGENT, definition: t.agent }],
       attributions: [
@@ -343,6 +158,25 @@ export function sales(locale: Locale): AppFileInput {
           },
           { kind: 'change', values: { step: { value: paid } } },
         ),
+        // One that never left needs none: it has no number.
+        auto(
+          s.credit,
+          'credit_ready',
+          comes('invoices', cancelled, { field: 'number', is: 'filled' }),
+          {
+            kind: 'make',
+            model: id('credits'),
+            values: {
+              title: { read: 'title' },
+              invoice: { self: true },
+              client: { read: 'client' },
+              lines: { read: 'lines' },
+              part: { read: 'part' },
+              own_net: { read: 'own_net' },
+              own_tax: { read: 'own_tax' },
+            },
+          },
+        ),
         // A payment taken back, or that was a mistake.
         auto(
           s.again,
@@ -400,7 +234,17 @@ export function sales(locale: Locale): AppFileInput {
           paper: {
             title: t.paperQuote,
             to: 'client',
-            fields: ['sent_on', 'until', 'lines', 'net', 'tax', 'total', 'parts', 'terms'],
+            fields: [
+              'sent_on',
+              'until',
+              'lines',
+              'by_rate',
+              'net',
+              'tax',
+              'total',
+              'parts',
+              'terms',
+            ],
             sign: t.sign,
           },
         },
@@ -411,15 +255,41 @@ export function sales(locale: Locale): AppFileInput {
             to: 'client',
             fields: [
               'sent_on',
+              'delivered',
               'due',
               'part',
               'lines',
+              'by_rate',
               'net',
               'tax',
               'total',
+              'credited',
               'paid',
               'left',
               'terms',
+            ],
+            earlier: {
+              label: t.already,
+              by: 'quote',
+              fields: ['number', 'part', 'sent_on', 'total'],
+            },
+          },
+        },
+        {
+          model: id('credits'),
+          paper: {
+            title: t.paperCredit,
+            to: 'client',
+            fields: [
+              'invoice',
+              'sent_on',
+              'part',
+              'why',
+              'lines',
+              'by_rate',
+              'net',
+              'tax',
+              'total',
             ],
           },
         },
@@ -429,6 +299,7 @@ export function sales(locale: Locale): AppFileInput {
         { name: t.deals, aim: 'steps', table: at('deals') },
         { name: t.quotes, aim: 'list', table: at('quotes') },
         { name: t.invoices, aim: 'list', table: at('invoices') },
+        { name: t.credits, aim: 'list', table: at('credits') },
         { name: t.payments, aim: 'list', table: at('payments') },
         { name: t.clients, aim: 'list', table: at('clients') },
         { name: t.contacts, aim: 'list', table: at('contacts') },

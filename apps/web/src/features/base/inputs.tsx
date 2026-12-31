@@ -2,12 +2,13 @@
 import { Button, Icon, IconButton, tell } from '@kete/ui';
 import { Writing } from '@kete/writing';
 import type { Field, Line, Value } from '@kete/base';
+import { serialOf } from '@kete/base/form';
 import { useId, useRef, useState } from 'react';
-import { useRecords, useSend } from '../../shared/api.ts';
+import { useModels, useRecords, useSend } from '../../shared/api.ts';
 import { useTeam } from '../../shared/team.tsx';
 import { t } from '../../i18n/index.ts';
 import { LinesTable } from './lines.tsx';
-import { fieldLabel, OneFile, Someone, RecordLink } from './values.tsx';
+import { fieldLabel, OneFile, Someone, RecordLink, useTold } from './values.tsx';
 
 interface Written {
   field: Field;
@@ -348,7 +349,7 @@ function WhoInput({
   );
 }
 
-/** Finds a record of a model by its name. */
+/** Finds a record of a model by its name, or by its number when it has one. */
 function LinkInput({
   id,
   name,
@@ -366,12 +367,20 @@ function LinkInput({
 }) {
   const [text, setText] = useState('');
   const chosen = value ? [value].flat() : [];
-  const { data } = useRecords(
-    { model, where: [{ field: 'title', is: 'contains', value: text }], limit: 8 },
-    text.trim().length > 0,
-  );
-  const found = text.trim()
-    ? (data?.pages.flatMap((p) => p.records) ?? []).filter((r) => !chosen.includes(r.id))
+  const said = useTold();
+  const { data: models = [] } = useModels();
+  const serial = serialOf(models.find((m) => m.id === model)?.fields ?? []);
+  const asked = text.trim().length > 0;
+  const by = (field: string) => ({
+    model,
+    where: [{ field, is: 'contains' as const, value: text }],
+    limit: 8,
+  });
+  const { data } = useRecords(by('title'), asked);
+  const { data: numbered } = useRecords(by(serial ?? 'title'), asked && !!serial);
+  const all = [data, numbered].flatMap((d) => d?.pages.flatMap((p) => p.records) ?? []);
+  const found = asked
+    ? [...new Map(all.map((r) => [r.id, r])).values()].filter((r) => !chosen.includes(r.id))
     : [];
   const set = (next: string[]) => onChange(!next.length ? undefined : multiple ? next : next[0]);
   return (
@@ -411,12 +420,14 @@ function LinkInput({
               }}
             >
               <Icon name="plus" size={13} />
-              {r.title}
+              {said(r)}
             </button>
           ))}
         </span>
       )}
-      {!!text.trim() && data && !found.length && <small className="tx">{t('nothing_found')}</small>}
+      {asked && data && (!serial || numbered) && !found.length && (
+        <small className="tx">{t('nothing_found')}</small>
+      )}
     </span>
   );
 }

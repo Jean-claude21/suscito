@@ -69,7 +69,10 @@ export const complete = (c: Pick<Condition, 'is' | 'than' | 'value'>) =>
   !!c.than ||
   (c.value !== undefined && c.value !== '' && !(Array.isArray(c.value) && !c.value.length));
 
-type Leaning = Partial<Record<'show' | 'start' | 'calc' | 'instead', unknown>> & { key: string };
+type Leaning = Partial<Record<'show' | 'start' | 'calc' | 'instead', unknown>> & {
+  id: string;
+  key: string;
+};
 type To = (id: string) => string | undefined;
 /**
  * What a field says of the others, by another name. What names one that is gone is left out.
@@ -79,7 +82,7 @@ function said<F extends Leaning>(field: F, to: To, inLines: (id: string) => To, 
   const { show, start, calc, instead, ...rest } = field as Leaning & {
     show?: Extract<Draft, { kind: 'text' }>['show'];
     start?: Of<'text'>['start'];
-    calc?: Of<'number'>['calc'] | { share: string; by: string };
+    calc?: Of<'number'>['calc'] | Of<'lines'>['calc'] | { share: string; by: string };
     instead?: string;
   };
   const next: Record<string, unknown> = { ...rest };
@@ -100,6 +103,14 @@ function said<F extends Leaning>(field: F, to: To, inLines: (id: string) => To, 
   } else if (calc && 'share' in calc) {
     const [share, by] = [outer(calc.share), to(calc.by)];
     if (share && by) next['calc'] = { share, by };
+  } else if (calc && 'group' in calc) {
+    const own = inLines(field.id);
+    const [group, by, from] = [to(calc.group), own(calc.by), inLines(calc.group)];
+    const take = calc.take.flatMap((one) => {
+      const [as, read, whole] = [own(one.as), from(one.from), one.whole && to(one.whole)];
+      return as && read ? [{ as, from: read, ...(whole && { whole }) }] : [];
+    });
+    if (group && by) next['calc'] = { group, by, take };
   } else if (calc && 'gather' in calc) {
     // Said in the keys of other tables, that are kept already.
     const gather = calc.gather.map((g) => ({

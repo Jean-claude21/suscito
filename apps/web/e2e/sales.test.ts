@@ -98,7 +98,7 @@ describe('sales', () => {
     });
     await page.goto(url('Devis', quote));
     await page.getByRole('button', { name: 'Corriger' }).first().click();
-    const parts = form.locator('.lns').nth(1);
+    const parts = form.locator('.lns').last();
     await form.getByRole('button', { name: 'Ajouter une ligne' }).nth(1).click();
     await parts.getByRole('textbox', { name: 'Part, ligne 2' }).fill('Solde');
     await parts.getByRole('spinbutton', { name: 'Pour cent, ligne 2' }).fill('70');
@@ -143,7 +143,7 @@ describe('sales', () => {
         as: ada,
         ...options,
       });
-      await other.locator('.gth-f').waitFor();
+      await other.locator('.gth-f').first().waitFor();
       await shot(other, `invoice-${name}`);
       await fits(other);
       await other.goto(url('Devis', quote));
@@ -217,5 +217,78 @@ describe('sales', () => {
     const kept = (await ada.get(`${f.api}/models`)).body.find((m: any) => m.name === 'Devis');
     const parts = kept.fields.find((x: any) => x.key === 'parts');
     expect(parts.columns[2].calc).toEqual({ share: 'net', by: 'percent' });
+  });
+
+  it('an invoice that left is cancelled by a credit note; its document says what came before', async () => {
+    const mine = (await list('Factures')).filter((i) => i.values.quote === quote);
+    const balance = mine.find((i) => i.values.part === 'Solde').id as string;
+    await change(balance, { step: 'Envoyée' });
+    await page.goto(`${url('Factures', balance)}/paper`);
+    await page.getByRole('link', { name: 'Télécharger' }).waitFor();
+    await page.waitForTimeout(500);
+    await shot(page, 'paper-balance');
+    await change(balance, { step: 'Annulée' });
+    await expect.poll(async () => (await list('Avoirs')).length).toBe(1);
+    const [note] = await list('Avoirs');
+    await change(note.id, { step: 'Envoyé' });
+    await page.goto(url('Avoirs', note.id));
+    await page.getByText('AVO-').first().waitFor();
+    await page.getByRole('link', { name: /^FAC-\d+-\d+ · / }).waitFor();
+    await shot(page, 'credit');
+    await fits(page);
+    await page.goto(`${url('Avoirs', note.id)}/paper`);
+    await page.getByRole('link', { name: 'Télécharger' }).waitFor();
+    await page.waitForTimeout(500);
+    await shot(page, 'paper-credit');
+    await page.goto(url('Factures', balance));
+    // Cancelled, it keeps the number it left with.
+    await page.getByText('FAC-').first().waitFor();
+    await page.getByText('Annulée').first().waitFor();
+  });
+
+  it('lines made of other lines, and what a document recalls, are set without a word of code', async () => {
+    await page.goto(url('Devis'));
+    await page.getByRole('button', { name: /^Autres gestes sur/ }).click();
+    await page.getByRole('menuitem', { name: 'Champs' }).click();
+    const form = page.getByRole('dialog');
+    const kept = form.getByRole('group', { name: 'Détail de la taxe', exact: true });
+    expect(await kept.getByLabel(/^Une ligne par/).inputValue()).toBe('rate');
+    await form.getByRole('button', { name: 'Ajouter un champ' }).last().click();
+    const field = form.locator('.fe').last();
+    await field.getByLabel('Nom du champ').fill('Par taux');
+    await field.getByLabel('Genre').selectOption({ label: 'Lignes' });
+    await field.getByRole('combobox', { name: /^D’où viennent/ }).selectOption({ label: 'Lignes' });
+    await field.getByRole('combobox', { name: /^Une ligne par/ }).selectOption({ label: 'Taxe' });
+    await field.getByLabel('Additionner « Montant de taxe »').uncheck();
+    await field
+      .getByRole('combobox', { name: /^Pour arriver à/ })
+      .selectOption({ label: 'Total hors taxe' });
+    await field.getByLabel('Nom de la colonne « Montant »').fill('Base');
+    await field.scrollIntoViewIfNeeded();
+    await shot(page, 'group-set');
+    await fits(page);
+    await form.getByRole('button', { name: 'Enregistrer' }).click();
+    await form.waitFor({ state: 'detached' });
+    const model = (await ada.get(`${f.api}/models`)).body.find((m: any) => m.name === 'Devis');
+    const [made] = model.fields.filter((x: any) => x.label === 'Par taux');
+    expect(made.calc.group).toBe('lines');
+    expect(made.calc.take).toEqual([
+      { as: 'taxe', from: 'rate' },
+      { as: 'base', from: 'amount', whole: 'net' },
+    ]);
+
+    await page.goto(
+      `${s.world.url}${f.at}/setup/${f.apps.sales}/documents?table=${f.model('Factures')}`,
+    );
+    await page.getByLabel('Rappeler les documents d’avant').waitFor();
+    await page.getByLabel('Titre de ce rappel').fill('Factures précédentes');
+    await page.getByLabel('Titre de ce rappel').blur();
+    const papers = async () => (await ada.get(`${f.api}/papers`)).body.papers;
+    await expect
+      .poll(async () => (await papers())[f.model('Factures')].earlier.label)
+      .toBe('Factures précédentes');
+    await page.getByLabel('Rappeler les documents d’avant').scrollIntoViewIfNeeded();
+    await shot(page, 'earlier-set');
+    await fits(page);
   });
 });

@@ -133,11 +133,26 @@ describe.skipIf(!url)('from a deal to a paid invoice', () => {
     expect(numbers.map((n) => n.slice(-4))).toEqual(['0001', '0002']);
     expect((await one(client)).values.owes).toEqual(eur('433.78'));
 
+    // Each rate has its share of the part, to the last cent.
+    const rates = async (id: string) =>
+      (await one(id)).values.by_rate.map((l: any) => [l.rate, l.net.amount, l.tax.amount]);
+    expect(await rates(quote)).toEqual([
+      [20, '300.00', '60.00'],
+      [5.5, '69.93', '3.85'],
+    ]);
+    expect(await rates(deposit)).toEqual([
+      [20, '90.00', '18.00'],
+      [5.5, '20.98', '1.16'],
+    ]);
     await pay(deposit, '130.14');
     expect((await one(deposit)).values).toMatchObject({ step: 'Paid', left: eur('0.00') });
     const first = await pay(balance, '100.00');
     expect((await one(balance)).values).toMatchObject({ step: 'Sent', left: eur('203.64') });
     const bill = await pdf(balance, 'invoice');
+    // It was numbered first: nothing came before it. The other recalls it.
+    expect(bill).not.toContain('Already invoiced');
+    const after = await pdf(deposit, 'invoice');
+    for (const part of ['Already invoiced', numbers[0], '€303.64']) expect(after).toContain(part);
     const long = new Date().toLocaleDateString('en-US', { dateStyle: 'long' });
     for (const part of ['Invoice', numbers[0], long, 'Balance', '€303.64', '€100.00', '€203.64'])
       expect(bill).toContain(part);
@@ -150,6 +165,46 @@ describe.skipIf(!url)('from a deal to a paid invoice', () => {
     expect((await one(client)).values.owes).toEqual(eur('100.00'));
     await pay(balance, '100.00');
     expect((await one(balance)).values.step).toBe('Paid');
+  });
+
+  test('an invoice that left is compensated: whole when it is cancelled, or in part', async () => {
+    const { quote } = await quoted('Shop front', { lines });
+    await change(quote, { step: 'Accepted' });
+    const [bill] = await list('Invoices', 'quote', quote);
+    // Cancelled before it left: it has no number, and nothing to compensate.
+    await change(bill.id, { step: 'Cancelled' });
+    expect(await list('Credit notes')).toEqual([]);
+    await change(bill.id, { step: 'To send' });
+    await change(bill.id, { step: 'Sent' });
+    const { number, sent_on } = (await one(bill.id)).values;
+
+    const part = await make('Credit notes', {
+      title: 'Two prints were torn',
+      invoice: bill.id,
+      why: 'Torn on the way',
+      lines: [{ what: 'Print', quantity: 2, price: eur('9.99'), rate: 5.5 }],
+    });
+    expect((await one(part)).values).toMatchObject({ client, total: eur('21.08') });
+    expect((await one(bill.id)).values.left).toEqual(eur('433.78'));
+    await change(part, { step: 'Sent' });
+    expect((await one(part)).values.number).toMatch(/^AVO-\d{4}-0001$/);
+    expect((await one(bill.id)).values).toMatchObject({
+      credited: eur('21.08'),
+      left: eur('412.70'),
+    });
+    const refused = await ada.post(`${at}/changes`, {
+      ops: [{ kind: 'record.update', record: part, values: { why: 'Other' } }],
+    });
+    expect(refused.body.error.code).toBe('record_frozen');
+    const paper = await pdf(part, 'credit');
+    for (const said of ['Credit note', 'AVO-', 'Torn on the way', '€21.08', 'Invoice corrected'])
+      expect(paper).toContain(said);
+
+    await change(bill.id, { step: 'Cancelled' });
+    expect((await one(bill.id)).values).toMatchObject({ number, sent_on });
+    const whole = (await list('Credit notes', 'invoice', bill.id)).find((r) => r.id !== part);
+    expect(whole.values).toMatchObject({ step: 'To send', client, total: eur('433.78') });
+    expect(whole.values.number).toBeUndefined();
   });
 
   test('11. without parts, a single invoice; parts that do not make the whole are refused', async () => {
@@ -228,7 +283,7 @@ describe.skipIf(!url)('from a deal to a paid invoice', () => {
   test('10. taken elsewhere: its documents and what it gathers go with it', async () => {
     const models = Object.values(of);
     const { body } = await ada.post(`${at}/apps/pack`, { name: 'Sales', models });
-    expect(body.file.papers).toHaveLength(2);
+    expect(body.file.papers).toHaveLength(3);
     const there = `/v1/c/${(await ada.post('/v1/companies', { name: 'Other' })).body.id}`;
     const { status, body: made } = await ada.post(`${there}/apps`, { file: body.file });
     expect(status, JSON.stringify(made)).toBe(201);

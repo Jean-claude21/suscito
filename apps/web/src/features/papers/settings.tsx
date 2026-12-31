@@ -240,6 +240,7 @@ function Editing({
               ))}
             </ul>
           </fieldset>
+          <Earlier model={model} paper={paper} put={put} save={save} />
           <Field label={t('paper_end')} help={t('paper_end_tip')}>
             <textarea
               className="inp"
@@ -325,6 +326,102 @@ function Editing({
         </Button>
       </aside>
     </div>
+  );
+}
+
+/** Recalls the documents of this table that share a link with this one, and came before. */
+function Earlier({
+  model,
+  paper,
+  put,
+  save,
+}: {
+  model: ModelJ;
+  paper: PaperJ;
+  put(next: Partial<PaperJ>, now?: boolean): void;
+  save(): void;
+}) {
+  const live = model.fields.filter((f) => !f.archived);
+  const serial = live.find((f) => f.kind === 'serial');
+  const links = live.filter((f) => f.kind === 'link' && !f.multiple);
+  const { earlier } = paper;
+  if (!serial || !links.length) return null;
+  const may = live.filter((f) => !['file', 'lines'].includes(f.kind) && f.key !== earlier?.by);
+  return (
+    <>
+      <Field label={t('paper_earlier')} help={t('paper_earlier_tip')}>
+        <select
+          className="inp"
+          value={earlier?.by ?? ''}
+          onChange={(e) => {
+            const by = e.target.value;
+            const total = live.findLast((f) => f.kind === 'money' && 'calc' in f && f.calc);
+            put({
+              earlier: by
+                ? {
+                    label: earlier?.label ?? t('paper_earlier_name'),
+                    by,
+                    fields: (earlier?.fields ?? [serial.key, ...(total ? [total.key] : [])]).filter(
+                      (key) => key !== by,
+                    ),
+                  }
+                : null,
+            });
+          }}
+        >
+          <option value="">{t('paper_earlier_none')}</option>
+          {links.map((f) => (
+            <option key={f.key} value={f.key}>
+              {f.label}
+            </option>
+          ))}
+        </select>
+      </Field>
+      {earlier && (
+        <>
+          <Field label={t('paper_earlier_label')}>
+            <input
+              className="inp"
+              required
+              maxLength={60}
+              value={earlier.label}
+              onChange={(e) => put({ earlier: { ...earlier, label: e.target.value } }, false)}
+              onBlur={() =>
+                earlier.label.trim()
+                  ? save()
+                  : put({ earlier: { ...earlier, label: t('paper_earlier_name') } })
+              }
+            />
+          </Field>
+          <fieldset>
+            <legend>{t('paper_earlier_shows')}</legend>
+            {may.map((f) => {
+              const on = earlier.fields.includes(f.key);
+              return (
+                <label key={f.key} className="yes">
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    disabled={on ? earlier.fields.length === 1 : earlier.fields.length >= 6}
+                    onChange={() =>
+                      put({
+                        earlier: {
+                          ...earlier,
+                          fields: on
+                            ? earlier.fields.filter((key) => key !== f.key)
+                            : [...earlier.fields, f.key],
+                        },
+                      })
+                    }
+                  />
+                  <span>{f.label}</span>
+                </label>
+              );
+            })}
+          </fieldset>
+        </>
+      )}
+    </>
   );
 }
 

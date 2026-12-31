@@ -1,6 +1,7 @@
 // Sections made ready: fields and their rules, placed in any model in one gesture, then changed at will.
 // Only data and one pure function: a browser places them as a server does.
-import type { FieldInput } from './fields.ts';
+import type { Field, FieldInput } from './fields.ts';
+import { readsOf } from './form.ts';
 import type { Rule } from './rules.ts';
 
 export type BlockField = Exclude<FieldInput, never>;
@@ -29,7 +30,13 @@ const renamed = (field: BlockField, to: (key: string) => string): BlockField => 
       calc:
         'sum' in calc
           ? { ...calc, sum: to(calc.sum) }
-          : { ...calc, of: calc.of.map((p) => (typeof p === 'number' ? p : to(p))) },
+          : 'group' in calc
+            ? {
+                ...calc,
+                group: to(calc.group),
+                take: calc.take.map((t) => ({ ...t, ...(t.whole && { whole: to(t.whole) }) })),
+              }
+            : { ...calc, of: calc.of.map((p) => (typeof p === 'number' ? p : to(p))) },
     });
   if (field.kind === 'lines')
     Object.assign(f, {
@@ -126,7 +133,7 @@ export function detached(fields: BlockField[]): BlockField[] {
     if (calc && 'gather' in calc) delete (f as { calc?: unknown }).calc;
     if ('instead' in field && field.instead && !here.has(field.instead))
       delete (f as { instead?: unknown }).instead;
-    const reads = !calc || 'gather' in calc ? [] : 'sum' in calc ? [calc.sum] : calc.of;
+    const reads = readsOf(field as Field);
     if (reads.some((p) => typeof p === 'string' && !here.has(p)))
       delete (f as { calc?: unknown }).calc;
     return f as BlockField;
