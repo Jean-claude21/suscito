@@ -167,28 +167,6 @@ describe.skipIf(!url)('from a deal to a paid invoice', () => {
     expect((await one(balance)).values.step).toBe('Paid');
   });
 
-  test('what was invoiced leaves out what has not left, and what was cancelled', async () => {
-    const views = (await ada.get(`${at}/views`)).body.map((v: any) => v.view);
-    const billed = async () => {
-      const { model, where, measure } = views.find((v: any) => v.name === 'Invoiced before tax');
-      const { body } = await ada.post(`${at}/records/summary`, { model, where, measure });
-      return body.total;
-    };
-    const before = await billed();
-    const bill = await make('Invoices', {
-      title: 'By mistake',
-      client,
-      lines: [{ what: 'Drawing', quantity: 1, price: eur('50.00'), rate: 20 }],
-    });
-    expect(await billed()).toEqual(before);
-    await change(bill, { step: 'Sent' });
-    expect(await billed()).not.toEqual(before);
-    await change(bill, { step: 'Cancelled' });
-    expect(await billed()).toEqual(before);
-    const months = views.find((v: any) => v.name === 'Invoiced, month by month');
-    expect(months.measure).toEqual({ of: 'sum', field: 'own_net' });
-  });
-
   test('an invoice that left is compensated: whole when it is cancelled, or in part', async () => {
     const { quote } = await quoted('Shop front', { lines });
     await change(quote, { step: 'Accepted' });
@@ -300,6 +278,28 @@ describe.skipIf(!url)('from a deal to a paid invoice', () => {
       reminded: day(0),
       step: 'Sent',
     });
+  });
+
+  test('what was invoiced leaves out what has not left, and what was cancelled', async () => {
+    const views = (await ada.get(`${at}/views`)).body.map((v: any) => v.view);
+    const billed = async () => {
+      const { model, where, measure } = views.find((v: any) => v.name === 'Invoiced before tax');
+      const { body } = await ada.post(`${at}/records/summary`, { model, where, measure });
+      return body.total;
+    };
+    const before = await billed();
+    const bill = await make('Invoices', {
+      title: 'By mistake',
+      client,
+      lines: [{ what: 'Drawing', quantity: 1, price: eur('50.00'), rate: 20 }],
+    });
+    expect(await billed()).toEqual(before);
+    await change(bill, { step: 'Sent' });
+    expect(await billed()).not.toEqual(before);
+    await change(bill, { step: 'Cancelled' });
+    expect(await billed()).toEqual(before);
+    const months = views.find((v: any) => v.name === 'Invoiced, month by month');
+    expect(months.measure).toEqual({ of: 'sum', field: 'own_net' });
   });
 
   test('10. taken elsewhere: its documents and what it gathers go with it', async () => {
