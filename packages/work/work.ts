@@ -1,4 +1,5 @@
-import { type Scoped } from '@kete/core';
+import type { Change } from '@kete/base';
+import type { Scoped } from '@kete/core';
 import { around } from './around.ts';
 import { createAside } from './aside.ts';
 import { createAnswers } from './answers.ts';
@@ -10,6 +11,8 @@ import { threadOf } from './threads.ts';
 import { createCalls } from './calls.ts';
 import { createBriefings } from './briefings.ts';
 import { createHolders } from './holders.ts';
+import { createCorrections } from './corrections.ts';
+import { createLearning } from './learning.ts';
 import { createLessons } from './lessons.ts';
 import { createMatters } from './matters.ts';
 import type { Kit, Signal, WorkOptions } from './model.ts';
@@ -21,7 +24,9 @@ import { review } from './review.ts';
 import { createStarts } from './starts.ts';
 import { leaveTalk, talkOn, membersOf, setMembers } from './talks.ts';
 import { leaveProjects, projects, removeProject, saveProject, tickStep } from './projects.ts';
-import { giveSkill, removeSkill, saveSkill, skill, skills } from './skills.ts';
+import { giveSkill, removeSkill, restoreSkill, saveSkill, skill, skills } from './skills.ts';
+import { skillVersions } from './skill-versions.ts';
+import { createChangeTrials } from './change-trials.ts';
 import { leaveTeams, removeTeam, teams } from './teams.ts';
 import { tidy } from './tidy.ts';
 import { createTrials } from './trials.ts';
@@ -82,10 +87,21 @@ export function createWork({
     ...reach,
   });
   const lessons = createLessons({ ...kit, ...requests });
-  const answers = createAnswers({ ...kit, ...holders, ...requests, ...matters, ...lessons });
+  const corrections = createCorrections(kit);
+  const learning = createLearning({ ...kit, ...holders, ...requests, ...corrections });
+  const answers = createAnswers({
+    ...kit,
+    ...holders,
+    ...requests,
+    ...matters,
+    ...lessons,
+    ...corrections,
+    ...learning,
+  });
   const briefings = createBriefings({ ...kit, ...holders, ...matters });
   const watches = createWatches({ ...kit, ...holders, ...matters });
   const trials = createTrials({ ...kit, ...holders, ...matters });
+  const changeTrials = createChangeTrials({ ...kit, ...holders, ...learning, ...trials });
   const reading = createReading({ ...kit, ...holders, ...requests, ...matters });
 
   return {
@@ -107,8 +123,20 @@ export function createWork({
     skills,
     skill,
     saveSkill,
+    restoreSkill,
     giveSkill,
     removeSkill,
+    skillVersions,
+    opening: learning.opening,
+    learningWords: learning.learningWords,
+    proposeChange: learning.proposeChange,
+    skillChange: learning.skillChange,
+    afterChange: learning.afterChange,
+    reliability: learning.reliability,
+    correctedIn: learning.correctedIn,
+    wrote: corrections.wrote,
+    tryChange: changeTrials.tryChange,
+    changeTried: changeTrials.changeTried,
     teams,
     saveTeam: holders.saveTeam,
     removeTeam,
@@ -203,7 +231,10 @@ export function createWork({
     ringWatch: watches.ringWatch,
     judge: briefings.judge,
     lastBriefings: briefings.lastBriefings,
-    recordsMoved: starts.recordsMoved,
+    recordsMoved: async (tx: Scoped, change: Change) => {
+      await starts.recordsMoved(tx, change);
+      await learning.learnFrom(tx, await corrections.noticed(tx, change));
+    },
     talkOn,
     ring: starts.ring,
     startNow: starts.startNow,

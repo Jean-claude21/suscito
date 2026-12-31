@@ -197,7 +197,9 @@ export function Case() {
   const asks = story.requests.filter((r) => r.state === 'open');
   const closed = story.case.state === 'closed';
   const trial = story.case.kind === 'trial';
-  const working = story.runs.some((r) => ['ready', 'running'].includes(r.state) && !comesBack(r));
+  const working = story.runs.some(
+    (r) => ['ready', 'running'].includes(r.state) && !r.learns && !comesBack(r),
+  );
   return (
     <Within story={story}>
       <PageHead title={story.case.title} back={trial ? <ToRule of={story.case.tries!} /> : back}>

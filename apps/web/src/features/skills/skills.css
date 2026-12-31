@@ -82,3 +82,80 @@
 .sk-give {
   max-width: 280px;
 }
+/* How the works that followed it went */
+.sk-went {
+  display: grid;
+  gap: 6px;
+}
+.sk-marks {
+  display: flex;
+  gap: 3px;
+}
+.sk-marks i {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--ok);
+  border-radius: var(--r1);
+  background: var(--ok);
+}
+.sk-marks i.no {
+  border-color: var(--wait);
+  background: none;
+}
+.sk-waits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+/* A change that an agent proposes */
+.sk-change,
+.sk-change > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  max-width: 76ch;
+}
+.sk-change {
+  gap: 18px;
+}
+.sk-change h3 {
+  color: var(--t3);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.sk-tried ul {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sk-tried li > p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.vd {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--b1);
+  overflow-wrap: anywhere;
+}
+.vd > .ic {
+  margin-top: 3px;
+  color: var(--ok);
+}
+.vd span {
+  color: var(--t2);
+}
+.vd.v-still > .ic,
+.vd.v-lost > .ic {
+  color: var(--wait);
+}
+.vd.v-read > .ic {
+  color: var(--t3);
+}

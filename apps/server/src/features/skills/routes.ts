@@ -3,15 +3,18 @@ import { type Entry, isProgram, unpack } from '@kete/files';
 import { read, type SkillHolder, SkillInput } from '@kete/work';
 import { z } from 'zod';
 import {
+  access,
   type App,
   type Asked,
   id,
   inCompany,
   json,
   may,
+  mayAct,
   me,
   type Services,
 } from '../../platform/http.ts';
+import { readChange } from './changes.ts';
 import { flatName, skillDocuments } from './documents.ts';
 import { folded, MOST } from './fold.ts';
 import type { FetchSkill } from './link.ts';
@@ -47,9 +50,48 @@ export function skillRoutes(
       await here(c, async (tx) => ({
         ...(await work.skill(tx, id(c))),
         documents: await skillDocuments(files)(tx, id(c)),
+        went: (await work.reliability(tx, id(c))).get(id(c)) ?? null,
+        /** What an agent proposes to change of it. */
+        waits:
+          (await work.requests(tx, { state: 'open' })).find(
+            (r) => r.kind === 'skill' && r.body.skill === id(c),
+          )?.id ?? null,
       })),
     ),
   );
+  co.get('/skills/:id/versions', async (c) =>
+    c.json(
+      await here(c, async (tx) => {
+        await work.skill(tx, id(c));
+        return work.skillVersions(tx, id(c));
+      }),
+    ),
+  );
+  co.post('/skills/:id/restore', may('work'), async (c) => {
+    const back = read(
+      z.object({ version: z.number().int(), expect: z.number().int() }),
+      await json(c),
+    );
+    const saved = await here(c, async (tx) => {
+      await mayShapeSkill(c, tx, work, id(c));
+      return work.restoreSkill(tx, id(c), back.version, { by: me(c), expect: back.expect });
+    });
+    changed(c);
+    return c.json(saved);
+  });
+  co.get('/skill-changes/:id', async (c) =>
+    c.json(await here(c, (tx) => readChange(tx, access(c), work, id(c)))),
+  );
+  /** Each trial is a work of an agent: only who may decide of it launches them. */
+  co.post('/skill-changes/:id/try', may('work'), async (c) => {
+    const cases = await here(c, async (tx) => {
+      const { skill } = await work.skillChange(tx, id(c));
+      await mayShapeSkill(c, tx, work, skill);
+      await mayAct(c, tx);
+      return work.tryChange(tx, id(c), me(c));
+    });
+    return c.json({ cases }, 201);
+  });
 
   /** Reads one to be looked at: nothing is given yet, and its documents are forgotten in a day. */
   async function opened(c: Asked, entries: Entry[], where: string | undefined, called: string) {
@@ -87,11 +129,13 @@ export function skillRoutes(
   });
 
   co.post('/skills', may('work'), async (c) => {
-    const { documents, to, ...input } = read(
+    const { documents, to, expect, ...input } = read(
       SkillInput.extend({
         /** Read with it, and kept with it. */
         documents: z.array(z.uuid()).max(MOST.files).default([]),
         to: Holder.optional(),
+        /** The version they had before their eyes. */
+        expect: z.number().int().optional(),
       }),
       await json(c),
     );
@@ -100,7 +144,7 @@ export function skillRoutes(
       if (input.id) await mayShapeSkill(c, tx, work, input.id);
       else if (holder) await mayHold(c, tx, holder);
       else throw new KeteError('bad_request');
-      const skill = await work.saveSkill(tx, input);
+      const skill = await work.saveSkill(tx, input, { by: me(c), expect });
       await files.attach(tx, documents, [{ kind: 'skill', id: skill.id }]);
       if (holder && !input.id) await work.giveSkill(tx, skill.id, holder, true);
       return skill;

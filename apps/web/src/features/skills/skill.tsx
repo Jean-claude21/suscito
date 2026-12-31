@@ -7,6 +7,8 @@ import { useTeam } from '../../shared/team.tsx';
 import { Documents } from '../files/index.ts';
 import { give, type Holder, holdersOf, useMayShape, useSkill, type WholeSkill } from './api.ts';
 import { type Draft, Holders, SkillFields } from './fields.tsx';
+import { Past } from './past.tsx';
+import { Went } from './went.tsx';
 
 interface Opened {
   /** Where it was opened from. */
@@ -35,11 +37,14 @@ function One({ skill, to, mayTake, onClose }: Opened & { skill: WholeSkill }) {
     about: skill.about,
     text: skill.text,
   });
+  /** What someone else writes meanwhile is not lost. */
+  const [opened] = useState(skill.version);
   const [holders, setHolders] = useState(was);
   const [removing, remove] = useState(false);
   const save = useDo<void>(
     async () => {
-      await call('POST', `${path}/skills`, { id: skill.id, origin: skill.origin, ...draft });
+      const { id, origin } = skill;
+      await call('POST', `${path}/skills`, { id, origin, expect: opened, ...draft });
       for (const h of holders) if (!was.includes(h)) await give(path, skill.id, h, true);
       for (const h of was) if (!holders.includes(h)) await give(path, skill.id, h, false);
     },
@@ -70,6 +75,7 @@ function One({ skill, to, mayTake, onClose }: Opened & { skill: WholeSkill }) {
             {(may || skill.documents.length > 0) && (
               <Documents place={`skill:${skill.id}`} may={may} help={t('skill_documents_tip')} />
             )}
+            <Past skill={skill} may={may} onBack={onClose} />
             {!may && mayTake && (
               <Button
                 onClick={() =>
@@ -92,6 +98,7 @@ function One({ skill, to, mayTake, onClose }: Opened & { skill: WholeSkill }) {
           </Button>
         }
       >
+        <Went skill={skill} />
         <SkillFields value={draft} onChange={setDraft} />
         <Holders value={holders} onChange={setHolders} />
       </Editing>

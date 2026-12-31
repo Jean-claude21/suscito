@@ -3,9 +3,10 @@ import type { Field, Value } from '@kete/base';
 import { Icon } from '@kete/ui';
 import { type AskJ, useModels } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
+import { Bits } from '../../shared/bits.tsx';
 import { fieldLabel, Shown } from '../base/index.ts';
 import { type Body, isTool, type Kept } from './body.ts';
-import { type Bit, movedEffects, type MovedValue, movedValues, toolValues } from './moved.ts';
+import { movedEffects, type MovedValue, movedValues, toolValues } from './moved.ts';
 
 const beforeOf = (ask: AskJ) =>
   ['action', 'change', 'result'].includes(ask.kind) ? (ask.body as Body).before : undefined;
@@ -15,14 +16,6 @@ export const versionOf = (ask: AskJ) => {
   if (before) return before.version + 1;
   return (ask.answer as Kept | null)?.next ? 1 : undefined;
 };
-
-const Bits = ({ bits }: { bits: Bit[] }) =>
-  bits.map(({ how, text }, i) => (
-    <p key={i} className="bit">
-      <i aria-hidden>{how === 'out' ? '−' : '+'}</i>
-      {how === 'out' ? <del>{text}</del> : <ins>{text}</ins>}
-    </p>
-  ));
 
 function Moved({ values, fields, own }: { values: MovedValue[]; fields: Field[]; own: boolean }) {
   const one = (field: Field | undefined, value: Value | undefined) =>

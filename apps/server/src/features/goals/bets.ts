@@ -71,11 +71,11 @@ async function teach(
   if (!agents.length) return;
   if (decision === 'keep') {
     const { text, act } = bet.definition;
-    const { id: skill } = await work.saveSkill(tx, {
-      name: await free(tx, work, text),
-      about: lesson,
-      text: `${act}\n\n${lesson}`,
-    });
+    const { id: skill } = await work.saveSkill(
+      tx,
+      { name: await free(tx, work, text), about: lesson, text: `${act}\n\n${lesson}` },
+      { by, because: lesson },
+    );
     for (const agent of agents) await work.giveSkill(tx, skill, { kind: 'agent', id: agent }, true);
     return;
   }

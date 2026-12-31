@@ -72,8 +72,8 @@ export function createNews({ db, work, notices, names }: NewsOptions) {
   }
   return {
     async asked(space: string, { id, kind, person, body }: Ask) {
-      // What an agent would keep in mind can wait until they come.
-      if (kind === 'lesson') return;
+      // What an agent would keep in mind, or do otherwise, can wait until they come.
+      if (kind === 'lesson' || kind === 'skill') return;
       await notices.tell(space, person, {
         about: 'decision',
         key: `request:${id}`,

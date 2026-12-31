@@ -4,7 +4,8 @@ import { type Actor, ActorSchema, KeteError, type Scoped } from '@kete/core';
 import { z } from 'zod';
 import type { Access } from './access.ts';
 import { parse } from './model.ts';
-import { type Effect, Op, type OpInput } from './ops.ts';
+import { type Effect, Op, type OpInput, type RecordState } from './ops.ts';
+import { saveEntry } from './saving.ts';
 
 export const WriteInput = z.object({
   actor: ActorSchema,
@@ -65,15 +66,18 @@ export function createTrying(run: Run) {
   }
   /**
    * Does something as if these changes had been made. Nothing it writes stays, and nobody else sees
-   * it: for reading only. What can no longer be made is left aside.
+   * it: for reading only. What can no longer be made is left aside. `were`: records first put as they
+   * were once, whatever holds them today.
    */
   async function asIf<T>(
     tx: Scoped,
     past: { actor: Actor; ops: Op[] }[],
     job: () => Promise<T>,
+    were: { record: string; state: RecordState | null }[] = [],
   ): Promise<T> {
     await tx.query('savepoint as_if');
     try {
+      for (const { record, state } of were) await saveEntry(tx, record, state);
       for (const { actor, ops } of past) {
         await tx.query('savepoint one');
         try {

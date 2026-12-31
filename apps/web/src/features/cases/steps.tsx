@@ -178,7 +178,7 @@ function RunStep({ run, story }: { run: RunJ; story: Story }) {
           <summary className="kh">
             <Face who={holder} size={24} awake={state === 'done'} />
             <span>
-              <b>{run.name || t('conversation')}</b>
+              <b>{run.name || t(run.learns ? 'learns_run' : 'conversation')}</b>
               <i>
                 {holder?.name ?? t('someone_gone')} ·{' '}
                 {when(run.ended ?? run.started ?? run.created)}
@@ -186,12 +186,19 @@ function RunStep({ run, story }: { run: RunJ; story: Story }) {
             </span>
             <em className={`s-${state}`}>
               {t(
-                waits ? 'run_waits' : run.standing === 'held' && !old ? 'run_held' : `run_${state}`,
+                run.learns && state === 'ready'
+                  ? 'to_come'
+                  : waits
+                    ? 'run_waits'
+                    : run.standing === 'held' && !old
+                      ? 'run_held'
+                      : `run_${state}`,
               )}
             </em>
           </summary>
+          {run.learns && <p className="tx">{t('learns_run_tip')}</p>}
           <dl className="why">
-            <dt>{t('woken_by')}</dt>
+            {run.woken.length > 0 && <dt>{t('woken_by')}</dt>}
             <dd>
               {run.woken
                 .map((f) =>

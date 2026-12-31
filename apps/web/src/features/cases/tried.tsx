@@ -102,7 +102,7 @@ export function TrialNote({ story, working }: { story: Story; working: boolean }
       <p>
         <b>{t('is_trial')}</b> {t('is_trial_tip')}
       </p>
-      {of && mayManage && (
+      {of && mayManage && (working || !story.case.triesChange) && (
         <div className="row">
           {working ? (
             <Button busy={stop.isPending} onClick={() => stop.mutate()}>

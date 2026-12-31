@@ -1,16 +1,18 @@
 // What agents know how to do: written once, given to agents, to teams or to every agent, opened when needed.
 import { randomUUID } from 'node:crypto';
-import { KeteError, type Scoped } from '@kete/core';
+import { type Actor, KeteError, type Scoped } from '@kete/core';
 import { z } from 'zod';
 import { schema } from './base-tools.ts';
 import type { AgentDefinition } from './domain.ts';
+import type { Current } from './passes.ts';
 import { read } from './read.ts';
+import { keepVersion, outdated, skillVersions, type Why } from './skill-versions.ts';
 import type { Team } from './teams.ts';
 import type { ToolExtras } from './tools.ts';
 
 /** An agent reads all the names each time: beyond, it no longer chooses well. */
 export const SKILLS = 40;
-const SKILL = 'id, name, about, origin, everyone';
+const SKILL = 'id, name, about, origin, everyone, version';
 
 export const SkillInput = z.object({
   id: z.uuid().optional(),
@@ -29,6 +31,7 @@ export interface SkillCard {
   about: string;
   origin: string | null;
   everyone: boolean;
+  version: number;
 }
 export interface Skill extends SkillCard {
   text: string;
@@ -51,23 +54,51 @@ export async function skill(tx: Scoped, id: string): Promise<Skill> {
   return rows[0];
 }
 
-export async function saveSkill(tx: Scoped, raw: z.input<typeof SkillInput>): Promise<Skill> {
+/** Written, or written again: each time something of it changes, it is a new version. */
+export async function saveSkill(
+  tx: Scoped,
+  raw: z.input<typeof SkillInput>,
+  /** `expect`: the version they had before their eyes. */
+  { expect, ...why }: Why & { expect?: number | undefined } = {},
+): Promise<Skill> {
   const { id, name, about, text, origin } = read(SkillInput, raw);
+  const old = id
+    ? (await tx.query<Skill>(`select ${SKILL}, text from skills where id = $1 for update`, [id]))
+        .rows[0]
+    : undefined;
+  if (id && !old) throw new KeteError('skill_unknown', 404);
+  if (old && expect !== undefined && expect !== old.version) throw outdated();
+  const same = old && old.name === name && old.about === about && old.text === text;
   const { rows } = await tx
     .query<Skill>(
       id
-        ? `update skills set name = $2, about = $3, text = $4, origin = $5 where id = $1
-           returning ${SKILL}, text`
-        : `insert into skills (id, space_id, name, about, text, origin)
-           values ($1, kete_space(), $2, $3, $4, $5) returning ${SKILL}, text`,
-      [id ?? randomUUID(), name, about, text, origin],
+        ? `update skills set name = $2, about = $3, text = $4, origin = $5,
+             version = version + $6::int where id = $1 returning ${SKILL}, text`
+        : `insert into skills (id, space_id, name, about, text, origin, version)
+           values ($1, kete_space(), $2, $3, $4, $5, $6) returning ${SKILL}, text`,
+      [id ?? randomUUID(), name, about, text, origin, same ? 0 : 1],
     )
     .catch((error: { constraint?: string }) => {
       if (error.constraint === 'skills_name') throw new KeteError('skill_name_taken', 409);
       throw error;
     });
-  if (!rows[0]) throw new KeteError('skill_unknown', 404);
-  return rows[0];
+  const saved = rows[0]!;
+  if (!same) await keepVersion(tx, saved.id, why);
+  return saved;
+}
+
+/** As it was once: one more version, so that nothing is lost. */
+export async function restoreSkill(
+  tx: Scoped,
+  id: string,
+  version: number,
+  { by, expect }: { by: Actor; expect: number },
+): Promise<Skill> {
+  const { origin } = await skill(tx, id);
+  const was = (await skillVersions(tx, id)).find((v) => v.version === version);
+  if (!was) throw new KeteError('version_unknown', 404);
+  const { name, about, text } = was;
+  return saveSkill(tx, { id, name, about, text, origin }, { by, expect, back: version });
 }
 
 const TABLE = { agent: 'agents', team: 'teams' } as const;
@@ -148,7 +179,10 @@ export interface SkillDocument {
 export type DocumentsOf = (tx: Scoped, skill: string) => Promise<SkillDocument[]>;
 const Which = z.object({ skill: z.string().min(1).describe('Its name, as you were told it.') });
 
-export const skillTools = (documentsOf: DocumentsOf = async () => []): ToolExtras => ({
+export const skillTools = (
+  opening: (tx: Scoped, now: Current, id: string) => Promise<string>,
+  documentsOf: DocumentsOf = async () => [],
+): ToolExtras => ({
   list: (now) =>
     now.skills.length
       ? [
@@ -168,7 +202,8 @@ export const skillTools = (documentsOf: DocumentsOf = async () => []): ToolExtra
         text: `You have no such skill. Yours: ${now.skills.map((s) => s.name).join(', ')}.`,
         refused: true,
       };
-    const { name, text } = await skill(tx, found.id);
+    const { name } = found;
+    const text = await opening(tx, now, found.id);
     const documents = await documentsOf(tx, found.id);
     return {
       text: [
