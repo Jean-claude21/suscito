@@ -153,7 +153,10 @@ describe.skipIf(!url)('from a deal to a paid invoice', () => {
     expect(bill).not.toContain('Already invoiced');
     const after = await pdf(deposit, 'invoice');
     for (const part of ['Already invoiced', numbers[0], '€303.64']) expect(after).toContain(part);
-    const long = new Date().toLocaleDateString('en-US', { dateStyle: 'long' });
+    const long = new Date().toLocaleDateString('en-US', {
+      dateStyle: 'long',
+      timeZone: 'Europe/Paris',
+    });
     for (const part of ['Invoice', numbers[0], long, 'Balance', '€303.64', '€100.00', '€203.64'])
       expect(bill).toContain(part);
     await pay(balance, '203.64');

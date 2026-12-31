@@ -1,12 +1,11 @@
 import { randomUUID } from 'node:crypto';
+import { todayThere } from '../../server/test/world.ts';
 import type { Person, Stage } from './stage.ts';
 
 /** A day of this month, or of the ones around it. */
 export const day = (n: number, months = 0) => {
-  const now = new Date();
-  return new Date(Date.UTC(now.getFullYear(), now.getMonth() + months, n))
-    .toISOString()
-    .slice(0, 10);
+  const [year, month] = todayThere().split('-').map(Number);
+  return new Date(Date.UTC(year!, month! - 1 + months, n)).toISOString().slice(0, 10);
 };
 export const STEPS = ['Idée', 'Rédaction', 'Relecture', 'Publié'];
 const CANALS = ['Blog', 'LinkedIn', 'Infolettre', 'Vidéo'];

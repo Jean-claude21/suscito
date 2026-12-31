@@ -16,11 +16,8 @@ const model = randomUUID();
 const many = randomUUID();
 const STEPS = ['À prévoir', 'Planifié', 'En cours', 'Terminé'];
 /** So many days from today, here. */
-const ahead = (n: number) => {
-  const d = new Date();
-  d.setDate(d.getDate() + n);
-  return d.toLocaleDateString('sv');
-};
+const ahead = (n: number) =>
+  new Date(Date.now() + n * 86_400_000).toLocaleDateString('sv', { timeZone: 'Europe/Paris' });
 /** Twelve records whose numbers are known. */
 const ROWS = Array.from({ length: 12 }, (_, i) => ({
   title: `Visite ${String.fromCharCode(65 + ((i * 5) % 12))}`,
