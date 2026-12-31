@@ -105,7 +105,7 @@ test('at the limit, a matter that waits is not said to be in hand', async () => 
   // One of them opens on her page; the other is told beside it.
   await say('Un pont');
   await say('Une passerelle');
-  await page.goto(`${s.world.url}${c.at}/agents/${nora}`);
+  await page.goto(`${s.world.url}${c.at}/agents/${nora}?beside=about`);
   await page.getByText('Attend : plafond du mois atteint').first().waitFor();
   expect(await page.getByText('Au travail').count()).toBe(0);
 });
