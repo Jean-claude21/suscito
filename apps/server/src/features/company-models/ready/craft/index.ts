@@ -2,6 +2,7 @@ import { ready } from '../../../apps/index.ts';
 import type { CompanyModelInput } from '../../shape.ts';
 import { inWords, is, type Locale, own, salesTable } from '../kit.ts';
 import { CLIENTS, ORDERS, parts, QUOTES } from './apps.ts';
+import { QUOTE } from './people.ts';
 
 /** A workshop, a repairer, a fitter: from the first message to the payment, and after. */
 export function craft(locale: Locale): CompanyModelInput {
@@ -280,13 +281,13 @@ export function craft(locale: Locale): CompanyModelInput {
         to: { do: 'machine' },
       },
       {
-        key: 'agent',
-        title: t('Relire ce que {mila} peut faire', 'Read what {mila} may do'),
+        key: 'skill',
+        title: t('Dire à {tom} comment vous faites', 'Tell {tom} how you work'),
         say: t(
-          'Ce qui se fait seul, et ce qui vous est demandé',
-          'What is done alone, and what you are asked',
+          'Sa méthode pour un devis : changez ce qui n’est pas votre façon.',
+          'The method for a quote: change what is not your way.',
         ),
-        to: { do: 'agent', agent: 'mila' },
+        to: { do: 'skill', agent: 'tom', skill: QUOTE },
       },
       {
         key: 'steps',

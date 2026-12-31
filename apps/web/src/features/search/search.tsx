@@ -31,6 +31,7 @@ const PAGES = [
   ['history', 'clock', 'nav_history'],
   ['connections', 'plug', 'nav_connections'],
   ['account', 'gear', 'your_account'],
+  ['how', 'spark', 'how_suscito'],
 ] as const satisfies (readonly [string, IconName, Key])[];
 
 /** Goes anywhere, or finds a record, from the keyboard. */

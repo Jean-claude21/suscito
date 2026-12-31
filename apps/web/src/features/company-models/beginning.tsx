@@ -47,6 +47,7 @@ function Nothing() {
           {t('one_app_only')}
         </Link>
       </div>
+      <HowItWorks />
       <p className="tx">
         {t('or_first_loop')}{' '}
         <button
@@ -61,6 +62,14 @@ function Nothing() {
     </section>
   );
 }
+
+const HowItWorks = () => (
+  <p className="tx">
+    <Link className="lnk" to="/c/$company/how" params={{ company: useCompany().id }}>
+      {t('how_suscito')}
+    </Link>
+  </p>
+);
 
 type Going = StartJ['first'][number];
 
@@ -96,6 +105,7 @@ function First({ start }: { start: StartJ }) {
           </li>
         ))}
       </ul>
+      <HowItWorks />
     </section>
   );
 }
@@ -116,8 +126,9 @@ function Way({ to, onOpen, children }: { to: Going['to']; onOpen(): void; childr
     steps: [`${at}/setup/${app}/steps`, {}],
     access: [`${at}/setup/${app}/access`, {}],
     agent: [`${at}/agents/${to.agent}`, { show: 'sheet' }],
+    skill: [`${at}/agents/${to.agent}`, { show: 'sheet', skill: to.skill }],
     mail: [`${at}/connections/mail/new`, {}],
-    machine: [`${at}/connections`, {}],
+    machine: [`${at}/connections`, { add: 'computer' }],
     goals: [`${at}/objectives`, {}],
   }[to.do as 'record']! as [string, object];
   return (

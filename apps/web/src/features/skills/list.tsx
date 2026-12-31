@@ -1,4 +1,5 @@
 import { bare, Icon, IconButton, Part } from '@kete/ui';
+import { useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useCompany } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
@@ -29,7 +30,9 @@ export function Skills({
   const allowed = may ?? mayManage;
   const { data: skills } = useSkills();
   const [adding, add] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
+  /** One may be led straight to it. */
+  const { skill: led } = useSearch({ strict: false }) as { skill?: string };
+  const [open, setOpen] = useState<string | null>(page && led && held.includes(led) ? led : null);
   const seen = new Set<string>();
   const some = (ids: string[], from?: string): [SkillJ, string | undefined][] =>
     ids.flatMap((id) => {

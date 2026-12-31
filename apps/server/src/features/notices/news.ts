@@ -25,6 +25,11 @@ const INSTEAD = {
   title: Record<'fr' | 'en', (who: string) => string>;
   text: Record<'fr' | 'en', (n: number) => string>;
 };
+const AGAIN: Words = { fr: 'un agent demande de nouveau', en: 'an agent asks again' };
+const CAPPED: Words = {
+  fr: 'le plafond du mois est atteint',
+  en: 'the limit of the month is reached',
+};
 const REVIEWED: Words = { fr: 'ce que la revue décide', en: 'what the review decides' };
 
 /** What a small screen holds, without the marks of a document. */
@@ -72,8 +77,8 @@ export function createNews({ db, work, notices, names }: NewsOptions) {
   }
   return {
     async asked(space: string, { id, kind, person, body }: Ask) {
-      // What an agent would keep in mind can wait until they come.
-      if (kind === 'lesson') return;
+      // What an agent would keep in mind, or do otherwise, can wait until they come.
+      if (['lesson', 'skill', 'trust'].includes(kind)) return;
       await notices.tell(space, person, {
         about: 'decision',
         key: `request:${id}`,
@@ -82,13 +87,44 @@ export function createNews({ db, work, notices, names }: NewsOptions) {
         text: brief(aboutAsk(body)),
       });
     },
+    /** An agent went on by itself, and was corrected: from now on, a person is asked. */
+    async asksAgain(space: string, { attribution, owner, name }: Record<string, string>) {
+      await notices.tell(space, owner!, {
+        about: 'decision',
+        key: `trust:${attribution}`,
+        path: `diagram/${attribution}`,
+        title: await headed(space, owner!, AGAIN),
+        text: brief(name!),
+      });
+    },
+    /** No agent goes on, or not this one, until someone allows more or the month ends. */
+    async capped(space: string, { agent, works }: { agent: string | null; works: number }) {
+      const { name, admins } = await inSpace(db, space, async (tx) => ({
+        name: agent && (await work.agent(tx, agent)).definition.name,
+        admins: (
+          await tx.query<{ id: string }>(
+            `select account_id::text as id from members where company_id = kete_space() and role = 'admin'`,
+          )
+        ).rows,
+      }));
+      for (const { id } of admins) {
+        const { locale } = await told(space, id);
+        await notices.tell(space, id, {
+          about: 'decision',
+          key: `capped:${agent ?? 'all'}`,
+          path: 'administration?show=agents',
+          title: await headed(space, id, CAPPED),
+          text: `${name || (locale === 'fr' ? 'Tous les agents' : 'All agents')} · ${works}`,
+        });
+      }
+    },
     /** What someone asked to see was opened to them, or not. */
     async opened(space: string, { id, body }: Ask, yes: boolean) {
       const page = String(body.page);
       await notices.tell(space, String(body.who), {
         about: 'decision',
         key: `opened:${id}`,
-        path: yes ? (page === 'cases' ? page : `base/${page}`) : 'home',
+        path: yes ? (page === 'cases' ? page : `base/${page}`) : 'today',
         title: await headed(space, String(body.who), yes ? OPENED : CLOSED),
         text: brief(String(body.title)),
       });
@@ -101,7 +137,7 @@ export function createNews({ db, work, notices, names }: NewsOptions) {
       await notices.tell(space, standIn, {
         about: 'decision',
         key: `absence:${id}:${standIn}`,
-        path: 'home',
+        path: 'today',
         title: await headed(space, standIn, {
           fr: INSTEAD.title.fr(who),
           en: INSTEAD.title.en(who),

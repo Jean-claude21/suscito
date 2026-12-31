@@ -24,11 +24,15 @@ export const inWords =
     locale === 'fr' ? fr : en;
 
 type People = Pick<CompanyModelInput, 'agents' | 'teams'>;
+/** In the file of an application, by name only: what they know comes with the company. */
+const plain = (agents: People['agents'] = []) =>
+  agents.map(({ id, definition }) => ({ id, definition: { ...definition, skills: [] } }));
 type Step = AppFile['attributions'][number];
 type StepInput = NonNullable<AppFileInput['attributions']>[number];
 type Definition = StepInput['definition'];
 type Wake = Definition['wake'];
 export const [AGENT, TEAM] = [(n: number) => part(900 + n), (n: number) => part(950 + n)];
+export const SKILL = (n: number) => part(980 + n);
 /** Its own tables are 1, 2, 3; those of others, from 21. */
 export const [own, guest] = [(n: number) => part(n), (n: number) => part(20 + n)];
 
@@ -58,6 +62,8 @@ export const by = (
     gives: string;
     also?: FieldInput[];
     team?: string;
+    /** A person reads it before what follows: that is where it is corrected. */
+    review?: true;
   },
 ): StepInput => ({
   ...(s.team && { team: s.team }),
@@ -73,6 +79,7 @@ export const by = (
         { kind: 'text', key: 'summary', label: s.gives, long: true, required: true },
         ...(s.also ?? []),
       ],
+      ...(s.review && { review: true }),
     },
   },
 });
@@ -114,7 +121,7 @@ const rightsOf = (models: { id: string; guest?: boolean | undefined }[], opened:
 export const forPeople = (file: AppFile, { agents = [], teams = [] }: People, opened: Opened) =>
   readApp({
     ...file,
-    agents: agents.map(({ id, definition }) => ({ id, definition })),
+    agents: plain(agents),
     teams: teams.map(({ id, definition }) => ({ id, definition })),
     rights: rightsOf(file.models, opened),
   });
@@ -138,7 +145,7 @@ export const light = (a: Light, people: People, opened: Opened, locale: Locale):
         ...tables.map(({ about, ...t }, n) => ({ ...t, id: own(n + 1), description: about })),
         ...guests.map((g) => ({ ...g, guest: true })),
       ],
-      agents: (people.agents ?? []).map(({ id, definition }) => ({ id, definition })),
+      agents: plain(people.agents),
       teams: (people.teams ?? []).map(({ id, definition }) => ({ id, definition })),
       attributions: steps,
       tasks: tasks(asks),

@@ -43,6 +43,8 @@ export interface Case {
   private: boolean;
   /** The attribution a trial tries. */
   tries: string | null;
+  /** The change of a skill it tries, on a work of before. */
+  triesChange: string | null;
   /** The talk of a team. */
   team: string | null;
   /** The talk held on a record. */
@@ -78,6 +80,8 @@ export interface Aside extends Seen {
 export type Listed = Case & {
   waiting: number;
   working: number;
+  /** Someone is at it right now: the rest of what is in hand only waits its turn. */
+  running: boolean;
   /** When an agent comes back to it by itself, if nothing happens before. */
   back: Date | null;
   /** What others said since they last read it, when they are in it. */
@@ -134,6 +138,8 @@ export interface Run {
   summary: Summary | null;
   /** Between two briefings: something moved, and it speaks only if it matters. */
   watching: boolean;
+  /** Nobody waits for it: it looks at what people corrected in this work. */
+  learns: string | null;
   /** The moment it waited for. */
   waitedFor: Date | null;
   /** The records a step that nobody holds made or changed. */
@@ -170,7 +176,7 @@ export interface Action {
   at: Date;
 }
 export type RequestKind =
-  'action' | 'question' | 'result' | 'change' | 'trouble' | 'lesson' | 'access';
+  'action' | 'question' | 'result' | 'change' | 'trouble' | 'lesson' | 'access' | 'skill' | 'trust';
 export interface Ask {
   id: string;
   case: string | null;
@@ -275,6 +281,10 @@ export type Signal =
   | { kind: 'came_back'; case: string; with: 'reminder' | 'briefing' | 'alert' }
   /** Something was said to these people: alone with them, or naming them. */
   | { kind: 'said'; case: string; thread: string | null; by: Actor; text: string; to: string[] }
+  /** As many as was allowed this month. `agent` null: all of them together. */
+  | { kind: 'capped'; agent: string | null; works: number }
+  /** It went on by itself, and was corrected too often: a person is asked again. */
+  | { kind: 'asks_again'; attribution: string; agent: string; owner: string }
   /** Something that the whole space may see happened. */
   | { kind: 'news'; by: Actor }
   /** A message names no one: a reader says to whom it goes. */
@@ -331,7 +341,7 @@ export const AGENT = 'id, owner, definition';
 export const CASE = `id, kind, title, state, agent_id as agent, created_by as by,
   created_at as created, moved_at as moved, private, team_id as team,
   record_id as record, project_id as project, channel, aside, purpose as about, of_team as "ofTeam",
-  of_project as "ofProject", tries, lead,
+  of_project as "ofProject", tries, tries_change as "triesChange", lead,
   (kind = 'talk' and num_nonnulls(agent_id, team_id, record_id, project_id) = 0 and pair is null
     and channel is null) as "group",
   (select coalesce(jsonb_agg(jsonb_build_object('kind', t.kind, 'id', t.id,
@@ -341,7 +351,7 @@ export const FACT =
 export const RUN = `id, case_id as "case", attribution_id as attribution,
   attribution_version as "attributionVersion", agent_id as agent, owner, state, woken, note, refusals,
   attempts, must, not_before as "notBefore", back, briefing_id as briefing, since, watching, call,
-  asker, aside_of as "asideOf", because, thread, stopped, summary, waited_for as "waitedFor", made,
+  asker, aside_of as "asideOf", because, thread, stopped, summary, learns, waited_for as "waitedFor", made,
   problem, created_at as created, started_at as started,
   ended_at as ended`;
 export const ACTION =

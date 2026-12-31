@@ -64,7 +64,7 @@ describe('where agents think', () => {
     const { at } = await s.company(max);
     const page = await s.open(`${at}/connections`, { as: max, lang: 'en', size: PHONE });
     expect(await page.getByRole('button', { name: 'Prepare a sandbox' }).count()).toBe(0);
-    await page.getByRole('button', { name: 'Connect my machine' }).click();
+    await page.getByRole('button', { name: 'Connect my computer' }).click();
     const box = page.getByRole('dialog');
     await box.getByLabel('Its name').fill('Laptop');
     await box.getByRole('button', { name: 'Both' }).click();

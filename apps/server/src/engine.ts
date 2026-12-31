@@ -17,6 +17,7 @@ import { aimsOf, goalTools } from './features/goals/index.ts';
 import { fileTools, joinedFiles } from './features/files/index.ts';
 import { PAPER_SEEN, paperTools } from './features/papers/index.ts';
 import { skillDocuments } from './features/skills/index.ts';
+import { wentBack } from './features/trust/index.ts';
 import { createSorting } from './features/work/index.ts';
 import { people, peopleNames, personOf, zoneOf } from './platform/people.ts';
 import type { Reader } from './platform/reader.ts';
@@ -226,6 +227,18 @@ export function createEngine(options: EngineOptions) {
         return afterCommit(tx, () =>
           aside('reminder', () => news.brought(space, signal.case, signal.with)),
         );
+      case 'capped':
+        return afterCommit(tx, () => {
+          hub.tell(`company:${space}`, 'work');
+          aside('notice', () => news.capped(space, signal));
+        });
+      case 'asks_again': {
+        const name = await wentBack(tx, signal.agent, signal.attribution);
+        return afterCommit(tx, () => {
+          for (const what of ['work', 'history']) hub.tell(`company:${space}`, what);
+          aside('notice', () => news.asksAgain(space, { ...signal, name }));
+        });
+      }
       case 'news':
         // In the name of no one: a briefing is hidden from whoever moved things.
         return afterCommit(tx, () =>

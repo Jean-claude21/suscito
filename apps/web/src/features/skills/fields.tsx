@@ -3,7 +3,7 @@ import { Writing } from '@kete/writing';
 import { t } from '../../i18n/index.ts';
 import { useCompany } from '../../shared/api.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
-import type { Holder, SkillDocumentJ } from './api.ts';
+import { type Holder, holderName, type SkillDocumentJ } from './api.ts';
 
 export interface Draft {
   name: string;
@@ -84,14 +84,8 @@ export function Came({
 /** Who has it. Only who manages gives it further. */
 export function Holders({ value, onChange }: { value: Holder[]; onChange(next: Holder[]): void }) {
   const { mayManage } = useCompany();
-  const { agents, teams, who } = useTeam();
-  const nameOf = (h: Holder) => {
-    if (h === 'everyone') return t('whole_company');
-    const [kind, id] = h.split(':');
-    return kind === 'agent'
-      ? who(id)?.name
-      : t('team_named', { name: teams.find((x) => x.id === id)?.definition.name ?? '' });
-  };
+  const team = useTeam();
+  const { agents, teams, who } = team;
   const all = value.includes('everyone');
   const left = (h: Holder) => !value.includes(h);
   return (
@@ -101,7 +95,7 @@ export function Holders({ value, onChange }: { value: Holder[]; onChange(next: H
         <ul className="sk-who">
           {value.map((h) => {
             const agent = h.startsWith('agent:') ? who(h.slice(6)) : undefined;
-            const name = nameOf(h) ?? t('someone_gone');
+            const name = holderName(h, team);
             return (
               <li key={h}>
                 {agent ? (

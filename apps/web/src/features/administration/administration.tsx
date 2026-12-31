@@ -6,6 +6,7 @@ import { t } from '../../i18n/index.ts';
 import { PersonFace } from '../../shared/face.tsx';
 import { PersonRights, Rights } from '../rights/index.ts';
 import { AllTables } from '../setup/index.ts';
+import { Caps } from '../caps/index.ts';
 import { ReviewAll } from '../review/index.ts';
 import { AwayDialog, useAbsences, useAbsenceText } from '../absences/index.ts';
 import { ADMIN_PAGES } from './pages.ts';
@@ -17,9 +18,10 @@ type Show = Exclude<(typeof ADMIN_PAGES)[number][0], 'connections'>;
 
 export function Administration() {
   const { mayManage } = useCompany();
-  const { show = 'members' } = useSearch({ strict: false }) as { show?: Show };
+  const { show: asked } = useSearch({ strict: false }) as { show?: Show };
   if (!mayManage) return <p className="empty">{t('error_not_allowed')}</p>;
-  const [, , name] = ADMIN_PAGES.find(([page]) => page === show) ?? ADMIN_PAGES[0];
+  // An address cut short or out of date opens the first page, never an empty one.
+  const [show, , name] = ADMIN_PAGES.find(([page]) => page === asked) ?? ADMIN_PAGES[0];
   return (
     <>
       <PageHead title={t(name)} />
@@ -30,7 +32,12 @@ export function Administration() {
           ) : show === 'rights' ? (
             <Rights />
           ) : show === 'agents' ? (
-            <ReviewAll />
+            <>
+              <h2>{t('caps')}</h2>
+              <Caps />
+              <h2>{t('caps_how')}</h2>
+              <ReviewAll />
+            </>
           ) : show === 'tables' ? (
             <AllTables />
           ) : show === 'company' ? (

@@ -131,6 +131,80 @@
 .lims .ic {
   flex: none;
 }
+.knows {
+  margin-top: 6px;
+  color: var(--t2);
+  font-size: 13px;
+}
+.knows summary {
+  width: fit-content;
+  cursor: pointer;
+}
+.knows > :not(summary) {
+  max-width: 68ch;
+  margin: 6px 0 0 14px;
+}
+.how1 {
+  padding-bottom: 64px;
+}
+.how1 > h2:not(.hi) {
+  margin: 36px 0 8px;
+}
+.how1 > p {
+  max-width: 68ch;
+}
+.how1 ol {
+  display: grid;
+  gap: 18px;
+  margin: 28px 0 0;
+}
+.how1 ol li {
+  display: flex;
+  gap: 14px;
+}
+.how1 ol p {
+  max-width: 62ch;
+  margin: 2px 0 0;
+  color: var(--t2);
+}
+.how1 b,
+.how1 dt {
+  font-weight: 550;
+}
+.how1 .kd {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid var(--b2);
+  border-radius: 50%;
+  font-size: 13px;
+}
+.how1 dl {
+  display: block;
+  margin: 0;
+}
+.how1 > p + p,
+.first5 > .tx {
+  margin-top: 14px;
+}
+.how1 dl > div {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--b1);
+}
+.how1 dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.how1 dd {
+  margin: 0;
+  color: var(--t2);
+}
 .ex1 .tx {
   margin-top: 6px;
 }
@@ -222,6 +296,10 @@
   }
 }
 @media (max-width: 700px) {
+  .how1 dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
   .mdw {
     padding: 18px 14px 48px;
   }

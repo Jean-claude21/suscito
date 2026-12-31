@@ -90,6 +90,12 @@ export {
   type WorkOptions,
 } from './model.ts';
 export { ownAccess, type Touched } from './reach.ts';
+export type { Correction } from './corrections.ts';
+export type { Reliability, SkillChange, SkillRecord } from './learning.ts';
+export type { Cap, CapsInput, CapsNow } from './caps.ts';
+export type { Opens, Trust } from './trust.ts';
+export type { SkillVersion } from './skill-versions.ts';
+export type { ChangeTried, Compared } from './change-trials.ts';
 export type { Lesson } from './lessons.ts';
 export { type Figures, type Period, type Review, Used } from './review.ts';
 export type { Tried } from './tried.ts';

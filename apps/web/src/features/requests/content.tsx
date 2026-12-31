@@ -9,6 +9,8 @@ import { ToolInput } from '../tools/index.ts';
 import { Shown, ValueList } from '../base/index.ts';
 import { AccessContent } from '../rights/index.ts';
 import { LessonContent } from '../memory/index.ts';
+import { SkillChangeContent } from '../skills/index.ts';
+import { TrustContent } from '../trust/index.ts';
 import { type Body, isTool } from './body.ts';
 import { Effects } from './effects.tsx';
 import { PieceShown } from './piece.tsx';
@@ -17,6 +19,7 @@ import { Version } from './versions.tsx';
 export const Content = ({ ask }: { ask: AskJ }) => (
   <>
     <Version ask={ask} />
+    {(ask.body as Body).shown && <p className="tx">{t('trust_shown')}</p>}
     <Whole ask={ask} />
   </>
 );
@@ -24,6 +27,8 @@ export const Content = ({ ask }: { ask: AskJ }) => (
 function Whole({ ask }: { ask: AskJ }) {
   const body = ask.body as Body;
   if (ask.kind === 'lesson') return <LessonContent ask={ask} />;
+  if (ask.kind === 'skill') return <SkillChangeContent ask={ask} />;
+  if (ask.kind === 'trust') return <TrustContent ask={ask} />;
   if (ask.kind === 'access') return <AccessContent ask={ask} />;
   if (body.piece) return <PieceShown piece={body.piece} />;
   if (ask.kind === 'change')

@@ -125,6 +125,7 @@ export function parts(locale: Locale) {
             wake: comes(own(1), asks!),
             fact: 'enrolment_checked',
             gives: t('Ce qui manque avant de la servir', 'What is missing before serving them'),
+            review: true,
             team: WELCOME,
           }),
           by(LOU, {

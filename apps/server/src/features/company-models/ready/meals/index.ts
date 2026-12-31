@@ -1,6 +1,7 @@
 import type { CompanyModelInput } from '../../shape.ts';
 import { inWords, is, type Locale, own } from '../kit.ts';
 import { parts, SIZES, type Size } from './apps.ts';
+import { ENROL } from './people.ts';
 
 /** An association that cooks and brings meals: nobody buys, nobody pays. */
 export function meals(locale: Locale): CompanyModelInput {
@@ -277,13 +278,13 @@ export function meals(locale: Locale): CompanyModelInput {
         to: { do: 'machine' },
       },
       {
-        key: 'agent',
-        title: t('Relire ce que {noe} peut faire', 'Read what {noe} may do'),
+        key: 'skill',
+        title: t('Dire à {noe} comment vous faites', 'Tell {noe} how you work'),
         say: t(
-          'Ce qui se fait seul, et ce qui vous est demandé',
-          'What is done alone, and what you are asked',
+          'Sa méthode pour une inscription : changez ce qui n’est pas votre façon.',
+          'The method for an enrolment: change what is not your way.',
         ),
-        to: { do: 'agent', agent: 'noe' },
+        to: { do: 'skill', agent: 'noe', skill: ENROL },
       },
       {
         key: 'goals',

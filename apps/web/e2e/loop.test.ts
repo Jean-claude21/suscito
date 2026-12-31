@@ -24,7 +24,7 @@ describe('the loop', () => {
     const { body } = await anne.post('/v1/companies', { name: 'Neuve' });
     const page = await s.open(`/c/${body.id}/today`, { as: anne });
     // 11. nothing pretends to work without a machine
-    await page.getByRole('button', { name: 'Installer le départ' }).click();
+    await page.getByRole('button', { name: 'Installer cet exemple' }).click();
     const connect = page.getByRole('main').getByRole('link', { name: 'Relier' });
     await connect.waitFor();
     await s.world.machine(anne);
@@ -112,6 +112,6 @@ describe('the loop', () => {
     await machine.stop();
     await page.getByText('Éteinte : le travail attend').waitFor();
     await page.getByRole('link', { name: 'Aujourd’hui' }).first().click();
-    await page.getByText('Votre machine est éteinte.').waitFor();
+    await page.getByText('Votre ordinateur est éteint.').waitFor();
   });
 });

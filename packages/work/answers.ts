@@ -5,6 +5,9 @@ import { type Actor, KeteError, type Scoped } from '@kete/core';
 import { standing } from './domain.ts';
 import { redoOf } from './redo.ts';
 import type { Requests } from './requests.ts';
+import type { Corrections } from './corrections.ts';
+import type { Learning } from './learning.ts';
+import type { Trusting } from './trust.ts';
 import type { Lessons } from './lessons.ts';
 import type { Matters } from './matters.ts';
 import type { Holders } from './holders.ts';
@@ -36,7 +39,12 @@ export function createAnswers({
   moved,
   definitionOf,
   decideLesson,
-}: Kit & Requests & Matters & Holders & Lessons) {
+  decideChange,
+  answered,
+  learnFrom,
+  decideTrust,
+  weigh,
+}: Kit & Requests & Matters & Holders & Lessons & Corrections & Learning & Trusting) {
   /**
    * A person answers. `accept` with `values`: as they corrected it. `refuse` with a `text`: the agent
    * takes it up again with that remark. `other`: something else is done instead. `text` or a `piece`,
@@ -66,7 +74,10 @@ export function createAnswers({
     if (asked.state === 'withdrawn') throw new KeteError('outdated', 409);
     if (asked.state === 'answered') throw new KeteError('already_decided', 409);
     const run = asked.run ? await runById(tx, asked.run) : null;
-    if (run?.attribution && !['change', 'trouble', 'lesson'].includes(asked.kind)) {
+    if (
+      run?.attribution &&
+      !['change', 'trouble', 'lesson', 'skill', 'trust'].includes(asked.kind)
+    ) {
       const where = standing(await facts(tx, run.case), await runs(tx, run.case)).get(run.id);
       // Something it rests on is being worked out again: wait for it rather than decide on sand.
       if (where === 'held') throw new KeteError('on_hold', 409);
@@ -79,6 +90,8 @@ export function createAnswers({
       question: ['reply'],
       trouble: ['accept', 'retry', 'skip'],
       lesson: ['accept', 'refuse'],
+      skill: ['accept', 'refuse'],
+      trust: ['accept', 'refuse'],
       // What it opens is for the application, in the same transaction.
       access: ['accept', 'refuse'],
     };
@@ -141,6 +154,12 @@ export function createAnswers({
         break;
       case 'lesson':
         await decideLesson(tx, String(asked.body.lesson), by, given.do === 'accept', given.values);
+        break;
+      case 'skill':
+        await decideChange(tx, String(asked.body.change), by, given.do === 'accept', given.values);
+        break;
+      case 'trust':
+        await decideTrust(tx, asked, by, given.do === 'accept');
         break;
       case 'question':
         if (given.piece !== undefined && asked.body.piece) {
@@ -230,6 +249,9 @@ export function createAnswers({
           json(by),
         ],
       );
+      await learnFrom(tx, await answered(tx, asked, by, { ...given, text }));
+      if (asked.run && ['action', 'result', 'change'].includes(asked.kind))
+        await weigh(tx, [asked.run]);
     }
   }
   /** Takes an accepted action to perform it. Null when it is no longer to be done. */

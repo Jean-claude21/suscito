@@ -134,7 +134,8 @@ test('nothing written by an agent can run or lead astray', async () => {
   await page.getByRole('heading', { name: 'Bilan' }).waitFor();
   const log = page.getByRole('log');
   expect(await log.locator('img').count()).toBe(0);
-  expect(await log.getByRole('link').count()).toBe(1);
+  // Of what the agent wrote, one link alone; the other one is ours, and links a computer.
+  expect(await log.getByRole('link').allInnerTexts()).toEqual(['site', 'Relier mon ordinateur']);
   expect(await log.getByText('<img src=x').count()).toBe(1);
   if (shots) await page.screenshot({ path: `${shots}/talk-marks.png` });
 });

@@ -1,4 +1,4 @@
-// A run seen from a machine: taken, done, ended, or lost.
+// A run seen from a machine: taken, and what is done in it. Its end: `ending.ts`.
 import { createHash, randomBytes } from 'node:crypto';
 import {
   applyValues,
@@ -10,18 +10,18 @@ import {
 } from '@kete/base';
 import { type Actor, KeteError, type Scoped } from '@kete/core';
 import { looked } from './briefings.ts';
+import { followedNone } from './first-skill.ts';
+import { joined } from './joined.ts';
 import type { Piece } from '@kete/pieces';
 import type { z } from 'zod';
-import { keepPass, type Used } from './review.ts';
 import { most, rightOf, wakeKey } from './domain.ts';
 import { skillsOf } from './skills.ts';
 import { teamsOf } from './teams.ts';
 import { note, triedBase, tryAct } from './tried.ts';
-import type { Calls } from './calls.ts';
 import type { Matters } from './matters.ts';
 import type { Holders } from './holders.ts';
+import type { Trusting } from './trust.ts';
 import type { Waking } from './waking.ts';
-import type { Words } from './words.ts';
 import type { Reach } from './reach.ts';
 import type { Requests } from './requests.ts';
 import {
@@ -40,9 +40,6 @@ import {
   type Kit,
 } from './model.ts';
 
-/** How a program says that it was made to stop. */
-const STOPPED = 'stopped';
-
 export function createPasses({
   base,
   kinds,
@@ -55,14 +52,12 @@ export function createPasses({
   definitionOf,
   agents,
   present,
-  say,
-  toPeople,
   trouble,
   ask,
   zoneOf,
-  endCall,
   reachOfRun,
-}: Kit & Matters & Holders & Waking & Words & Requests & Calls & Reach) {
+  freeIn,
+}: Kit & Matters & Holders & Waking & Requests & Reach & Trusting) {
   /**
    * Gives the oldest run that this place of this person may take, with a token good for it alone. An
    * agent tied to a place or a program is left to them. Called across the person's spaces, so it runs
@@ -85,6 +80,7 @@ export function createPasses({
            and (a.definition #>> '{thinks,program}' is null
              or a.definition #>> '{thinks,program}' = any($5::text[]))
            and (r.not_before is null or r.not_before <= now())
+           and not kete_capped(r.space_id, r.agent_id)
            -- One at a time in a case: each sees what the previous one did.
            and not exists (select 1 from runs o where o.case_id = r.case_id and o.state = 'running')
          order by r.must desc, r.position limit 1 for update of r skip locked)
@@ -124,7 +120,18 @@ export function createPasses({
     if (!run) throw new KeteError('run_over', 410);
     const at = await agent(tx, run.agent!);
     const teams = await teamsOf(tx, { kind: 'agent', id: run.agent! });
-    const far = await reachOfRun(tx, run, held, at);
+    const { free, shown } =
+      run.attribution && held.kind === 'case' ? await freeIn(tx, run) : { free: [], shown: false };
+    // What it had to propose, it writes. All that is closed to it stays so.
+    const { access } = at.definition;
+    const far = await reachOfRun(
+      tx,
+      run,
+      held,
+      free.includes('change') && access.level === 'propose'
+        ? { ...at, definition: { ...at.definition, access: { ...access, level: 'write' } } }
+        : at,
+    );
     /** What is not even to be asked for here. */
     const closed = new Set<string>();
     for (const name of far.bounds ? kinds.keys() : [])
@@ -136,6 +143,11 @@ export function createPasses({
       /** What it may see and write here, and whom it works for. */
       ...far,
       closed,
+      /** Called to learn from a work that followed no skill. */
+      first: !!run.learns && (await followedNone(tx, run.learns)),
+      /** What it no longer asks for, and whether it is shown all the same this time. */
+      free,
+      shown,
       attribution: run.attribution
         ? await definitionOf(tx, run.attribution, run.attributionVersion!)
         : null,
@@ -152,7 +164,9 @@ export function createPasses({
     const { run, attribution } = now;
     if (!attribution) throw new KeteError('no_result_expected', 409);
     const { result } = attribution;
-    const problems = await problemsOf(tx, now, result.fields, raw);
+    // A trial writes nothing for good: there is nothing to join.
+    const given = now.case.kind === 'trial' ? raw : await joined(tx, run.id, result.fields, raw);
+    const problems = await problemsOf(tx, now, result.fields, given);
     if ('problems' in problems) {
       const { rows } = await tx.query<Run>(
         `update runs set refusals = refusals + 1 where id = $1 returning ${RUN}`,
@@ -166,7 +180,8 @@ export function createPasses({
       return { accepted: false as const, problems: problems.problems, last };
     }
     const { values } = problems;
-    if (result.review) {
+    // On a work of before, nobody has to read it: it is compared with what was kept.
+    if (result.review && !now.case.triesChange && !now.free.includes('result')) {
       await tx.query(
         `update runs set state = 'asked', ended_at = now(), token_hash = null where id = $1`,
         [run.id],
@@ -176,7 +191,12 @@ export function createPasses({
         run: run.id,
         kind: 'result',
         person: run.owner!,
-        body: { title: attribution.name, fields: result.fields, values },
+        body: {
+          title: attribution.name,
+          fields: result.fields,
+          values,
+          ...(now.shown && { shown: true }),
+        },
       });
       await moved(tx, run.case);
       return { accepted: true as const, review: true };
@@ -364,109 +384,13 @@ export function createPasses({
       change: change.id,
       kind: 'change',
       person: now.run.owner!,
-      body: { title: change.reason, effects: change.effects },
+      body: {
+        title: change.reason,
+        effects: change.effects,
+        ...(now.shown && { shown: true }),
+      },
     });
   }
-  /** The agent stopped. Whatever it said is kept; without its result, it is tried again. */
-  async function finish(
-    tx: Scoped,
-    id: string,
-    end: {
-      how: 'done' | 'limit' | 'error';
-      said?: string;
-      until?: Date;
-      problem?: string;
-      program?: string;
-      used?: Used;
-    },
-  ): Promise<void> {
-    const first = await runById(tx, id);
-    const held = await lockCase(tx, first.case);
-    const run = await runById(tx, id);
-    const by: Actor = { kind: 'agent', id: run.agent! };
-    // Still running at the end, an attribution gave nothing.
-    const empty = run.state === 'running' && !!run.attribution && end.how === 'done';
-    // Someone spoke to it, and it left without a word.
-    const mute =
-      run.state === 'running' && end.how === 'done' && (await saidNothing(tx, held, run, end.said));
-    const nothing = empty || mute;
-    await keepPass(tx, run, {
-      how: end.how === 'limit' ? 'limit' : end.how === 'error' || nothing ? 'failed' : 'done',
-      problem: empty ? 'no_result' : mute ? 'no_answer' : 'agent_error',
-      program: end.program,
-      used: end.used,
-    });
-    // Stopped by a person: what it had written stays. A program that did not hear it went on for nothing.
-    const cut = !!run.stopped && end.problem === STOPPED;
-    if (end.said?.trim() && (cut || (run.state !== 'dropped' && run.state !== 'skipped')))
-      await say(tx, { case: run.case, actor: by, text: end.said, run: id, cut });
-    const over = run.state === 'running' && !run.attribution && end.how === 'done';
-    const spoke = over && (run.briefing ? await looked(tx, run) : !!run.back && !!end.said);
-    if (spoke) {
-      const what = run.watching ? 'alert' : run.briefing ? 'briefing' : 'reminder';
-      await signal(tx, { kind: 'came_back', case: run.case, with: what });
-    } else if (over && held.kind === 'talk' && end.said?.trim())
-      await toPeople(tx, held, { actor: by, text: end.said, thread: run.thread });
-    if (run.state !== 'running') return;
-    if (end.how === 'limit') {
-      const until = end.until ?? new Date(Date.now() + 60 * 60_000);
-      await tx.query(
-        `update runs set state = 'ready', attempts = greatest(attempts - 1, 0), not_before = $2,
-           problem = 'limit', token_hash = null, lease_until = null where id = $1`,
-        [id, until],
-      );
-      await signal(tx, { kind: 'run.limited', case: run.case, owner: run.owner!, until });
-    } else if (mute) await failed(tx, run, 'no_answer');
-    else if (end.how === 'done' && !run.attribution)
-      await tx.query(
-        `update runs set state = 'done', ended_at = now(), token_hash = null where id = $1`,
-        [id],
-      );
-    else await failed(tx, run, end.how === 'done' ? 'no_result' : 'agent_error', end.problem);
-    await moved(tx, run.case);
-  }
-  /** It was to answer, and shows nothing for it: no word, nothing asked, done, shown or put off. */
-  async function saidNothing(tx: Scoped, held: { kind: string }, run: Run, said = '') {
-    if (held.kind !== 'talk' || !run.must || run.attribution || run.briefing || run.back)
-      return false;
-    if (said.trim()) return false;
-    const { rowCount } = await tx.query(
-      `select 1 from messages where run_id = $1
-       union all select 1 from requests where run_id = $1
-       union all select 1 from actions where run_id = $1
-       union all select 1 from runs o join runs r on r.id = $1
-         where o.case_id = r.case_id and o.agent_id = r.agent_id and o.back is not null
-           and o.created_at >= r.started_at
-       union all select 1 from marks k join messages m on m.id = k.message_id
-         join runs r on r.id = $1 and r.case_id = m.case_id and r.agent_id::text = k.id
-       limit 1`,
-      [run.id],
-    );
-    return !rowCount;
-  }
-  async function failed(tx: Scoped, run: Run, problem: string, detail?: string) {
-    if (run.attempts >= PASSES) return trouble(tx, run, problem, detail);
-    await tx.query(
-      `update runs set state = 'ready', problem = $2, token_hash = null, lease_until = null,
-         not_before = now() + make_interval(secs => 20 * attempts) where id = $1`,
-      [run.id, problem],
-    );
-  }
-  /** Takes a run back from a machine that went silent. */
-  async function lose(tx: Scoped, id: string): Promise<void> {
-    const first = await runById(tx, id);
-    await lockCase(tx, first.case);
-    const { rows } = await tx.query<Run>(
-      `select ${RUN} from runs where id = $1 and state = 'running' and lease_until <= now()`,
-      [id],
-    );
-    if (!rows[0]) return;
-    if (rows[0].call) return endCall(tx, id, { problem: 'lost' });
-    await keepPass(tx, rows[0], { how: 'failed', problem: 'machine_silent' });
-    await failed(tx, rows[0], 'machine_silent');
-    await moved(tx, first.case);
-  }
-
   return {
     claim,
     byToken,
@@ -478,8 +402,6 @@ export function createPasses({
     later,
     clockOf,
     showChange,
-    finish,
-    lose,
   };
 }
 export type Passes = ReturnType<typeof createPasses>;

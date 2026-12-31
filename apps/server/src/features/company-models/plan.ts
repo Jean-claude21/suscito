@@ -2,7 +2,7 @@
 import type { Field, Model } from '@kete/base';
 import { KeteError, type Scoped } from '@kete/core';
 import { type Goal, MOST } from '@kete/goals';
-import type { Agent, Team } from '@kete/work';
+import type { Agent, ListedSkill, Team } from '@kete/work';
 import { z } from 'zod';
 import type { Engine } from '../../engine.ts';
 import {
@@ -27,7 +27,7 @@ export const Said = z.object({
 });
 export type Said = z.infer<typeof Said>;
 
-type Of<K extends 'apps' | 'agents' | 'teams' | 'goals'> = CompanyModel[K][number];
+type Of<K extends 'skills' | 'apps' | 'agents' | 'teams' | 'goals'> = CompanyModel[K][number];
 interface Planned<T, H> {
   of: T;
   name: string;
@@ -48,6 +48,8 @@ export interface Plan {
   path: CompanyModel['path'];
   agents: Planned<Of<'agents'>, Agent>[];
   teams: Planned<Of<'teams'>, Team>[];
+  /** What its new agents know: one of the same name here serves instead. */
+  skills: { of: Of<'skills'>; had: ListedSkill | undefined }[];
   apps: (Planned<Of<'apps'>, { id: string; name: string; tables: Tables }> & {
     file: AppFile;
     /** Tables here that will serve, rather than new ones. */
@@ -133,6 +135,13 @@ export async function planOf(
       on: on('team', of.key),
     };
   });
+  const learnt = new Set(
+    agents.filter((a) => a.on && !a.had).flatMap((a) => a.of.definition.skills),
+  );
+  const known = await work.skills(tx);
+  const skills = model.skills
+    .filter((s) => learnt.has(s.id))
+    .map((of) => ({ of, had: known.find((k) => fold(k.name) === fold(of.name)) }));
   const present = new Set([...agents, ...teams].filter((x) => x.had || x.on).map((x) => x.of.id));
   const absent = new Set(
     [...model.agents, ...model.teams].map((x) => x.id).filter((id) => !present.has(id)),
@@ -171,7 +180,7 @@ export async function planOf(
     if (wanted && !full) room.set(place, before + 1);
     return { of, name: of.text, had, on: on('goal', of.key) && !full, full };
   });
-  return { ...c, answers, agents, teams, apps, goals: plannedGoals, here };
+  return { ...c, answers, skills, agents, teams, apps, goals: plannedGoals, here };
 }
 
 /** Whether there is anything to bring. */
@@ -225,6 +234,17 @@ export function told(model: CompanyModel, p: Plan) {
         role,
         level: access.level,
         send: rights['send_message'] ?? 'ask',
+        /** What it would know how to do, to be read before. */
+        skills: a.had
+          ? []
+          : model.skills
+              .filter((s) => a.of.definition.skills.includes(s.id))
+              .map(({ id, name, about, text }) => ({
+                name,
+                about,
+                text,
+                kept: p.skills.some((s) => s.of.id === id && !!s.had),
+              })),
         kept: kept(a),
         on: a.on,
       };

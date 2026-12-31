@@ -8,6 +8,7 @@ const MOVES: Record<string, string[]> = {
   absences: ['absence', 'absences', 'goals'],
   history: ['history'],
   case: [
+    'caps',
     'history',
     'letters',
     'briefings',
@@ -20,12 +21,13 @@ const MOVES: Record<string, string[]> = {
     'trials',
     'review',
     'record-talk',
+    'skill-change',
   ],
   mail: ['mail'],
-  work: ['mail', 'work', 'menu', 'apps', 'app', 'goals'],
+  work: ['caps', 'trust', 'mail', 'work', 'menu', 'apps', 'app', 'goals'],
   goals: ['goals'],
   menu: ['menu', 'apps', 'app', 'form'],
-  request: ['absence', 'history', 'requests', 'request', 'cases', 'case'],
+  request: ['trust', 'absence', 'history', 'requests', 'request', 'cases', 'case', 'skills'],
   // One read a conversation, here or on another screen.
   read: ['cases'],
   files: ['files'],
@@ -47,7 +49,7 @@ const MOVES: Record<string, string[]> = {
   views: ['views', 'boards', 'menu'],
   looks: ['looks'],
   lessons: ['lessons'],
-  skills: ['skills'],
+  skills: ['skills', 'skill-change'],
 };
 
 const HIDDEN = 60_000;

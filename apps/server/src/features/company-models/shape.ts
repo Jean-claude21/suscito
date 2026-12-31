@@ -3,7 +3,7 @@ import type { AppFile, AppFileInput } from '../apps/index.ts';
 import { Icon, INSTALLER, Key, readApp } from '../apps/index.ts';
 import { KeteError } from '@kete/core';
 import { Count, GoalDefinition } from '@kete/goals';
-import { AgentDefinition, read, TeamDefinition } from '@kete/work';
+import { AgentDefinition, read, SkillInput, TeamDefinition } from '@kete/work';
 import { z } from 'zod';
 
 const Id = z.uuid();
@@ -25,6 +25,8 @@ export const To = z.discriminatedUnion('do', [
   z.object({ do: z.literal('steps'), app: Key }),
   z.object({ do: z.literal('access'), app: Key }),
   z.object({ do: z.literal('agent'), agent: Key }),
+  /** What this agent follows, to make it one's own. */
+  z.object({ do: z.literal('skill'), agent: Key, skill: Id }),
   z.object({ do: z.literal('mail') }),
   z.object({ do: z.literal('machine') }),
   z.object({ do: z.literal('goals') }),
@@ -58,6 +60,11 @@ export const CompanyModel = z.object({
     .array(z.object({ what: Words, who: Words, when: When }))
     .min(2)
     .max(16),
+  /** What its agents know how to do: each names those it follows. They come with whoever holds them. */
+  skills: z
+    .array(SkillInput.omit({ origin: true }).required({ id: true, about: true, text: true }))
+    .max(24)
+    .default([]),
   /** They belong to the company: its applications name them by their id. */
   agents: z
     .array(z.object({ key: Key, id: Id, definition: AgentDefinition, when: When }))
@@ -176,6 +183,9 @@ export function readModel(raw: unknown): CompanyModel {
   // What acts outside is asked for: nobody has agreed to anything yet.
   if (m.agents.some((a) => Object.values(a.definition.rights).includes('alone')))
     throw broken('right');
+  const taught = new Set(m.agents.flatMap((a) => a.definition.skills));
+  if (taught.size !== m.skills.length || !m.skills.every((s) => taught.has(s.id)))
+    throw broken('skill');
   for (const answers of everyAnswer(m)) whole(chosen(m, answers));
   return m;
 }
@@ -207,6 +217,9 @@ function whole(c: ReturnType<typeof chosen>) {
   for (const { to } of c.first) {
     if ('model' in to && !own(to.app, to.model)) throw broken('first');
     if ('app' in to && !files.has(to.app)) throw broken('first');
-    if (to.do === 'agent' && !c.agents.some((a) => a.key === to.agent)) throw broken('first');
+    if (!('agent' in to)) continue;
+    const agent = c.agents.find((a) => a.key === to.agent);
+    if (!agent || ('skill' in to && !agent.definition.skills.includes(to.skill)))
+      throw broken('first');
   }
 }

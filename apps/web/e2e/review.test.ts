@@ -39,7 +39,7 @@ test('7. how an agent does is read on its page, then beside the others', async (
     ada.post(`${c.api}/talks`, { with: [{ kind: 'agent', id: nora.id }], text });
   const page = await s.open(`${c.at}/agents/${nora.id}?show=activity`, { as: ada });
   // Before it has worked, there is nothing to say.
-  await page.getByText('Aucun passage sur cette période.').waitFor();
+  await page.getByText('Aucun travail sur cette période.').waitFor();
   await page.getByText('Rien. Il dort jusqu’à ce qu’un message').waitFor();
   await say('Bonjour');
   await until(async () => (await read())?.passes === 1);

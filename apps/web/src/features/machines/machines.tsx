@@ -11,6 +11,7 @@ import {
   Sure,
 } from '@kete/ui';
 import { useQuery } from '@tanstack/react-query';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { call, client, type Machine, useCompany, useDo } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
@@ -34,7 +35,10 @@ const again = () => client.invalidateQueries({ queryKey: ['me'] });
 /** Where the person's agents think, with their own subscriptions. */
 export function Machines() {
   const { me } = useCompany();
-  const [adding, add] = useState(false);
+  const { add: asked } = useSearch({ strict: false }) as { add?: 'computer' };
+  const go = useNavigate();
+  // Who comes from "connect my computer" finds it open, unless a place without anything to install is offered.
+  const [adding, add] = useState(asked === 'computer' && !me.sandbox);
   const [signing, signIn] = useState<string | null>(null);
   const [renewing, renew] = useState<Machine | null>(null);
   const [removing, remove] = useState<Machine | null>(null);
@@ -47,7 +51,7 @@ export function Machines() {
   return (
     <section>
       <h2>{t('where_think')}</h2>
-      <p className="lead">{t('where_think_tip')}</p>
+      <p className="lead">{t(me.sandbox ? 'where_think_tip' : 'where_think_own')}</p>
       {!!me.machines.length && (
         <ul className="rl">
           {me.machines.map((m) => {
@@ -129,6 +133,7 @@ export function Machines() {
           machine={renewing}
           onClose={() => {
             add(false);
+            if (asked) void go({ to: '.', search: {}, replace: true });
             renew(null);
           }}
         />

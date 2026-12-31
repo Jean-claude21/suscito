@@ -32,7 +32,7 @@ import { Attribution } from './features/attributions/index.ts';
 import { Organisation, type View } from './features/organisation/index.ts';
 import { Project } from './features/projects/index.ts';
 import { BaseDiagram, Record } from './features/base/index.ts';
-import { CompanyModels, OneModel } from './features/company-models/index.ts';
+import { CompanyModels, How, OneModel } from './features/company-models/index.ts';
 import {
   GoBack,
   HistoryPage,
@@ -274,10 +274,16 @@ const tree = root.addChildren([
         getParentRoute: under,
         path: 'agents/$agent',
         component: AgentTalk,
-        validateSearch: (search): InTalk & { talk?: string; show?: Shown } => {
+        validateSearch: (search): InTalk & { talk?: string; show?: Shown; skill?: string } => {
           const talk = text(search.talk);
+          const skill = text(search.skill);
           const show = SHOWN.find((s) => s === search.show);
-          return { ...(talk ? { talk } : {}), ...(show ? { show } : {}), ...inTalk(search) };
+          return {
+            ...(talk ? { talk } : {}),
+            ...(show ? { show } : {}),
+            ...(skill ? { skill } : {}),
+            ...inTalk(search),
+          };
         },
       }),
       createRoute({ getParentRoute: under, path: 'teams', component: Teams }),
@@ -373,7 +379,8 @@ const tree = root.addChildren([
         path: 'connections',
         component: Connections,
         // How a service answered, when it sends someone back here.
-        validateSearch: (search): { linked?: string; problem?: string } => ({
+        validateSearch: (search): { linked?: string; problem?: string; add?: 'computer' } => ({
+          ...(search.add === 'computer' && { add: 'computer' as const }),
           ...(typeof search.linked === 'string' && { linked: search.linked }),
           ...(typeof search.problem === 'string' && { problem: search.problem }),
         }),
@@ -432,6 +439,7 @@ const tree = root.addChildren([
           return { ...(agent && { agent }), ...(period && { period }) };
         },
       }),
+      createRoute({ getParentRoute: under, path: 'how', component: How }),
       createRoute({ getParentRoute: under, path: 'models', component: CompanyModels }),
       createRoute({ getParentRoute: under, path: 'models/$model', component: OneModel }),
       createRoute({ getParentRoute: under, path: 'company', component: Company }),

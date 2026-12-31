@@ -87,8 +87,20 @@ export function goalRoutes(co: App, { db, engine, companies, hub }: Services) {
   co.get('/goals/:id', async (c) =>
     c.json(
       await here(c, async (tx) => {
-        await seen(c, tx);
-        return goals.story(tx, id(c));
+        const [g] = await seen(c, tx);
+        const { place, definition } = g;
+        return {
+          ...(await goals.story(tx, id(c))),
+          /** What the agents did since it began, there. A project has no work of its own. */
+          called:
+            place.kind === 'project'
+              ? null
+              : await work.calledSince(
+                  tx,
+                  definition.start,
+                  place.kind === 'team' ? place.id : null,
+                ),
+        };
       }),
     ),
   );
