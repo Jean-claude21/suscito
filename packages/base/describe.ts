@@ -1,5 +1,6 @@
 // The fields told to an agent.
 import { type Field, isDerived, isUnique } from './fields.ts';
+import { comesWhenShown } from './form.ts';
 import { asField, expected } from './values.ts';
 
 /** The fields as a JSON Schema: what an agent is asked to fill. */
@@ -15,7 +16,7 @@ export function asJsonSchema(fields: Field[]): Record<string, unknown> {
       f.show &&
         `asked only when ${f.show.map((c) => `${named(c.field)} ${said(c)}`).join(' and ')}`,
       start &&
-        `left out, it is ${'by' in start ? `taken from ${named(start.by)}` : 'now' in start ? (f.kind === 'date' ? 'today' : 'you') : JSON.stringify(start.value)}`,
+        `left out, ${comesWhenShown(f) ? 'once asked ' : ''}it is ${'by' in start ? `taken from ${named(start.by)}` : 'now' in start ? (f.kind === 'date' ? 'today' : 'you') : JSON.stringify(start.value)}`,
     ]
       .filter(Boolean)
       .join('. ');

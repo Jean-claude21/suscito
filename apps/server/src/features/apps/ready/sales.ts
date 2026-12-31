@@ -48,6 +48,13 @@ export function sales(locale: Locale): AppFileInput {
   const [, sent, accepted, refused] = t.quoteSteps;
   const [toSend, gone, paid, cancelled] = t.invoiceSteps;
 
+  /** The day it leaves: given by itself then, and written on the document. */
+  const sentOn = (at: string[]) =>
+    ({
+      ...date('sent_on', t.dated),
+      show: [{ field: 'step', is: 'any', value: at }],
+      start: { now: true },
+    }) as FieldInput;
   const lines: FieldInput = {
     kind: 'lines',
     key: 'lines',
@@ -125,6 +132,7 @@ export function sales(locale: Locale): AppFileInput {
       link('deal', t.deal, 'deals'),
       link('client', t.client, 'clients', { required: true, ...pulled('client', 'deal') }),
       step(t.step, [...t.quoteSteps]),
+      sentOn([sent, accepted, refused]),
       date('until', t.until),
       who(t.who),
       lines,
@@ -173,6 +181,7 @@ export function sales(locale: Locale): AppFileInput {
       link('client', t.client, 'clients', { required: true, ...pulled('client', 'quote') }),
       link('quote', t.quote, 'quotes'),
       step(t.step, [...t.invoiceSteps]),
+      sentOn([gone, paid]),
       date('due', t.due),
       { kind: 'text', key: 'part', label: t.partOf },
       lines,
@@ -391,7 +400,7 @@ export function sales(locale: Locale): AppFileInput {
           paper: {
             title: t.paperQuote,
             to: 'client',
-            fields: ['until', 'lines', 'net', 'tax', 'total', 'parts', 'terms'],
+            fields: ['sent_on', 'until', 'lines', 'net', 'tax', 'total', 'parts', 'terms'],
             sign: t.sign,
           },
         },
@@ -400,7 +409,18 @@ export function sales(locale: Locale): AppFileInput {
           paper: {
             title: t.paperInvoice,
             to: 'client',
-            fields: ['due', 'part', 'lines', 'net', 'tax', 'total', 'paid', 'left', 'terms'],
+            fields: [
+              'sent_on',
+              'due',
+              'part',
+              'lines',
+              'net',
+              'tax',
+              'total',
+              'paid',
+              'left',
+              'terms',
+            ],
           },
         },
       ],

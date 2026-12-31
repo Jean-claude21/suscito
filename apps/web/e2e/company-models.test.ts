@@ -142,7 +142,7 @@ test('5. the example is seen before it goes, and comes back', async () => {
   await box.getByRole('button', { name: 'Retirer 3 fiches' }).click();
   await page.getByText('Exemple retiré').waitFor();
   await until(async () => (await lea.get(`${api}/start`)).body.sample === 0);
-  await page.getByRole('button', { name: 'Annuler' }).click();
+  await page.locator('#toast').getByRole('button', { name: 'Annuler' }).click();
   await until(async () => (await lea.get(`${api}/start`)).body.sample === 3);
   await page.getByText('Un exemple est en place').waitFor();
   await page.getByRole('button', { name: 'Ne plus montrer' }).click();

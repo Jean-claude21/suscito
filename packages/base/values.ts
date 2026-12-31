@@ -2,7 +2,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { worked } from '@kete/sums';
 import { type Column, type Field, isDerived } from './fields.ts';
-import { isShown } from './form.ts';
+import { comesWhenShown, isShown } from './form.ts';
 
 type Money = { amount: string; currency: string };
 /** One line of a field made of lines: what is empty is absent. */
@@ -256,6 +256,7 @@ export function applyValues(
     if (
       f.required &&
       !isDerived(f) &&
+      !comesWhenShown(f) &&
       values[f.key] === undefined &&
       shown(f, values) &&
       (creating || f.key in patch || !shown(f, current)) &&

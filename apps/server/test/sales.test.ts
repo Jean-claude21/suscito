@@ -120,11 +120,16 @@ describe.skipIf(!url)('from a deal to a paid invoice', () => {
     ]);
     // No number before it leaves, and nothing owed.
     expect(invoices[0].values.number).toBeUndefined();
+    expect(invoices[0].values.sent_on).toBeUndefined();
     expect((await one(client)).values.owes).toEqual(eur('0.00'));
     const [deposit, balance] = invoices.map((i) => i.id as string) as [string, string];
     await change(balance, { step: 'Sent' });
     await change(deposit, { step: 'Sent' });
     const numbers = [(await one(balance)).values.number, (await one(deposit)).values.number];
+    // The day it leaves is its date, on the document too.
+    const today = new Date().toISOString().slice(0, 10);
+    expect((await one(balance)).values.sent_on).toBe(today);
+    expect((await one(quote)).values.sent_on).toBe(today);
     expect(numbers.map((n) => n.slice(-4))).toEqual(['0001', '0002']);
     expect((await one(client)).values.owes).toEqual(eur('433.78'));
 
@@ -133,7 +138,8 @@ describe.skipIf(!url)('from a deal to a paid invoice', () => {
     const first = await pay(balance, '100.00');
     expect((await one(balance)).values).toMatchObject({ step: 'Sent', left: eur('203.64') });
     const bill = await pdf(balance, 'invoice');
-    for (const part of ['Invoice', numbers[0], 'Balance', '€303.64', '€100.00', '€203.64'])
+    const long = new Date().toLocaleDateString('en-US', { dateStyle: 'long' });
+    for (const part of ['Invoice', numbers[0], long, 'Balance', '€303.64', '€100.00', '€203.64'])
       expect(bill).toContain(part);
     await pay(balance, '203.64');
     expect((await one(balance)).values).toMatchObject({ step: 'Paid', left: eur('0.00') });

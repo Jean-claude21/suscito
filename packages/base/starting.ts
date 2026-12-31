@@ -3,6 +3,7 @@ import type { Actor, Scoped } from '@kete/core';
 import type { Access } from './access.ts';
 import type { Column, Field, StoredField } from './fields.ts';
 import { readMany } from './reading.ts';
+import { comesWhenShown, isShown } from './form.ts';
 import type { Sources } from './ops.ts';
 import { asField, readValue, type Value, type Values } from './values.ts';
 
@@ -55,7 +56,8 @@ export async function startsOf(
       else if (current?.values[f.key] !== undefined) starts[f.key] = null;
       continue;
     }
-    if (current) continue;
+    // With a condition, it waits to be shown.
+    if (current || comesWhenShown(f)) continue;
     const one = 'value' in start ? start.value : f.kind === 'date' ? day : actor.id;
     // The application itself is nobody.
     if ('now' in start && f.kind === 'who' && actor.kind === 'system') continue;
@@ -63,6 +65,26 @@ export async function startsOf(
     if (value !== undefined) starts[f.key] = value;
   }
   return starts;
+}
+
+/** The day, or whoever does it, for the fields that take it the moment they show, and not before. */
+export function onShown(
+  fields: StoredField[],
+  before: Values | null,
+  after: Values,
+  actor: Actor,
+  day: string,
+): Values {
+  const next = { ...after };
+  for (const f of fields) {
+    if (f.archived || !comesWhenShown(f)) continue;
+    if (next[f.key] !== undefined || !isShown(f, next) || (before && isShown(f, before))) continue;
+    if (f.kind === 'who' && actor.kind === 'system') continue;
+    const one = f.kind === 'date' ? day : actor.id;
+    const value = readValue(f, 'multiple' in f && f.multiple ? [one] : one);
+    if (value !== undefined) next[f.key] = value;
+  }
+  return next;
 }
 
 const empty = (raw: unknown) => raw === undefined || raw === null || raw === '';

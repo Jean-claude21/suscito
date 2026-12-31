@@ -216,6 +216,7 @@ function StartPick({
           ))}
         </select>
       </Field>
+      {how === 'now' && !!d.show?.length && <p className="tx">{t('start_now_shown')}</p>}
       {how === 'by' && (
         <PullPick
           start={start as { by: string; read: string }}

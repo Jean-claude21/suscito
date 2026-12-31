@@ -1212,6 +1212,8 @@ export const en: Record<keyof typeof fr, string> = {
   start_value: 'Always the same',
   start_now_date: 'Today’s date',
   start_now_who: 'Whoever creates the record',
+  start_now_shown:
+    'This field has a condition: it takes the day or the person at the moment it shows, only once.',
   start_by_link: 'Taken from a linked record',
   start_by: 'Through the link',
   start_read: 'Field to take',

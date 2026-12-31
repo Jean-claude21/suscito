@@ -11,7 +11,7 @@ import { checkRules, seenRules } from './rules.ts';
 import { saveEntry, saveModel } from './saving.ts';
 import { number } from './serials.ts';
 import { checkShape, keepUnseen } from './shape.ts';
-import { fillLines, type Starts, startsOf } from './starting.ts';
+import { fillLines, onShown, type Starts, startsOf } from './starting.ts';
 import { applyValues, type Value, type Values } from './values.ts';
 
 export interface Applied {
@@ -167,7 +167,13 @@ export async function apply(
       const live = model.fields.filter((f) => !f.archived);
       const { values: read, problems } = applyValues(fields, present(starts), given, true, live);
       if (problems.length) throw new KeteError('bad_values', 422, { problems });
-      const values = await number(tx, model.id, live, derived(live, read), day);
+      const values = await number(
+        tx,
+        model.id,
+        live,
+        derived(live, onShown(live, null, read, actor, day)),
+        day,
+      );
       const after = {
         values,
         sources: sourcesOf(actor, {}, written(live, given), values, op.sources),
@@ -263,7 +269,8 @@ export async function apply(
         if (moved.some((key) => key !== field && !open.includes(key))) throw refuse();
       }
       // What no longer changes keeps its results, even when the formula is another one since.
-      const worked = derived(live, read, frozen ? new Set(moved) : undefined);
+      const seen = frozen ? read : onShown(live, entry.values, read, actor, day);
+      const worked = derived(live, seen, frozen ? new Set(moved) : undefined);
       const values = frozen ? worked : await number(tx, model.id, live, worked, day);
       const said = moved.filter((key) => key in given);
       const sources = sourcesOf(
