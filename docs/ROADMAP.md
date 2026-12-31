@@ -204,7 +204,7 @@ décide, et ce qui a été décidé se défait.
 | Spec                                                            | Ce que cela apporte                                                                                                                                           | État |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
 | [062 skills-that-learn](../specs/062-skills-that-learn/spec.md) | Une correction devient une proposition de changer la compétence, que l'on essaie sur d'anciens travaux ; les versions, et combien de travaux ont été corrigés | ✅   |
-| 063 trust                                                       | Laisser un agent agir seul là où ses travaux ne sont plus corrigés ; revenir à demander si les erreurs reviennent                                             | ⏳   |
+| [063 earned-trust](../specs/063-earned-trust/spec.md)           | Ne plus demander là où les travaux d'un agent ne sont plus corrigés ; redemander de soi-même si les erreurs reviennent                                        | ✅   |
 | 064 budget                                                      | Un plafond de travaux par entreprise et par agent, tenu par le serveur, et ce que chaque objectif consomme                                                    | ⏳   |
 
 ## Plus tard

@@ -1,0 +1,30 @@
+.tr-asked,
+.tr-asked > section,
+.tr-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  max-width: 68ch;
+}
+.tr-asked {
+  gap: 16px;
+}
+.tr-box {
+  margin-top: 12px;
+}
+.tr-asked h3,
+.tr-box h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.tr-asked ul,
+.tr-box ul {
+  display: grid;
+  gap: 4px;
+  padding-left: 18px;
+  list-style: disc;
+}
+.tr-asked .lnk,
+.tr-box .lnk {
+  justify-self: start;
+}

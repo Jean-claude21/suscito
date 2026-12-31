@@ -16,6 +16,7 @@ import { createLearning } from './learning.ts';
 import { createLessons } from './lessons.ts';
 import { createMatters } from './matters.ts';
 import type { Kit, Signal, WorkOptions } from './model.ts';
+import { createEnding } from './ending.ts';
 import { createPasses } from './passes.ts';
 import { createReach } from './reach.ts';
 import { createReading } from './reading.ts';
@@ -30,6 +31,7 @@ import { createChangeTrials } from './change-trials.ts';
 import { leaveTeams, removeTeam, teams } from './teams.ts';
 import { tidy } from './tidy.ts';
 import { createTrials } from './trials.ts';
+import { createTrust } from './trust.ts';
 import { createWaking } from './waking.ts';
 import { createWatches } from './watches.ts';
 import { createWords } from './words.ts';
@@ -76,6 +78,8 @@ export function createWork({
   const mending = createMending({ ...kit, ...matters, ...waking, ...words });
   const calls = createCalls({ ...kit, ...holders, ...matters });
   const reach = createReach({ ...kit, ...holders, ...matters, ...waking });
+  const trust = createTrust({ ...kit, ...holders, ...requests });
+  const ending = createEnding({ ...kit, ...matters, ...words, ...requests, ...calls });
   const passes = createPasses({
     ...kit,
     ...holders,
@@ -85,6 +89,7 @@ export function createWork({
     ...words,
     ...calls,
     ...reach,
+    ...trust,
   });
   const lessons = createLessons({ ...kit, ...requests });
   const corrections = createCorrections(kit);
@@ -97,6 +102,7 @@ export function createWork({
     ...lessons,
     ...corrections,
     ...learning,
+    ...trust,
   });
   const briefings = createBriefings({ ...kit, ...holders, ...matters });
   const watches = createWatches({ ...kit, ...holders, ...matters });
@@ -137,6 +143,8 @@ export function createWork({
     wrote: corrections.wrote,
     tryChange: changeTrials.tryChange,
     changeTried: changeTrials.changeTried,
+    trusts: trust.trusts,
+    askAgain: trust.askAgain,
     teams,
     saveTeam: holders.saveTeam,
     removeTeam,
@@ -233,7 +241,9 @@ export function createWork({
     lastBriefings: briefings.lastBriefings,
     recordsMoved: async (tx: Scoped, change: Change) => {
       await starts.recordsMoved(tx, change);
-      await learning.learnFrom(tx, await corrections.noticed(tx, change));
+      const works = await corrections.noticed(tx, change);
+      await learning.learnFrom(tx, works);
+      await trust.weigh(tx, works);
     },
     talkOn,
     ring: starts.ring,
@@ -243,11 +253,11 @@ export function createWork({
     around,
     examples: trials.examples,
     tryOut: trials.tryOut,
-    finish: passes.finish,
+    finish: ending.finish,
     begin: answers.begin,
     ended: answers.ended,
     tidy,
-    lose: passes.lose,
+    lose: ending.lose,
     cases: reading.cases,
     titles: reading.titles,
     linked: reading.linked,

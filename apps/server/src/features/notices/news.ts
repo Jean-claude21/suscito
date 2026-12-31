@@ -25,6 +25,7 @@ const INSTEAD = {
   title: Record<'fr' | 'en', (who: string) => string>;
   text: Record<'fr' | 'en', (n: number) => string>;
 };
+const AGAIN: Words = { fr: 'un agent demande de nouveau', en: 'an agent asks again' };
 const REVIEWED: Words = { fr: 'ce que la revue décide', en: 'what the review decides' };
 
 /** What a small screen holds, without the marks of a document. */
@@ -73,13 +74,23 @@ export function createNews({ db, work, notices, names }: NewsOptions) {
   return {
     async asked(space: string, { id, kind, person, body }: Ask) {
       // What an agent would keep in mind, or do otherwise, can wait until they come.
-      if (kind === 'lesson' || kind === 'skill') return;
+      if (['lesson', 'skill', 'trust'].includes(kind)) return;
       await notices.tell(space, person, {
         about: 'decision',
         key: `request:${id}`,
         path: `requests/${id}`,
         title: await headed(space, person, DECISION),
         text: brief(aboutAsk(body)),
+      });
+    },
+    /** An agent went on by itself, and was corrected: from now on, a person is asked. */
+    async asksAgain(space: string, { attribution, owner, name }: Record<string, string>) {
+      await notices.tell(space, owner!, {
+        about: 'decision',
+        key: `trust:${attribution}`,
+        path: `diagram/${attribution}`,
+        title: await headed(space, owner!, AGAIN),
+        text: brief(name!),
       });
     },
     /** What someone asked to see was opened to them, or not. */
