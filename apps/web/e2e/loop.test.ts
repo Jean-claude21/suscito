@@ -112,6 +112,6 @@ describe('the loop', () => {
     await machine.stop();
     await page.getByText('Éteinte : le travail attend').waitFor();
     await page.getByRole('link', { name: 'Aujourd’hui' }).first().click();
-    await page.getByText('Votre machine est éteinte.').waitFor();
+    await page.getByText('Votre ordinateur est éteint.').waitFor();
   });
 });

@@ -24,7 +24,7 @@ export const fr = {
   people_and_agents: 'Personnes et agents',
   company_memory: 'Mémoire de l’entreprise',
   agents_work: 'Travail des agents',
-  your_connections: 'Votre machine et vos assistants',
+  your_connections: 'Votre ordinateur et vos assistants',
   your_connections_tip:
     'Là où vos agents réfléchissent, et les assistants qui peuvent agir pour vous.',
   nav_cases: 'Dossiers',
@@ -197,18 +197,17 @@ export const fr = {
     'L’exemple installe deux agents : l’un lit ce qui arrive et le range, l’autre prépare la réponse. Vous changez tout ensuite.',
   install_starter: 'Installer cet exemple',
   start_alone: 'Commencer avec un agent à moi',
-  step_machine: 'Relier votre machine',
-  step_machine_tip:
-    'Vos agents réfléchissent avec votre abonnement, sur votre machine ou dans une sandbox.',
+  step_machine: 'Relier votre ordinateur',
+  step_machine_tip: 'Vos agents réfléchissent avec votre abonnement, sur votre ordinateur.',
   connect_it: 'Relier',
   step_message: 'Faire entrer un message',
   step_message_tip:
     'Collez un vrai message reçu. Vous verrez chaque étape, et rien ne partira sans vous.',
   paste_message: 'Coller un message',
-  machine_none: 'Aucune machine n’est reliée.',
+  machine_none: 'Aucun ordinateur n’est relié.',
   machine_none_tip: 'Vos agents ne peuvent pas encore réfléchir. Leur travail attend.',
-  machine_away: 'Votre machine est éteinte.',
-  machine_away_tip: 'Le travail attend, et reprendra dès qu’elle reviendra.',
+  machine_away: 'Votre ordinateur est éteint.',
+  machine_away_tip: 'Le travail attend, et reprendra dès qu’il reviendra.',
   machine_signed_out: 'Votre abonnement est déconnecté.',
   machine_signed_out_tip:
     'Reconnectez-le depuis l’écran Connexions. Le travail reprendra tout seul.',
@@ -301,7 +300,9 @@ export const fr = {
   conversation: 'Discussion',
   is_writing: '{name} écrit…',
   is_working: '{name} réfléchit…',
-  waits_machine: '{name} attend sa machine.',
+  waits_machine: '{name} attend que son ordinateur soit allumé.',
+  waits_first_machine:
+    '{name} ne peut pas encore réfléchir : aucun ordinateur n’est relié. Votre message l’attend.',
   waits_until: '{name} reprendra : {at}.',
   // trials
   try_out: 'Essayer à blanc',
@@ -362,7 +363,7 @@ export const fr = {
   version_n: 'version {n}',
   fact_version: '{name}, version {n}',
   change_rule: 'Changer cette règle',
-  run_ready: 'Attend sa machine',
+  run_ready: 'Attend son ordinateur',
   run_running: 'Au travail',
   run_asked: 'Attend une réponse',
   run_done: 'Terminé',
@@ -1474,8 +1475,10 @@ export const fr = {
   record_removed: 'Fiche supprimée : {name}',
   // connections
   where_think: 'Où pensent vos agents',
+  where_think_own:
+    'Avec l’abonnement que vous avez déjà, sur un ordinateur que vous reliez. Suscito ne voit jamais votre mot de passe.',
   where_think_tip:
-    'Avec l’abonnement que vous avez déjà, sur votre machine ou dans une sandbox fournie. Suscito ne voit jamais votre mot de passe.',
+    'Avec l’abonnement que vous avez déjà, sur votre ordinateur ou dans une sandbox fournie. Suscito ne voit jamais votre mot de passe.',
   place_on: 'Prête à travailler',
   place_asleep: 'Endormie : elle se réveille quand du travail arrive',
   place_away: 'Éteinte : le travail attend',
@@ -1488,7 +1491,7 @@ export const fr = {
   get_sandbox: 'Préparer une sandbox',
   get_sandbox_tip:
     'Une petite machine rien qu’à vous, fournie par Suscito. Rien à installer, et vos agents travaillent même quand votre ordinateur est éteint.',
-  add_machine: 'Relier ma machine',
+  add_machine: 'Relier mon ordinateur',
   my_computer: 'Mon ordinateur',
   new_command: 'Nouvelle commande',
   new_command_tip:
@@ -1496,7 +1499,7 @@ export const fr = {
   see_command: 'Voir la commande',
   suscito_command: 'Commande Suscito',
   paste_command: 'Collez cette commande dans un terminal, et laissez-le ouvert.',
-  waiting_machine: 'En attente de votre machine. Cette page change dès qu’elle est là.',
+  waiting_machine: 'En attente de votre ordinateur. Cette page change dès qu’il est là.',
   remove_place: 'Retirer {name}',
   remove_machine_tip:
     'Sa clé cesse de marcher tout de suite. Les agents réglés sur elle attendront que vous choisissiez une autre machine.',

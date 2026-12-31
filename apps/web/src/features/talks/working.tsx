@@ -1,5 +1,6 @@
 import { comesBack } from '../cases/index.ts';
 import type { Working } from '@kete/chat';
+import { Link } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { type SaidJ, type Story, useCompany } from '../../shared/api.ts';
 import { t, when } from '../../i18n/index.ts';
@@ -16,7 +17,7 @@ export function useWorking(
   messages: SaidJ[] = story?.messages ?? [],
 ) {
   const { who, work } = useTeam();
-  const { mayWork } = useCompany();
+  const { mayWork, me, id: company } = useCompany();
   const id = story?.case.id ?? '';
   const stop = useStop(id);
   const steps = useSteps(id);
@@ -37,13 +38,26 @@ export function useWorking(
   const face = <Face who={agent} size={28} awake={running} />;
   const onStop =
     mayWork && !run.attribution && !stop.isPending ? () => stop.mutate(run.id) : undefined;
+  const capped = !!work?.capped.includes(run.agent ?? '');
+  // Someone who begins has linked nothing yet: say what is missing, and lead there.
+  const nowhere = run.owner === me.id && !me.machines.length;
   if (!running)
     return {
       face,
       onStop,
+      action: !run.notBefore && !capped && nowhere && (
+        <Link
+          className="btn"
+          to="/c/$company/connections"
+          params={{ company }}
+          search={{ add: 'computer' }}
+        >
+          {t('add_machine')}
+        </Link>
+      ),
       text: run.notBefore
         ? t('waits_until', { name, at: when(run.notBefore) })
-        : t(work?.capped.includes(run.agent ?? '') ? 'waits_cap' : 'waits_machine', { name }),
+        : t(capped ? 'waits_cap' : nowhere ? 'waits_first_machine' : 'waits_machine', { name }),
     } satisfies Working;
   return {
     face,

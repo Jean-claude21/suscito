@@ -379,7 +379,8 @@ const tree = root.addChildren([
         path: 'connections',
         component: Connections,
         // How a service answered, when it sends someone back here.
-        validateSearch: (search): { linked?: string; problem?: string } => ({
+        validateSearch: (search): { linked?: string; problem?: string; add?: 'computer' } => ({
+          ...(search.add === 'computer' && { add: 'computer' as const }),
           ...(typeof search.linked === 'string' && { linked: search.linked }),
           ...(typeof search.problem === 'string' && { problem: search.problem }),
         }),

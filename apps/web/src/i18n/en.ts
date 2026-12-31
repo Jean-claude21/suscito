@@ -26,7 +26,7 @@ export const en: Record<keyof typeof fr, string> = {
   people_and_agents: 'People and agents',
   company_memory: 'Company memory',
   agents_work: 'How agents do',
-  your_connections: 'Your machine and your assistants',
+  your_connections: 'Your computer and your assistants',
   your_connections_tip: 'Where your agents think, and the assistants that may act for you.',
   nav_cases: 'Cases',
   nav_base: 'Base',
@@ -198,16 +198,16 @@ export const en: Record<keyof typeof fr, string> = {
     'The example installs two agents: one reads what arrives and files it, the other prepares the reply. You can change all of it later.',
   install_starter: 'Install this example',
   start_alone: 'Start with an agent of my own',
-  step_machine: 'Connect your machine',
-  step_machine_tip: 'Your agents think with your subscription, on your machine or in a sandbox.',
+  step_machine: 'Connect your computer',
+  step_machine_tip: 'Your agents think with your subscription, on your computer.',
   connect_it: 'Connect',
   step_message: 'Let a message in',
   step_message_tip:
     'Paste a real message you received. You will see each step, and nothing leaves without you.',
   paste_message: 'Paste a message',
-  machine_none: 'No machine is connected.',
+  machine_none: 'No computer is connected.',
   machine_none_tip: 'Your agents cannot think yet. Their work waits.',
-  machine_away: 'Your machine is off.',
+  machine_away: 'Your computer is off.',
   machine_away_tip: 'The work waits, and goes on as soon as it is back.',
   machine_signed_out: 'Your subscription is signed out.',
   machine_signed_out_tip:
@@ -300,7 +300,9 @@ export const en: Record<keyof typeof fr, string> = {
   conversation: 'Conversation',
   is_writing: '{name} is writing…',
   is_working: '{name} is thinking…',
-  waits_machine: '{name} waits for its machine.',
+  waits_machine: '{name} waits for its computer to be on.',
+  waits_first_machine:
+    '{name} cannot think yet: no computer is connected. Your message waits for it.',
   waits_until: '{name} will go on: {at}.',
   // trials
   try_out: 'Try it out',
@@ -361,7 +363,7 @@ export const en: Record<keyof typeof fr, string> = {
   version_n: 'version {n}',
   fact_version: '{name}, version {n}',
   change_rule: 'Change this rule',
-  run_ready: 'Waits for its machine',
+  run_ready: 'Waits for its computer',
   run_running: 'Working',
   run_asked: 'Waits for an answer',
   run_done: 'Finished',
@@ -1460,8 +1462,10 @@ export const en: Record<keyof typeof fr, string> = {
   record_removed: 'Record deleted: {name}',
   // connections
   where_think: 'Where your agents think',
+  where_think_own:
+    'With the subscription you already have, on a computer you connect. Suscito never sees your password.',
   where_think_tip:
-    'With the subscription you already have, on your machine or in a sandbox we provide. Suscito never sees your password.',
+    'With the subscription you already have, on your computer or in a sandbox we provide. Suscito never sees your password.',
   place_on: 'Ready to work',
   place_asleep: 'Asleep: it wakes when work arrives',
   place_away: 'Off: the work waits',
@@ -1474,14 +1478,14 @@ export const en: Record<keyof typeof fr, string> = {
   get_sandbox: 'Prepare a sandbox',
   get_sandbox_tip:
     'A small machine of your own, provided by Suscito. Nothing to install, and your agents work even when your computer is off.',
-  add_machine: 'Connect my machine',
+  add_machine: 'Connect my computer',
   my_computer: 'My computer',
   new_command: 'New command',
   new_command_tip: 'You will get a new command to paste. The old one stops working at once.',
   see_command: 'See the command',
   suscito_command: 'Suscito command',
   paste_command: 'Paste this command in a terminal, and leave it open.',
-  waiting_machine: 'Waiting for your machine. This page changes as soon as it is there.',
+  waiting_machine: 'Waiting for your computer. This page changes as soon as it is there.',
   remove_place: 'Remove {name}',
   remove_machine_tip:
     'Its key stops working at once. Agents tied to it will wait until you choose another machine.',

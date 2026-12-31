@@ -351,6 +351,7 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-300 | 2026-12-31 | Une seule page explique l'outil, en cinq étapes et quatre mots. Pas de visite guidée : les premières choses à faire mènent aux vraies pages.                                                                                                                        |
 | D-301 | 2026-12-31 | La fiche que l'agent a préparée est jointe à son résultat par le serveur, quand il n'y en a qu'une possible. En ligne, un vrai agent l'oubliait dix fois sur dix, et qui relisait devait la chercher                                                                |
 | D-302 | 2026-12-31 | Un travail compte pour la confiance au moment où il est fait, pas où il est demandé : le plafond peut le faire attendre des semaines                                                                                                                                |
+| D-303 | 2026-12-31 | Tant qu'aucun ordinateur n'est relié, l'agent à qui l'on écrit le dit et mène à la fenêtre qui le relie. La sandbox n'est nommée qu'à qui peut en avoir une                                                                                                         |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 

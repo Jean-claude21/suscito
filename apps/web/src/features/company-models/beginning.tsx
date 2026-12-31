@@ -128,7 +128,7 @@ function Way({ to, onOpen, children }: { to: Going['to']; onOpen(): void; childr
     agent: [`${at}/agents/${to.agent}`, { show: 'sheet' }],
     skill: [`${at}/agents/${to.agent}`, { show: 'sheet', skill: to.skill }],
     mail: [`${at}/connections/mail/new`, {}],
-    machine: [`${at}/connections`, {}],
+    machine: [`${at}/connections`, { add: 'computer' }],
     goals: [`${at}/objectives`, {}],
   }[to.do as 'record']! as [string, object];
   return (

@@ -250,7 +250,12 @@ export function MachineNotice() {
           )}
         </p>
       </span>
-      <Link className="btn" to="/c/$company/connections" params={{ company }}>
+      <Link
+        className="btn"
+        to="/c/$company/connections"
+        params={{ company }}
+        search={m ? {} : { add: 'computer' }}
+      >
         {t(m ? 'see' : 'connect_it')}
       </Link>
     </section>

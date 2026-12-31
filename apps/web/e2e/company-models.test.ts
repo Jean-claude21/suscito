@@ -111,6 +111,8 @@ test('3. all comes at once; the first days say what to do, on real pages', async
     await first.getByRole('link', { name }).click();
     await page.waitForURL((u) => !u.pathname.endsWith('/today'));
     await page.getByRole('heading', { level: 1, name: title }).first().waitFor();
+    // It opens where one links it, not on a page where one looks for it.
+    if (i === 2) await page.getByRole('dialog', { name: 'Relier mon ordinateur' }).waitFor();
     if (i === 3) {
       const box = page.getByRole('dialog', { name: 'Préparer un devis' });
       await box.locator('.cm-line', { hasText: 'Prendre chaque prix au Catalogue' }).waitFor();
@@ -130,6 +132,21 @@ test('3. all comes at once; the first days say what to do, on real pages', async
   await page.reload();
   await first.getByText('4 sur 5').waitFor();
   await shot(page, '07-four');
+});
+
+test('without a computer, an agent says what is missing, and leads there', async () => {
+  await page.goto(`${s.world.url}${at}/today`);
+  await page.getByRole('textbox', { name: 'Que faut-il faire' }).fill('Prépare un devis');
+  await page.keyboard.press('Enter');
+  await page.getByText('Ambre ne peut pas encore réfléchir : aucun ordinateur').waitFor();
+  await shot(page, '07-no-computer');
+  await page.getByRole('main').getByRole('link', { name: 'Relier mon ordinateur' }).click();
+  const box = page.getByRole('dialog', { name: 'Relier mon ordinateur' });
+  await box.waitFor();
+  // Closed, it stays closed.
+  await page.keyboard.press('Escape');
+  await box.waitFor({ state: 'detached' });
+  await page.waitForURL((u) => !u.search);
 });
 
 test('4. alone: neither team nor chart in the menu, until one is made', async () => {
