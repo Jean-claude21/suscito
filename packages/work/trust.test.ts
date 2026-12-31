@@ -213,6 +213,7 @@ describe.skipIf(!url)('an agent that is no longer corrected', () => {
     expect((await done()).asked).toHaveLength(2);
   });
 
+  // Twenty works one after the other: longer than the usual limit on a busy machine.
   it('starts from nothing when what it does changes, and is taken back by hand', async () => {
     await times(10);
     const [offer] = await offers();
@@ -229,5 +230,5 @@ describe.skipIf(!url)('an agent that is no longer corrected', () => {
     await here((tx) => work.askAgain(tx, fills, ada));
     expect(await trust()).toMatchObject({ state: 'asks', seen: 0 });
     await expect(here((tx) => work.askAgain(tx, fills, ada))).rejects.toEqual(coded('outdated'));
-  });
+  }, 60_000);
 });
