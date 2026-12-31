@@ -1841,6 +1841,10 @@ export const en: Record<keyof typeof fr, string> = {
   error_unauthenticated: 'Your session is over. Sign in again.',
   error_wrong_sign_in: 'The address or the password is wrong.',
   error_too_many_tries: 'Too many tries. Wait fifteen minutes, or choose a new password.',
+  door_closed:
+    'Suscito is not open to everyone yet. If a company invited you, create your account with the address that received the invitation.',
+  error_sign_up_closed:
+    'This address has no invitation. Ask whoever administers the company for one, or write to contact@kete.digital.',
   error_email_taken:
     'An account already exists at this address. Sign in, or ask for a new password.',
   error_bad_email: 'This e-mail address is not valid.',

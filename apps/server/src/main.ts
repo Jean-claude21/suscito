@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { serve } from '@hono/node-server';
+import { createCopies } from '@kete/copies';
 import { bypassesRowLevelSecurity, createDatabase, runMigrations } from '@kete/core';
 import { diskStore } from '@kete/files';
 import { loadConfig } from './platform/config.ts';
@@ -42,6 +43,14 @@ if (!config.SECRETS_KEY && config.NODE_ENV === 'production')
 if (!config.FILES_DIR && config.NODE_ENV === 'production') throw new Error('FILES_DIR is missing');
 const store = diskStore(config.FILES_DIR ?? join(import.meta.dirname, '../../../.data/files'));
 
+const { COPIES_DIR: dir, COPIES_KEY: seals } = config;
+if (!(dir && seals) && config.NODE_ENV === 'production')
+  throw new Error('COPIES_DIR or COPIES_KEY is missing');
+const copies =
+  dir && seals
+    ? createCopies({ url: config.DATABASE_OWNER_URL ?? config.DATABASE_URL, dir, seals, log })
+    : undefined;
+
 const pages = await loadPages(join(import.meta.dirname, '../../web/dist'));
 if (!pages) log('no screens here: build apps/web to have them');
 const machine = await readFile(join(import.meta.dirname, '../../machine/dist/machine.tgz')).catch(
@@ -49,7 +58,12 @@ const machine = await readFile(join(import.meta.dirname, '../../machine/dist/mac
 );
 if (!machine) log('no machine package here: build apps/machine to have it');
 const { SANDBOX_URL: url, SANDBOX_KEY: key, SANDBOX_TEMPLATE: template } = config;
-const invited = (config.SANDBOX_FOR ?? '').toLowerCase().split(/[\s,]+/);
+const addresses = (list = '') =>
+  list
+    .toLowerCase()
+    .split(/[\s,]+/)
+    .filter(Boolean);
+const invited = addresses(config.SANDBOX_FOR);
 const { VOICE_KEY: voiceKey, VOICE_NAME: name, VOICE_EAR: ear, VOICE_MOUTH: mouth } = config;
 const models = config.VOICE_MODELS.split(/[\s,]+/).filter(Boolean);
 const readerKey = config.READER_KEY ?? voiceKey;
@@ -72,11 +86,14 @@ const { app, engine, places, calling } = createServer({
   mailFrom: config.MAIL_FROM,
   ...(mailIn ? { mailIn } : {}),
   store,
+  ...(copies ? { copies } : {}),
+  signUpFor: addresses(config.SIGN_UP_FOR),
   publicUrl: config.PUBLIC_URL,
   version: config.APP_VERSION,
   log,
 });
 await engine.start();
+await copies?.start();
 // Late enough for the server this one replaces to be gone.
 setTimeout(() => void places.resume().catch((e: unknown) => log('resume', e)), 60_000).unref();
 const http = serve({ fetch: app.fetch, port: config.PORT, websocket: twoWays() }, ({ port }) =>
@@ -85,6 +102,7 @@ const http = serve({ fetch: app.fetch, port: config.PORT, websocket: twoWays() }
 
 process.once('SIGTERM', async () => {
   engine.stop();
+  copies?.stop();
   await calling.stop();
   http.close();
   // What waits on a sandbox is not waited for: the next server takes it up.

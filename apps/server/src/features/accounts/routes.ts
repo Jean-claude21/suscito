@@ -51,6 +51,8 @@ export function accountRoutes(
     setCookie(c, COOKIE, token, cookie);
     return c.json(account, 201);
   });
+  // Said before the form is filled in.
+  app.get('/auth/door', (c) => c.json({ open: accounts.open }));
   app.post('/auth/sign-in', slow, async (c) => {
     const { token, account } = await accounts.signIn(await json(c));
     setCookie(c, COOKIE, token, cookie);

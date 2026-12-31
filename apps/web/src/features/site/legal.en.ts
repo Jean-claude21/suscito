@@ -94,7 +94,7 @@ export const legalEn: LegalTexts = {
       ],
       [
         'Who it is entrusted to',
-        '- Neon keeps the base, in Frankfurt. Contabo runs the application and keeps the attached files, in Germany. Resend delivers the e-mails, and receives those written to the address of your company if you create one. If you connect a channel of your messaging, the title and the beginning of what awaits you are sent there.',
+        '- Neon keeps the base, in Frankfurt. Contabo runs the application and keeps the attached files and the sealed copies of the database, in Germany. Resend delivers the e-mails, and receives those written to the address of your company if you create one. If you connect a channel of your messaging, the title and the beginning of what awaits you are sent there.',
         '- Google turns your voice into words, speaks for the agent, reads a message aloud and sums up a call, only when you call an agent, dictate, send a voice message or listen to a message. The sound goes through our server and is not kept there, except a voice message you send: it stays in the conversation until you delete it; what the agent knows and reads during the call is sent to this service. The words said stay in the conversation, as if you had written them.',
         '- Google also reads, in a conversation of several that has an agent in it, the messages that name no one: it says which agent they are for. It receives the message, the six before it, the names of those present and what each agent can do. It receives nothing of a conversation of two, nor between people only.',
         '- Google writes the instructions of an agent or a skill, only when you ask for it in a sentence. It receives that sentence and, for an agent, its name, its role, the purpose of its teams and its instructions already written.',
@@ -106,7 +106,7 @@ export const legalEn: LegalTexts = {
       ],
       [
         'For how long',
-        'As long as your account or the company exists. A deleted record stays in the history, so it can be undone. A file sent but never attached to a message is erased after a day. You delete a company (Administration, The company) or your account (Your account) yourself: all that is its own, or yours alone, is erased at once. What you wrote in a company that goes on stays there, without your address.',
+        'As long as your account or the company exists. A deleted record stays in the history, so it can be undone. A file sent but never attached to a message is erased after a day. You delete a company (Administration, The company) or your account (Your account) yourself: all that is its own, or yours alone, is erased at once. A sealed copy of the database is made each night, to recover it after a failure, and kept for fourteen days: what you delete is gone from the copies within fifteen days. What you wrote in a company that goes on stays there, without your address.',
       ],
       [
         'Your rights',
@@ -158,7 +158,7 @@ export const legalEn: LegalTexts = {
       ],
       [
         'Sub-processors',
-        'Neon, Inc. (database, Frankfurt), Contabo GmbH (server and files, Germany), Resend, Inc. (e-mails), Google (voice of the calls, of voice messages and of dictation, reading aloud, summary of the calls, if used; choice of the agent that answers in a conversation of several; writing of instructions and skills, on request). A change is announced on this page, with a new date.',
+        'Neon, Inc. (database, Frankfurt), Contabo GmbH (server, files and sealed copies of the database, Germany), Resend, Inc. (e-mails), Google (voice of the calls, of voice messages and of dictation, reading aloud, summary of the calls, if used; choice of the agent that answers in a conversation of several; writing of instructions and skills, on request). A change is announced on this page, with a new date.',
         'The provider of your AI subscription is not a sub-processor of Kete: you use it under your own account.',
       ],
       ['A question, an audit', 'contact@kete.digital'],

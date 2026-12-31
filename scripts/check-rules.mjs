@@ -24,6 +24,7 @@ export const MAY_USE = {
   views: ['core', 'base'],
   goals: ['core', 'base'],
   files: ['core'],
+  copies: [],
   paper: [],
   tools: ['core'],
   push: ['core'],

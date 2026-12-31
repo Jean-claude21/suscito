@@ -117,6 +117,8 @@ export async function createWorld(
 
   return {
     url,
+    /** The database as its owner, who sees every row. */
+    ownerUrl: test.ownerUrl,
     db,
     sent,
     errors,

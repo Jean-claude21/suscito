@@ -1862,6 +1862,10 @@ export const fr = {
   error_wrong_sign_in: 'L’adresse ou le mot de passe ne va pas.',
   error_too_many_tries:
     'Trop d’essais. Attendez un quart d’heure, ou choisissez un nouveau mot de passe.',
+  door_closed:
+    'Suscito n’est pas encore ouvert à tous. Si une entreprise vous a invité, créez votre compte avec l’adresse qui a reçu l’invitation.',
+  error_sign_up_closed:
+    'Cette adresse n’a pas d’invitation. Demandez-en une à qui administre l’entreprise, ou écrivez à contact@kete.digital.',
   error_email_taken:
     'Un compte existe déjà à cette adresse. Connectez-vous, ou demandez un nouveau mot de passe.',
   error_bad_email: 'Cette adresse e-mail ne va pas.',

@@ -1,5 +1,5 @@
 import { Button, Field, FormError, Password } from '@kete/ui';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import type { FormEvent } from 'react';
 import { call, client, type Me } from '../../shared/api.ts';
@@ -72,6 +72,11 @@ export function SignIn() {
 }
 
 export function SignUp() {
+  const door = useQuery({
+    queryKey: ['door'],
+    queryFn: () => call<{ open: boolean }>('GET', '/auth/door'),
+    staleTime: Infinity,
+  });
   const enter = useEnter();
   const next = useNext();
   const sign = useMutation({
@@ -86,6 +91,7 @@ export function SignUp() {
   return (
     <PublicFrame>
       <h1>{t('create_account')}</h1>
+      {door.data?.open === false && <p role="status">{t('door_closed')}</p>}
       <form className="ed" onSubmit={(e) => sign.mutate(read(e))}>
         <Field label={t('your_name')}>
           <input

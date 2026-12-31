@@ -52,6 +52,7 @@ chaque module n'expose que `index.ts` et ce qu'il ouvre au navigateur (`IN_BROWS
 | `base`           | un espace, un accès (niveau, champs cachés)                  | modèles, fiches, historique, annonce des changements                                                                                                 |
 | `work`           | une base, une façon de prévenir                              | dossiers, travaux à faire, demandes, faits                                                                                                           |
 | `files`          | un espace, un rangement (écrire, lire, retirer)              | des fichiers, leurs endroits, leur texte                                                                                                             |
+| `copies`         | l'adresse d'une base, un dossier, une clé qui scelle         | une copie par nuit, son état, et la base remise dans une autre, vide                                                                                 |
 | `paper`          | un document décrit                                           | des pages dessinées, et le même document en PDF                                                                                                      |
 | `tools`          | une base, une clé pour chiffrer, le nom de l'application     | les services reliés, ce qui y est permis, leurs réponses                                                                                             |
 | `push`           | une base, un secret, une façon d'atteindre le monde          | les appareils d'une personne, prévenus par un message chiffré                                                                                        |
@@ -128,3 +129,19 @@ qu'à l'espace, au dossier et aux actions de cette attribution, et se ferme avec
 Aucune boucle n'interroge la base. Un fait ou une décision réveille ce qui l'attend. Un seul réveil est
 programmé en mémoire, pour la prochaine échéance connue, relu au démarrage. `/health` ne touche pas la
 base ; `/health/db` la vérifie.
+
+## 6. La base peut être retrouvée
+
+Une fois par nuit, à deux heures (temps universel), `@kete/copies` copie toute la base dans un dossier
+du serveur, chez un autre hébergeur que la base. La copie est scellée par une clé qui ne sait pas
+l'ouvrir ; celle qui ouvre n'est pas sur le serveur. Quatorze jours sont gardés. Une nuit manquée est
+rattrapée au démarrage, un échec est repris deux fois, et `/health/copies` répond 503 quand la dernière
+copie entière a plus de vingt-six heures.
+
+Pour remettre une copie dans une base vide, et y essayer les migrations de cette version :
+
+```
+DATABASE_OWNER_URL=… COPIES_OPEN=… node apps/server/src/restore.ts <copie> --migrate
+```
+
+Les fichiers joints ne sont pas dans cette copie.

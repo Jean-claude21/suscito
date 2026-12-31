@@ -1,3 +1,4 @@
+import type { Copies } from '@kete/copies';
 import type { Database } from '@kete/core';
 import type { FileStore } from '@kete/files';
 import { createPush, keysFrom } from '@kete/push';
@@ -36,6 +37,8 @@ export interface ServerOptions extends Pick<
   /** Where the bytes of the files are. */
   store: FileStore;
   version: string;
+  /** The copies of each night, to say whether the last one is recent. */
+  copies?: Pick<Copies, 'state'>;
   /** Seals what opens the services people connect. */
   secretsKey: string;
   /** Hears and speaks: without it, no calls. */
@@ -44,6 +47,8 @@ export interface ServerOptions extends Pick<
   reader?: Reader;
   /** Seconds of it a company may use in a day. */
   voiceSeconds?: number;
+  /** When given, only these addresses and invited ones may create an account. */
+  signUpFor?: string[];
   /** For tests only: the services are on this machine. */
   anywhere?: boolean;
   pages?: Pages;
@@ -84,7 +89,7 @@ export function createServer(options: ServerOptions) {
     wanted: places.wanted,
   });
   const calling = createCalling();
-  const accounts = createAccounts(db, mailer, publicUrl);
+  const accounts = createAccounts(db, mailer, publicUrl, options.signUpFor);
   const assistants = createAssistants(db);
   return {
     app: createApp({
