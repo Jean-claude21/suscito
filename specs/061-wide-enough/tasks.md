@@ -5,5 +5,6 @@
 - [x] T003 · Le titre d'une page fermée
 - [x] T006 · Le clavier revient après une fenêtre
 - [x] T007 · Une coupure de réseau se dit
+- [x] T008 · Ce qui est facturé, et rien d'autre, dans « Résultats »
 - [x] T004 · Essais du serveur
 - [x] T005 · Roadmap, décisions

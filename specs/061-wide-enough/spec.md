@@ -10,6 +10,7 @@ Suite de 060 : les quatre rôles jusqu'au bout, puis une page de chaque forme à
 3. « Cette page ne vous est pas ouverte » n'avait pas de titre principal.
 4. Une fenêtre fermée par Échap laissait le clavier au début de la page.
 5. Sans réseau, « Enregistrer » tournait sans rien dire.
+6. « Résultats » des ventes additionnait les factures annulées et celles pas encore envoyées.
 
 ## Critères
 
@@ -24,6 +25,7 @@ Chacun est « réussi » ou « échoué ».
 5. Une fenêtre fermée par Échap rend le clavier au bouton qui l'a ouverte.
 6. Sans réseau, l'écran dit que rien n'est enregistré, garde la saisie, et la fiche s'écrit une seule fois
    ensuite.
+7. « Facturé hors taxe » ne compte que les factures envoyées ou payées.
 
 ## Hors de ce lot
 

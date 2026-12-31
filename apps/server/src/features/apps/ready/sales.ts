@@ -326,10 +326,23 @@ export function sales(locale: Locale): AppFileInput {
     { name: t.waiting, model: id('quotes'), where: [is('step', sent)] },
     { name: t.toSend, model: id('invoices'), where: [is('step', toSend)] },
   ].map((view, i) => ({ id: part(300 + i), view: { ...view, shape: 'number' as const } }));
+  // What was invoiced: neither what has not left yet, nor what was cancelled.
+  const issued: Condition[] = [{ field: 'step', is: 'any', value: [gone!, paid!] }];
+  const billed = { of: 'sum' as const, field: 'own_net' };
+  const views = file.views!.map((v): typeof v => {
+    const { model, shape, measure, parts } = v.view;
+    if (model !== id('invoices') || (shape !== 'number' && shape !== 'chart')) return v;
+    if (parts?.[0]?.by === 'step') return v;
+    const what =
+      shape === 'chart'
+        ? { name: t.billedMonths, measure: billed }
+        : { name: measure?.of === 'sum' ? t.billed : t.gone };
+    return { ...v, view: { ...v.view, ...what, where: issued } };
+  });
   const [first, ...boards] = file.boards!;
   return {
     ...file,
-    views: [...waits, ...file.views!] as AppFileInput['views'],
+    views: [...waits, ...views] as AppFileInput['views'],
     boards: [
       {
         ...first!,
