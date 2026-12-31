@@ -325,6 +325,8 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-274 | 2026-12-31 | Une fiche numérotée citée ailleurs est dite par son numéro, puis son nom. Deux factures d'un même devis portent le même nom : seul le numéro les distingue.                                                                                                         |
 | D-275 | 2026-12-31 | Un nombre calculé reste entre le plus petit et le plus grand que son champ permet. Ce qui est réuni d'autres fiches n'est jamais borné : cela cacherait une erreur.                                                                                                 |
 | D-276 | 2026-12-31 | Un lien vers une table fermée au lecteur ne demande rien au serveur et dit « Fiche réservée ou supprimée » : ni son nom, ni laquelle des deux.                                                                                                                      |
+| D-277 | 2026-12-31 | Un dossier est une page avec ses propres droits : son titre et ce que les agents y écrivent se lisent avec lui. Mais la fiche qui a changé n'y est nommée qu'à qui peut voir cette fiche ; le serveur retire le nom, la table et les champs.                        |
+| D-278 | 2026-12-31 | Une mise en page suit la place qui reste à côté des barres, pas la largeur de la fenêtre. Un titre ne se coupe pas pour des boutons : ils passent dessous.                                                                                                          |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 

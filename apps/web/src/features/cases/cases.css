@@ -78,7 +78,7 @@ em.s-done {
 .kh:disabled {
   opacity: 1;
 }
-.kh > span:not(.hu) {
+.kh > span:not(.hu, .auto) {
   flex: 1;
 }
 .kh > .hu {

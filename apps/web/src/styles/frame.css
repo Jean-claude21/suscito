@@ -169,6 +169,15 @@ time {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A title is never cut to make room for buttons: they go under it. */
+@media (max-width: 1280px) {
+  .ph {
+    flex-wrap: wrap;
+  }
+  .ph h1 {
+    max-width: calc(100% - 44px);
+  }
+}
 .acts {
   margin-left: auto;
   display: flex;

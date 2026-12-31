@@ -1,6 +1,6 @@
 import { afterCommit, inSpace, KeteError, type Scoped } from '@kete/core';
 import { filesOf, type Piece } from '@kete/pieces';
-import { type Ask, ProjectDefinition, read, TeamDefinition } from '@kete/work';
+import { type Ask, ProjectDefinition, read, TeamDefinition, within } from '@kete/work';
 import { z } from 'zod';
 import {
   access,
@@ -60,7 +60,9 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
   });
   /** How the agents did. What a private conversation is called is only for those in it. */
   co.get('/review', async (c) => c.json(await here(c, (tx) => work.review(tx, c.req.query()))));
-  co.get('/recent', async (c) => c.json(await here(c, (tx) => work.recent(tx))));
+  co.get('/recent', async (c) =>
+    c.json(await here(c, async (tx) => within(tx, access(c), await work.recent(tx)))),
+  );
   /** An agent thinks with someone's subscription: only they, or no one, decide of it. */
   co.post('/agents', may('manage'), async (c) => {
     const { id: known, definition } = await json(c);
@@ -260,6 +262,7 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
         const story = await work.story(tx, id(c), { from });
         return {
           ...story,
+          facts: await within(tx, access(c), story.facts),
           files: await files.on(tx, [
             { kind: 'case', id: story.case.id },
             ...story.messages.map((m) => ({ kind: 'message', id: m.id })),
