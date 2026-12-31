@@ -196,6 +196,17 @@ Des modèles à installer et à modifier, faits de données. Jamais du code prop
 | 052 real-trial                                      | Une vraie équipe pendant deux semaines, puis les corrections                                                                                  | ⏳   |
 | [053 opening](../specs/053-opening/spec.md)         | Sécurité, supprimer une entreprise ou son compte, copies de nuit remises à l’essai, coûts vérifiés ; la production, avec l'accord de l'auteur | ⏳   |
 
+## Phase 8 · Une entreprise qui s'améliore
+
+Une personne corrige une fois, et l'entreprise s'en souvient. Rien ne change seul : l'agent propose, une personne
+décide, et ce qui a été décidé se défait.
+
+| Spec                                                            | Ce que cela apporte                                                                                                                                           | État |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| [062 skills-that-learn](../specs/062-skills-that-learn/spec.md) | Une correction devient une proposition de changer la compétence, que l'on essaie sur d'anciens travaux ; les versions, et combien de travaux ont été corrigés | ✅   |
+| 063 trust                                                       | Laisser un agent agir seul là où ses travaux ne sont plus corrigés ; revenir à demander si les erreurs reviennent                                             | ⏳   |
+| 064 budget                                                      | Un plafond de travaux par entreprise et par agent, tenu par le serveur, et ce que chaque objectif consomme                                                    | ⏳   |
+
 ## Plus tard
 
 Plusieurs entrées sur les mêmes données (portail d'un client, poste d'atelier), grandes entreprises, partage de

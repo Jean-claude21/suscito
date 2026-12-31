@@ -38,8 +38,8 @@ const LETTERS = `select id, title, at, aside, coalesce(came, wrote) as "with", $
      order by a.at desc limit 1) as wrote,
     (select count(*) from requests q where q.case_id = c.id and q.state = 'open') as asks,
     (select count(*) from runs r where r.case_id = c.id
-       and r.state in ('ready', 'running', 'waiting')) as working,
-    (select count(*) from runs r where r.case_id = c.id and r.state <> 'dropped') as taken
+       and r.state in ('ready', 'running', 'waiting') and r.learns is null) as working,
+    (select count(*) from runs r where r.case_id = c.id and r.state <> 'dropped' and r.learns is null) as taken
    from cases c where c.kind = 'case') m where coalesce(came, wrote) is not null`;
 
 export async function letters(

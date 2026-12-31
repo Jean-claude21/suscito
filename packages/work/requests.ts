@@ -170,7 +170,7 @@ export function createRequests({ signal, answersFor, definitionOf }: Kit & Holde
   async function withdraw(tx: Scoped, where: string, params: unknown[]) {
     // What was written in the base, or learned, is judged on its own: it stays.
     await tx.query(
-      `update requests set state = 'withdrawn' where state = 'open' and kind not in ('change', 'lesson', 'access') and ${where}`,
+      `update requests set state = 'withdrawn' where state = 'open' and kind not in ('change', 'lesson', 'access', 'skill') and ${where}`,
       params,
     );
     await tx.query(

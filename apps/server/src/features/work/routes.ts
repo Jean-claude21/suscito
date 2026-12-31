@@ -19,6 +19,7 @@ import {
 
 import { nameOf, note } from '../history/index.ts';
 import { forgetRights, setRight } from '../rights/index.ts';
+import { mayShapeSkill } from '../skills/index.ts';
 
 /** Agents and attributions, cases and talks, and what is asked to people. */
 export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
@@ -341,6 +342,8 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
       c.get('role') !== 'admin'
     )
       throw new KeteError('not_allowed', 403);
+    const skill = asked.kind === 'skill' ? String(asked.body.skill) : null;
+    if (skill && what === 'accept') await here(c, (tx) => mayShapeSkill(c, tx, work, skill));
     // A file given in the answer is one of the matter from then on: the agent may read it.
     const shown = asked.body.piece as Piece | undefined;
     const given =
@@ -357,6 +360,13 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
         ...(piece !== undefined ? { piece } : {}),
       });
       if (asked.case) await files.attach(tx, given, [{ kind: 'case', id: asked.case }]);
+      if (skill && what === 'accept') {
+        const name = (await nameOf(tx, 'skill', skill))?.name;
+        await note(tx, me(c), { what: 'skill', did: 'changed', on: skill, ...(name && { name }) });
+        afterCommit(tx, () => {
+          for (const moved of ['skills', 'history']) hub.tell(`company:${c.get('company')}`, moved);
+        });
+      }
       if (asked.kind !== 'access') return;
       const yes = what === 'accept';
       const { who, page } = asked.body;

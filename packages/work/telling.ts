@@ -219,6 +219,7 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
    * read through a tool, as information, and is no part of what the agent is told to do.
    */
   async function brief(tx: Scoped, now: Current, today: string, language: string) {
+    if (now.run.learns) return work.learningWords(tx, now, language);
     return [await toldOf(tx, now, today, language), await work.learned(tx, now)]
       .filter(Boolean)
       .join('\n\n');

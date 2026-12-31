@@ -1,6 +1,6 @@
 // What a trial notes instead of doing it, and the base as it would be.
 import { randomUUID } from 'node:crypto';
-import type { Base, Change, Effect, Op, Values } from '@kete/base';
+import type { Base, Change, Effect, Op, RecordState, Values } from '@kete/base';
 import type { Actor, Scoped } from '@kete/core';
 import type { Matters } from './matters.ts';
 import { type ActionKind, type Case, json, sorted } from './model.ts';
@@ -16,12 +16,26 @@ type Given = Tried extends infer T
     : never
   : never;
 
+/** A record as it was before the work that is done again. Null: it was not there yet. */
+export interface Were {
+  record: string;
+  state: RecordState | null;
+}
+
 export async function triedIn(tx: Scoped, id: string): Promise<Tried[]> {
   const { rows } = await tx.query<Tried>(
-    `select id, run_id as run, kind, asks, body, at from tried where case_id = $1 order by position`,
+    `select id, run_id as run, kind, asks, body, at from tried
+     where case_id = $1 and kind <> 'were' order by position`,
     [id],
   );
   return rows;
+}
+export async function putAsWere(tx: Scoped, of: { case: string; id: string }, were: Were[]) {
+  for (const one of were)
+    await tx.query(
+      `insert into tried (space_id, case_id, run_id, kind, body) values (kete_space(), $1, $2, 'were', $3)`,
+      [of.case, of.id, json(one)],
+    );
 }
 export async function note(tx: Scoped, of: { case: string; id: string }, given: Given) {
   await tx.query(
@@ -36,7 +50,16 @@ export async function asTried<T>(tx: Scoped, base: Base, id: string, job: () => 
   const past = (await triedIn(tx, id)).flatMap((t) =>
     t.kind === 'change' && !t.asks ? [t.body] : [],
   );
-  return base.asIf(tx, past, job);
+  const were = await tx.query<{ body: Were }>(
+    `select body from tried where case_id = $1 and kind = 'were' order by position`,
+    [id],
+  );
+  return base.asIf(
+    tx,
+    past,
+    job,
+    were.rows.map((r) => r.body),
+  );
 }
 
 /** The base an agent has in a trial: it finds there what was written before it, and changes nothing. */

@@ -100,6 +100,8 @@ export interface Hand {
   /** Hears of what was read, before it is given. */
   read?(tx: Scoped, touched: Touched[]): Promise<void>;
   proposed(tx: Scoped, change: Change): Promise<void>;
+  /** Hears of what was written at once. */
+  written?(tx: Scoped, change: Change): Promise<void>;
 }
 
 const READS: Tool[] = [
@@ -238,6 +240,7 @@ export function createBaseTools(base: Base, joined?: Joined) {
             record: record ?? null,
           });
         }
+        await hand.written?.(tx, change);
         const [done] = change.effects;
         const now = done?.on === 'record' ? (done.after?.values ?? {}) : {};
         // The answer tells what else it holds.

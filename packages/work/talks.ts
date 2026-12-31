@@ -83,7 +83,7 @@ async function hold(tx: Scoped, id: string): Promise<Held> {
   const { rows } = await tx.query<Held>(
     `select id, agent_id as agent, team_id as team, project_id as project, record_id as record,
        pair, channel from cases
-     where id = $1 and kind = 'talk' for update`,
+     where id = $1 and kind = 'talk' for no key update`,
     [id],
   );
   if (!rows[0]) throw new KeteError('case_unknown', 404);

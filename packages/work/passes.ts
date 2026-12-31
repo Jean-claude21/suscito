@@ -166,7 +166,8 @@ export function createPasses({
       return { accepted: false as const, problems: problems.problems, last };
     }
     const { values } = problems;
-    if (result.review) {
+    // On a work of before, nobody has to read it: it is compared with what was kept.
+    if (result.review && !now.case.triesChange) {
       await tx.query(
         `update runs set state = 'asked', ended_at = now(), token_hash = null where id = $1`,
         [run.id],
@@ -398,14 +399,19 @@ export function createPasses({
     });
     // Stopped by a person: what it had written stays. A program that did not hear it went on for nothing.
     const cut = !!run.stopped && end.problem === STOPPED;
-    if (end.said?.trim() && (cut || (run.state !== 'dropped' && run.state !== 'skipped')))
+    // Called to learn, it speaks to nobody: what it proposes is a request.
+    if (
+      end.said?.trim() &&
+      !run.learns &&
+      (cut || (run.state !== 'dropped' && run.state !== 'skipped'))
+    )
       await say(tx, { case: run.case, actor: by, text: end.said, run: id, cut });
     const over = run.state === 'running' && !run.attribution && end.how === 'done';
     const spoke = over && (run.briefing ? await looked(tx, run) : !!run.back && !!end.said);
     if (spoke) {
       const what = run.watching ? 'alert' : run.briefing ? 'briefing' : 'reminder';
       await signal(tx, { kind: 'came_back', case: run.case, with: what });
-    } else if (over && held.kind === 'talk' && end.said?.trim())
+    } else if (over && !run.learns && held.kind === 'talk' && end.said?.trim())
       await toPeople(tx, held, { actor: by, text: end.said, thread: run.thread });
     if (run.state !== 'running') return;
     if (end.how === 'limit') {
@@ -445,6 +451,12 @@ export function createPasses({
     return !rowCount;
   }
   async function failed(tx: Scoped, run: Run, problem: string, detail?: string) {
+    // Nobody waits for what it might have learned.
+    if (run.attempts >= PASSES && run.learns)
+      return void (await tx.query(
+        `update runs set state = 'dropped', problem = $2, ended_at = now(), token_hash = null where id = $1`,
+        [run.id, problem],
+      ));
     if (run.attempts >= PASSES) return trouble(tx, run, problem, detail);
     await tx.query(
       `update runs set state = 'ready', problem = $2, token_hash = null, lease_until = null,

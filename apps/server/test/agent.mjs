@@ -42,6 +42,15 @@ async function work(prompt) {
   // The first loop of the starter asks for more than the one of the tests.
   const full =
     'need' in (tools.find((t) => t.name === 'publish_result')?.inputSchema.properties ?? {});
+  // Called to look at what was corrected: it writes down the last value they kept.
+  if (names.includes('propose_skill_change')) {
+    const skill = /^# The skill `(.+)`$/m.exec(prompt)[1];
+    const kept = [...prompt.matchAll(/^- (.+): you wrote .*; they kept (.+)$/gm)].at(-1);
+    if (!kept) return tool('nothing_to_learn');
+    const said = `Always ${kept[1]} ${kept[2]}`;
+    const changes = [{ replace: '', with: said }];
+    return tool('propose_skill_change', { skill, changes, because: `${said}.` });
+  }
   const read = JSON.parse(await tool('read_case'));
   // It comes back as it had said it would.
   const back = /^You had chosen to come back now, for this: (.+)$/m.exec(prompt)?.[1];
@@ -53,8 +62,16 @@ async function work(prompt) {
     // `RECORD`: what it was woken for. `FILE`: the document it has just made.
     const record = read.facts.find((f) => f.name === 'record_moved')?.values.record;
     let file;
+    // `"KNOWN"`: the last number that the skill it has just opened says.
+    let known;
     for (const [, name, input] of todo) {
-      const given = JSON.parse(input.replaceAll('RECORD', record).replaceAll('FILE', file));
+      if (name === 'open_skill') {
+        known = (await tool(name, JSON.parse(input))).match(/\d+/g).at(-1);
+        continue;
+      }
+      const given = JSON.parse(
+        input.replaceAll('RECORD', record).replaceAll('FILE', file).replaceAll('"KNOWN"', known),
+      );
       const mine = made && Object.keys(given).every((k) => k in made);
       if (!(back && name === 'come_back'))
         file =

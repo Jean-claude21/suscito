@@ -62,7 +62,7 @@ export function createReading({
     const { rows } = await tx.query<Listed>(
       `select ${CASE},
          (select count(*)::int from requests q where q.case_id = cases.id and q.state = 'open') as waiting,
-         (select count(*)::int from runs r where r.case_id = cases.id and r.state in ('ready', 'running')
+         (select count(*)::int from runs r where r.case_id = cases.id and r.state in ('ready', 'running') and r.learns is null
            and (r.back is null or r.not_before is null or r.not_before <= now())) as working,
          (select min(r.not_before) from runs r where r.case_id = cases.id and r.state = 'ready'
            and r.back is not null and r.not_before > now()) as back,
@@ -197,7 +197,9 @@ export function createReading({
       `select ${ACTION} from actions where case_id = $1 order by at`,
       [id],
     );
-    const all = { facts: await facts(tx, id), runs: await runs(tx, id) };
+    // In a talk, one is not told that an agent looks back at what was corrected.
+    const done = (await runs(tx, id)).filter((r) => !r.learns || held.kind !== 'talk');
+    const all = { facts: await facts(tx, id), runs: done };
     const state = standing(all.facts, all.runs);
     const names = new Map<string, string>();
     for (const [a, v] of Object.entries(plan)) names.set(a, (await definitionOf(tx, a, v)).name);

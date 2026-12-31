@@ -20,12 +20,13 @@ const MOVES: Record<string, string[]> = {
     'trials',
     'review',
     'record-talk',
+    'skill-change',
   ],
   mail: ['mail'],
   work: ['mail', 'work', 'menu', 'apps', 'app', 'goals'],
   goals: ['goals'],
   menu: ['menu', 'apps', 'app', 'form'],
-  request: ['absence', 'history', 'requests', 'request', 'cases', 'case'],
+  request: ['absence', 'history', 'requests', 'request', 'cases', 'case', 'skills'],
   // One read a conversation, here or on another screen.
   read: ['cases'],
   files: ['files'],
@@ -47,7 +48,7 @@ const MOVES: Record<string, string[]> = {
   views: ['views', 'boards', 'menu'],
   looks: ['looks'],
   lessons: ['lessons'],
-  skills: ['skills'],
+  skills: ['skills', 'skill-change'],
 };
 
 const HIDDEN = 60_000;

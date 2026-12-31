@@ -14,7 +14,7 @@ export function createMatters(kit: Kit & Holders & Requests) {
   /** Holds the case until the transaction ends: what happens in one case happens in order. */
   async function lockCase(tx: Scoped, id: string): Promise<Held> {
     const { rows } = await tx.query<Held>(
-      `select ${CASE}, plan, chain from cases where id = $1 for update`,
+      `select ${CASE}, plan, chain from cases where id = $1 for no key update`,
       [id],
     );
     if (!rows[0]) throw new KeteError('case_unknown', 404);
@@ -311,7 +311,7 @@ export function createMatters(kit: Kit & Holders & Requests) {
       if (patch.state === 'closed') {
         await tx.query(
           `update runs set state = 'dropped', ended_at = now(), token_hash = null
-           where case_id = $1 and state in ('ready', 'running', 'waiting')`,
+           where case_id = $1 and state in ('ready', 'running', 'waiting') and learns is null`,
           [id],
         );
         await withdraw(tx, 'case_id = $1', [id]);

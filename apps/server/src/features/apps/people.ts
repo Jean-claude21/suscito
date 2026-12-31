@@ -16,7 +16,7 @@ export async function bringPeople(
   const known = (d: { skills: string[] }) => d.skills.map((s) => ids.get(s)!);
   const place = (who: string | null) => who && (who === INSTALLER ? by.id : ids.get(who)!);
   for (const { id: named, ...s } of skills) {
-    const { id } = await work.saveSkill(tx, s);
+    const { id } = await work.saveSkill(tx, s, { by: { kind: 'person', id: by.id } });
     ids.set(named, id);
     made.push({ kind: 'skill', id });
   }

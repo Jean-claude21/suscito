@@ -7,6 +7,7 @@ import type { Holders } from './holders.ts';
 import type { Matters } from './matters.ts';
 import { type Case, CASE, checked, type Fact, FACT, json, type Kit } from './model.ts';
 import { read } from './read.ts';
+import { putAsWere, type Were } from './tried.ts';
 
 const Given = z.object({
   /** A matter that happened, or another trial. */
@@ -107,7 +108,14 @@ export function createTrials({
   }
 
   /** Opens a trial and starts it there: what comes after follows, what comes before is not done again. */
-  async function tryOut(tx: Scoped, id: string, by: Actor, raw: unknown): Promise<string> {
+  async function tryOut(
+    tx: Scoped,
+    id: string,
+    by: Actor,
+    raw: unknown,
+    /** Done again with a skill as it would be: this work alone, on the records as they were. */
+    again?: { change: string; run: string; were: Were[] },
+  ): Promise<string> {
     const given = read(Given, raw);
     const held = await one(tx, id);
     const { definition } = held;
@@ -139,13 +147,15 @@ export function createTrials({
     if (!wakes.length || (waits && wakes.length < wake.facts.length))
       throw new KeteError('nothing_to_try', 409);
     const { rows } = await tx.query<{ id: string }>(
-      `insert into cases (space_id, kind, title, plan, created_by, tries)
-       values (kete_space(), 'trial', $1, $2, $3, $4) returning id`,
+      `insert into cases (space_id, kind, title, plan, created_by, tries, tries_change, tries_run)
+       values (kete_space(), 'trial', $1, $2, $3, $4, $5, $6) returning id`,
       [
         from.title.trim().slice(0, 200) || definition.name,
-        json({ ...(await presentPlan(tx)), [held.id]: held.version }),
+        json({ ...(again ? {} : await presentPlan(tx)), [held.id]: held.version }),
         json(by),
         held.id,
+        again?.change ?? null,
+        again?.run ?? null,
       ],
     );
     const made = rows[0]!.id;
@@ -171,6 +181,10 @@ export function createTrials({
       held,
       woken.map((f) => ({ name: f.name, version: 1 })),
     );
+    if (again) {
+      const run = await tx.query<{ id: string }>('select id from runs where case_id = $1', [made]);
+      await putAsWere(tx, { case: made, id: run.rows[0]!.id }, again.were);
+    }
     await moved(tx, made);
     return made;
   }
