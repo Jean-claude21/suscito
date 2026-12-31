@@ -19,6 +19,8 @@ and a **history** that says who wrote what, from where, and can be undone.
 - A column may take a **share** of an amount beside the lines; all shares together make it to the cent.
   A calculation may give way to a field that is filled (`instead`). A serial with a condition is given
   when it first shows.
+- **Lines may be made of other lines**: one for each value of a column, its amounts added up. Nobody
+  writes in them. A record told by another is told by its serial number first (`serialOf`).
 - A model may **freeze** its records from a step: only the step and the fields left open change then.
 - **Blocks** are sections made ready, placed in a model by copy; a company keeps its own.
 - `@kete/base/form` and `@kete/base/blocks` also run in a browser: what one sees is what will be kept.

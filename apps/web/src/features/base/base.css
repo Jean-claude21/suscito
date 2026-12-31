@@ -92,6 +92,7 @@
   font-weight: 550;
   max-width: 240px;
 }
+.rf a,
 .rf i {
   overflow: hidden;
   text-overflow: ellipsis;

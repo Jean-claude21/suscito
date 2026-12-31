@@ -6,6 +6,7 @@ import {
   type Field,
   isShown,
   type Model,
+  serialOf,
   type Value,
 } from '@kete/base';
 import { KeteError, type Scoped } from '@kete/core';
@@ -61,6 +62,12 @@ function said(
       return Array.isArray(value) ? value.join(', ') : String(value);
   }
 }
+/** What other records come to, when there are none: a line that says zero says nothing. */
+const isNothing = (f: Field, values: Entry['values']) => {
+  if (!('calc' in f && f.calc && 'gather' in f.calc)) return false;
+  const value = values[f.key];
+  return !Number(typeof value === 'object' && 'amount' in value ? value.amount : value);
+};
 const counts = (kind: string) => kind === 'number' || kind === 'money';
 const readBy = (f: Field): string[] => {
   const calc = 'calc' in f ? f.calc : undefined;
@@ -97,9 +104,9 @@ export async function describe(
   const live = model.fields.filter((f) => !f.archived) as Field[];
   const chosen = settings.fields
     .flatMap((key) => live.find((f) => f.key === key) ?? [])
-    .filter((f) => values[f.key] !== undefined && isShown(f, values));
+    .filter((f) => values[f.key] !== undefined && isShown(f, values) && !isNothing(f, values));
   const to = live.find((f) => f.key === settings.to && values[f.key] !== undefined);
-  const names = await namesOf(tx, live, entry);
+  const names = await namesOf(tx, models, live, entry);
   const show = (f: Field) => said(f as Parameters<typeof said>[0], values[f.key], lang, names);
 
   /** What is worked out, and what it is worked out from, goes with the totals. */
@@ -127,6 +134,19 @@ export async function describe(
       if (before?.kind === 'facts') before.facts.push({ label: f.label, value });
       else parts.push({ kind: 'facts', facts: [{ label: f.label, value }] });
     }
+  }
+  const recalled =
+    settings.earlier && (await before(tx, base, access, entry, live, settings.earlier));
+  if (recalled?.rows.length) {
+    const { fields, rows } = recalled;
+    parts.push({
+      kind: 'table',
+      label: settings.earlier!.label,
+      head: fields.map((f) => ({ text: f.label, right: counts(f.kind) })),
+      rows: rows.map((r) =>
+        fields.map((f) => said(f as Parameters<typeof said>[0], r[f.key], lang, names)),
+      ),
+    });
   }
   const them = to && (await whom(tx, base, access, models, String([values[to.key]].flat()[0])));
   const serial = live.find((f) => f.kind === 'serial');
@@ -158,7 +178,40 @@ export async function describe(
     email: them?.email ?? null,
     forId: them?.id ?? null,
     model: model.id,
-    shows: [...chosen.map((f) => f.key), ...(to ? [to.key] : [])],
+    shows: [
+      ...chosen.map((f) => f.key),
+      ...(to ? [to.key] : []),
+      ...(recalled ? [settings.earlier!.by, ...recalled.fields.map((f) => f.key)] : []),
+    ],
+  };
+}
+
+/** Those of the same table that lead to the same record, and were numbered before this one. */
+async function before(
+  tx: Scoped,
+  base: Base,
+  access: Access,
+  entry: Entry,
+  live: Field[],
+  { by, fields }: NonNullable<PaperOf['earlier']>,
+) {
+  const serial = live.find((f) => f.kind === 'serial');
+  const [link, own] = [entry.values[by], serial && entry.values[serial.key]];
+  const chosen = fields.flatMap((key) => live.find((f) => f.key === key) ?? []);
+  if (!serial || !link || !own || !chosen.length) return { fields: chosen, rows: [] };
+  const { records } = await base.list(tx, access, {
+    model: entry.model,
+    where: [{ field: by, is: 'equal', value: String(link) }],
+    limit: 100,
+  });
+  const rank = (values: Entry['values']) => String(values[serial.key] ?? '');
+  const order = new Intl.Collator('en', { numeric: true }).compare;
+  return {
+    fields: chosen,
+    rows: records
+      .filter((r) => r.id !== entry.id && rank(r.values) && order(rank(r.values), String(own)) < 0)
+      .sort((a, b) => order(rank(a.values), rank(b.values)))
+      .map((r) => r.values as Row),
   };
 }
 
@@ -195,8 +248,8 @@ async function whom(tx: Scoped, base: Base, access: Access, models: Model[], id:
   };
 }
 
-/** The names of what this record leads to. */
-async function namesOf(tx: Scoped, fields: Field[], { values }: Entry) {
+/** The names of what this record leads to; one that is numbered is told by its number first. */
+async function namesOf(tx: Scoped, models: Model[], fields: Field[], { values }: Entry) {
   const ids = fields.flatMap((f): unknown[] => {
     const value = values[f.key];
     if (value === undefined) return [];
@@ -207,14 +260,18 @@ async function namesOf(tx: Scoped, fields: Field[], { values }: Entry) {
     );
   });
   const { rows } = await tx.query<{ id: string; name: string }>(
-    `select id::text, title as name from records where id::text = any($1)
+    `select id::text, concat_ws(' · ', values ->> ($2::jsonb ->> model_id::text), title) as name
+       from records where id::text = any($1)
        and kete_reaches(kete_reach(), model_id, values, made_by)
      union all
      select a.id::text, a.name from members m join accounts a on a.id = m.account_id
        where m.company_id = kete_space() and a.id::text = any($1)
      union all
      select id::text, name from agents where space_id = kete_space() and id::text = any($1)`,
-    [ids.map(String)],
+    [
+      ids.map(String),
+      JSON.stringify(Object.fromEntries(models.map((m) => [m.id, serialOf(m.fields)]))),
+    ],
   );
   return new Map(rows.map((r) => [r.id, r.name]));
 }

@@ -105,7 +105,7 @@ describe.skipIf(!url)('an application that leans on others, and what there is to
 
   test('2 and 3. beside the others, it links to them; one may refuse one of them', async () => {
     const t = await both.tables();
-    expect(Object.keys(t)).toHaveLength(OWN.length + 9);
+    expect(Object.keys(t)).toHaveLength(OWN.length + 10);
     const to = (key: string) => t['Orders'].fields.find((f: any) => f.key === key).model;
     expect([to('client'), to('quote')]).toEqual([t['Clients'].id, t['Quotes'].id]);
 
@@ -297,13 +297,22 @@ describe.skipIf(!url)('an application that leans on others, and what there is to
     // 5. Nothing was written in it: all of it goes, and nothing of the other.
     const { status: gone } = await ada.delete(`${there.at}/apps/${twin}`);
     expect(gone).toBe(200);
-    const sales = ['Catalogue', 'Clients', 'Contacts', 'Deals', 'Invoices', 'Payments', 'Quotes'];
+    const sales = [
+      'Catalogue',
+      'Clients',
+      'Contacts',
+      'Credit notes',
+      'Deals',
+      'Invoices',
+      'Payments',
+      'Quotes',
+    ];
     expect(await names(there)).toEqual(sales);
   });
 
   test('5. removed, what one wrote stays, and the others are whole', async () => {
     const before = await names(both);
-    expect(before).toHaveLength(13);
+    expect(before).toHaveLength(14);
     const { status, body } = await ada.delete(`${both.at}/apps/${app}`);
     expect(status, JSON.stringify(body)).toBeLessThan(300);
     expect(await names(both)).toEqual(before);

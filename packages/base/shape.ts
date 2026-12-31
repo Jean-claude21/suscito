@@ -1,11 +1,12 @@
 // What fields say of one another: refused when it cannot hold, kept when someone cannot see it.
 import { KeteError } from '@kete/core';
 import { type Access, hiddenKeys } from './access.ts';
-import type { Column, Field, StoredField } from './fields.ts';
+import type { Column, Field, Grouping, StoredField } from './fields.ts';
 import { TITLE } from './fields.ts';
 import { readsOf, sharesIn } from './form.ts';
 import { readValue } from './values.ts';
 
+type Lines = Extract<Field, { kind: 'lines' }>;
 type Wrong = 'show_wrong' | 'start_wrong' | 'calc_wrong' | 'gather_wrong';
 
 const counts = (f: { kind: string }) => f.kind === 'number' || f.kind === 'money';
@@ -72,6 +73,23 @@ function columnsHold(
   });
 }
 
+/** Each column takes one of the same kind; those added up count, and come to a field that does too. */
+function groupHolds(field: Lines, calc: Grouping, fields: Field[]): boolean {
+  const from = fields.find((f) => f.key === calc.group);
+  if (from?.kind !== 'lines' || from.calc || field.start || field.required) return false;
+  if (calc.take.length !== field.columns.length) return false;
+  if (!calc.take.some((t) => t.as === calc.by && !t.whole)) return false;
+  return field.columns.every((c) => {
+    const t = calc.take.find((x) => x.as === c.key);
+    const read = from.columns.find((x) => x.key === t?.from);
+    if (!t || read?.kind !== c.kind || c.start || ('calc' in c && c.calc)) return false;
+    if (c.key === calc.by) return c.kind !== 'money';
+    const alike = (x: { kind: string; currency?: string | undefined } | undefined) =>
+      x?.kind === c.kind && (c.kind !== 'money' || x.currency === c.currency);
+    return counts(c) && alike(read) && (!t.whole || alike(fields.find((f) => f.key === t.whole)));
+  });
+}
+
 function calcHolds(field: Field, fields: Field[]): boolean {
   const calc = 'calc' in field ? field.calc : undefined;
   const instead = 'instead' in field ? field.instead : undefined;
@@ -87,6 +105,7 @@ function calcHolds(field: Field, fields: Field[]): boolean {
     return !!f && [...readsOf(f), ...sharesIn(f)].some(reaches);
   };
   if (readsOf(field).some(reaches)) return false;
+  if ('group' in calc) return field.kind === 'lines' && groupHolds(field, calc, fields);
   // What is added up from elsewhere is said by nobody here.
   if ('gather' in calc) return !instead;
   if (instead && find(instead)?.kind !== field.kind) return false;
@@ -131,7 +150,9 @@ export function told<F extends Field>(field: F, hidden: string[]): F {
   if (!hidden.length) return field;
   const left: Record<string, unknown> = { ...field };
   for (const what of leaning(field, hidden)) {
-    if (what === 'calc') left['calc'] = { do: 'add', of: [] };
+    if (what === 'calc')
+      left['calc'] =
+        field.kind === 'lines' ? { group: '', by: '', take: [] } : { do: 'add', of: [] };
     else delete left[what];
   }
   return left as F;

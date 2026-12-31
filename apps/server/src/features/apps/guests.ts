@@ -29,6 +29,7 @@ function fieldsLeft(fields: Field[], gone: Set<string>): Field[] {
       if ('instead' in f && f.instead && !keys.has(f.instead)) delete next.instead;
       const calc = 'calc' in f ? f.calc : undefined;
       if (calc && 'sum' in calc && !keys.has(calc.sum)) return [];
+      if (calc && 'group' in calc && !keys.has(calc.group)) return [];
       if (calc && 'do' in calc) {
         const of = calc.of.filter((p) => typeof p === 'number' || keys.has(p));
         if (!of.some((p) => typeof p === 'string')) return [];
@@ -119,6 +120,7 @@ export function without(file: AppFile, gone: Set<string>): AppFile {
         ...paper,
         to: isLost(model, paper.to ?? undefined) ? null : paper.to,
         fields: paper.fields.filter((k) => !isLost(model, k)),
+        earlier: isLost(model, paper.earlier?.by) ? null : paper.earlier,
       },
     })),
   };

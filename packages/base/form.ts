@@ -1,6 +1,6 @@
 // What a form shows and works out. Nothing here needs a server: the total one sees while writing is
 // the one that will be kept.
-import { type Line as Row, worked } from '@kete/sums';
+import { grouped, type Line as Row, worked } from '@kete/sums';
 import type { Field, StoredField } from './fields.ts';
 import type { Freeze } from './freeze.ts';
 import type { Line, Value, Values } from './values.ts';
@@ -49,6 +49,7 @@ export const readsOf = (f: Field): string[] => {
   if (!calc) return [];
   const own = ('instead' in f && f.instead) || [];
   if ('gather' in calc) return [own].flat();
+  if ('group' in calc) return [calc.group, ...calc.take.flatMap((t) => t.whole ?? [])];
   return ['sum' in calc ? calc.sum : calc.of.filter((p) => typeof p === 'string'), own].flat(2);
 };
 
@@ -100,6 +101,18 @@ export function derived(given: StoredField[], values: Values, only?: ReadonlySet
   const settle = (f: Field) => {
     if (done.has(f.key)) return;
     done.add(f.key);
+    if (f.kind === 'lines' && f.calc) {
+      const { group, by, take } = f.calc;
+      const reads = readsOf(f);
+      for (const other of fields) if (reads.includes(other.key)) settle(other);
+      // Someone who may not see what it reads sees it as it is.
+      if (!group || (only && !reads.some((key) => moved.has(key)))) return;
+      const made = grouped(f.columns, by, take, (next[group] ?? []) as Row[], next);
+      if (made.length) next[f.key] = made as Line[];
+      else delete next[f.key];
+      moved.add(f.key);
+      return;
+    }
     if (f.kind === 'lines') {
       const from = sharesIn(f);
       for (const other of fields) if (from.includes(other.key)) settle(other);
@@ -121,3 +134,7 @@ export function derived(given: StoredField[], values: Values, only?: ReadonlySet
   fields.forEach(settle);
   return next;
 }
+
+/** Where the number that tells its records apart is, for a model that numbers them. */
+export const serialOf = (fields: readonly { kind: string; key: string; archived?: unknown }[]) =>
+  fields.find((f) => f.kind === 'serial' && !f.archived)?.key;

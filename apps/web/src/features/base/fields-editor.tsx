@@ -5,6 +5,7 @@ import { useModels } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { ColumnsEditor } from './columns-editor.tsx';
 import { type Draft, newColumn, newDraft, sectioned } from './drafts.ts';
+import { GroupPick } from './group-pick.tsx';
 import { FieldSettings } from './field-settings.tsx';
 import { canBeUnique } from './kinds.ts';
 import { Breach } from './rules-editor.tsx';
@@ -270,7 +271,8 @@ function OneField({
         </Field>
       )}
       {d.kind === 'serial' && <SerialSettings draft={d} set={set} />}
-      {d.kind === 'lines' && (
+      {d.kind === 'lines' && ofModel && <GroupPick draft={d} drafts={drafts} set={set} />}
+      {d.kind === 'lines' && !d.calc && (
         <ColumnsEditor
           columns={d.columns}
           beside={drafts}
