@@ -57,7 +57,7 @@ afterAll(async () => {
   if (shots) await s.see(shots, 'records');
   const complaints = s.complaints;
   await s.stop();
-  expect(complaints.filter((c) => !/40[49]|422/.test(c))).toEqual([]);
+  expect(complaints.filter((c) => !/40[49]|422|ERR_INTERNET/.test(c))).toEqual([]);
 });
 
 test('4 and 9. ready sections make a quote, whose fields then lean on one another', async () => {
@@ -282,4 +282,26 @@ test('5. accepted, it is closed, says why, and opens again by its step', async (
   expect(await fits(page)).toEqual([]);
   await shot('15-middle');
   await page.keyboard.press('Escape');
+});
+
+test('without a network, what was written is said not saved, stays, and leaves once', async () => {
+  const p = await s.open(`${at}/base/${customers}/${aubry}`, { as: awa });
+  const written: number[] = [];
+  p.on('response', (r) => void (r.url().endsWith('/changes') && written.push(r.status())));
+  await p.getByRole('button', { name: 'Corriger' }).click();
+  const form = p.getByRole('dialog');
+  const address = form.getByLabel('Adresse');
+  await address.fill('14 rue du Port, Nantes');
+  await p.context().setOffline(true);
+  const save = form.locator('button[type=submit]');
+  await save.click();
+  await form.getByText('Pas de connexion', { exact: false }).waitFor();
+  expect(await address.inputValue()).toBe('14 rue du Port, Nantes');
+  await p.context().setOffline(false);
+  await save.click();
+  await form.waitFor({ state: 'detached' });
+  const { body } = await awa.get(`${api}/records/${aubry}`);
+  expect(body.values.address).toBe('14 rue du Port, Nantes');
+  expect(written).toEqual([200]);
+  await p.context().close();
 });

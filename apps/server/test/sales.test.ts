@@ -280,6 +280,30 @@ describe.skipIf(!url)('from a deal to a paid invoice', () => {
     });
   });
 
+  test('what was invoiced leaves out what has not left, and what was cancelled', async () => {
+    const views = (await ada.get(`${at}/views`)).body.map((v: any) => v.view);
+    const billed = async () => {
+      const { model, where, measure } = views.find((v: any) => v.name === 'Invoiced before tax');
+      const { body } = await ada.post(`${at}/records/summary`, { model, where, measure });
+      return body.total;
+    };
+    const cents = (total: any) => Math.round(Number(total.value) * 100);
+    const before = await billed();
+    const bill = await make('Invoices', {
+      title: 'By mistake',
+      client,
+      lines: [{ what: 'Drawing', quantity: 1, price: eur('50.00'), rate: 20 }],
+    });
+    expect(await billed()).toEqual(before);
+    await change(bill, { step: 'Sent' });
+    // Written without a quote, it counts all the same.
+    expect(cents(await billed()) - cents(before)).toBe(5000);
+    await change(bill, { step: 'Cancelled' });
+    expect(await billed()).toEqual(before);
+    const months = views.find((v: any) => v.name === 'Invoiced, month by month');
+    expect(months.measure).toEqual({ of: 'sum', field: 'net' });
+  });
+
   test('10. taken elsewhere: its documents and what it gathers go with it', async () => {
     const models = Object.values(of);
     const { body } = await ada.post(`${at}/apps/pack`, { name: 'Sales', models });

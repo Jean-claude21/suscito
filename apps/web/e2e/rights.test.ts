@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import type { Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, test } from 'vitest';
@@ -132,6 +133,31 @@ test('3. what someone sees and why; what an agent would answer them', async () =
   await shot(page, 'check');
   await page.getByLabel('Si cette personne').selectOption('Ada');
   await page.getByText(/Nora répond à Ada/).waitFor();
+});
+
+test('3b. a link to a closed page says so, and asks for nothing', async () => {
+  const bill = (await ada.post(`${c.api}/records/list`, { model: bills })).body.records[0].id;
+  const visits = randomUUID();
+  const made = await ada.post(`${c.api}/changes`, {
+    ops: [
+      {
+        kind: 'model.create',
+        id: visits,
+        name: 'Visites',
+        fields: [
+          { kind: 'text', key: 'title', label: 'Nom' },
+          { kind: 'link', key: 'bill', label: 'Facture', model: bills },
+        ],
+      },
+      { kind: 'record.create', model: visits, values: { title: 'Passage', bill } },
+    ],
+  });
+  const visit = made.body.effects.at(-1).id;
+  const asked: string[] = [];
+  hers.on('request', (r) => asked.push(r.url()));
+  await hers.goto(`${s.world.url}${c.at}/base/${visits}/${visit}`);
+  await hers.getByText('Fiche réservée ou supprimée').waitFor();
+  expect(asked.filter((url) => url.includes(bill))).toEqual([]);
 });
 
 test('4. in a group, the answer goes in private and the others learn only that', async () => {

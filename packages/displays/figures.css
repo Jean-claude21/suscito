@@ -214,13 +214,15 @@
   height: 3px;
 }
 .vw-fig {
+  container-type: inline-size;
   display: grid;
   gap: 4px;
   justify-items: start;
 }
 .vw-fig strong,
 .vw-fig button {
-  font-size: 34px;
+  /* An amount stays on its line. */
+  font-size: clamp(20px, 13cqi, 34px);
   font-weight: 600;
   line-height: 1.15;
   letter-spacing: -0.02em;

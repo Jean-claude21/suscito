@@ -328,7 +328,11 @@ em[class^='s-'] {
   margin: 6px 0 0 35px;
   font-size: 12.5px;
 }
-@media (max-width: 1180px) {
+/* The width that counts is the one left beside the bars, not the window's. */
+:has(> .cv2) {
+  container-type: inline-size;
+}
+@container (max-width: 820px) {
   .cv2 {
     grid-template-columns: minmax(0, 1fr);
     gap: 22px;

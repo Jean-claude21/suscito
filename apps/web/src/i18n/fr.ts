@@ -158,7 +158,6 @@ export const fr = {
   nothing_yet: 'Rien encore.',
   not_filled: 'Pas rempli',
   search_record: 'Chercher par le nom',
-  record_gone: 'Fiche introuvable',
   someone_gone: 'Quelqu’un qui est parti',
   technical_detail: 'Détail technique',
   state: 'État',
@@ -1198,6 +1197,7 @@ export const fr = {
   calc_part_add: 'Ajouter une valeur',
   calc_part_remove: 'Retirer la valeur {n}',
   calc_number: 'Un nombre fixe',
+  calc_floor: 'Jamais en dessous de zéro',
   calc_nothing: 'Pour calculer, il faut un autre nombre ou un autre montant.',
   calc_gather: 'Réunir d’autres fiches',
   calc_share: 'Prendre une part d’un montant',
@@ -2364,6 +2364,7 @@ export const fr = {
   mail_text: 'Texte',
   back_to_record: 'Revenir à la fiche',
   paper_page: 'Page {n} sur {of}',
+  paper_shown: 'Le document',
   paper_unwritten:
     'Ces caractères ne s’écrivent pas dans un document : {letters}. Remplacez-les dans la fiche avant de l’envoyer.',
   paper_sent: 'Envois',

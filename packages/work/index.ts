@@ -30,6 +30,7 @@ export { Hours, isWithin, momentOf, nextTime, Time } from './clock.ts';
 export { type Channel, ChannelInput } from './channels.ts';
 export type { Found } from './finding.ts';
 export { type Mark, SIGNS, type Vote, VoteInput } from './marks.ts';
+export { within } from './closed.ts';
 export { calledBy, read } from './read.ts';
 export { isAloud } from './telling.ts';
 export {

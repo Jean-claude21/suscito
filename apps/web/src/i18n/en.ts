@@ -159,7 +159,6 @@ export const en: Record<keyof typeof fr, string> = {
   nothing_yet: 'Nothing yet.',
   not_filled: 'Not filled',
   search_record: 'Search by name',
-  record_gone: 'Record not found',
   someone_gone: 'Someone who left',
   technical_detail: 'Technical detail',
   state: 'State',
@@ -1185,6 +1184,7 @@ export const en: Record<keyof typeof fr, string> = {
   calc_part_add: 'Add a value',
   calc_part_remove: 'Remove value {n}',
   calc_number: 'A fixed number',
+  calc_floor: 'Never below zero',
   calc_nothing: 'A calculation needs another number or amount.',
   calc_gather: 'Gather other records',
   calc_share: 'Take a share of an amount',
@@ -2323,6 +2323,7 @@ export const en: Record<keyof typeof fr, string> = {
   mail_text: 'Text',
   back_to_record: 'Back to the record',
   paper_page: 'Page {n} of {of}',
+  paper_shown: 'The document',
   paper_unwritten:
     'These characters cannot be written in a document: {letters}. Replace them in the record before you send it.',
   paper_sent: 'Sent',

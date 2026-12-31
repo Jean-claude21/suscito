@@ -138,7 +138,7 @@ function Editing({
 
   return (
     <div className="paper2">
-      <div className="paper2-p">
+      <div className="paper2-p" role="region" tabIndex={0} aria-label={t('paper_shown')}>
         {!shown && list.data ? (
           <Empty>{t('paper_no_record')}</Empty>
         ) : error ? (

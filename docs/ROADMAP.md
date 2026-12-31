@@ -188,11 +188,13 @@ Des modèles à installer et à modifier, faits de données. Jamais du code prop
 
 ## Phase 7 · Ouvrir
 
-| Spec                                          | Ce que cela apporte                                                                                                                           | État |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| [059 invoices](../specs/059-invoices/spec.md) | La taxe par taux, les avoirs, le rappel de ce qui est déjà facturé ; pour toutes les tables, des lignes regroupées et le numéro devant le nom | ✅   |
-| 052 real-trial                                | Une vraie équipe pendant deux semaines, puis les corrections                                                                                  | ⏳   |
-| [053 opening](../specs/053-opening/spec.md)   | Sécurité, supprimer une entreprise ou son compte, copies de nuit remises à l’essai, coûts vérifiés ; la production, avec l'accord de l'auteur | ⏳   |
+| Spec                                                | Ce que cela apporte                                                                                                                           | État |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| [059 invoices](../specs/059-invoices/spec.md)       | La taxe par taux, les avoirs, le rappel de ce qui est déjà facturé ; pour toutes les tables, des lignes regroupées et le numéro devant le nom | ✅   |
+| [060 full-trials](../specs/060-full-trials/spec.md) | Une entreprise de démonstration parcourue par quatre rôles, et ce qui a été trouvé corrigé                                                    | ✅   |
+| [061 wide-enough](../specs/061-wide-enough/spec.md) | Toutes les largeurs, et rien d'une fiche fermée dans un dossier                                                                               | ✅   |
+| 052 real-trial                                      | Une vraie équipe pendant deux semaines, puis les corrections                                                                                  | ⏳   |
+| [053 opening](../specs/053-opening/spec.md)         | Sécurité, supprimer une entreprise ou son compte, copies de nuit remises à l’essai, coûts vérifiés ; la production, avec l'accord de l'auteur | ⏳   |
 
 ## Plus tard
 

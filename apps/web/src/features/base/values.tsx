@@ -28,14 +28,26 @@ export function useTold() {
   };
 }
 
-export function RecordLink({ id, brief }: { id: string; brief?: boolean | undefined }) {
+export function RecordLink({
+  id,
+  model,
+  brief,
+}: {
+  id: string;
+  /** The table it is in, when that is known: closed to the reader, the record is not asked for. */
+  model?: string | undefined;
+  brief?: boolean | undefined;
+}) {
   const { id: company } = useCompany();
   const tried = useContext(TriedRecords).get(id);
-  const { data, isError } = useRecord(tried === undefined ? id : undefined);
+  const { data: models } = useModels();
+  const shut = !!model && !!models && !models.some((m) => m.id === model);
+  const known = !model || !!models;
+  const { data, isError } = useRecord(tried === undefined && known && !shut ? id : undefined);
   const said = useTold();
   if (tried !== undefined) return <span>{tried}</span>;
   // In a list, what is closed to the reader is not said again on every line.
-  if (isError) return brief ? null : <span className="tx">{t('record_gone')}</span>;
+  if (shut || isError) return brief ? null : <span className="tx">{t('record_kept')}</span>;
   if (!data) return <span>…</span>;
   return (
     <Link
@@ -66,7 +78,7 @@ export function RecordName({ id }: { id: string }) {
   const tried = useContext(TriedRecords).get(id);
   const { data, isError } = useRecord(tried === undefined ? id : undefined);
   const said = useTold();
-  return <>{tried !== undefined ? tried : isError ? t('record_gone') : data ? said(data) : '…'}</>;
+  return <>{tried !== undefined ? tried : isError ? t('record_kept') : data ? said(data) : '…'}</>;
 }
 
 export function OneFile({ id, act }: { id: string; act?: (file: FileCard) => React.ReactNode }) {
@@ -134,7 +146,7 @@ export function Shown({
       return (
         <span className="links">
           {[value].flat().map((id) => (
-            <RecordLink key={id as string} id={id as string} brief={brief} />
+            <RecordLink key={id as string} id={id as string} model={field.model} brief={brief} />
           ))}
         </span>
       );

@@ -293,7 +293,7 @@ export function createTelling(work: Work, base: Base, extras: ToolExtras[]) {
         run.call
           ? ''
           : attribution
-            ? '- Finish with `publish_result`. It is the only thing the others receive.'
+            ? '- Finish with `publish_result`. It is the only thing the others receive. Then say in one sentence, to a colleague, what you did and what waits for someone: never name a tool, nor say that a result was given.'
             : isGroup(now)
               ? '- Your last message is said to all who are there. Write only what is for them.'
               : '- Your last message is what the person reads.',

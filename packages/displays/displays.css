@@ -208,6 +208,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.vw-under .links {
+  display: inline;
+}
 .vw-end {
   display: grid;
   flex: none;

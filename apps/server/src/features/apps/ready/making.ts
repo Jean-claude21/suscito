@@ -123,6 +123,7 @@ export function making(locale: Locale): AppFileInput {
       }),
       number('min', t.min, { min: 0 }),
       number('missing', t.missing, {
+        min: 0,
         help: t.missingHelp,
         calc: { do: 'subtract', of: ['min', 'free', 'expected'] },
       }),

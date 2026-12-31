@@ -135,6 +135,7 @@ function Moved({ values }: { values: Record<string, unknown> }) {
     change: string;
     fields: string[];
   };
+  if (values.closed) return <i>{t('record_kept')}</i>;
   return (
     <i>
       <Link
@@ -146,7 +147,7 @@ function Moved({ values }: { values: Record<string, unknown> }) {
       </Link>{' '}
       {change === 'created'
         ? t('moved_created', { model })
-        : t('moved_changed', { model, fields: fields.join(', ') })}
+        : fields.length > 0 && t('moved_changed', { model, fields: fields.join(', ') })}
     </i>
   );
 }

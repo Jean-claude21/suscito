@@ -314,6 +314,18 @@ export function FieldSettings({
             }
           />
         )}
+        {d.kind === 'number' && calc && 'do' in calc && calc.do === 'subtract' && (
+          <span className="opts">
+            <label>
+              <input
+                type="checkbox"
+                checked={d.min === 0}
+                onChange={(e) => onChange({ min: e.target.checked ? 0 : undefined })}
+              />
+              {t('calc_floor')}
+            </label>
+          </span>
+        )}
         {calc && (alike.length > 0 || instead) && (
           <Among
             label={t('instead')}

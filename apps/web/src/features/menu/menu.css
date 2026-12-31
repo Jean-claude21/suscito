@@ -62,6 +62,7 @@
 }
 .set {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
 }
 .set + .set {
@@ -80,6 +81,17 @@
   color: var(--t3);
   font-size: 12px;
   font-weight: 450;
+}
+/* A name comes before what they do now. */
+.nv > span:has(+ i) {
+  flex: 1 0 auto;
+  max-width: 70%;
+}
+.nv > span + i {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .nv > .dotw {
   flex: none;
