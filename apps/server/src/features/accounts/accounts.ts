@@ -75,8 +75,18 @@ async function openSession(tx: Scoped, id: string): Promise<string> {
   return token;
 }
 
-export function createAccounts(db: Database, mailer: Mailer, publicUrl: string) {
+/** With `signUpFor`, the door is closed: only these addresses, and those a company invites, may enter. */
+export function createAccounts(
+  db: Database,
+  mailer: Mailer,
+  publicUrl: string,
+  signUpFor: string[] = [],
+) {
+  const open = !signUpFor.length;
   return {
+    /** Whether anyone may create an account. */
+    open,
+
     async signUp(raw: unknown): Promise<{ token: string; account: Account }> {
       const read = SignUp.safeParse(raw);
       if (!read.success) {
@@ -87,6 +97,13 @@ export function createAccounts(db: Database, mailer: Mailer, publicUrl: string) 
       goodPassword(form.password, form.confirm);
       const sealed = await seal(form.password);
       return inSystem(db, async (tx) => {
+        if (!open && !signUpFor.includes(form.email)) {
+          const { rowCount } = await tx.query(
+            'select 1 from invitations where lower(email) = $1 and expires_at > now()',
+            [form.email],
+          );
+          if (!rowCount) throw new KeteError('sign_up_closed', 403);
+        }
         const { rows } = await tx.query<Row>(
           `insert into accounts as a (email, name, password_hash, locale, terms_version, terms_accepted_at)
            values ($1, $2, $3, $4, $5, now()) on conflict do nothing returning ${ACCOUNT}`,

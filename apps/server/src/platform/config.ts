@@ -37,6 +37,8 @@ const Env = z.object({
   SECRETS_KEY: optional,
   /** The folder that keeps the files. It must outlive a new release. */
   FILES_DIR: optional,
+  /** Who may create an account, besides those invited: addresses, separated by commas. Empty: anyone. */
+  SIGN_UP_FOR: optional,
   /** Where the database is copied each night, and the key that seals the copies. Both, or none. */
   COPIES_DIR: optional,
   COPIES_KEY: z.preprocess(

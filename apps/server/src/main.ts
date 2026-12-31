@@ -58,7 +58,12 @@ const machine = await readFile(join(import.meta.dirname, '../../machine/dist/mac
 );
 if (!machine) log('no machine package here: build apps/machine to have it');
 const { SANDBOX_URL: url, SANDBOX_KEY: key, SANDBOX_TEMPLATE: template } = config;
-const invited = (config.SANDBOX_FOR ?? '').toLowerCase().split(/[\s,]+/);
+const addresses = (list = '') =>
+  list
+    .toLowerCase()
+    .split(/[\s,]+/)
+    .filter(Boolean);
+const invited = addresses(config.SANDBOX_FOR);
 const { VOICE_KEY: voiceKey, VOICE_NAME: name, VOICE_EAR: ear, VOICE_MOUTH: mouth } = config;
 const models = config.VOICE_MODELS.split(/[\s,]+/).filter(Boolean);
 const readerKey = config.READER_KEY ?? voiceKey;
@@ -82,6 +87,7 @@ const { app, engine, places, calling } = createServer({
   ...(mailIn ? { mailIn } : {}),
   store,
   ...(copies ? { copies } : {}),
+  signUpFor: addresses(config.SIGN_UP_FOR),
   publicUrl: config.PUBLIC_URL,
   version: config.APP_VERSION,
   log,

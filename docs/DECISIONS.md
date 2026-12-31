@@ -317,6 +317,7 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-266 | 2026-12-31 | La base est copiée entière chaque nuit chez un autre hébergeur que le sien. Le serveur scelle la copie et ne peut pas la rouvrir : qui prend le serveur ne lit aucune copie.                                                                                        |
 | D-267 | 2026-12-31 | Une copie n'existe que si elle a été remise dans une base vide, avec les mêmes comptes de lignes, et que l'application y démarre. Un essai le refait à chaque changement.                                                                                           |
 | D-268 | 2026-12-31 | Une nuit sans copie se voit de l'extérieur, sans réveiller la base. Les vieilles copies ne partent qu'après une nouvelle copie entière.                                                                                                                             |
+| D-269 | 2026-12-31 | La production commence porte fermée : seules des adresses données, et celles qu'une entreprise invite, créent un compte. La page d'inscription le dit avant le formulaire.                                                                                          |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 
