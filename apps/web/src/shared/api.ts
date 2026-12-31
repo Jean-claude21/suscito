@@ -108,6 +108,8 @@ export interface WorkNow {
   attributions: AttributionJ[];
   actions: Json<ActionKind>[];
   busy: { agent: string; running: number; ready: number }[];
+  /** Agents called as often as was allowed this month. */
+  capped: string[];
 }
 
 export class ApiError extends Error {

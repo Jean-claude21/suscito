@@ -6,6 +6,7 @@ import { t } from '../../i18n/index.ts';
 import { PersonFace } from '../../shared/face.tsx';
 import { PersonRights, Rights } from '../rights/index.ts';
 import { AllTables } from '../setup/index.ts';
+import { Caps } from '../caps/index.ts';
 import { ReviewAll } from '../review/index.ts';
 import { AwayDialog, useAbsences, useAbsenceText } from '../absences/index.ts';
 import { ADMIN_PAGES } from './pages.ts';
@@ -30,7 +31,12 @@ export function Administration() {
           ) : show === 'rights' ? (
             <Rights />
           ) : show === 'agents' ? (
-            <ReviewAll />
+            <>
+              <h2>{t('caps')}</h2>
+              <Caps />
+              <h2>{t('caps_how')}</h2>
+              <ReviewAll />
+            </>
           ) : show === 'tables' ? (
             <AllTables />
           ) : show === 'company' ? (

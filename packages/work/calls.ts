@@ -28,6 +28,11 @@ export function createCalls({ agent, lockCase, moved, signal }: Kit & Holders & 
     if (!held.agent) throw new KeteError('no_call_here', 409);
     const called = await agent(tx, held.agent);
     if (called.gone) throw new KeteError('agent_unknown', 404);
+    const full = await tx.query<{ capped: boolean }>(
+      'select kete_capped(kete_space(), $1) as capped',
+      [called.id],
+    );
+    if (full.rows[0]!.capped) throw new KeteError('capped', 409);
     const now = await tx.query<Run>(
       `select ${RUN} from runs where case_id = $1 and state = 'running'`,
       [talk],

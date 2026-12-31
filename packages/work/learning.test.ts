@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { BASE_MIGRATIONS, createBase, Fields } from '@kete/base';
+import { BASE_MIGRATIONS, createBase, type Field, Fields } from '@kete/base';
 import {
   CORE_MIGRATIONS,
   createDatabase,
@@ -12,6 +12,7 @@ import {
 import { createTestDatabase, testDatabaseUrl, type TestDatabase } from '@kete/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTools, createWork, type Run, type Signal, WORK_MIGRATIONS } from './index.ts';
+import { byHand } from './corrections.ts';
 import { edited } from './skill-versions.ts';
 
 const url = testDatabaseUrl();
@@ -29,6 +30,31 @@ describe('small changes of a text', () => {
     expect(edited(now, [{ replace: 'by week', with: 'x' }])).toHaveProperty('wrong');
     expect(edited('a a', [{ replace: 'a', with: 'b' }])).toHaveProperty('wrong');
     expect(edited(now, [{ replace: '', with: ' ' }])).toHaveProperty('wrong');
+  });
+});
+
+describe('what someone wrote', () => {
+  it('leaves out of a line what is worked out from the rest', () => {
+    const field = {
+      kind: 'lines',
+      key: 'lines',
+      label: 'Lines',
+      columns: [
+        { kind: 'number', key: 'quantity', label: 'Quantity' },
+        { kind: 'money', key: 'price', label: 'Price' },
+        {
+          kind: 'money',
+          key: 'amount',
+          label: 'Amount',
+          calc: { do: 'multiply', of: ['quantity', 'price'] },
+        },
+      ],
+    } as unknown as Field;
+    const price = { amount: '2.00', currency: 'EUR' };
+    expect(byHand(field, [{ quantity: 2, price, amount: price }])).toEqual([
+      { quantity: 2, price },
+    ]);
+    expect(byHand(field, undefined)).toBeUndefined();
   });
 });
 

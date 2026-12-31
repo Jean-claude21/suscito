@@ -8,6 +8,7 @@ const MOVES: Record<string, string[]> = {
   absences: ['absence', 'absences', 'goals'],
   history: ['history'],
   case: [
+    'caps',
     'history',
     'letters',
     'briefings',
@@ -23,7 +24,7 @@ const MOVES: Record<string, string[]> = {
     'skill-change',
   ],
   mail: ['mail'],
-  work: ['trust', 'mail', 'work', 'menu', 'apps', 'app', 'goals'],
+  work: ['caps', 'trust', 'mail', 'work', 'menu', 'apps', 'app', 'goals'],
   goals: ['goals'],
   menu: ['menu', 'apps', 'app', 'form'],
   request: ['trust', 'absence', 'history', 'requests', 'request', 'cases', 'case', 'skills'],

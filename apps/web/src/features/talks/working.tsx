@@ -15,7 +15,7 @@ export function useWorking(
   /** What is said already where it is shown. */
   messages: SaidJ[] = story?.messages ?? [],
 ) {
-  const { who } = useTeam();
+  const { who, work } = useTeam();
   const { mayWork } = useCompany();
   const id = story?.case.id ?? '';
   const stop = useStop(id);
@@ -43,7 +43,7 @@ export function useWorking(
       onStop,
       text: run.notBefore
         ? t('waits_until', { name, at: when(run.notBefore) })
-        : t('waits_machine', { name }),
+        : t(work?.capped.includes(run.agent ?? '') ? 'waits_cap' : 'waits_machine', { name }),
     } satisfies Working;
   return {
     face,

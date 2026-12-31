@@ -10,4 +10,4 @@
 - [x] T008 · Écrans, en français et en anglais, au clavier et sur un téléphone
 - [x] T009 · Essais du moteur, du serveur et des écrans
 - [x] T010 · Roadmap, décisions
-- [ ] T011 · Preuve en ligne avec l'entreprise de démonstration
+- [x] T011 · Preuve en ligne avec l'entreprise de démonstration

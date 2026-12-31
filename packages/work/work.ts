@@ -16,6 +16,7 @@ import { createLearning } from './learning.ts';
 import { createLessons } from './lessons.ts';
 import { createMatters } from './matters.ts';
 import type { Kit, Signal, WorkOptions } from './model.ts';
+import { createCaps } from './caps.ts';
 import { createEnding } from './ending.ts';
 import { createPasses } from './passes.ts';
 import { createReach } from './reach.ts';
@@ -79,7 +80,8 @@ export function createWork({
   const calls = createCalls({ ...kit, ...holders, ...matters });
   const reach = createReach({ ...kit, ...holders, ...matters, ...waking });
   const trust = createTrust({ ...kit, ...holders, ...requests });
-  const ending = createEnding({ ...kit, ...matters, ...words, ...requests, ...calls });
+  const caps = createCaps(kit);
+  const ending = createEnding({ ...kit, ...matters, ...words, ...requests, ...calls, ...caps });
   const passes = createPasses({
     ...kit,
     ...holders,
@@ -143,6 +145,10 @@ export function createWork({
     wrote: corrections.wrote,
     tryChange: changeTrials.tryChange,
     changeTried: changeTrials.changeTried,
+    caps: caps.caps,
+    saveCaps: caps.saveCaps,
+    capped: caps.capped,
+    calledSince: caps.calledSince,
     trusts: trust.trusts,
     askAgain: trust.askAgain,
     teams,

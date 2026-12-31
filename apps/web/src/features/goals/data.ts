@@ -4,7 +4,10 @@ import { currentLocale, type Key, t } from '../../i18n/index.ts';
 import { type Json, useDo, useRead } from '../../shared/api.ts';
 
 export type GoalJ = Json<Shown> & { may: { change: boolean; write: boolean; say: boolean } };
-export type StoryJ = Json<{ points: Point[]; words: Word[] }>;
+export type StoryJ = Json<{ points: Point[]; words: Word[] }> & {
+  /** What the agents did there since it began. */
+  called: { used: number; tokens: number; counted: number } | null;
+};
 export type CountedJ = Json<Awaited<ReturnType<Goals['counted']>>>;
 export type PartName = 'goal' | 'lever' | 'guard';
 /** Followed at once in one place. The server holds to it. */

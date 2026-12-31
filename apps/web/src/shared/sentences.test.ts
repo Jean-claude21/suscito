@@ -17,6 +17,13 @@ describe('what moved between two texts', () => {
       { how: 'in', text: 'Nora' },
     ]);
   });
+  it('leaves the number with its line, and a quoted sentence in one', () => {
+    const now = '1. Lire.\n2. Écrire « Pose comprise. » à la fin. Signer.';
+    expect(sentences('1. Lire.', now).map((b) => b.text)).toEqual([
+      '2. Écrire « Pose comprise. » à la fin.',
+      'Signer.',
+    ]);
+  });
   it('keeps one of two equal sentences when only one left', () => {
     expect(sentences('Oui. Non. Oui.', 'Oui. Oui.')).toEqual([{ how: 'out', text: 'Non.' }]);
     expect(sentences('Oui. Oui.', 'Oui.')).toEqual([{ how: 'out', text: 'Oui.' }]);

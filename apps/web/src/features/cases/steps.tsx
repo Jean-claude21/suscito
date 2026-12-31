@@ -192,7 +192,9 @@ function RunStep({ run, story }: { run: RunJ; story: Story }) {
                     ? 'run_waits'
                     : run.standing === 'held' && !old
                       ? 'run_held'
-                      : `run_${state}`,
+                      : state === 'ready' && team.work?.capped.includes(run.agent ?? '')
+                        ? 'run_capped'
+                        : `run_${state}`,
               )}
             </em>
           </summary>

@@ -5,6 +5,7 @@ import { type ReactNode, useState } from 'react';
 import { ApiError, call, useCompany } from '../../shared/api.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
+import { short } from '../review/index.ts';
 import { Answer, AnswerBack } from './answers.tsx';
 import { BetsFor } from './bets.tsx';
 import { Chart } from './chart.tsx';
@@ -14,6 +15,7 @@ import {
   type GoalJ,
   leadsTo,
   type PartName,
+  type StoryJ,
   runs,
   target,
   useGoalDo,
@@ -160,7 +162,7 @@ function One({ goal: g, all, today }: { goal: GoalJ; all: GoalJ[]; today: string
               </Part>
             )}
           </div>
-          <Beside of={g} all={all} onLook={act}>
+          <Beside of={g} all={all} called={story?.called ?? null} onLook={act}>
             {may.change && (
               <div className="row">
                 <Button
@@ -206,11 +208,13 @@ const Fact = ({ name, children }: { name: string; children: ReactNode }) => (
 function Beside({
   of: g,
   all,
+  called,
   onLook,
   children,
 }: {
   of: GoalJ;
   all: GoalJ[];
+  called: StoryJ['called'];
   onLook(part: PartName): void;
   children: ReactNode;
 }) {
@@ -293,6 +297,13 @@ function Beside({
               {project!.definition.name}
             </Link>
           )}
+        </Fact>
+      )}
+      {!!called?.used && (
+        <Fact name={t('goal_called')}>
+          {t('caps_used', { n: called.used })}
+          {called.counted > 0 && ` · ${t('caps_tokens', { n: short(called.tokens) })}`}
+          <i>{t(team ? 'goal_called_team' : 'goal_called_all', { day: longDay(d.start) })}</i>
         </Fact>
       )}
       {up && (
