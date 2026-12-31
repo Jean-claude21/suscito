@@ -1,123 +1,153 @@
 import { Icon } from '@kete/ui';
-import { Link } from '@tanstack/react-router';
-import { useMe } from '../../shared/api.ts';
-import { type Key, t } from '../../i18n/index.ts';
-import { AgentFace, PersonFace } from '../../shared/face.tsx';
+import { useState } from 'react';
+import { t } from '../../i18n/index.ts';
+import { AgentFace } from '../../shared/face.tsx';
+import { Film } from './film.tsx';
 import { PublicFrame } from './frame.tsx';
+import { Knock } from './knock.tsx';
+import { Path } from './path.tsx';
+import { TryIt } from './try.tsx';
+import { words } from './words.ts';
+
+const Faces = () => (
+  <div className="ld-faces" aria-hidden="true">
+    <AgentFace look={0} size={72} mood="work" />
+    <AgentFace look={1} size={72} mood="work" />
+  </div>
+);
 
 export function Landing() {
-  const { data: me } = useMe();
-  const enter = me ? (
-    <Link className="btn pri big" to="/start">
-      {t('open_suscito')}
-    </Link>
-  ) : (
-    <Link className="btn pri big" to="/sign-up">
-      {t('create_account')}
-    </Link>
-  );
+  const w = words();
   return (
     <PublicFrame wide>
-      <section className="hero">
-        <div>
-          <h1>
-            {t('land_title')
-              .split(/(?<=\.) /)
-              .map((line) => (
-                <span key={line}>{line} </span>
-              ))}
-          </h1>
-          <p>{t('land_lead')}</p>
-          {enter}
-        </div>
-        <Example />
-      </section>
-      <section className="lsec">
-        <h2>{t('land_path')}</h2>
-        <ol className="num big">
-          {(['land_1', 'land_2', 'land_3', 'land_4'] as const).map((k) => (
-            <li key={k}>{t(k)}</li>
+      <section className="ld-hero">
+        <Faces />
+        <h1>
+          {w.title.map((line) => (
+            <span key={line}>{line} </span>
           ))}
+        </h1>
+        <p>{w.lead}</p>
+        <Knock />
+      </section>
+      <section className="ld-show">
+        <h2 className="sr">{w.film}</h2>
+        <Film />
+      </section>
+      <section className="ld-two ld-band">
+        <div className="ld-say">
+          <h2>{w.try}</h2>
+          <p>{w.try_t}</p>
+          <p className="ld-note">{w.try_note}</p>
+        </div>
+        <TryIt />
+      </section>
+      <section className="ld-two">
+        <Trust />
+        <div className="ld-say">
+          <h2>{w.trust}</h2>
+          <p>{w.trust_1}</p>
+          <p>{w.trust_2}</p>
+          <p>{w.trust_3}</p>
+        </div>
+      </section>
+      <section className="ld-two ld-band">
+        <div className="ld-say">
+          <h2>{w.yours}</h2>
+          <p>{w.yours_t}</p>
+          <p>{w.yours_u}</p>
+        </div>
+        <Letter />
+      </section>
+      <Path />
+      <section className="ld-two ld-need ld-band">
+        <div className="ld-say">
+          <h2>{w.need}</h2>
+          <p>{w.need_t}</p>
+          <ul className="ld-logos">
+            <li>
+              <img src="/logos/openai.svg" alt="" width="28" height="28" />
+              Codex
+            </li>
+            <li>
+              <img src="/logos/antigravity.svg" alt="" width="28" height="28" />
+              Antigravity
+            </li>
+          </ul>
+        </div>
+        <ol>
+          <li>{w.need_1}</li>
+          <li>{w.need_2}</li>
+          <li>{w.need_3}</li>
         </ol>
       </section>
-      <section className="lsec">
-        <h2>{t('land_hand')}</h2>
-        <dl className="hands">
-          {([1, 2, 3] as const).map((n) => (
-            <div key={n}>
-              <dt>{t(`land_hand_${n}`)}</dt>
-              <dd>{t(`land_hand_${n}t` as Key)}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-      <section className="lsec">
-        <h2>{t('land_company')}</h2>
-        <p className="lead">{t('land_company_t')}</p>
-      </section>
-      <section className="lsec">
-        <h2>{t('land_need')}</h2>
-        <ul className="need">
-          {(['land_need_1', 'land_need_2', 'land_need_3'] as const).map((k) => (
-            <li key={k}>
-              <Icon name="check" size={15} />
-              {t(k)}
-            </li>
-          ))}
-        </ul>
-        <p className="lead">
-          {t('land_state')}{' '}
-          <a className="lnk" href="https://github.com/Jean-claude21/suscito">
-            {t('land_code')}
-          </a>
+      <section className="ld-end">
+        <Faces />
+        <h2>{w.end}</h2>
+        <Knock />
+        <p className="ld-note">
+          {w.state} <a href="https://github.com/Jean-claude21/suscito">{w.code}</a>
         </p>
-        {enter}
       </section>
     </PublicFrame>
   );
 }
 
-/** The product as it is, with a made-up request: the loop above, the decision below. */
-function Example() {
-  const step = (look: number, name: string, wake: string, gives: string, mood: 'work' | 'wait') => (
-    <div className="exs">
-      <AgentFace look={look} size={34} mood={mood} />
-      <div className="pv">
-        <span>
-          <i>{wake}</i>
-          <b>{name}</b>
-        </span>
-        <span className="ft">{gives}</span>
+/** Ten looked at, then ten done alone, two of which are still shown. */
+function Trust() {
+  const w = words();
+  const row = (kind: (i: number) => string) =>
+    Array.from({ length: 10 }, (_, i) => (
+      <i key={i} className={kind(i)}>
+        {kind(i) !== 'alone' && <Icon name={kind(i) === 'seen' ? 'check' : 'eye'} size={20} />}
+      </i>
+    ));
+  return (
+    <figure className="ld-trust">
+      <figcaption>{w.trust_a}</figcaption>
+      <div aria-hidden="true">{row(() => 'seen')}</div>
+      <figcaption>{w.trust_b}</figcaption>
+      <div aria-hidden="true">{row((i) => ([2, 8].includes(i) ? 'shown' : 'alone'))}</div>
+      <figcaption>
+        <Icon name="eye" size={18} />
+        {w.trust_c}
+      </figcaption>
+    </figure>
+  );
+}
+
+/** The yes, to give: played here, nothing is sent. */
+function Letter() {
+  const w = words();
+  const [yes, setYes] = useState(false);
+  return (
+    <div className={`ld-letter ${yes ? 'gone' : ''}`}>
+      <header>
+        <AgentFace look={1} size={44} mood={yes ? 'work' : 'wait'} />
+        <h3>{t('ask_send', { to: w.try_for })}</h3>
+      </header>
+      <div>
+        {w.letter.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+      </div>
+      <div className="ld-row" role="status">
+        {yes ? (
+          <>
+            <b>
+              <Icon name="check" size={18} />
+              {w.sent}
+            </b>
+            <button type="button" className="btn" onClick={() => setYes(false)}>
+              {w.restart}
+            </button>
+          </>
+        ) : (
+          <button type="button" className="btn pri" onClick={() => setYes(true)}>
+            {t('send')}
+          </button>
+        )}
       </div>
     </div>
-  );
-  return (
-    <figure className="ex">
-      {step(0, t('land_ex_read'), t('fact_message'), t('land_ex_read_fact'), 'work')}
-      <Icon name="arrow" size={18} />
-      {step(1, t('land_ex_write'), t('land_ex_read_fact'), t('land_ex_write_fact'), 'wait')}
-      <Icon name="arrow" size={18} />
-      <div className="exs">
-        <PersonFace name={t('you')} size={34} />
-        <div className="dl">
-          <div className="dc open">
-            <div className="db">
-              <b>{t('ask_send', { to: 'claire@exemple.org' })}</b>
-              <div className="mail">
-                <p>
-                  <b>{t('land_ex_subject')}</b>
-                </p>
-                <p>{t('land_ex_text')}</p>
-              </div>
-              <div className="row" aria-hidden="true">
-                <span className="btn pri">{t('send')}</span>
-                <span className="btn">{t('change_this')}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <figcaption>{t('land_example')}</figcaption>
-    </figure>
   );
 }

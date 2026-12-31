@@ -216,7 +216,7 @@ describe('documents made from records', () => {
       page.waitForEvent('download'),
       page.getByRole('link', { name: 'Télécharger' }).click(),
     ]);
-    expect(file.suggestedFilename()).toMatch(/^Devis D-2026-\d{4}\.pdf$/);
+    expect(file.suggestedFilename()).toMatch(/^Devis D-\d{4}-\d{4}\.pdf$/);
     if (process.env.SHOTS) await file.saveAs(join(process.env.SHOTS, 'quote.pdf'));
     const read = await textOf('application/pdf', await readFile(await file.path()));
     expect(read!.replace(/[\s\u00a0\u202f]+/g, ' ')).toContain('2 977,20 €');
@@ -235,7 +235,7 @@ describe('documents made from records', () => {
     await page.getByRole('button', { name: 'Envoyer' }).click();
     expect(await box(page).getByLabel('À', { exact: true }).inputValue()).toBe('zoe@example.org');
     expect(await box(page).getByLabel('Objet').inputValue()).toMatch(
-      /^Devis D-2026-\d{4}, Table de réunion$/,
+      /^Devis D-\d{4}-\d{4}, Table de réunion$/,
     );
     await shot(page, 'send');
     await fits(page);
@@ -244,7 +244,7 @@ describe('documents made from records', () => {
     await page.getByText('Envoyé à zoe@example.org.').waitFor();
     const left = s.world.sent.slice(before);
     expect(left).toHaveLength(1);
-    expect(left[0]!.files![0]!.name).toMatch(/^Devis D-2026-\d{4}\.pdf$/);
+    expect(left[0]!.files![0]!.name).toMatch(/^Devis D-\d{4}-\d{4}\.pdf$/);
     const list = page.getByRole('complementary', { name: 'Envois' });
     await list.getByText('zoe@example.org').waitFor();
     const link = list.getByRole('link', { name: 'Ouvrir ce qui est parti' });

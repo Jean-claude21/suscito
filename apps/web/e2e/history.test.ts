@@ -22,7 +22,8 @@ const shot = async (p: Page, name: string) => {
 };
 const nothingOver = async (p: Page) =>
   expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
-const day = (shift: number) => new Date(Date.now() + shift * 86_400_000).toLocaleDateString('sv');
+const day = (shift: number) =>
+  new Date(Date.now() + shift * 86_400_000).toLocaleDateString('sv', { timeZone: 'Europe/Paris' });
 const write = async (who: Person, ...ops: object[]) => {
   const { body } = await who.post(`${c.api}/changes`, { ops });
   expect(body.error).toBeUndefined();

@@ -1,6 +1,7 @@
 import type { Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { createStage, gesture, type Person, PHONE, type Stage } from './stage.ts';
+import { todayThere } from '../../server/test/world.ts';
 
 const shots = process.env.SHOTS;
 let s: Stage;
@@ -179,7 +180,10 @@ test('1, 3, 4 and 7. a quote written from the customer: brought, worked out, ask
   expect(await fits(page)).toEqual([]);
   await form.getByRole('button', { name: 'Enregistrer' }).click();
   await page.waitForURL(`**/base/${quotes}/*`);
-  await page.getByText(`N-${new Date().getFullYear()}-0001`).first().waitFor();
+  await page
+    .getByText(`N-${todayThere().slice(0, 4)}-0001`)
+    .first()
+    .waitFor();
   await page
     .getByText(/528,35/)
     .first()

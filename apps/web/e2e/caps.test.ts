@@ -79,7 +79,8 @@ test('whoever waits for the agent learns why', async () => {
 });
 
 test('an objective says what the agents did, and that it is not for it alone', async () => {
-  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  const day = (n: number) =>
+    new Date(Date.now() + n * 86_400_000).toLocaleDateString('sv', { timeZone: 'Europe/Paris' });
   const definition = {
     text: 'Dix clients de plus',
     target: 10,

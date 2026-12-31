@@ -1,0 +1,221 @@
+/* What one plays with on the first page: the correction, the trust, the yes. */
+.ld-try {
+  display: grid;
+  gap: 14px;
+  min-height: 520px;
+  align-content: center;
+}
+.ld-paper,
+.ld-rule,
+.ld-letter {
+  padding: clamp(20px, 2.4vw, 30px);
+  background: var(--card);
+  border: 1px solid var(--b1);
+  border-radius: 6px;
+  box-shadow: 0 18px 44px -20px #10252b38;
+}
+.ld-paper {
+  animation: ld-come 0.6s var(--ease);
+}
+.ld .ld-paper h3 {
+  font-size: 23px;
+}
+.ld-paper > span {
+  color: var(--t3);
+  font-size: 15px;
+}
+.ld-paper dl {
+  display: block;
+  margin: 14px 0 18px;
+}
+.ld-paper dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--b1);
+  font-size: 16px;
+  color: var(--t2);
+}
+.ld-paper dd {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ld-fix {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.ld section .ld-field {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 7px;
+  width: 100%;
+  max-width: none;
+  min-height: 60px;
+  margin-top: 6px;
+  padding: 6px 16px;
+  border: 1px solid var(--b2);
+  border-radius: var(--r2);
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 560;
+}
+.ld section p.ld-field {
+  flex-wrap: nowrap;
+}
+.ld-field.on:focus-within {
+  border-color: var(--acc-ink);
+}
+.ld-field input {
+  width: 3.4ch;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r1);
+  background: var(--soft);
+  color: var(--acc-ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+  caret-color: var(--acc);
+}
+.ld-field b {
+  color: var(--acc-ink);
+}
+.ld-field svg {
+  flex: none;
+  margin-left: auto;
+  color: var(--ok);
+}
+.ld-rule {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 18px;
+  animation: ld-come 0.6s var(--ease);
+}
+.ld-rule > div {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.ld section .ld-rule p {
+  padding: 12px 14px;
+  background: var(--soft);
+  border-radius: var(--r2);
+  color: var(--text);
+  font-size: 16px;
+}
+@keyframes ld-come {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+.ld-trust {
+  display: grid;
+  gap: 14px;
+}
+.ld-trust > div {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: clamp(4px, 0.7vw, 9px);
+}
+.ld-trust > div + figcaption {
+  margin-top: 14px;
+}
+.ld-trust figcaption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.ld-trust figcaption:last-child {
+  margin-top: 0;
+  color: var(--t3);
+  font-size: 15px;
+  font-weight: 450;
+}
+.ld-trust i {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: var(--r2);
+}
+.ld-trust i svg {
+  width: 44%;
+  height: 44%;
+}
+.ld-trust .seen {
+  background: var(--card);
+  border: 1px solid var(--b2);
+  color: var(--ok);
+}
+.ld-trust .alone {
+  background: var(--acc);
+}
+.ld-trust .shown {
+  background: var(--soft);
+  color: var(--acc-ink);
+}
+.ld-letter {
+  display: grid;
+  gap: 18px;
+}
+.ld-letter header {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.ld-letter > div:not(.ld-row) {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r2);
+  font-size: 16px;
+  transition:
+    transform 0.7s var(--ease),
+    opacity 0.5s;
+}
+.ld-letter p:first-child {
+  color: var(--text);
+  font-weight: 620;
+}
+.ld-letter.gone > div:not(.ld-row) {
+  opacity: 0.55;
+  transform: translateX(14px) scale(0.985);
+}
+.ld-letter b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  color: var(--ok);
+  font-weight: 600;
+}
+@media (max-width: 900px) {
+  .ld-try {
+    min-height: 0;
+  }
+}
+@media (max-width: 640px) {
+  .ld section .ld-field {
+    gap: 0 4px;
+    padding: 6px 8px;
+    font-size: 14.8px;
+  }
+  .ld-trust > div {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ld-paper,
+  .ld-rule {
+    animation: none;
+  }
+  .ld-letter > div:not(.ld-row) {
+    transition: none;
+  }
+}

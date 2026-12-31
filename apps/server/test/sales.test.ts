@@ -1,7 +1,7 @@
 import { textOf } from '@kete/files';
 import { testDatabaseUrl } from '@kete/testing';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { createWorld, type Person, until, type World } from './world.ts';
+import { createWorld, type Person, todayThere, until, type World } from './world.ts';
 
 const url = testDatabaseUrl();
 /* eslint-disable @typescript-eslint/no-explicit-any -- answers are read as they come */
@@ -127,7 +127,7 @@ describe.skipIf(!url)('from a deal to a paid invoice', () => {
     await change(deposit, { step: 'Sent' });
     const numbers = [(await one(balance)).values.number, (await one(deposit)).values.number];
     // The day it leaves is its date, on the document too.
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayThere();
     expect((await one(balance)).values.sent_on).toBe(today);
     expect((await one(quote)).values.sent_on).toBe(today);
     expect(numbers.map((n) => n.slice(-4))).toEqual(['0001', '0002']);
@@ -153,7 +153,10 @@ describe.skipIf(!url)('from a deal to a paid invoice', () => {
     expect(bill).not.toContain('Already invoiced');
     const after = await pdf(deposit, 'invoice');
     for (const part of ['Already invoiced', numbers[0], '€303.64']) expect(after).toContain(part);
-    const long = new Date().toLocaleDateString('en-US', { dateStyle: 'long' });
+    const long = new Date().toLocaleDateString('en-US', {
+      dateStyle: 'long',
+      timeZone: 'Europe/Paris',
+    });
     for (const part of ['Invoice', numbers[0], long, 'Balance', '€303.64', '€100.00', '€203.64'])
       expect(bill).toContain(part);
     await pay(balance, '203.64');

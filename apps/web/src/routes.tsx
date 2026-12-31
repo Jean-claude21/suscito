@@ -105,6 +105,11 @@ const next = (search: { [key: string]: unknown }): { next?: string } => {
   const at = text(search.next);
   return at ? { next: at } : {};
 };
+/** An address already written on the first page. */
+const entering = (search: { [key: string]: unknown }): { next?: string; email?: string } => {
+  const email = text(search.email);
+  return { ...next(search), ...(email && { email }) };
+};
 const token = (search: { [key: string]: unknown }): { token?: string } => {
   const given = text(search.token);
   return given ? { token: given } : {};
@@ -195,7 +200,7 @@ const tree = root.addChildren([
     getParentRoute: () => root,
     path: 'sign-up',
     component: SignUp,
-    validateSearch: next,
+    validateSearch: entering,
   }),
   createRoute({ getParentRoute: () => root, path: 'forgot', component: Forgot }),
   createRoute({

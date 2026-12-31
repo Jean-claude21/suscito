@@ -2,7 +2,7 @@ import { READY_BLOCKS } from '@kete/base/blocks';
 import { testDatabaseUrl } from '@kete/testing';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { createWorld, type Person, until, type World } from './world.ts';
+import { createWorld, type Person, todayThere, until, type World } from './world.ts';
 
 const url = testDatabaseUrl();
 /* eslint-disable @typescript-eslint/no-explicit-any -- answers are read as they come */
@@ -154,7 +154,7 @@ describe.skipIf(!url)('rich records', () => {
     expect(a.address).toBe('1 rue du Port');
     expect(a.lines.map((l: any) => l.amount.amount)).toEqual(['300.30', '10.00']);
     expect(a.total).toEqual(euro('310.30'));
-    const year = new Date().getFullYear();
+    const year = todayThere().slice(0, 4);
     expect([a.number, (await values(two)).number].sort()).toEqual([
       `QUO-${year}-0001`,
       `QUO-${year}-0002`,

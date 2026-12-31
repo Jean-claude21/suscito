@@ -56,7 +56,7 @@ export function PublicFrame({ children, wide }: { children: ReactNode; wide?: bo
           )}
         </div>
       </header>
-      <main className={wide ? 'wide' : 'narrow'}>{children}</main>
+      <main className={wide ? 'ld' : 'narrow'}>{children}</main>
       <footer className="pubf">
         <LegalLinks />
       </footer>
