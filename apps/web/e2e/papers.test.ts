@@ -279,7 +279,7 @@ describe('documents made from records', () => {
     });
     await page.goto(`${s.world.url}${f.at}/talks/${talk.body.id}`);
     const open = page.getByRole('button', { name: `Ouvrir ${file.name}` });
-    await page.getByText('Bonjour Zoé, voici votre devis.').waitFor();
+    await page.getByText('Bonjour Zoé, voici votre devis.', { exact: true }).waitFor();
     // Once under the answer of the agent, once in what waits for a yes.
     await expect.poll(() => open.count()).toBeGreaterThan(1);
     await shot(page, 'agent');
