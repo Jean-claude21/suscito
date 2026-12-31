@@ -9,6 +9,7 @@ Suite de 060 : les quatre rôles jusqu'au bout, puis une page de chaque forme à
    titre d'une page se coupait pour laisser la place aux boutons.
 3. « Cette page ne vous est pas ouverte » n'avait pas de titre principal.
 4. Une fenêtre fermée par Échap laissait le clavier au début de la page.
+5. Sans réseau, « Enregistrer » tournait sans rien dire.
 
 ## Critères
 
@@ -21,6 +22,8 @@ Chacun est « réussi » ou « échoué ».
    tient dans moins de 130 px sur plus de quatre lignes.
 4. Chaque page a un titre principal, celle qui est fermée comprise.
 5. Une fenêtre fermée par Échap rend le clavier au bouton qui l'a ouverte.
+6. Sans réseau, l'écran dit que rien n'est enregistré, garde la saisie, et la fiche s'écrit une seule fois
+   ensuite.
 
 ## Hors de ce lot
 

@@ -185,6 +185,8 @@ export const client = new QueryClient({
       refetchOnWindowFocus: false,
       retry: (n, error) => n < 2 && !(error instanceof ApiError && error.status in KNOWN),
     },
+    // Without a network, what is written fails at once and says so, rather than wait in silence.
+    mutations: { networkMode: 'always' },
   },
 });
 /** Asking again would answer the same. */
