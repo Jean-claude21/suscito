@@ -78,6 +78,7 @@ export const legalEn: LegalTexts = {
         'What is kept about your account',
         '- Your name and e-mail, to open your account, show you to the members of your companies and notify you.',
         '- Your password, never in clear: only its fingerprint (scrypt).',
+        '- If you ask for an invitation, your address is sent to Kete by e-mail, to answer you. It is not recorded in Suscito, and you can ask for it to be deleted at contact@kete.digital.',
         '- Your language, your roles, and who replaces you when you are away.',
         '- The version of the terms you accepted, and its date.',
         '- A fingerprint of each open session, 30 days at most.',

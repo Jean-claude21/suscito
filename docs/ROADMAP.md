@@ -207,6 +207,7 @@ décide, et ce qui a été décidé se défait.
 | [063 earned-trust](../specs/063-earned-trust/spec.md)           | Ne plus demander là où les travaux d'un agent ne sont plus corrigés ; redemander de soi-même si les erreurs reviennent                                        | ✅   |
 | [064 budget](../specs/064-budget/spec.md)                       | Un plafond de travaux par mois, pour l'entreprise et par agent, tenu par le serveur ; ce que les agents ont fait à côté de chaque objectif                    | ✅   |
 | [065 first-days](../specs/065-first-days/spec.md)               | Des modèles dont les agents ont une méthode, une première compétence née d'une correction, et une page qui dit comment cela marche                            | ✅   |
+| [066 landing](../specs/066-landing/spec.md)                     | Une première page qui montre la différence : un film, une correction à jouer, et une invitation à demander tant que la porte est fermée                       |
 
 ## Plus tard
 

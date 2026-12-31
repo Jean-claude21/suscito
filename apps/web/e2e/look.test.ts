@@ -123,7 +123,10 @@ const faults = (page: Page) =>
       if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
       const box = e.getBoundingClientRect();
       if (e.closest('.sr, .skip, svg') || !box.width) continue;
-      if (box.right > innerWidth + 1 && !e.closest('.tw, .sv, .tabs, .sift, .vw-cols, .vw-tl, pre'))
+      if (
+        box.right > innerWidth + 1 &&
+        !e.closest('.tw, .sv, .tabs, .sift, .vw-cols, .vw-tl, .ld-rail, pre')
+      )
         found.push(`out ${name(e)}`);
       if (e.matches('button, a, input, select, textarea') && !e.closest('label')) {
         const said =

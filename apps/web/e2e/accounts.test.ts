@@ -11,7 +11,8 @@ afterAll(async () => {
 describe('entering', () => {
   it('1. creates an account: password twice, seen or hidden, terms accepted with their links', async () => {
     const page = await s.open('/');
-    await page.getByRole('link', { name: 'Créer un compte' }).first().click();
+    await page.getByLabel('Votre adresse e-mail').first().fill('lina@example.org');
+    await page.getByRole('button', { name: 'Créer un compte' }).first().click();
     await page.getByLabel('Votre nom').fill('Lina Morel');
     await page.getByLabel('E-mail').fill('lina@example.org');
     const first = page.locator('input[name=password]');

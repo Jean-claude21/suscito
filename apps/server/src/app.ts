@@ -196,7 +196,9 @@ export function createApp(options: AppOptions) {
 
   // ---- the screens
   app.notFound((c) => {
-    const page = READS.has(c.req.method) ? options.pages?.(c.req.path) : undefined;
+    const page = READS.has(c.req.method)
+      ? options.pages?.(c.req.path, c.req.header('range'))
+      : undefined;
     return page ?? c.json({ error: { code: 'not_found' } }, 404);
   });
 

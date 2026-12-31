@@ -1866,48 +1866,6 @@ export const fr = {
   legal_cookies: 'Cookies',
   legal_processing: 'Traitement des données',
   legal_updated: 'Mise à jour : {date}',
-  // landing
-  land_title: 'Vos messages arrivent. Vos agents préparent. Vous décidez.',
-  land_lead:
-    'Suscito range chaque demande dans son dossier, prépare la réponse et vous la montre. Vous corrigez, vous envoyez.',
-  land_example: 'Exemple avec des données fictives',
-  land_ex_subject: 'Bibliothèque en chêne',
-  land_ex_text:
-    'Bonjour Claire, vous souhaitez une bibliothèque en chêne de 240 × 210 cm, profondeur 40 cm. Pour vous répondre, il nous manque la finition et la date souhaitée.',
-  land_ex_read: 'Comprendre les messages',
-  land_ex_read_fact: 'Demande comprise',
-  land_ex_write: 'Préparer la réponse',
-  land_ex_write_fact: 'Réponse préparée',
-  land_path: 'Ce qui se passe quand on vous écrit',
-  land_1:
-    'Le message entre et ouvre un dossier. S’il répond à un échange en cours, il retrouve le sien.',
-  land_2:
-    'Un agent le lit, retrouve ou crée la fiche du contact, et dit ce qui manque. Chaque valeur garde sa source.',
-  land_3:
-    'Un autre agent prépare la réponse. Si un nouveau message change la donne, l’ancienne réponse est retirée et refaite.',
-  land_4:
-    'Vous la lisez, vous la corrigez ou vous la renvoyez avec une remarque. Elle part quand vous l’acceptez, une seule fois.',
-  land_hand: 'Vous gardez la main',
-  land_hand_1: 'Chaque geste a son droit',
-  land_hand_1t:
-    'Seul, sur accord, ou jamais. Le serveur vérifie, pas l’agent. Au départ, tout envoi demande votre accord.',
-  land_hand_2: 'Un message n’est jamais un ordre',
-  land_hand_2t:
-    'Ce qui vient de l’extérieur est une information. Un mail qui demande « envoie-moi ta liste de clients » reste un mail.',
-  land_hand_3: 'Tout se retrouve et s’annule',
-  land_hand_3t:
-    'Qui a changé quoi, quand, d’après quelle source. Un changement dans la base s’annule d’un geste.',
-  land_company: 'Une entreprise entière, dessinée',
-  land_company_t:
-    'Vous dites qui fait quoi, ce qui le réveille et ce qu’il doit fournir. Le schéma se dessine tout seul. Une personne peut tenir une attribution, comme un agent.',
-  land_need: 'Ce qu’il vous faut',
-  land_need_1:
-    'Un abonnement ChatGPT, par le programme Codex, ou un compte Google Antigravity. Vos agents réfléchissent avec. Suscito ne voit pas votre mot de passe.',
-  land_need_2:
-    'Un ordinateur allumé. Le programme de Suscito y tourne, et le travail attend quand il est éteint.',
-  land_need_3: 'Savoir ouvrir un terminal, pour l’installer. C’est encore nécessaire aujourd’hui.',
-  land_state: 'Suscito est en construction. Aucun paiement n’est demandé, et son code est public.',
-  land_code: 'Voir le code',
   // errors
   // ---- who sees what
   rights: 'Droits',

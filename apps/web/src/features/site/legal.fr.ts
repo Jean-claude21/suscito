@@ -78,6 +78,7 @@ export const legalFr: LegalTexts = {
         'Ce qui est gardé sur votre compte',
         '- Votre nom et votre e-mail, pour ouvrir votre compte, vous montrer aux membres de vos entreprises et vous prévenir.',
         '- Votre mot de passe, jamais en clair : seulement son empreinte (scrypt).',
+        '- Si vous demandez une invitation, votre adresse est envoyée par e-mail à Kete, qui s’en sert pour vous répondre. Elle n’est pas enregistrée dans Suscito, et vous pouvez en demander la suppression à contact@kete.digital.',
         '- Votre langue, vos rôles, et la personne qui vous remplace en votre absence.',
         '- La version des conditions que vous avez acceptée, et sa date.',
         '- Une empreinte de chaque session ouverte, 30 jours au plus.',

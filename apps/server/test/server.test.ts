@@ -412,11 +412,23 @@ describe.skipIf(!url)('server', () => {
     const dir = await mkdtemp(join(tmpdir(), 'pages-'));
     await writeFile(join(dir, 'index.html'), '<title>Home</title>');
     await writeFile(join(dir, 'secret.env'), 'no');
+    await writeFile(join(dir, 'film.mp4'), '0123456789');
     const pages = (await loadPages(dir))!;
     expect(await pages('/c/1/today')!.text()).toContain('Home');
     expect(pages('/')!.headers.get('content-security-policy')).toContain("default-src 'none'");
     for (const path of ['/v1/nothing', '/health/x', '/secret.env', '/../package.json', '/a.js'])
       expect(pages(path)).toBeUndefined();
+    // A film, whole or by the part a device asks for.
+    const film = async (range?: string) => {
+      const a = pages('/film.mp4', range)!;
+      return [a.status, a.headers.get('content-range'), await a.text()];
+    };
+    expect(await film()).toEqual([200, null, '0123456789']);
+    expect(await film('bytes=0-1')).toEqual([206, 'bytes 0-1/10', '01']);
+    expect(await film('bytes=7-')).toEqual([206, 'bytes 7-9/10', '789']);
+    expect(await film('bytes=-2')).toEqual([206, 'bytes 8-9/10', '89']);
+    expect(await film('bytes=8-99')).toEqual([206, 'bytes 8-9/10', '89']);
+    expect(await film('bytes=20-')).toEqual([416, 'bytes */10', '']);
     await rm(dir, { recursive: true });
     expect(await loadPages(dir)).toBeNull();
   });

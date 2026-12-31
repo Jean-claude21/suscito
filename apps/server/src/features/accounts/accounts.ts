@@ -75,6 +75,9 @@ async function openSession(tx: Scoped, id: string): Promise<string> {
   return token;
 }
 
+/** Where Kete reads what is asked of it. */
+const CONTACT = 'contact@kete.digital';
+
 /** With `signUpFor`, the door is closed: only these addresses, and those a company invites, may enter. */
 export function createAccounts(
   db: Database,
@@ -176,6 +179,20 @@ export function createAccounts(
         ),
       );
       return rows[0] ? account(rows[0]) : null;
+    },
+
+    /** Someone knocks: told to Kete by e-mail, once a day for an address. Nothing of it is kept here. */
+    async askIn(raw: unknown): Promise<void> {
+      const read = z.object({ email: Email, locale: Locale }).safeParse(raw);
+      if (!read.success) throw new KeteError('bad_email');
+      const { email, locale } = read.data;
+      await mailer.send({
+        to: CONTACT,
+        replyTo: email,
+        subject: `Suscito : ${email} demande une invitation`,
+        text: `${email} demande une invitation à Suscito (${publicUrl}).\nLangue : ${locale === 'fr' ? 'français' : 'anglais'}\n\nRépondre à ce message lui écrit directement.`,
+        key: `invitation:${hash(email)}:${new Date().toISOString().slice(0, 10)}`,
+      });
     },
 
     /** Answers the same whether the address is known or not. */
