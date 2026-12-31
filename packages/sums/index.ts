@@ -90,6 +90,62 @@ function sharesOf(columns: Column[], lines: Line[], beside: Line) {
   return found;
 }
 
+/** What it comes to when `whole` is spread as `far` is in `all`. */
+function spread(whole: Exact, far: Exact, all: Exact, fine: number): Exact {
+  const s = Math.max(far.s, all.s);
+  const [f, a] = [scaled(far, s), scaled(all, s)];
+  const n = scaled(whole, Math.max(whole.s, fine)) * f * (a < 0n ? -1n : 1n);
+  const by = (a < 0n ? -a : a) * 10n ** BigInt(Math.max(whole.s, fine) - fine);
+  return { n: (n < 0n ? n - by / 2n : n + by / 2n) / by, s: fine };
+}
+
+/**
+ * One line for each value of a column, in the order they come, with the others added up. With a `whole`,
+ * a column comes to that amount instead, spread in the same proportions, to the last cent.
+ */
+export function grouped(
+  columns: Column[],
+  by: string,
+  take: { as: string; from: string; whole?: string | undefined }[],
+  lines: Line[],
+  beside: Line,
+): Line[] {
+  const one = take.find((t) => t.as === by)?.from;
+  if (one === undefined) return [];
+  const groups = new Map<string, Line[]>();
+  for (const line of lines) {
+    const key = JSON.stringify(line[one] ?? null);
+    groups.set(key, [...(groups.get(key) ?? []), line]);
+  }
+  const all = [...groups.values()];
+  const made = all.map(([first]): Line => (first![one] === undefined ? {} : { [by]: first![one] }));
+  for (const { as, from, whole } of take) {
+    const column = columns.find((c) => c.key === as);
+    if (as === by || !column) continue;
+    const fine = column.kind === 'money' ? 2 : FINE;
+    const sums = all.map((group) =>
+      group
+        .flatMap((line) => exact(line[from]) ?? [])
+        .reduce<Exact>((a, b) => join(a, b, 'add'), { n: 0n, s: fine }),
+    );
+    const total = sums.reduce((a, b) => join(a, b, 'add'), { n: 0n, s: fine });
+    const wanted = whole === undefined ? undefined : exact(beside[whole]);
+    let far: Exact = { n: 0n, s: fine };
+    let taken: Exact = { n: 0n, s: fine };
+    sums.forEach((sum, i) => {
+      let own = sum;
+      if (wanted && total.n) {
+        far = join(far, sum, 'add');
+        const now = spread(wanted, far, total, fine);
+        own = join(now, taken, 'subtract');
+        taken = now;
+      }
+      made[i]![as] = asValue(own, column);
+    });
+  }
+  return made;
+}
+
 /**
  * The lines with their calculated columns, and the totals. A cell left empty gives no result: nothing
  * is made up. A total adds what is shown, so it can be checked by hand.

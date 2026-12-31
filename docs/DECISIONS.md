@@ -319,6 +319,10 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-268 | 2026-12-31 | Une nuit sans copie se voit de l'extérieur, sans réveiller la base. Les vieilles copies ne partent qu'après une nouvelle copie entière.                                                                                                                             |
 | D-269 | 2026-12-31 | La production commence porte fermée : seules des adresses données, et celles qu'une entreprise invite, créent un compte. La page d'inscription le dit avant le formulaire.                                                                                          |
 | D-270 | 2026-12-31 | Un champ « aujourd'hui » ou « qui le fait » avec une condition se remplit au moment où il se montre, une seule fois. Une facture prend ainsi sa date en partant, avec son numéro, et les garde si elle est annulée.                                                 |
+| D-271 | 2026-12-31 | Des lignes peuvent être faites d'autres lignes : une par valeur, les montants additionnés. Le moteur les calcule et personne n'y écrit. Un détail arrive toujours au centime au total qu'il détaille.                                                               |
+| D-272 | 2026-12-31 | Un document peut rappeler ceux d'avant : la même table, le même lien, un numéro plus petit. Rien n'est recopié dans la fiche. Un montant réuni qui vaut zéro ne s'écrit pas.                                                                                        |
+| D-273 | 2026-12-31 | Une facture partie ne s'efface pas : elle est compensée par un avoir, qui a sa propre suite de numéros. L'annuler en prépare un tout seul ; il part quand une personne le décide.                                                                                   |
+| D-274 | 2026-12-31 | Une fiche numérotée citée ailleurs est dite par son numéro, puis son nom. Deux factures d'un même devis portent le même nom : seul le numéro les distingue.                                                                                                         |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 

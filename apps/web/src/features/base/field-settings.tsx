@@ -275,7 +275,7 @@ export function FieldSettings({
   const among = drafts.filter(
     (o) => o.id !== d.id && o.label.trim() && (o.kind === 'number' || o.kind === 'money'),
   );
-  const lines = drafts.filter((o) => o.kind === 'lines');
+  const lines = drafts.flatMap((o) => (o.kind === 'lines' && !o.calc ? [o] : []));
   const instead = counts ? d.instead : undefined;
   const alike = among.filter(
     (o) =>
@@ -284,6 +284,7 @@ export function FieldSettings({
   );
   const said = [
     calc && t('gather' in calc ? 'is_gathered' : 'is_calculated'),
+    d.kind === 'lines' && d.calc && t('is_calculated'),
     'start' in d && d.start && t('by' in d.start ? 'is_pulled' : 'is_started'),
     d.show && t('is_sometimes'),
     d.help && t('is_explained'),

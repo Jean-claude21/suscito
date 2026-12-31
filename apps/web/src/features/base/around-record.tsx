@@ -18,6 +18,7 @@ import {
   useRecords,
   useSend,
 } from '../../shared/api.ts';
+import { told, useTold } from './values.tsx';
 import { t, when } from '../../i18n/index.ts';
 import { useMay } from '../../shared/rights.ts';
 import { useTeam } from '../../shared/team.tsx';
@@ -194,12 +195,13 @@ function Group({
     key: string;
     column?: string;
     count: number;
-    records: { id: string; title: string }[];
+    records: { id: string; title: string; number?: string }[];
   };
   record: string;
 }) {
   const { id: company } = useCompany();
   const [all, showAll] = useState(false);
+  const said = useTold();
   const list = useRecords(
     {
       model: g.model,
@@ -219,7 +221,7 @@ function Group({
               to="/c/$company/base/$model/$record"
               params={{ company, model: g.model, record: r.id }}
             >
-              <span>{r.title}</span>
+              <span>{'values' in r ? said(r) : told(r)}</span>
               <Icon name="right" size={14} />
             </Link>
           </li>

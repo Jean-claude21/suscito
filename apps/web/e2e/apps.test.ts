@@ -75,8 +75,8 @@ describe('applications', () => {
     await fits(page);
     // Steps: a card goes forward.
     await open('projects', 'Tâches');
-    await page.locator('.vw-card').first().waitFor();
-    expect(await page.locator('.vw-card').count()).toBe(8);
+    // Each step brings its cards by itself.
+    await expect.poll(() => page.locator('.vw-card').count()).toBe(8);
     await page.getByRole('combobox', { name: /Signer le bail/ }).selectOption({ label: 'Fait' });
     await page
       .getByRole('region', { name: 'Fait', exact: true })

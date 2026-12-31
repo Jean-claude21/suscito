@@ -1,8 +1,9 @@
 import { createContext, useContext } from 'react';
 import { bare, Markdown, type FileCard, FileRow } from '@kete/ui';
 import type { Field, Line, Value, Values } from '@kete/base';
+import { serialOf } from '@kete/base/form';
 import { Link } from '@tanstack/react-router';
-import { cardOf, useCompany, useFile, useRecord } from '../../shared/api.ts';
+import { cardOf, useCompany, useFile, useModels, useRecord } from '../../shared/api.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
 import { fullDate, has, money, number, t } from '../../i18n/index.ts';
 import { LinesTable } from './lines.tsx';
@@ -16,10 +17,22 @@ export const fieldLabel = (f: Field, own = false) => {
 /** Records that a trial made, and that are nowhere else: their names. */
 export const TriedRecords = createContext<ReadonlyMap<string, string>>(new Map());
 
+/** What tells a record from another: its number when its model gives one, then its name. */
+export const told = (r: { title: string; number?: string | undefined }) =>
+  [r.number, r.title].filter(Boolean).join(' · ');
+export function useTold() {
+  const { data: models = [] } = useModels();
+  return (r: { title: string; model: string; values: Values }) => {
+    const key = serialOf(models.find((m) => m.id === r.model)?.fields ?? []);
+    return told({ title: r.title, number: key && (r.values[key] as string | undefined) });
+  };
+}
+
 export function RecordLink({ id, brief }: { id: string; brief?: boolean | undefined }) {
   const { id: company } = useCompany();
   const tried = useContext(TriedRecords).get(id);
   const { data, isError } = useRecord(tried === undefined ? id : undefined);
+  const said = useTold();
   if (tried !== undefined) return <span>{tried}</span>;
   // In a list, what is closed to the reader is not said again on every line.
   if (isError) return brief ? null : <span className="tx">{t('record_gone')}</span>;
@@ -30,7 +43,7 @@ export function RecordLink({ id, brief }: { id: string; brief?: boolean | undefi
       to="/c/$company/base/$model/$record"
       params={{ company, model: data.model, record: id }}
     >
-      {data.title}
+      {said(data)}
     </Link>
   );
 }
@@ -52,7 +65,8 @@ export function Someone({ id }: { id: string }) {
 export function RecordName({ id }: { id: string }) {
   const tried = useContext(TriedRecords).get(id);
   const { data, isError } = useRecord(tried === undefined ? id : undefined);
-  return <>{tried !== undefined ? tried : isError ? t('record_gone') : (data?.title ?? '…')}</>;
+  const said = useTold();
+  return <>{tried !== undefined ? tried : isError ? t('record_gone') : data ? said(data) : '…'}</>;
 }
 
 export function OneFile({ id, act }: { id: string; act?: (file: FileCard) => React.ReactNode }) {

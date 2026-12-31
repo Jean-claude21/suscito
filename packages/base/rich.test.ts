@@ -364,8 +364,16 @@ describe.skipIf(!url)('rich records', () => {
     const id = await add(quotes, { customer: aubry, lines: [{ article: chair, quantity: 1 }] });
     const of = (id: string, access = manage) => inside((tx) => base.linked(tx, access, id));
     expect(await of(aubry)).toEqual([
-      { model: quotes, key: 'customer', count: 1, records: [{ id, title: 'Aubry' }] },
+      {
+        model: quotes,
+        key: 'customer',
+        count: 1,
+        records: [{ id, title: 'Aubry', number: expect.any(String) }],
+      },
     ]);
+    // The number is as closed as its field.
+    const blind = { level: 'read' as const, models: { [quotes]: { hidden: ['number'] } } };
+    expect((await of(aubry, blind))[0]!.records).toEqual([{ id, title: 'Aubry' }]);
     expect(await of(chair)).toMatchObject([{ key: 'lines', column: 'article', count: 1 }]);
     expect(await of(aubry, { level: 'read', models: { [quotes]: { see: false } } })).toEqual([]);
     expect(

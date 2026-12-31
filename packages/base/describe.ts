@@ -21,7 +21,11 @@ export function asJsonSchema(fields: Field[]): Record<string, unknown> {
       .filter(Boolean)
       .join('. ');
     if (isDerived(f))
-      return { type: f.kind === 'number' ? 'number' : 'string', readOnly: true, description: text };
+      return {
+        type: f.kind === 'number' ? 'number' : f.kind === 'lines' ? 'array' : 'string',
+        readOnly: true,
+        description: text,
+      };
     switch (f.kind) {
       case 'lines':
         return {
