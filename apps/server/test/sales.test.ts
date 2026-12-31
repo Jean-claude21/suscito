@@ -287,6 +287,7 @@ describe.skipIf(!url)('from a deal to a paid invoice', () => {
       const { body } = await ada.post(`${at}/records/summary`, { model, where, measure });
       return body.total;
     };
+    const cents = (total: any) => Math.round(Number(total.value) * 100);
     const before = await billed();
     const bill = await make('Invoices', {
       title: 'By mistake',
@@ -295,11 +296,12 @@ describe.skipIf(!url)('from a deal to a paid invoice', () => {
     });
     expect(await billed()).toEqual(before);
     await change(bill, { step: 'Sent' });
-    expect(await billed()).not.toEqual(before);
+    // Written without a quote, it counts all the same.
+    expect(cents(await billed()) - cents(before)).toBe(5000);
     await change(bill, { step: 'Cancelled' });
     expect(await billed()).toEqual(before);
     const months = views.find((v: any) => v.name === 'Invoiced, month by month');
-    expect(months.measure).toEqual({ of: 'sum', field: 'own_net' });
+    expect(months.measure).toEqual({ of: 'sum', field: 'net' });
   });
 
   test('10. taken elsewhere: its documents and what it gathers go with it', async () => {
