@@ -220,6 +220,7 @@ export function parts(locale: Locale) {
           }),
           number('min', t('À garder', 'To keep'), { min: 0 }),
           number('missing', t('À refaire', 'To make again'), {
+            min: 0,
             calc: { do: 'subtract', of: ['min', 'left'] },
           }),
           { kind: 'money', key: 'price', label: s.price },

@@ -111,7 +111,13 @@ export function Lines({
   const said = (r: Row, fields: Field[]) =>
     fields.flatMap((f) => {
       const value = held(r, f);
-      return value === undefined ? [] : <span key={f.key}>{draw.value(f, value)}</span>;
+      if (value === undefined) return [];
+      return (
+        <span key={f.key}>
+          {f.kind === 'number' && `${f.label} `}
+          {draw.value(f, value)}
+        </span>
+      );
     });
   return (
     <ul className="vw-lines" aria-label={name}>

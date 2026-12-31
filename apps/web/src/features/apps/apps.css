@@ -154,7 +154,7 @@ a.sha-w:hover {
   padding: 11px 0;
   border-bottom: 1px solid var(--b1);
 }
-.wait1 li > span {
+.wait1 li > span:not(.hu) {
   flex: 1;
   min-width: 0;
 }

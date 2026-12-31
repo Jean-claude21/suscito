@@ -131,7 +131,7 @@ export function Shell() {
               name={t(folded ? 'show_bar' : 'hide_bar')}
               className="fold"
               aria-expanded={!folded}
-              aria-controls="second"
+              aria-controls={second && !folded ? 'second' : undefined}
               disabled={!second}
               onClick={() => {
                 keep('bar', folded ? 'open' : 'folded');
