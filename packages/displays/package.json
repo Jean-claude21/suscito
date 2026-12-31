@@ -1,0 +1,28 @@
+{
+  "name": "@kete/displays",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The shapes of a list of records: table, columns, calendar, timeline, gallery, chart, number.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kete/ui": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@kete/base": "workspace:*",
+    "@kete/views": "workspace:*",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

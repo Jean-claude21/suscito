@@ -1,0 +1,98 @@
+import { Field, Icon, Seg } from '@kete/ui';
+import type { AgentDefinition } from '@kete/work';
+import { useState } from 'react';
+import { call, useDo } from '../../shared/api.ts';
+import { Editing } from '../../shared/editing.tsx';
+import { t } from '../../i18n/index.ts';
+import type { Who } from '../../shared/team.tsx';
+import { RightsList } from './rights.tsx';
+import { Thinks } from './thinks.tsx';
+
+export type AgentWho = Who & { kind: 'agent' };
+
+/** Changes part of an agent, the rest as it is. */
+export function useAgentSave(agent: AgentWho) {
+  const save = useDo<AgentDefinition>(
+    (path, definition) => call('POST', `${path}/agents`, { id: agent.id, definition }),
+    { then: ['work'], quiet: true },
+  );
+  return (patch: Partial<AgentDefinition>) =>
+    save.mutateAsync({ ...agent.agent.definition, ...patch });
+}
+
+export type Setting = 'identity' | 'rights' | 'thinks';
+/** One of the settings of an agent, in its window. */
+export function AgentSetting({
+  agent,
+  which,
+  onClose,
+}: {
+  agent: AgentWho;
+  which: Setting;
+  onClose(): void;
+}) {
+  const [d, setD] = useState<AgentDefinition>(agent.agent.definition);
+  const set = (patch: Partial<AgentDefinition>) => setD({ ...d, ...patch });
+  const save = useAgentSave(agent);
+  const { name, role, rights, access, thinks } = d;
+  const patch = {
+    identity: { name, role },
+    rights: { rights, access },
+    thinks: { thinks },
+  }[which];
+  return (
+    <Editing title={t(SETTING_TITLE[which])} onClose={onClose} onSave={() => save(patch)}>
+      {which === 'identity' && (
+        <>
+          <Field label={t('its_name')}>
+            <input
+              className="inp"
+              required
+              maxLength={60}
+              value={name}
+              onChange={(e) => set({ name: e.target.value })}
+            />
+          </Field>
+          <Field label={t('what_it_does')}>
+            <input
+              className="inp"
+              maxLength={200}
+              value={role}
+              onChange={(e) => set({ role: e.target.value })}
+            />
+          </Field>
+        </>
+      )}
+      {which === 'rights' && (
+        <div>
+          <p className="tx">{t('its_rights_tip')}</p>
+          <RightsList value={rights} onChange={(next) => set({ rights: next })} />
+          <div className="rg">
+            <Icon name="table" />
+            <span>
+              <b>{t('the_base')}</b>
+              <i>{t(`level_${access.level}_tip`)}</i>
+            </span>
+            <Seg
+              small
+              name={t('the_base')}
+              value={access.level}
+              onChange={(level) => set({ access: { ...access, level } })}
+              options={[
+                ['write', t('level_write')],
+                ['propose', t('level_propose')],
+                ['read', t('level_read')],
+              ]}
+            />
+          </div>
+        </div>
+      )}
+      {which === 'thinks' && <Thinks value={thinks} onChange={(next) => set({ thinks: next })} />}
+    </Editing>
+  );
+}
+const SETTING_TITLE = {
+  identity: 'name_and_role',
+  rights: 'its_rights',
+  thinks: 'where_it_thinks',
+} as const;

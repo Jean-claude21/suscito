@@ -1,0 +1,445 @@
+/* A conversation: `cv` is the whole, `mg` one message. */
+.cv {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.cv-room {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.cv-in {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 20px 24px 28px;
+}
+.cv-none {
+  min-height: 100%;
+  display: grid;
+  align-content: center;
+}
+.cv-foot {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 24px 18px;
+}
+.cv-day {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 14px;
+  color: var(--t3);
+  font-size: 12px;
+  font-weight: 550;
+}
+.cv-day::first-letter {
+  text-transform: uppercase;
+}
+.cv-day::before,
+.cv-day::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--b1);
+}
+.cv-i:first-child .cv-day {
+  margin-top: 0;
+}
+.cv-i > :not(.mg, .cv-day, .cv-new) {
+  margin: 18px 0;
+}
+.cv-down {
+  position: absolute;
+  left: 50%;
+  bottom: 104px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 13px 0 10px;
+  border: 1px solid var(--b2);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 4px 14px #0002;
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.cv-drop {
+  position: absolute;
+  inset: 10px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  border: 1.5px dashed var(--acc-ink);
+  border-radius: var(--r3);
+  background: color-mix(in srgb, var(--panel) 92%, var(--acc));
+  color: var(--acc-ink);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.mg {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-top: 20px;
+}
+.mg.shown {
+  border-radius: var(--r3);
+  background: var(--soft);
+  box-shadow: 0 0 0 8px var(--soft);
+}
+.mg.more {
+  margin-top: 6px;
+}
+.cv-day + .mg {
+  margin-top: 0;
+}
+.mg-f {
+  flex: none;
+  width: 28px;
+  min-height: 1px;
+}
+.mg > div {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.mg.me > div {
+  flex: 0 1 auto;
+  max-width: min(560px, 86%);
+  margin-left: auto;
+  justify-items: end;
+}
+.mg.me .said {
+  text-align: left;
+  background: var(--soft);
+  padding: 9px 14px;
+  border-radius: 12px 12px 4px 12px;
+  line-height: 1.55;
+  font-size: 14px;
+}
+.by {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  line-height: 20px;
+}
+.by span,
+.by time,
+.doing time {
+  color: var(--t3);
+}
+.mg-e {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mg .cpy {
+  margin-left: -6px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.mg:hover .cpy,
+.mg .cpy:focus-visible {
+  opacity: 1;
+}
+.said {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.mg.me > .rw {
+  flex: 1;
+  max-width: 620px;
+}
+.rw > .box {
+  width: 100%;
+}
+.rw .bt .btn:not(.ico) {
+  min-height: 32px;
+}
+.doing .btn {
+  min-height: 28px;
+  margin-left: 4px;
+  padding: 0 11px;
+}
+.doing > div > p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  color: var(--t2);
+}
+.doing details {
+  color: var(--t3);
+  font-size: 12.5px;
+}
+.doing summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.doing ol {
+  padding: 6px 0 0 14px;
+  display: grid;
+  gap: 3px;
+}
+
+/* What was not read yet */
+.cv-i > .cv-new {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 14px;
+  color: var(--acc-ink);
+  font-size: 12px;
+  font-weight: 600;
+  scroll-margin-top: 24px;
+}
+.cv-new::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--acc-ink);
+}
+.cv-new + .mg {
+  margin-top: 0;
+}
+.cv-old {
+  display: block;
+  min-height: 32px;
+  margin: 0 auto 12px;
+  color: var(--acc-ink);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.cv-old:hover {
+  text-decoration: underline;
+}
+
+/* What one may do with a message, at its top corner */
+.mg {
+  position: relative;
+}
+.mg > .mg-a {
+  flex: none;
+  position: absolute;
+  top: -18px;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  gap: 1px;
+  padding: 2px;
+  border: 1px solid var(--b2);
+  border-radius: var(--r3);
+  background: var(--card);
+  box-shadow: 0 2px 8px #0001;
+  opacity: 0;
+  pointer-events: none;
+}
+.cv-i:is(:hover, .on) .mg-a,
+.mg-a:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Who read it */
+.cv-read {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+  color: var(--t3);
+  font-size: 12px;
+}
+.cv-read > span,
+.cv-read > span > span {
+  display: inline-flex;
+}
+
+/* Who one may name */
+.call {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  z-index: 5;
+  width: min(320px, 100%);
+  max-height: 280px;
+  overflow: auto;
+  padding: 5px;
+  border: 1px solid var(--b2);
+  border-radius: var(--r3);
+  background: var(--card);
+  box-shadow: 0 8px 28px #0003;
+}
+.call li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 4px 8px;
+  border-radius: var(--r2);
+  cursor: pointer;
+}
+.call li:hover,
+.call .on {
+  background: var(--sec-h);
+}
+.call :is(b, i) {
+  display: block;
+  line-height: 1.35;
+}
+.call i {
+  color: var(--t3);
+  font-size: 12.5px;
+}
+
+/* Where one writes */
+.box {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--b2);
+  border-radius: 10px;
+  background: var(--card);
+  padding: 10px 8px 8px 12px;
+}
+.offers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.offers button {
+  min-height: 32px;
+  padding: 4px 11px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r2);
+  color: var(--acc-ink);
+  font-size: 13px;
+  text-align: left;
+}
+.offers button:hover {
+  background: var(--soft);
+}
+.box:focus-within {
+  border-color: var(--acc-ink);
+  box-shadow: 0 0 0 1px var(--acc-ink);
+}
+.box .wri,
+.box .wri:is(:hover, :focus-within) {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.box .wri .cm-content {
+  padding: 2px 0 0;
+  min-height: 24px;
+}
+.box .wri .cm-line {
+  padding: 0 4px 0 2px;
+}
+.box .wri :is(.cm-scroller, .wri-p) {
+  max-height: 220px;
+}
+.box .wri-p {
+  min-height: 24px;
+  padding: 2px 4px 0 2px;
+}
+.box .wri-bar {
+  margin: -4px -2px 6px -6px;
+  padding: 0 0 5px;
+}
+.bt [aria-pressed='true'] {
+  color: var(--acc-ink);
+  background: var(--soft);
+}
+.bt {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: -6px;
+}
+
+.gr {
+  flex: 1;
+  min-width: 0;
+}
+
+.tray li > span:not(.fi) {
+  min-width: 0;
+  flex: 1;
+}
+.tray :is(b, i) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+.tray i {
+  color: var(--t3);
+  font-size: 12.5px;
+}
+.me .pics {
+  width: 380px;
+  max-width: 100%;
+}
+.me .pics.one {
+  justify-content: flex-end;
+}
+.tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tray li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 224px;
+  max-width: 100%;
+  padding: 5px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--panel);
+}
+.tray img {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: var(--r2);
+  flex: none;
+}
+.tray .no i {
+  color: var(--bad);
+  white-space: normal;
+}
+@media (max-width: 860px) {
+  .cv-in {
+    padding: 16px 14px 22px;
+  }
+  .cv-foot {
+    padding: 0 12px 12px;
+  }
+  .mg-f {
+    width: 26px;
+  }
+  .mg {
+    gap: 9px;
+  }
+}
+@media (hover: none) {
+  .mg .cpy {
+    opacity: 1;
+  }
+}

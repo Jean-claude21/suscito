@@ -1,0 +1,103 @@
+/* The page of someone who has no account */
+.fo-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fo-name img {
+  max-width: 120px;
+  max-height: 32px;
+}
+.fo-page .ed {
+  margin-top: 6px;
+}
+.fo-page h1:focus {
+  outline: 0;
+}
+.fo-page h1 svg {
+  color: var(--acc-ink);
+}
+.fo-page .lgl {
+  align-items: center;
+}
+.fo-page .tx .lnk {
+  display: inline;
+}
+.fo-text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.fo-web {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* What it asks, for whoever sets it */
+.fo-link {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--b1);
+}
+.fo-asks {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 6px 0;
+  padding: 0;
+  border: 0;
+}
+.fo-asks legend {
+  padding: 0;
+  font-weight: 600;
+}
+.fo-asks ul {
+  display: grid;
+  gap: 16px;
+}
+.fo-asks li {
+  display: grid;
+  gap: 6px;
+}
+.fo-asks li > .row {
+  flex-wrap: nowrap;
+}
+.fo-asks li > .row > .inp {
+  flex: 1;
+  min-width: 0;
+}
+.fo-move {
+  display: inline-flex;
+}
+.fo-rest {
+  flex-wrap: wrap;
+}
+.fo-open {
+  display: grid;
+  gap: 10px;
+}
+.fo-open li {
+  display: grid;
+  gap: 2px;
+}
+.fo-open a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 720px) {
+  .fo-asks li > .row {
+    flex-wrap: wrap;
+  }
+  .fo-asks li > .row > .inp {
+    flex-basis: 100%;
+  }
+  .fo-move {
+    margin-left: auto;
+  }
+}

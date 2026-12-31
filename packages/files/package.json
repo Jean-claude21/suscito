@@ -1,0 +1,23 @@
+{
+  "name": "@kete/files",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Files, the places they are attached to, and the text they hold.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kete/core": "workspace:*",
+    "fflate": "^0.8.4",
+    "unpdf": "^3.1.0",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@kete/testing": "workspace:*",
+    "@types/pg": "^8.23.1"
+  }
+}

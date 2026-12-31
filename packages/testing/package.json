@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Throwaway databases for tests.",
+  "description": "Throwaway databases and devices for tests.",
   "exports": {
     ".": "./index.ts"
   },

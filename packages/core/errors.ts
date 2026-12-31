@@ -3,12 +3,14 @@
  * the facts needed to act on it. Never a secret.
  */
 export class KeteError extends Error {
-  constructor(
-    readonly code: string,
-    readonly status: number = 400,
-    readonly details?: Record<string, unknown>,
-  ) {
+  readonly code: string;
+  readonly status: number;
+  readonly details: Record<string, unknown> | undefined;
+  constructor(code: string, status = 400, details?: Record<string, unknown>) {
     super(code);
+    this.code = code;
+    this.status = status;
+    this.details = details;
     this.name = 'KeteError';
   }
 }

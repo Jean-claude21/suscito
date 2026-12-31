@@ -1,0 +1,210 @@
+import { type Actor, KeteError, type Scoped } from '@kete/core';
+import { z } from 'zod';
+import { Someone } from './domain.ts';
+import { read } from './read.ts';
+
+/** Someone in a talk. `seen`: the position of the last message they read. */
+export interface TalkMember {
+  kind: 'agent' | 'person';
+  id: string;
+  seen: number;
+  /** There with the team, the project or the company; one invited by name stays without them. */
+  home: boolean;
+  /** In announcements, whether they may publish. */
+  posts: boolean;
+}
+export type Who = z.output<typeof Someone>;
+/** Someone present, by the name others call them. */
+export interface Named {
+  kind: 'agent' | 'person';
+  id: string;
+  name: string;
+}
+
+const Members = z.array(Someone).min(1).max(60);
+const once = (all: Who[]) => all.filter((m, i) => all.findIndex((o) => o.id === m.id) === i);
+const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** Who a text names with `@Name`. The longest name wins: `@Nora Blue` does not call Nora. */
+export function namedIn(text: string, present: Named[]): Named[] {
+  let left = fold(text);
+  const found: Named[] = [];
+  for (const who of [...present].sort((a, b) => b.name.length - a.name.length)) {
+    const name = fold(who.name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const without = left.replace(
+      new RegExp(`(?<![\\p{L}\\p{N}])@${name}(?![\\p{L}\\p{N}])`, 'gu'),
+      ' ',
+    );
+    if (without !== left) found.push(who);
+    left = without;
+  }
+  return found;
+}
+
+export async function membersOf(tx: Scoped, talk: string): Promise<TalkMember[]> {
+  const { rows } = await tx.query<TalkMember>(
+    `select kind, id, seen::float8 as seen, home, posts from talk_members where case_id = $1 order by position`,
+    [talk],
+  );
+  return rows;
+}
+
+/**
+ * These are in it from now on, and no one else but those who come with the team or the project. Who was
+ * there keeps what they read.
+ */
+export async function place(tx: Scoped, talk: string, given: Who[]): Promise<void> {
+  const members = once(given);
+  const agents = members.flatMap((m) => (m.kind === 'agent' ? [m.id] : []));
+  const there = await tx.query(
+    `select 1 from agents where id = any($1::uuid[]) and (deleted_at is null
+       or exists (select 1 from talk_members t where t.case_id = $2 and t.id = agents.id::text))`,
+    [agents, talk],
+  );
+  if (there.rowCount !== agents.length) throw new KeteError('agent_unknown', 404);
+  await tx.query('delete from talk_members where case_id = $1 and not home and not id = any($2)', [
+    talk,
+    members.map((m) => m.id),
+  ]);
+  await tx.query(
+    `insert into talk_members (case_id, space_id, kind, id)
+     select $1, kete_space(), m ->> 'kind', m ->> 'id'
+     from jsonb_array_elements($2::jsonb) with ordinality e(m, n) order by n
+     on conflict (case_id, id) do nothing`,
+    [talk, JSON.stringify(members)],
+  );
+}
+
+type Held = Record<'agent' | 'team' | 'project' | 'record' | 'pair', string | null> & {
+  id: string;
+  channel: string | null;
+};
+async function hold(tx: Scoped, id: string): Promise<Held> {
+  const { rows } = await tx.query<Held>(
+    `select id, agent_id as agent, team_id as team, project_id as project, record_id as record,
+       pair, channel from cases
+     where id = $1 and kind = 'talk' for update`,
+    [id],
+  );
+  if (!rows[0]) throw new KeteError('case_unknown', 404);
+  return rows[0];
+}
+
+/** How the talk of two people is found again, whoever looks for it. */
+export const pairOf = (a: string, b: string) => [a, b].sort().join(' ');
+
+/** Opens a talk between these. Between two people there is one, that lasts: it is found again. */
+export async function openTalk(
+  tx: Scoped,
+  input: { by: Actor; with: Who[]; title?: string | undefined; group?: boolean | undefined },
+): Promise<string> {
+  const others = once(read(Members, input.with)).filter((m) => m.id !== input.by.id);
+  if (!others.length) throw new KeteError('bad_request');
+  const me = { kind: input.by.kind as Who['kind'], id: input.by.id };
+  const only = others.length === 1 && !input.group ? others[0]! : null;
+  const pair = only?.kind === 'person' ? pairOf(me.id, only.id) : null;
+  if (pair) {
+    const known = await tx.query<{ id: string }>('select id from cases where pair = $1', [pair]);
+    if (known.rows[0]) return known.rows[0].id;
+  }
+  const { rows } = await tx.query<{ id: string }>(
+    `insert into cases (space_id, kind, title, agent_id, pair, created_by)
+     values (kete_space(), 'talk', $1, $2, $3, $4)
+     on conflict (space_id, pair) where pair is not null do nothing returning id`,
+    [
+      (input.title ?? '').replace(/\s+/g, ' ').trim().slice(0, 200),
+      only?.kind === 'agent' ? only.id : null,
+      pair,
+      JSON.stringify(input.by),
+    ],
+  );
+  // The other person began it at the same moment.
+  if (!rows[0]) throw new KeteError('busy', 409);
+  const { id } = rows[0];
+  await place(tx, id, [me, ...others]);
+  // Closed once its members are there: whoever opens it is one of them.
+  await tx.query('update cases set private = true where id = $1', [id]);
+  return id;
+}
+
+/** The talk held on a record: one, that everyone may read. */
+export async function recordTalk(tx: Scoped, record: string, by: Actor): Promise<string> {
+  const { rows } = await tx.query<{ id: string }>(
+    `insert into cases (space_id, kind, title, record_id, created_by)
+     select kete_space(), 'talk', left(title, 200), id, $2 from records where id = $1 and deleted_at is null
+     on conflict (record_id) where record_id is not null do update set record_id = excluded.record_id
+     returning id`,
+    [record, JSON.stringify(by)],
+  );
+  if (!rows[0]) throw new KeteError('record_unknown', 404);
+  return rows[0].id;
+}
+
+export const talkOn = async (tx: Scoped, record: string): Promise<string | null> =>
+  (await tx.query<{ id: string }>('select id from cases where record_id = $1', [record])).rows[0]
+    ?.id ?? null;
+
+/** These come in, beside those who are there. */
+export async function join(tx: Scoped, talk: string, who: Who[]): Promise<void> {
+  await tx.query(
+    `insert into talk_members (case_id, space_id, kind, id)
+     select $1, kete_space(), m ->> 'kind', m ->> 'id'
+     from jsonb_array_elements($2::jsonb) with ordinality e(m, n) order by n
+     on conflict (case_id, id) do nothing`,
+    [talk, JSON.stringify(who)],
+  );
+}
+
+/** Who is in a group. A talk of two is another one with more people; a team decides of its own. */
+export async function setMembers(tx: Scoped, id: string, given: unknown): Promise<void> {
+  const held = await hold(tx, id);
+  const { agent, team, project, record, pair, channel } = held;
+  if (agent || team || project || record || pair || channel === 'news')
+    throw new KeteError('not_a_group', 409);
+  await place(tx, id, read(Members, given));
+}
+
+/** Someone goes away. The last person to leave closes the door: no one can read it any more. */
+export async function leaveTalk(tx: Scoped, id: string, who: string): Promise<void> {
+  const held = await hold(tx, id);
+  if (held.agent || held.team || held.project || held.pair) throw new KeteError('not_a_group', 409);
+  const { rowCount } = await tx.query(
+    'delete from talk_members where case_id = $1 and id = $2 and not home',
+    [id, who],
+  );
+  // One goes with the team, and with nothing less.
+  if (!rowCount) throw new KeteError('not_a_group', 409);
+}
+
+/** Someone read it to the end. Tells whether that was new. */
+export async function markSeen(
+  tx: Scoped,
+  id: string,
+  who: string,
+  /** The last one they had before their eyes. Left out, all of them. */
+  to?: number,
+): Promise<boolean> {
+  const { rowCount } = await tx.query(
+    `update talk_members t set seen = m.last
+     from (select max(position) as last from messages
+       where case_id = $1 and thread is null and ($3::bigint is null or position <= $3)) m
+     where t.case_id = $1 and t.id = $2 and m.last > t.seen`,
+    [id, who, to ?? null],
+  );
+  return !!rowCount;
+}
+
+/** Whoever spoke last there, among the people. */
+export const lastPerson = async (
+  tx: Scoped,
+  talk: string,
+  thread: string | null = null,
+): Promise<string | undefined> =>
+  (
+    await tx.query<{ id: string }>(
+      `select actor ->> 'id' as id from messages
+       where case_id = $1 and actor ->> 'kind' = 'person'
+         and (thread is not distinct from $2 or id = $2) order by position desc limit 1`,
+      [talk, thread],
+    )
+  ).rows[0]?.id;

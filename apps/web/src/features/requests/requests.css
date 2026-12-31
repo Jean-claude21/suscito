@@ -1,0 +1,93 @@
+.dh {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 16px;
+}
+.dh > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.dh b,
+.dh i {
+  display: block;
+}
+.dh b {
+  font-size: 14px;
+}
+.dh i {
+  color: var(--t3);
+  font-size: 12.5px;
+}
+.dh time {
+  color: var(--t3);
+}
+.dh:hover b {
+  color: var(--acc-ink);
+}
+/* What is decided */
+.dc .dh i {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fx1 {
+  display: grid;
+  gap: 8px;
+}
+.fx1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dh b {
+  overflow-wrap: anywhere;
+}
+/* In a history, a picture is recalled, not shown again. */
+.fx1 .pics.one img {
+  max-height: 64px;
+}
+/* What moved since the version before */
+.ver {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  max-width: 68ch;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--b1);
+}
+.ver > p,
+.ver p:not(.bit) {
+  color: var(--t2);
+  overflow-wrap: anywhere;
+}
+.bit {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.bit + .bit {
+  margin-top: 4px;
+}
+.bit i {
+  color: var(--t3);
+  font-style: normal;
+}
+.bit ins {
+  text-decoration: none;
+}
+.wish .ready .btn {
+  min-height: 30px;
+  font-weight: 400;
+}
+.setl {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 11px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.setl i {
+  display: block;
+  color: var(--t3);
+  font-size: 12.5px;
+}

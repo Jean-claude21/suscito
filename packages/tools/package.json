@@ -1,0 +1,23 @@
+{
+  "name": "@kete/tools",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The outside services people connect, and what an agent may use of them.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kete/core": "workspace:*",
+    "@modelcontextprotocol/client": "^2.6.0",
+    "undici": "^8.14.1",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@kete/testing": "workspace:*",
+    "@types/pg": "^8.23.1"
+  }
+}

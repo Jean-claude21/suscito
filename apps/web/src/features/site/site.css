@@ -1,0 +1,277 @@
+.w.go {
+  stroke: var(--acc-ink);
+  stroke-width: 2;
+}
+.lk.go {
+  align-items: center;
+}
+.lk.go:hover {
+  border-color: var(--acc-ink);
+}
+.menu.wide {
+  min-width: 270px;
+  padding: 10px;
+}
+.menu.wide h4 {
+  padding: 6px 0 4px;
+}
+.menu.wide .tx {
+  padding: 6px 0 0;
+}
+/* Public pages */
+.pub {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+}
+.pubh {
+  display: flex;
+  align-items: center;
+  padding: 8px 22px;
+}
+.pubh .tr {
+  margin-left: auto;
+}
+.pub main {
+  flex: 1;
+  width: 100%;
+  margin: 0 auto;
+}
+.narrow {
+  max-width: 480px;
+  padding: 7vh 20px 80px;
+  display: grid;
+  gap: 20px;
+  align-content: start;
+}
+.narrow > .btn,
+.narrow > .lnk {
+  justify-self: start;
+}
+.narrow > h1 {
+  font-size: 26px;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.narrow .inp {
+  min-height: 42px;
+}
+.narrow .rl {
+  margin-bottom: 14px;
+}
+.narrow .tl:hover {
+  background: var(--sec);
+}
+.narrow:has(.law) {
+  max-width: 740px;
+}
+.law {
+  font-size: 15px;
+  line-height: 1.65;
+}
+.law h1 {
+  font-size: 32px;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  margin-bottom: 14px;
+}
+.law h2 {
+  font-size: 18px;
+  margin: 34px 0 8px;
+}
+.law p + p,
+.law ul {
+  margin-top: 10px;
+}
+.law ul {
+  list-style: disc;
+  padding-left: 20px;
+}
+.law li + li {
+  margin-top: 6px;
+}
+.law > .tx {
+  margin-top: 40px;
+}
+.pubf {
+  border-top: 1px solid var(--b1);
+  padding: 20px 22px;
+}
+.lgl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  color: var(--t2);
+}
+.lgl a {
+  min-height: 24px;
+}
+.lgl a:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.wide {
+  max-width: 1160px;
+  padding: 0 28px 110px;
+}
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 72px;
+  align-items: center;
+  padding: 72px 0 96px;
+}
+.hero h1 {
+  font-size: clamp(29px, 3.7vw, 46px);
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.hero h1 + p {
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--t2);
+  margin: 22px 0 28px;
+  max-width: 48ch;
+}
+.ex {
+  display: grid;
+  gap: 8px;
+}
+.ex > .ic {
+  rotate: 90deg;
+  margin-left: 8px;
+  color: var(--wire);
+}
+.exs {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+.exs:has(.dl) {
+  align-items: start;
+}
+.exs .pv {
+  justify-content: space-between;
+}
+.exs .db {
+  padding: 14px 16px 16px;
+}
+.ex figcaption {
+  color: var(--t3);
+  font-size: 12.5px;
+  margin: 6px 0 0 48px;
+}
+.lsec {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 24px 56px;
+  padding: 52px 0;
+  border-top: 1px solid var(--b1);
+}
+.lsec > h2 {
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  grid-row: 1/9;
+  margin: 0 !important;
+}
+.lsec > :not(h2) {
+  grid-column: 2;
+}
+.lsec > .btn {
+  justify-self: start;
+}
+.lsec .lead,
+.lsec li,
+.lsec dd {
+  font-size: 15px;
+  line-height: 1.6;
+}
+.hands {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.hands > div {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 20px;
+  padding: 14px 0;
+}
+.hands > div:first-child {
+  padding-top: 0;
+}
+.hands > div + div {
+  border-top: 1px solid var(--b1);
+}
+.hands dt {
+  color: var(--text);
+  font-weight: 600;
+  font-size: 15px;
+}
+.hands dd {
+  color: var(--t2);
+}
+.need {
+  display: grid;
+  gap: 12px;
+}
+.need li {
+  display: flex;
+  gap: 11px;
+}
+.need .ic {
+  color: var(--ok);
+  margin-top: 4px;
+}
+@media (max-width: 860px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 44px;
+    padding: 36px 0 64px;
+  }
+  .lsec {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 40px 0;
+  }
+  .lsec > :not(h2) {
+    grid-column: 1;
+  }
+  .lsec > h2 {
+    grid-row: auto;
+  }
+  .wide {
+    padding: 0 18px 64px;
+  }
+  .pubh {
+    padding: 6px 12px;
+  }
+  .narrow {
+    padding-top: 28px;
+  }
+  .hands > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+}
+.hero h1 span {
+  display: block;
+}
+.lgl {
+  margin-top: 0;
+}
+.col .lgl {
+  margin-top: 14px;
+}
+.ex .ft {
+  white-space: nowrap;
+}
+@media (max-width: 860px) {
+  .exs {
+    gap: 10px;
+  }
+}

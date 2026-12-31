@@ -1,0 +1,59 @@
+/* Someone is away: who stands in, until when, and what one finds on coming back */
+.awf {
+  display: grid;
+  gap: 14px;
+  max-width: 520px;
+  margin-top: 14px;
+}
+.awf .two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+}
+.awn {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0 18px;
+}
+.forw h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 9px;
+  margin: 38px 0 12px;
+}
+.forw small {
+  color: var(--t3);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+.backc {
+  display: grid;
+  gap: 12px;
+  margin: 24px 0 8px;
+  padding: 16px 18px;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--card);
+}
+.backc header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.backc h2 {
+  margin: 0;
+}
+.told li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--b1);
+}
+.told time {
+  color: var(--t3);
+  white-space: nowrap;
+}

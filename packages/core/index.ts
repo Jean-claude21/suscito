@@ -1,5 +1,7 @@
 export { KeteError, type ErrorBody, toErrorBody } from './errors.ts';
 export {
+  afterCommit,
+  beyond,
   bypassesRowLevelSecurity,
   createDatabase,
   type Database,

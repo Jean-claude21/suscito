@@ -1,0 +1,120 @@
+.rights {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.rights section,
+.rights h3 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+.rights h3 {
+  margin-bottom: 4px;
+}
+.rights .line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+}
+.rights .line > b,
+.rights .line > span:has(b) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rights .line i {
+  display: block;
+  color: var(--t3);
+  font-size: 12.5px;
+}
+.rights .line select {
+  width: 210px;
+}
+.rights section > select {
+  margin-top: 8px;
+  max-width: 300px;
+}
+.rights:has(> .line + .line) {
+  gap: 6px;
+}
+.rights > .row {
+  margin-top: 14px;
+}
+.check {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.check label {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 180px;
+  color: var(--t2);
+}
+.check-said {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 14px;
+  max-width: 62ch;
+}
+.check-said svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--t3);
+}
+.check-said.yes svg {
+  color: var(--acc-ink);
+}
+.closed .bdg {
+  width: 44px;
+  height: 44px;
+}
+.closed form {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  width: min(100%, 380px);
+}
+.closed textarea {
+  width: 100%;
+}
+.aside1 {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  color: var(--t2);
+}
+.aside1 svg {
+  vertical-align: -2px;
+}
+.seen-as {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 18px;
+  background: var(--soft);
+  color: var(--acc-ink);
+}
+.seen-as > span {
+  flex: 1;
+  min-width: 0;
+}
+.seen-as i {
+  color: var(--t2);
+}
+@media (max-width: 860px) {
+  .rights .line {
+    flex-wrap: wrap;
+    padding: 6px 8px;
+  }
+  .rights .line select {
+    width: 100%;
+  }
+  .seen-as i {
+    display: none;
+  }
+}

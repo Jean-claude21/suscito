@@ -1,0 +1,213 @@
+/* Time */
+.vw-time {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.vw-time h2 {
+  min-width: 150px;
+  text-align: center;
+}
+.vw-time h2::first-letter {
+  text-transform: uppercase;
+}
+.vw-time .btn {
+  margin-left: 8px;
+}
+.vw-cal {
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--card);
+}
+.vw-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.vw-week + .vw-week {
+  border-top: 1px solid var(--b1);
+}
+.vw-names span {
+  padding: 7px 9px;
+  font-size: 12px;
+  color: var(--t3);
+}
+.vw-day {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  min-height: 104px;
+  padding: 5px;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+.vw-day + .vw-day {
+  border-left: 1px solid var(--b1);
+}
+.vw-day.out {
+  background: var(--lane);
+}
+.vw-day.over {
+  outline-color: var(--acc);
+}
+.vw-day header {
+  display: flex;
+  justify-content: flex-end;
+}
+.vw-day header b {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  font-size: 12.5px;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+  color: var(--t2);
+}
+.vw-day.out header b {
+  color: var(--t3);
+}
+.vw-day.now header b {
+  border-radius: 50%;
+  background: var(--acc);
+  color: var(--on);
+  font-weight: 600;
+}
+.vw-long {
+  display: none;
+}
+.vw-ev {
+  position: relative;
+  padding: 2px 6px;
+  border-radius: var(--r2);
+  background: var(--soft);
+  font-size: 12.5px;
+}
+.vw-ghost.vw-ev {
+  background: var(--card);
+}
+.vw-ev:hover {
+  background: color-mix(in srgb, var(--soft), var(--acc) 12%);
+}
+.vw-ev .vw-open {
+  display: block;
+  width: 100%;
+  font-weight: 500;
+}
+.vw-ev time {
+  margin-right: 5px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--t2);
+}
+.vw-ev .vw-facts {
+  font-size: 12px;
+}
+/* The day is written there for whoever does not carry: seen when it is reached. */
+.vw-ev input.mvt {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: var(--card);
+  opacity: 0;
+}
+.vw-ev input.mvt::-webkit-datetime-edit {
+  display: none;
+}
+.vw-ev input.mvt::-webkit-calendar-picker-indicator {
+  margin: 0;
+  padding: 4px;
+}
+.vw-ev:hover input.mvt,
+.vw-ev:focus-within input.mvt {
+  opacity: 1;
+}
+
+/* A line of time */
+.vw-tl {
+  overflow-x: auto;
+  border: 1px solid var(--b1);
+  border-radius: var(--r3);
+  background: var(--card);
+}
+.vw-tl-in {
+  min-width: 720px;
+  container-type: inline-size;
+  --vw-w: 100cqw;
+}
+.vw-tl-h {
+  position: relative;
+  height: 32px;
+  border-bottom: 1px solid var(--b1);
+}
+.vw-tl-h span {
+  position: absolute;
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--t3);
+}
+.vw-tl-h span::first-letter {
+  text-transform: uppercase;
+}
+.vw-tl ul {
+  position: relative;
+  min-height: 60px;
+  padding: 8px 0;
+}
+.vw-rule {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--b1);
+}
+.vw-rule.now {
+  width: 2px;
+  background: var(--acc);
+}
+.vw-line {
+  position: relative;
+  height: 32px;
+}
+.vw-line button {
+  position: absolute;
+  top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  white-space: nowrap;
+}
+.vw-line i {
+  flex: none;
+  min-width: 5px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--vw-1);
+}
+.vw-line .cut-a i {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.vw-line .cut-b i {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.vw-line span {
+  /* Read over a line of the frame. */
+  background: var(--card);
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.vw-line button:hover span {
+  color: var(--acc-ink);
+}
+.vw-line small {
+  margin-left: 8px;
+  font-weight: 400;
+  color: var(--t3);
+}

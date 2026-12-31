@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyValues, asJsonSchema, exactAmount, Field, ModelFields, toCsv } from './index.ts';
-import { readValue } from './fields.ts';
+import { readValue } from './values.ts';
 import type { Entry } from './index.ts';
 
 const f = (raw: Record<string, unknown>) => Field.parse({ key: 'x', label: 'X', ...raw });
@@ -69,11 +69,10 @@ describe('csv', () => {
     { kind: 'text', key: 'phone', label: 'Phone' },
     { kind: 'money', key: 'price', label: 'Price' },
   ]);
-  const model = { id: 'm', name: 'M', description: '', fields, version: 1 };
   const row = (values: Entry['values']) => ({ values }) as Entry;
   it('defuses formulas and keeps phones and amounts', () => {
     const csv = toCsv(
-      model,
+      fields,
       [
         row({
           title: '=HYPERLINK("x")',
@@ -85,7 +84,7 @@ describe('csv', () => {
       new Map(),
     );
     const lines = csv.slice(1).split('\r\n');
-    expect(lines[1]).toBe(`"'=HYPERLINK(""x"")",+33 6 12 34 56 78,-5.00 EUR`);
+    expect(lines[1]).toBe(`"'=HYPERLINK(""x"")",+33 6 12 34 56 78,-5.00`);
     expect(lines[2]).toBe(`'-2+cmd|x,'@SUM(A1),`);
   });
 });

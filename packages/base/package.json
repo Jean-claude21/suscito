@@ -5,13 +5,17 @@
   "type": "module",
   "description": "Models a person defines, their records, and a history that can be undone.",
   "exports": {
-    ".": "./index.ts"
+    ".": "./index.ts",
+    "./form": "./form.ts",
+    "./blocks": "./blocks.ts",
+    "./sheet": "./sheet.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@kete/core": "workspace:*",
+    "@kete/sums": "workspace:*",
     "zod": "^4.6.6"
   },
   "devDependencies": {

@@ -1,0 +1,13 @@
+{
+  "name": "@kete/agents",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Runs one pass of an agent over the Agent Client Protocol, with the person's own subscription.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

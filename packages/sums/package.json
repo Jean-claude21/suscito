@@ -1,0 +1,13 @@
+{
+  "name": "@kete/sums",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The calculated columns and the totals of a table, exact to the last digit, on a server and in a browser.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

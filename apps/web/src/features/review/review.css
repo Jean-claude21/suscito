@@ -1,0 +1,33 @@
+.rv {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+.rv > .seg {
+  justify-self: start;
+}
+.lead + .seg + .tw {
+  margin-top: 14px;
+}
+.rv-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 16px 20px;
+}
+.rv-figures dt {
+  color: var(--t3);
+  font-size: 12.5px;
+}
+.rv-figures dd:first-of-type {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+.rv-table :is(th, td) {
+  white-space: nowrap;
+}
+.rv-table :is(th, td):not(:first-child) {
+  padding-left: 18px;
+  font-variant-numeric: tabular-nums;
+}
