@@ -12,6 +12,7 @@ import { createCalls } from './calls.ts';
 import { createBriefings } from './briefings.ts';
 import { createHolders } from './holders.ts';
 import { createCorrections } from './corrections.ts';
+import { createFirstSkill } from './first-skill.ts';
 import { createLearning } from './learning.ts';
 import { createLessons } from './lessons.ts';
 import { createMatters } from './matters.ts';
@@ -95,7 +96,14 @@ export function createWork({
   });
   const lessons = createLessons({ ...kit, ...requests });
   const corrections = createCorrections(kit);
-  const learning = createLearning({ ...kit, ...holders, ...requests, ...corrections });
+  const firstSkill = createFirstSkill({ ...kit, ...holders, ...requests });
+  const learning = createLearning({
+    ...kit,
+    ...holders,
+    ...requests,
+    ...corrections,
+    ...firstSkill,
+  });
   const answers = createAnswers({
     ...kit,
     ...holders,
@@ -138,6 +146,7 @@ export function createWork({
     opening: learning.opening,
     learningWords: learning.learningWords,
     proposeChange: learning.proposeChange,
+    proposeSkill: firstSkill.proposeSkill,
     skillChange: learning.skillChange,
     afterChange: learning.afterChange,
     reliability: learning.reliability,

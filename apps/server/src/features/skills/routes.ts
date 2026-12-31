@@ -86,6 +86,7 @@ export function skillRoutes(
   co.post('/skill-changes/:id/try', may('work'), async (c) => {
     const cases = await here(c, async (tx) => {
       const { skill } = await work.skillChange(tx, id(c));
+      if (!skill) throw new KeteError('nothing_to_try', 409);
       await mayShapeSkill(c, tx, work, skill);
       await mayAct(c, tx);
       return work.tryChange(tx, id(c), me(c));

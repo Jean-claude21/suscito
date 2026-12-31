@@ -52,6 +52,7 @@ export function parts(locale: Locale) {
     fact: 'request_filed',
     gives: t('Ce qui est demandé, et ce qui manque', 'What is asked, and what is missing'),
     also: [quote(QUOTES)],
+    review: true,
   });
   const recommend = by(IRIS, {
     name: t('Demander une recommandation', 'Ask for a recommendation'),
@@ -294,6 +295,7 @@ export function parts(locale: Locale) {
           fact: 'request_filed',
           gives: t('Ce qui est demandé, et ce qui manque', 'What is asked, and what is missing'),
           also: [quote(guest(2))],
+          review: true,
         }),
         auto(
           t('Noter que le devis est au brouillon', 'Note that the quote is drafted'),

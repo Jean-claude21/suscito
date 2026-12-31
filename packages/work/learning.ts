@@ -2,6 +2,7 @@
 import { type Actor, KeteError, type Scoped } from '@kete/core';
 import { z } from 'zod';
 import { type Correction, CORRECTION, type Corrections } from './corrections.ts';
+import { type FirstSkills, followedNone, MAY_BE_FIRST } from './first-skill.ts';
 import type { Holders } from './holders.ts';
 import { json, type Kit, type RequestKind } from './model.ts';
 import type { Current } from './passes.ts';
@@ -30,7 +31,10 @@ export const ProposedChange = z.object({
 
 export interface SkillChange {
   id: string;
-  skill: string;
+  /** Null: a first one, not written yet. */
+  skill: string | null;
+  /** Proposed as a new skill, with this name. */
+  first: { name: string; about: string } | null;
   /** The version it was written for. */
   version: number;
   edits: Edit[];
@@ -42,7 +46,8 @@ export interface SkillChange {
   work: string | null;
   at: Date;
 }
-const CHANGE = `id, skill_id as skill, version, edits, because, outside, state, agent_id as agent,
+const CHANGE = `id, skill_id as skill, version,
+  case when name is not null then jsonb_build_object('name', name, 'about', about) end as first, edits, because, outside, state, agent_id as agent,
   from_run as work, at`;
 /** How the works that followed a skill went. `seen`: a person looked at what came of them. */
 export interface Reliability {
@@ -62,12 +67,25 @@ const WORKS = `select u.skill_id, u.version, u.run_id, u.at, ${CORRECTED} as cor
   from skill_uses u join runs r on r.id = u.run_id join cases k on k.id = r.case_id
   where k.kind <> 'trial'`;
 
+const brief = (v: unknown) => JSON.stringify(v ?? null).slice(0, 1500);
+/** Corrections, a line each, as an agent reads them. */
+const listed = (all: Correction[]) =>
+  all.map((c) =>
+    c.key
+      ? `- ${c.label}: you wrote ${brief(c.was)}; they kept ${brief(c.now)}`
+      : c.said
+        ? `- They said: ${JSON.stringify(c.said.slice(0, 1500))}`
+        : '- They removed the record you had made.',
+  );
+
 export function createLearning({
   signal,
   agent,
   ask,
   correctedIn,
-}: Kit & Holders & Requests & Corrections) {
+  firstWords,
+  makeFirst,
+}: Kit & Holders & Requests & Corrections & FirstSkills) {
   /** The text of a skill for this work, and that it was opened. In a trial of a change, as it would be. */
   async function opening(tx: Scoped, now: Current, id: string): Promise<string> {
     const found = await skill(tx, id);
@@ -107,7 +125,8 @@ export function createLearning({
       const { rows } = await tx.query<{ case: string; agent: string; open: boolean }>(
         `select r.case_id as "case", r.agent_id as agent,
            exists (select 1 from skill_uses u where u.run_id = r.id and not exists
-             (select 1 from skill_changes h where h.skill_id = u.skill_id and h.state = 'proposed')) as open
+             (select 1 from skill_changes h where h.skill_id = u.skill_id and h.state = 'proposed'))
+             or ${MAY_BE_FIRST} as open
          from runs r join agents a on a.id = r.agent_id and a.deleted_at is null
          join cases k on k.id = r.case_id and k.kind <> 'trial'
          where r.id = $1`,
@@ -175,9 +194,9 @@ export function createLearning({
   }
   /** What an agent is told when it is called to learn. Nothing else of the matter is. */
   async function learningWords(tx: Scoped, now: Current, language: string): Promise<string> {
+    if (await followedNone(tx, now.run.learns!)) return firstWords(tx, now, { language, listed });
     const { name, role } = now.agent.definition;
     const known = await toLearn(tx, now.run.learns!);
-    const brief = (v: unknown) => JSON.stringify(v ?? null).slice(0, 1500);
     return [
       `You are ${name}${role ? `, ${role}` : ''}.`,
       [
@@ -196,13 +215,7 @@ export function createLearning({
           `# The skill \`${s.name}\``,
           s.text,
           `# What people corrected in works that followed \`${s.name}\``,
-          ...s.corrected.map((c) =>
-            c.key
-              ? `- ${c.label}: you wrote ${brief(c.was)}; they kept ${brief(c.now)}`
-              : c.said
-                ? `- They said: ${JSON.stringify(c.said.slice(0, 1500))}`
-                : '- They removed the record you had made.',
-          ),
+          ...listed(s.corrected),
           ...(s.declined.length
             ? [
                 '# Changes people already declined: do not propose them again',
@@ -267,7 +280,8 @@ export function createLearning({
     raw: Record<string, unknown> = {},
   ): Promise<void> {
     const change = await skillChange(tx, id);
-    if (accept) {
+    if (accept && !change.skill) await makeFirst(tx, change, by, raw);
+    else if (accept && change.skill) {
       await tx.query('select 1 from skills where id = $1 for update', [change.skill]);
       const now = await skill(tx, change.skill);
       const { text, version } = read(

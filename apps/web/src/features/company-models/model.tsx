@@ -7,6 +7,7 @@ import {
   isIcon,
   Loading,
   longDay,
+  Markdown,
   number,
   PageHead,
   Problem,
@@ -202,6 +203,7 @@ function Read({ of }: { of: string }) {
                   <>
                     <i>{a.role}</i>
                     <Limits level={a.level} send={a.send} />
+                    <Knows of={a.skills} />
                   </>,
                 ),
               )}
@@ -335,6 +337,23 @@ function Line({
     </li>
   );
 }
+
+/** What it would follow, read whole before it is there. */
+const Knows = ({ of }: { of: LookJ['agents'][number]['skills'] }) =>
+  of.map((s) => (
+    <details key={s.name} className="knows">
+      <summary>
+        {t('knows_how', { name: s.name })}
+        {s.kept && ` ${t('knows_kept')}`}
+      </summary>
+      {!s.kept && (
+        <>
+          <p className="tx">{s.about}</p>
+          <Markdown text={s.text} />
+        </>
+      )}
+    </details>
+  ));
 
 /** What the server keeps it to: its access to the records, and its right to write to people. */
 const Limits = ({ level, send }: Pick<LookJ['agents'][number], 'level' | 'send'>) => (

@@ -8,6 +8,7 @@ type Known = Pick<Work, 'skill' | 'skillChange' | 'afterChange' | 'changeTried'>
 export interface ReadChange extends SkillChange {
   /** Of the skill as it is today. */
   name: string;
+  about: string;
   now: number;
   everyone: boolean;
   text: string;
@@ -46,10 +47,14 @@ export async function readChange(
   id: string,
 ): Promise<ReadChange> {
   const change = await work.skillChange(tx, id);
-  const skill = await work.skill(tx, change.skill);
+  // A first one is not written yet: it is all in the proposal.
+  const proposed = change.edits[0]?.with ?? '';
+  const skill = change.skill
+    ? await work.skill(tx, change.skill)
+    : { ...change.first!, version: 0, everyone: false, text: proposed };
   let after: string | null = null;
   try {
-    after = work.afterChange(skill, change);
+    after = change.first ? proposed : work.afterChange(skill, change);
   } catch {
     // Told as such on the screen: they decide on the text of today.
   }
@@ -82,6 +87,7 @@ export async function readChange(
   return {
     ...change,
     name: skill.name,
+    about: skill.about,
     now: skill.version,
     everyone: skill.everyone,
     text: skill.text,

@@ -9,7 +9,7 @@ export interface Going {
   key: string;
   title: string;
   say: string;
-  to: { do: string; app?: string; model?: string; agent?: string };
+  to: { do: string; app?: string; model?: string; agent?: string; skill?: string };
 }
 interface Start {
   model: string;

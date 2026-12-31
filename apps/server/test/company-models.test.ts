@@ -128,6 +128,16 @@ describe.skipIf(!url)('starting from the shape of a company', () => {
         const apps = (await c.get('/apps')).installed;
         expect(names(apps)).toEqual(names(look.apps));
         expect(attributions.every((a: any) => a.enabled && !a.broken)).toBe(true);
+        // Each agent has its method, the one that was shown, and one work is read by a person.
+        const known = await c.get('/skills');
+        const by = new Map(known.map((s: any) => [s.id, s.name]));
+        for (const a of look.agents) {
+          const { skills } = agents.find((x: any) => x.definition.name === a.name).definition;
+          expect(skills.map((s: string) => by.get(s))).toEqual(a.skills.map((s: any) => s.name));
+          expect(skills.length).toBeGreaterThan(0);
+          expect(a.skills.every((s: any) => s.about && s.text.split('\n').length > 2)).toBe(true);
+        }
+        expect(known.every((s: any) => !s.everyone)).toBe(true);
         expect((await c.get('/views')).some((v: any) => v.lost)).toBe(false);
         const { goals } = await c.get('/goals');
         expect(goals.map((g: any) => g.definition.text).sort()).toEqual(
@@ -199,6 +209,11 @@ describe.skipIf(!url)('starting from the shape of a company', () => {
       email: 'lea@example.org',
     });
     expect((await c.values(asked)).step).toBe('Received');
+    // A person reads it first: what they say of it is what the agent learns from.
+    const read = await until(async () => (await c.get('/requests'))[0]);
+    expect(read.kind).toBe('result');
+    expect((await c.values(asked)).step).toBe('Received');
+    await ada.post(`${c.at}/requests/${read.id}`, { do: 'accept' });
     await until(async () => (await c.values(asked)).step === 'Draft quote');
     await machine.stop();
   });
@@ -304,6 +319,26 @@ describe.skipIf(!url)('starting from the shape of a company', () => {
       l[`${k}s`].map((x: any) => `${k}:${x.key}`),
     );
 
+  test('what agents know: one’s own is kept, and what nobody would follow does not come', async () => {
+    const c = await company('Knows');
+    const mine = { name: 'write a REMINDER', text: 'My way.' };
+    const own = await ada.post(`${c.at}/skills`, { ...mine, to: 'everyone' });
+    await ada.delete(`${c.at}/skills/${own.body.id}/on/everyone`);
+    const more = { without: ['agent:mila'] };
+    const look = await c.look('craft', {}, more);
+    const tom = look.agents.find((a: any) => a.key === 'tom');
+    expect(tom.skills.map((s: any) => s.kept)).toEqual([false, true]);
+    await c.install('craft', {}, more);
+    const known = await c.get('/skills');
+    expect(names(known)).toEqual(['Prepare a quote', 'write a REMINDER']);
+    const { definition } = (await c.get('/work')).agents[0];
+    expect(definition.skills).toContain(own.body.id);
+    expect((await c.get(`/skills/${own.body.id}`)).text).toBe('My way.');
+    // The first thing to do leads to what this agent follows.
+    const { to } = (await c.get('/start')).first.find((f: any) => f.key === 'skill');
+    expect(definition.skills).toContain(to.skill);
+  });
+
   test('the limits that are shown are those that are kept', async () => {
     const c = await company('Limits');
     const { agents } = await c.look('meals');
@@ -377,9 +412,9 @@ describe.skipIf(!url)('starting from the shape of a company', () => {
     const at = async () =>
       (await c.get('/start')).first.filter((f: any) => f.done).map((f: any) => f.key);
     expect([await at(), (await c.get('/start')).sample]).toEqual([[], 0]);
-    await ada.post(`${c.at}/start/seen`, { key: 'agent' });
-    await ada.post(`${c.at}/start/seen`, { key: 'agent' });
-    expect(await at()).toEqual(['agent']);
+    await ada.post(`${c.at}/start/seen`, { key: 'skill' });
+    await ada.post(`${c.at}/start/seen`, { key: 'skill' });
+    expect(await at()).toEqual(['skill']);
     await ada.delete(`${c.at}/start`);
     expect((await c.get('/start')).first).toEqual([]);
   });

@@ -192,10 +192,10 @@ export const fr = {
   doubt_loop: '« {name} » peut se réveiller lui-même.',
   doubt_loop_tip: 'Après trois passages sans rien de nouveau, une personne est prévenue.',
   first_steps: 'Les premiers pas',
-  step_design: 'Concevoir une première boucle',
+  step_design: 'Confier un premier travail à des agents',
   step_design_tip:
-    'Le départ installe deux agents : l’un lit ce qui arrive et le range, l’autre prépare la réponse. Vous changez tout ensuite.',
-  install_starter: 'Installer le départ',
+    'L’exemple installe deux agents : l’un lit ce qui arrive et le range, l’autre prépare la réponse. Vous changez tout ensuite.',
+  install_starter: 'Installer cet exemple',
   start_alone: 'Commencer avec un agent à moi',
   step_machine: 'Relier votre machine',
   step_machine_tip:
@@ -1743,6 +1743,14 @@ export const fr = {
   error_skill_change_unknown: 'Cette proposition n’existe plus.',
   error_already_tried: 'L’essai a déjà été fait.',
   ask_skill: 'Changer la compétence « {name} » ?',
+  ask_first_skill: 'Écrire une première compétence, « {name} » ?',
+  skill_first_for: 'Elle sera donnée à {who}, qui la suivra dès son prochain travail.',
+  skill_first_give: 'Lui donner cette compétence',
+  skill_first_leave: 'Ne pas l’écrire',
+  skill_first_manager: 'Seule une personne qui administre l’entreprise peut l’accepter.',
+  skill_was_made: 'La compétence a été écrite et donnée.',
+  skill_was_left: 'Rien n’a été écrit.',
+  did_make_skill: 'C’est écrit. {who} suivra cette compétence.',
   skill_would_say: 'Ce qui changerait',
   what_was_corrected: 'Ce qui a été corrigé',
   correction_said: 'Remarque',
@@ -1785,7 +1793,7 @@ export const fr = {
   verdict_read: 'à lire',
   instead_of_kept: 'au lieu de',
   learns_run: 'Apprend de vos corrections',
-  learns_run_tip: 'Il relit ce qui a été corrigé et propose, ou non, de changer sa compétence.',
+  learns_run_tip: 'Il relit ce qui a été corrigé et propose, ou non, une règle pour la suite.',
   set_skill_back: 'a remis la compétence « {name} » comme avant',
   // administration
   members: 'Membres',
@@ -3192,6 +3200,44 @@ export const fr = {
   limit_send_never: 'N’écrit à personne au-dehors',
   limit_send_alone: 'Écrit au-dehors sans demander',
   limit_never_deletes: 'Ne supprime aucune fiche',
+  knows_how: 'Sa méthode : {name}',
+  knows_kept: '(la vôtre, déjà là)',
+  how_suscito: 'Comment ça marche',
+  how_promise: 'Vous corrigez une fois. Votre entreprise s’en souvient.',
+  how_lead:
+    'Suscito réunit vos clients, vos documents et votre travail. Des agents d’IA préparent, vous décidez. Voici comment ils apprennent votre façon de faire.',
+  how_prepares: 'Un agent prépare',
+  how_prepares_tip:
+    'Une demande arrive, une date approche : l’agent s’en occupe et remplit la fiche, le devis ou la réponse. Il suit une méthode écrite, que vous pouvez lire. On l’appelle une compétence.',
+  how_corrects: 'Vous corrigez',
+  how_corrects_tip:
+    'Un prix, une ligne oubliée, une formule qui n’est pas la vôtre : changez-la là où elle est, comme vous l’auriez fait de toute façon.',
+  how_proposes: 'L’agent en tire une règle',
+  how_proposes_tip:
+    'Quelques minutes après, il relit ce que vous avez changé. Si cela peut revenir, il vous propose d’ajouter une ligne à sa méthode, ou d’en écrire une première.',
+  how_accepts: 'Vous acceptez, ou non',
+  how_accepts_tip:
+    'Vous voyez la phrase exacte, et vous pouvez l’essayer sur d’anciens travaux. Tous les agents qui ont cette compétence suivent alors la nouvelle version. Revenir en arrière reste possible.',
+  how_stops: 'Il cesse de demander',
+  how_stops_tip:
+    'Après dix travaux que vous avez regardés, dont un au plus corrigé, on vous propose de ne plus relire ce travail-là. S’il se trompe de nouveau, il vous redemande de lui-même.',
+  how_yours: 'Ce qui reste à vous',
+  how_yours_tip:
+    'Un envoi au dehors vous est demandé, sauf si vous en décidez autrement pour un agent. Aucun agent ne supprime une fiche. Vous pouvez aussi fixer combien de travaux ils font par mois.',
+  how_needs: 'Ce qu’il faut pour commencer',
+  how_needs_tip:
+    'Un agent réfléchit avec votre abonnement à une IA, sur un ordinateur que vous reliez. Tant qu’aucun n’est relié, son travail attend, et rien n’est perdu.',
+  how_words: 'Quatre mots à connaître',
+  how_app: 'Application',
+  how_app_is: 'Un coin de votre activité avec ses pages : les devis, les projets, les heures.',
+  how_agent: 'Agent',
+  how_agent_is:
+    'Une IA qui a un rôle, des droits et des travaux à elle. Vous lui parlez comme à un collègue.',
+  how_skill: 'Compétence',
+  how_skill_is: 'Une méthode écrite, que l’agent suit. C’est elle qui change quand vous corrigez.',
+  how_goal: 'Objectif',
+  how_goal_is:
+    'Ce que vous voulez atteindre, avec un nombre et une date. Il se compte avec vos fiches.',
   company_empty: 'Votre entreprise est vide',
   company_empty_tip:
     'Partez d’un modèle : quelques questions, vous relisez, et vous avez de quoi travailler aujourd’hui.',
