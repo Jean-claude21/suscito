@@ -335,8 +335,13 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
     // It was put to someone: they answer, or who manages the company.
     if (asked.person !== c.get('account').id && c.get('role') !== 'admin')
       throw new KeteError('not_yours', 403);
+    // One more skill for an agent: like all it knows, given by who manages.
+    const first = asked.kind === 'skill' && !!asked.body.first;
     const goesAlone = asked.kind === 'trust' && what === 'accept';
-    if ((asked.kind === 'access' || goesAlone) && !allowed(c, 'manage'))
+    if (
+      (asked.kind === 'access' || goesAlone || (first && what === 'accept')) &&
+      !allowed(c, 'manage')
+    )
       throw new KeteError('not_allowed', 403);
     // What every agent will follow is for who manages the company.
     if (
@@ -346,7 +351,7 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
       c.get('role') !== 'admin'
     )
       throw new KeteError('not_allowed', 403);
-    const skill = asked.kind === 'skill' ? String(asked.body.skill) : null;
+    const skill = asked.kind === 'skill' && !first ? String(asked.body.skill) : null;
     if (skill && what === 'accept') await here(c, (tx) => mayShapeSkill(c, tx, work, skill));
     // A file given in the answer is one of the matter from then on: the agent may read it.
     const shown = asked.body.piece as Piece | undefined;
@@ -364,10 +369,13 @@ export function workRoutes(co: App, { db, engine, companies, hub }: Services) {
         ...(piece !== undefined ? { piece } : {}),
       });
       if (asked.case) await files.attach(tx, given, [{ kind: 'case', id: asked.case }]);
-      if (skill && what === 'accept') {
-        const name = (await nameOf(tx, 'skill', skill))?.name;
-        await note(tx, me(c), { what: 'skill', did: 'changed', on: skill, ...(name && { name }) });
+      if (asked.kind === 'skill' && what === 'accept') {
+        const on = skill ?? (await work.skillChange(tx, String(asked.body.change))).skill!;
+        const name = (await nameOf(tx, 'skill', on))?.name;
+        const did = first ? 'made' : 'changed';
+        await note(tx, me(c), { what: 'skill', did, on, ...(name && { name }) });
         afterCommit(tx, () => {
+          if (first) changed(c);
           for (const moved of ['skills', 'history']) hub.tell(`company:${c.get('company')}`, moved);
         });
       }

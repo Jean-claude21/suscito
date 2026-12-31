@@ -32,6 +32,7 @@ export type TriedJ = Omit<Json<ChangeTried>, 'title'> & { title: string | null }
 /** What an agent proposes to change, and what it rests on. */
 export interface ChangeJ extends Json<SkillChange> {
   name: string;
+  about: string;
   now: number;
   everyone: boolean;
   text: string;

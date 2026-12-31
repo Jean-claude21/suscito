@@ -193,10 +193,10 @@ export const en: Record<keyof typeof fr, string> = {
   doubt_loop: '“{name}” can wake itself.',
   doubt_loop_tip: 'After three passes with nothing new, a person is told.',
   first_steps: 'First steps',
-  step_design: 'Design a first loop',
+  step_design: 'Give agents a first work',
   step_design_tip:
-    'The starter installs two agents: one reads what arrives and files it, the other prepares the reply. You can change all of it later.',
-  install_starter: 'Install the starter',
+    'The example installs two agents: one reads what arrives and files it, the other prepares the reply. You can change all of it later.',
+  install_starter: 'Install this example',
   start_alone: 'Start with an agent of my own',
   step_machine: 'Connect your machine',
   step_machine_tip: 'Your agents think with your subscription, on your machine or in a sandbox.',
@@ -1718,6 +1718,14 @@ export const en: Record<keyof typeof fr, string> = {
   error_skill_change_unknown: 'This proposal no longer exists.',
   error_already_tried: 'It was already tried.',
   ask_skill: 'Change the skill “{name}”?',
+  ask_first_skill: 'Write a first skill, “{name}”?',
+  skill_first_for: 'It will be given to {who}, who will follow it from the next work on.',
+  skill_first_give: 'Give it this skill',
+  skill_first_leave: 'Do not write it',
+  skill_first_manager: 'Only someone who manages the company can accept it.',
+  skill_was_made: 'The skill was written and given.',
+  skill_was_left: 'Nothing was written.',
+  did_make_skill: 'It is written. {who} will follow this skill.',
   skill_would_say: 'What would change',
   what_was_corrected: 'What was corrected',
   correction_said: 'Remark',
@@ -1761,7 +1769,8 @@ export const en: Record<keyof typeof fr, string> = {
   verdict_read: 'to be read',
   instead_of_kept: 'instead of',
   learns_run: 'Learns from your corrections',
-  learns_run_tip: 'It reads again what was corrected and proposes, or not, to change its skill.',
+  learns_run_tip:
+    'It reads again what was corrected and proposes, or not, a rule for what comes next.',
   set_skill_back: 'put the skill “{name}” back as it was',
   // administration
   members: 'Members',
@@ -3139,6 +3148,43 @@ export const en: Record<keyof typeof fr, string> = {
   limit_send_never: 'Writes to nobody outside',
   limit_send_alone: 'Writes outside without asking',
   limit_never_deletes: 'Deletes no record',
+  knows_how: 'Its method: {name}',
+  knows_kept: '(yours, already here)',
+  how_suscito: 'How it works',
+  how_promise: 'You correct once. Your company remembers.',
+  how_lead:
+    'Suscito brings together your clients, your documents and your work. AI agents prepare, you decide. Here is how they learn your way of working.',
+  how_prepares: 'An agent prepares',
+  how_prepares_tip:
+    'A request arrives, a date comes near: the agent takes care of it and fills in the record, the quote or the reply. It follows a written method that you can read. We call it a skill.',
+  how_corrects: 'You correct',
+  how_corrects_tip:
+    'A price, a forgotten line, wording that is not yours: change it where it is, as you would have done anyway.',
+  how_proposes: 'The agent draws a rule from it',
+  how_proposes_tip:
+    'A few minutes later, it reads again what you changed. If it can come back, it proposes to add a line to its method, or to write a first one.',
+  how_accepts: 'You accept, or not',
+  how_accepts_tip:
+    'You see the exact sentence, and you can try it on past works. Every agent that has this skill then follows the new version. You can always go back.',
+  how_stops: 'It stops asking',
+  how_stops_tip:
+    'After ten works you looked at, with one corrected at most, you are offered to stop reading that kind of work. If it goes wrong again, it asks you again by itself.',
+  how_yours: 'What stays yours',
+  how_yours_tip:
+    'You are asked before anything is sent outside, unless you decide otherwise for an agent. No agent deletes a record. You can also set how many works they do in a month.',
+  how_needs: 'What it takes to begin',
+  how_needs_tip:
+    'An agent thinks with your subscription to an AI, on a computer that you connect. While none is connected, its work waits, and nothing is lost.',
+  how_words: 'Four words to know',
+  how_app: 'Application',
+  how_app_is: 'A part of your activity with its pages: quotes, projects, hours.',
+  how_agent: 'Agent',
+  how_agent_is:
+    'An AI that has a role, rights and work of its own. You talk to it like a colleague.',
+  how_skill: 'Skill',
+  how_skill_is: 'A written method that the agent follows. It is what changes when you correct.',
+  how_goal: 'Goal',
+  how_goal_is: 'What you want to reach, with a number and a date. It is counted from your records.',
   company_empty: 'Your company is empty',
   company_empty_tip:
     'Start from a model: a few questions, you read it, and you have what it takes to work today.',

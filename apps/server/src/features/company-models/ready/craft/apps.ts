@@ -76,6 +76,7 @@ export function parts(locale: Locale) {
             'Ce qui est chiffré, et ce qui reste à chiffrer',
             'What is priced, and what is left to price',
           ),
+          review: true,
           team: SALES,
         }),
       ]),

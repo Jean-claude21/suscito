@@ -10,6 +10,7 @@ import {
 } from '@kete/base';
 import { type Actor, KeteError, type Scoped } from '@kete/core';
 import { looked } from './briefings.ts';
+import { followedNone } from './first-skill.ts';
 import type { Piece } from '@kete/pieces';
 import type { z } from 'zod';
 import { most, rightOf, wakeKey } from './domain.ts';
@@ -141,6 +142,8 @@ export function createPasses({
       /** What it may see and write here, and whom it works for. */
       ...far,
       closed,
+      /** Called to learn from a work that followed no skill. */
+      first: !!run.learns && (await followedNone(tx, run.learns)),
       /** What it no longer asks for, and whether it is shown all the same this time. */
       free,
       shown,

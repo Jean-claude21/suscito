@@ -51,6 +51,15 @@ async function work(prompt) {
     const changes = [{ replace: '', with: said }];
     return tool('propose_skill_change', { skill, changes, because: `${said}.` });
   }
+  // The same when it followed no skill: it writes the first one.
+  if (names.includes('propose_skill')) {
+    const kept = [...prompt.matchAll(/^- (.+): you wrote .*; they kept (.+)$/gm)].at(-1);
+    const work = /^# The work you did: (.+)$/m.exec(prompt)?.[1];
+    if (!kept || !work) return tool('nothing_to_learn');
+    const text = `1. ${kept[1]} ${kept[2]}`;
+    const about = `For this work: ${work}`;
+    return tool('propose_skill', { name: `How to ${work}`, about, text, because: `${text}.` });
+  }
   const read = JSON.parse(await tool('read_case'));
   // It comes back as it had said it would.
   const back = /^You had chosen to come back now, for this: (.+)$/m.exec(prompt)?.[1];

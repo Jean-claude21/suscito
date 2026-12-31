@@ -172,4 +172,59 @@ describe.skipIf(!url)('a skill that learns', () => {
     expect(await one()).toMatchObject({ version: 3, waits: null });
     expect((await changed()).state).toBe('refused');
   });
+
+  test('an agent that knew nothing writes its first skill, that only who manages gives', async () => {
+    const lee = (await ada.post(`${home.path}/agents`, { definition: { name: 'Lee' } })).body.id;
+    const fields = [
+      { kind: 'text', key: 'title', label: 'Name' },
+      { kind: 'number', key: 'days', label: 'Days' },
+    ];
+    const { body } = await change([{ kind: 'model.create', name: 'Parcel', fields }]);
+    const parcel = body.effects[0].id;
+    await ada.post(`${home.path}/attributions`, {
+      definition: {
+        name: 'Weigh',
+        purpose:
+          'DO save_record {"record":"RECORD","values":{"days":2}}\nDO publish_result {"said":"done"}',
+        holder: { kind: 'agent', id: lee },
+        wake: { start: { on: 'record', model: parcel, change: 'created' } },
+        result: { fact: 'weighed', fields: [{ kind: 'text', key: 'said', label: 'Said' }] },
+      },
+    });
+    const made = await change([{ kind: 'record.create', model: parcel, values: { title: 'Box' } }]);
+    const { id } = made.body.effects[0];
+    await until(async () => (await record(id)).values.days === 2);
+    await change([{ kind: 'record.update', record: id, values: { days: 6 } }]);
+    await later();
+    asked = await until(async () =>
+      ((await ada.get(`${home.path}/requests`)).body as any[]).find((r) => r.body.first),
+    );
+    expect(await changed()).toMatchObject({
+      name: 'How to Weigh',
+      about: 'For this work: Weigh',
+      text: '1. Days 6',
+      skill: null,
+      state: 'proposed',
+      corrections: [{ key: 'days', was: 2, now: 6 }],
+    });
+    const say = (who: Person, given: object) =>
+      who.post(`${home.path}/requests/${asked.id}`, given);
+    expect(code(await ada.post(`${home.path}/skill-changes/${asked.body.change}/try`, {}))).toEqual(
+      [409, 'nothing_to_try'],
+    );
+    // Whoever owns the agent is asked, but giving a skill is for who manages.
+    await inSystem(world.db, (tx) =>
+      tx.query('update requests set person = $2 where id = $1', [asked.id, bob.id]),
+    );
+    expect(code(await say(bob, { do: 'accept' }))).toEqual([403, 'not_allowed']);
+    const values = { name: 'Weigh a parcel', text: '1. Count 6 days.' };
+    expect((await say(ada, { do: 'accept', values })).status).toBeLessThan(300);
+    const { agents } = (await ada.get(`${home.path}/work`)).body;
+    const [given] = agents.find((a: any) => a.id === lee).definition.skills;
+    const is = (await ada.get(`${home.path}/skills/${given}`)).body;
+    expect(is).toMatchObject({ ...values, about: 'For this work: Weigh', everyone: false });
+    expect(await changed()).toMatchObject({ state: 'kept', skill: given });
+    const lines = (await ada.get(`${home.path}/history?what=skill`)).body;
+    expect(JSON.stringify(lines)).toContain('Weigh a parcel');
+  });
 });

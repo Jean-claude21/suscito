@@ -181,3 +181,66 @@ test('declined with a reason; the case says that the agent learned', async () =>
   await page.getByText('Apprend de vos corrections').waitFor();
   await shot(page, 'case');
 });
+
+test('an agent that knew nothing writes a first skill; one makes it one’s own, and gives it', async () => {
+  const lou = (await ada.post(`${c.api}/agents`, { definition: { name: 'Lou' } })).body.id;
+  const fields = [
+    { kind: 'text', key: 'title', label: 'Nom' },
+    { kind: 'number', key: 'jours', label: 'Jours', unit: 'jours' },
+  ];
+  const made = await change([{ kind: 'model.create', name: 'Colis', fields }]);
+  const parcel = made.body.effects[0].id;
+  await ada.post(`${c.api}/attributions`, {
+    definition: {
+      name: 'Prévoir le colis',
+      purpose:
+        'DO save_record {"record":"RECORD","values":{"jours":2}}\nDO publish_result {"said":"fait"}',
+      holder: { kind: 'agent', id: lou },
+      wake: { start: { on: 'record', model: parcel, change: 'created' } },
+      result: { fact: 'prevu', fields: [{ kind: 'text', key: 'said', label: 'Dit' }] },
+    },
+  });
+  const one = await change([{ kind: 'record.create', model: parcel, values: { title: 'Lampe' } }]);
+  const { id } = one.body.effects[0];
+  const jours = async () => (await ada.get(`${c.api}/records/${id}`)).body.values.jours;
+  await until(async () => (await jours()) === 2);
+  await change([{ kind: 'record.update', record: id, values: { jours: 6 } }]);
+  await later();
+  const first = await until(async () =>
+    ((await ada.get(`${c.api}/requests`)).body as any[]).find((r) => r.body.first),
+  );
+  const at = `${c.at}/requests/${first.id}`;
+  await page.goto(`${s.world.url}${at}`);
+  await card()
+    .getByText('Elle sera donnée à Lou, qui la suivra dès son prochain travail.')
+    .waitFor();
+  await card().getByText('Quand s’en servir').waitFor();
+  expect(
+    await card()
+      .getByRole('button', { name: /Essayer/ })
+      .count(),
+  ).toBe(0);
+  await shot(page, 'first');
+  for (const theme of ['light', 'dark']) {
+    const phone = await s.open(at, { as: ada, size: PHONE, lang: 'en', theme });
+    await card(phone).getByRole('button', { name: 'Give it this skill' }).waitFor();
+    await shot(phone, `first-phone-${theme}`);
+    expect(await wide(phone)).toBeLessThanOrEqual(0);
+    await phone.close();
+  }
+  await card().getByRole('button', { name: 'Corriger le texte' }).focus();
+  await page.keyboard.press('Enter');
+  // A name that is taken is said, and nothing written is lost.
+  const name = card().getByRole('textbox', { name: 'Nom de la compétence' });
+  await name.fill('Préparer une commande');
+  await card().getByRole('button', { name: 'Lui donner cette compétence' }).click();
+  await card().getByRole('alert').waitFor();
+  await shot(page, 'first-taken');
+  expect(s.complaints.splice(0).join()).toContain('409');
+  await name.fill('Prévoir un colis');
+  await card().getByRole('button', { name: 'Lui donner cette compétence' }).click();
+  await page.getByText('La compétence a été écrite et donnée.').waitFor();
+  await shot(page, 'first-given');
+  await page.goto(`${s.world.url}${c.at}/agents/${lou}?show=sheet`);
+  await page.getByRole('button', { name: /^Prévoir un colis/ }).waitFor();
+});

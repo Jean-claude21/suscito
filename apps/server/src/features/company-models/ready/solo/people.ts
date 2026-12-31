@@ -1,12 +1,15 @@
 import { INSTALLER } from '../../../apps/index.ts';
-import { AGENT, inWords, type Locale, TEAM } from '../kit.ts';
+import { AGENT, inWords, type Locale, SKILL, TEAM } from '../kit.ts';
+import { quoteSkill, reminderSkill } from '../skills.ts';
 
 export const [IRIS, SOL, PARTNERS] = [AGENT(1), AGENT(2), TEAM(1)];
+export const [QUOTE, REMINDER] = [SKILL(1), SKILL(2)];
 
 export function people(locale: Locale) {
   const t = inWords(locale);
 
   return {
+    skills: [quoteSkill(QUOTE, locale), reminderSkill(REMINDER, locale)],
     agents: [
       {
         key: 'iris',
@@ -18,6 +21,7 @@ export function people(locale: Locale) {
             'Tu prépares, la personne décide. Aucun prix, aucune date et aucune promesse qui ne soit écrite dans les fiches ou dans la demande. Ce qui manque, tu le dis.',
             'You prepare, the person decides. No price, no date and no promise that is not written in the records or in the request. What is missing, you say.',
           ),
+          skills: [QUOTE, REMINDER],
         },
       },
       {
@@ -30,6 +34,7 @@ export function people(locale: Locale) {
             'Tu relis les factures et tu prépares les relances. Tu ne changes aucun montant et aucune date.',
             'You read the invoices and prepare the reminders. You change no amount and no date.',
           ),
+          skills: [REMINDER],
         },
         when: { pay: ['two', 'three'] },
       },

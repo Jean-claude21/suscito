@@ -2,6 +2,7 @@ import { ready } from '../../../apps/index.ts';
 import type { CompanyModelInput } from '../../shape.ts';
 import { inWords, is, type Locale, own } from '../kit.ts';
 import { CLIENTS, parts, QUOTES } from './apps.ts';
+import { QUOTE } from './people.ts';
 
 /** Someone alone: their clients, their quotes, their invoices, and an agent that prepares. */
 export function solo(locale: Locale): CompanyModelInput {
@@ -298,13 +299,13 @@ export function solo(locale: Locale): CompanyModelInput {
         when: { come: ['form'] },
       },
       {
-        key: 'agent',
-        title: t('Relire ce que {iris} peut faire', 'Read what {iris} may do'),
+        key: 'skill',
+        title: t('Dire à {iris} comment vous faites', 'Tell {iris} how you work'),
         say: t(
-          'Ce qui se fait seul, et ce qui vous est demandé',
-          'What is done alone, and what you are asked',
+          'Sa méthode pour un devis : changez ce qui n’est pas votre façon.',
+          'The method for a quote: change what is not your way.',
         ),
-        to: { do: 'agent', agent: 'iris' },
+        to: { do: 'skill', agent: 'iris', skill: QUOTE },
       },
       {
         key: 'goals',

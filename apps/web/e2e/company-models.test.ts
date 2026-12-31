@@ -45,6 +45,13 @@ test('1. an empty company says where to begin, and shows three shapes', async ()
   await page.getByRole('heading', { name: 'Votre entreprise est vide' }).waitFor();
   expect(await page.getByRole('heading', { name: 'Les premiers pas' }).count()).toBe(0);
   await shot(page, '01-empty');
+  await page.getByRole('link', { name: 'Comment ça marche' }).click();
+  await page.getByRole('heading', { level: 1, name: 'Comment ça marche' }).waitFor();
+  expect(await page.locator('.how1 ol > li').count()).toBe(5);
+  // Each word beside what it means, in a few lines.
+  expect((await page.locator('.how1 dl').boundingBox())!.height).toBeLessThan(320);
+  await whole(page, '01-how');
+  await page.goBack();
   await page.getByRole('link', { name: 'Partir d’un modèle' }).click();
   await page.getByRole('heading', { name: 'Quelle forme a votre entreprise ?' }).waitFor();
   expect(await page.locator('.mdl .ln1').count()).toBe(3);
@@ -62,6 +69,9 @@ test('2. each answer changes what is shown; nothing exists yet', async () => {
   expect(await shown.getByRole('textbox', { name: 'Nom de Temps passé' }).count()).toBe(0);
   await page.getByRole('button', { name: 'On me recommande' }).click();
   await shown.getByText('On vous recommande : vous notez la demande').waitFor();
+  // What an agent would follow is read whole before anything is there.
+  await shown.getByText('Sa méthode : Préparer un devis').click();
+  await shown.getByText('Prendre chaque prix au Catalogue').waitFor();
   await whole(page, '03-solo');
   await shot(page, '03-solo-screen');
   // One is taken out, another is called otherwise: the way follows.
@@ -94,13 +104,17 @@ test('3. all comes at once; the first days say what to do, on real pages', async
     [/Écrire votre premier client/, /^Clients$/],
     [/Mettre votre nom/, /Documents$/],
     [/Relier l’ordinateur/, /./],
-    [/Relire ce que Ambre peut faire/, /^Ambre/],
+    [/Dire à Ambre comment vous faites/, /^Ambre/],
     [/Regarder vos objectifs/, /^Objectifs/],
   ] as const;
   for (const [i, [name, title]] of leads.entries()) {
     await first.getByRole('link', { name }).click();
     await page.waitForURL((u) => !u.pathname.endsWith('/today'));
     await page.getByRole('heading', { level: 1, name: title }).first().waitFor();
+    if (i === 3) {
+      const box = page.getByRole('dialog', { name: 'Préparer un devis' });
+      await box.locator('.cm-line', { hasText: 'Prendre chaque prix au Catalogue' }).waitFor();
+    }
     await shot(page, `06-first-${i + 1}`);
     await page.goto(`${s.world.url}${at}/today`);
     await first.waitFor();
@@ -188,6 +202,11 @@ test('7. on a tablet, on a phone, in English, in the dark, and with the keyboard
   await phone.getByRole('heading', { name: 'To begin' }).waitFor();
   await nothingOver(phone);
   await whole(phone, '13-phone-today');
+  await phone.getByRole('link', { name: 'How it works' }).focus();
+  await phone.keyboard.press('Enter');
+  await phone.getByText('You correct once. Your company remembers.').waitFor();
+  await nothingOver(phone);
+  await whole(phone, '14-phone-how');
   const bob = await s.world.person('Bob', 'en');
   await s.world.join(`/v1/c/${body.id}`, eve, bob, 'member');
   const his = await s.open(to, { as: bob, lang: 'en' });

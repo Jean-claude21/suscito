@@ -62,7 +62,7 @@ export async function installModel(
   );
 }
 
-/** Its agents and its teams, that all its applications share. */
+/** Its agents with what they know, and its teams, that all its applications share. */
 async function bringThem(
   tx: Scoped,
   { work }: Engine,
@@ -75,6 +75,7 @@ async function bringThem(
   const [agents, teams] = [fresh(p.agents), fresh(p.teams)];
   const there = new Set([...have.keys(), ...agents.map((a) => a.of.id)]);
   const absent = new Set(model.agents.map((a) => a.id).filter((id) => !there.has(id)));
+  for (const { of, had } of p.skills) if (had) have.set(of.id, had.id);
   const taken = {
     agents: (await work.agents(tx)).map((a) => a.definition.name),
     teams: (await work.teams(tx)).map((t) => t.definition.name),
@@ -88,7 +89,7 @@ async function bringThem(
     tx,
     work,
     {
-      skills: [],
+      skills: p.skills.filter((s) => !s.had).map(({ of }) => ({ ...of, origin: null })),
       agents: agents.map(({ of, name }) => ({
         id: of.id,
         definition: { ...of.definition, name: named(name, taken.agents) },
@@ -189,9 +190,12 @@ async function bringSample(
 function goings(p: Plan, at: At, have: Map<string, string>): Going[] {
   const names = new Map(p.agents.map((a) => [a.of.key, a.had?.definition.name ?? a.name]));
   const to = (x: To): Going['to'] | null => {
-    if (x.do === 'agent') {
-      const id = have.get(p.agents.find((a) => a.of.key === x.agent)?.of.id ?? '');
-      return id ? { do: x.do, agent: id } : null;
+    if ('agent' in x) {
+      const agent = have.get(p.agents.find((a) => a.of.key === x.agent)?.of.id ?? '');
+      if (!agent || x.do === 'agent') return agent ? { do: x.do, agent } : null;
+      // One that was here before keeps what it knows.
+      const skill = have.get(p.skills.find((s) => s.of.id === x.skill)?.of.id ?? '');
+      return skill ? { do: x.do, agent, skill } : null;
     }
     if (!('app' in x)) return x;
     const there = at.get(x.app);
