@@ -1,3 +1,4 @@
+import type { Copies } from '@kete/copies';
 import type { Database } from '@kete/core';
 import type { FileStore } from '@kete/files';
 import { createPush, keysFrom } from '@kete/push';
@@ -36,6 +37,8 @@ export interface ServerOptions extends Pick<
   /** Where the bytes of the files are. */
   store: FileStore;
   version: string;
+  /** The copies of each night, to say whether the last one is recent. */
+  copies?: Pick<Copies, 'state'>;
   /** Seals what opens the services people connect. */
   secretsKey: string;
   /** Hears and speaks: without it, no calls. */

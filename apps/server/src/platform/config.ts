@@ -1,3 +1,4 @@
+import { isSealingKey } from '@kete/copies';
 import { z } from 'zod';
 
 const optional = z.preprocess((v) => (v === '' ? undefined : v), z.string().optional());
@@ -36,6 +37,12 @@ const Env = z.object({
   SECRETS_KEY: optional,
   /** The folder that keeps the files. It must outlive a new release. */
   FILES_DIR: optional,
+  /** Where the database is copied each night, and the key that seals the copies. Both, or none. */
+  COPIES_DIR: optional,
+  COPIES_KEY: z.preprocess(
+    (v) => v || undefined,
+    z.string().refine(isSealingKey, 'not a key').optional(),
+  ),
   APP_VERSION: z.string().default('dev'),
 });
 export type Config = z.infer<typeof Env>;

@@ -5,7 +5,7 @@ import { legalEn } from './legal.en.ts';
 import { legalFr } from './legal.fr.ts';
 
 /** The last change. `TERMS`, on the server, moves only when the conditions do: everyone accepts them again. */
-export const UPDATED = '2026-12-29';
+export const UPDATED = '2026-12-31';
 /** Paragraphs; a line that starts with a dash belongs to a list. */
 export type LegalTexts = Record<
   LegalPage,

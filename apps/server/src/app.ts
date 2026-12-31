@@ -1,3 +1,4 @@
+import type { Copies } from '@kete/copies';
 import { KeteError, toErrorBody } from '@kete/core';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -49,6 +50,7 @@ export interface AppOptions extends Services {
   fetchSkill: FetchSkill;
   /** How this application describes itself to the services people connect. */
   card: object;
+  copies?: Pick<Copies, 'state'>;
 }
 
 /** Asking whether it is there changes nothing either. */
@@ -91,6 +93,12 @@ export function createApp(options: AppOptions) {
   app.get('/health/db', async (c) => {
     await db.query('select 1');
     return c.json({ ok: true });
+  });
+
+  // Whoever watches is told when a night went by without a copy. The database is not asked.
+  app.get('/health/copies', async (c) => {
+    const { ok, last } = (await options.copies?.state()) ?? { ok: false, last: null };
+    return c.json({ ok, last }, ok ? 200 : 503);
   });
 
   // A write must come from our own pages: another site can send neither JSON nor our origin.

@@ -1,0 +1,20 @@
+{
+  "name": "@kete/copies",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A copy of the database each night, sealed, and put back in an empty one.",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "pg": "^8.23.0"
+  },
+  "devDependencies": {
+    "@kete/testing": "workspace:*",
+    "@types/pg": "^8.23.1"
+  }
+}
