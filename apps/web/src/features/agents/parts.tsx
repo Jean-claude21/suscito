@@ -32,8 +32,10 @@ export function Now({
   talk?: string | undefined;
 }) {
   const { id: company } = useCompany();
-  const { who } = useTeam();
+  const { who, work } = useTeam();
   const { data: requests } = useRequests();
+  // At the limit of the month, what has not begun does not move.
+  const held = agents.length > 0 && agents.every((a) => work?.capped.includes(a));
   const cases = useCases(undefined, agents);
   const asked = (requests ?? []).filter((r) => r.agent && agents.includes(r.agent));
   const moving = (cases.data?.pages[0] ?? []).filter(
@@ -65,7 +67,17 @@ export function Now({
           </Link>
         ))}
         {moving.map((c) => (
-          <CaseLine key={c.id} of={c} note={<i className="m-work">{t('mood_work')}</i>} />
+          <CaseLine
+            key={c.id}
+            of={c}
+            note={
+              held && !c.running ? (
+                <i className="m-wait">{t('run_capped')}</i>
+              ) : (
+                <i className="m-work">{t('mood_work')}</i>
+              )
+            }
+          />
         ))}
       </div>
     </Part>

@@ -80,6 +80,8 @@ export interface Aside extends Seen {
 export type Listed = Case & {
   waiting: number;
   working: number;
+  /** Someone is at it right now: the rest of what is in hand only waits its turn. */
+  running: boolean;
   /** When an agent comes back to it by itself, if nothing happens before. */
   back: Date | null;
   /** What others said since they last read it, when they are in it. */

@@ -149,8 +149,18 @@ describe.skipIf(!url)('an agent that is no longer corrected', () => {
   });
 
   it('goes alone once a person agrees, and one in five is still shown', async () => {
+    // Asked before, held by the limit of the month for instance, and done after.
+    const late = (await write([{ kind: 'record.create', model: job, values: { title: 'Held' } }]))
+      .effects[0]!.id;
     await answer((await offers())[0]!.id, { do: 'accept' });
     expect(await trust()).toMatchObject({ state: 'alone', by: ada, seen: 0 });
+    const held = (await take())!;
+    await call(held, 'save_record', { record: late, values: { note: 'Seen' }, reason: 'It is' });
+    await end(held);
+    for (const r of await here((tx) => work.requests(tx, { state: 'open', case: held.case })))
+      await answer(r.id, { do: 'accept' });
+    await write([{ kind: 'record.update', record: late, values: { title: 'Looked at' } }]);
+    expect(await trust()).toMatchObject({ state: 'alone', seen: 1, corrected: 0 });
     const seen = new Set<boolean>();
     for (let i = 0; i < 60 && seen.size < 2; i++) {
       const { run, asked, record } = await done();

@@ -16,6 +16,9 @@ const BACK = 2;
 /** Still shown to a person: one in so many. */
 export const ONE_IN = 5;
 
+/** When it was done, and not when it was asked: at the limit of the month, one may wait for weeks. */
+const DONE = 'coalesce(r.started_at, r.created_at)';
+
 /** `result`: read by a person before it goes on. `change`: what it writes in the base. */
 export type Opens = 'result' | 'change';
 export interface Trust {
@@ -63,8 +66,8 @@ export function createTrust({
          select count(*)::int as seen, (count(*) filter (where l.corrected))::int as corrected from (
            select ${CORRECTED} as corrected from runs r join cases k on k.id = r.case_id
            where r.attribution_id = h.id and r.agent_id = h.agent and k.kind <> 'trial'
-             and r.created_at > coalesce(t.since, '-infinity') and ${SEEN}
-           order by r.created_at desc limit ${ENOUGH}) l) w`,
+             and ${DONE} > coalesce(t.since, '-infinity') and ${SEEN}
+           order by ${DONE} desc limit ${ENOUGH}) l) w`,
       [held.map((a) => a.id), held.map((a) => a.definition.holder.id)],
     );
     const known = new Map((await agents(tx)).map((a) => [a.id, a]));

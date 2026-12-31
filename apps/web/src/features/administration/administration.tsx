@@ -18,9 +18,10 @@ type Show = Exclude<(typeof ADMIN_PAGES)[number][0], 'connections'>;
 
 export function Administration() {
   const { mayManage } = useCompany();
-  const { show = 'members' } = useSearch({ strict: false }) as { show?: Show };
+  const { show: asked } = useSearch({ strict: false }) as { show?: Show };
   if (!mayManage) return <p className="empty">{t('error_not_allowed')}</p>;
-  const [, , name] = ADMIN_PAGES.find(([page]) => page === show) ?? ADMIN_PAGES[0];
+  // An address cut short or out of date opens the first page, never an empty one.
+  const [show, , name] = ADMIN_PAGES.find(([page]) => page === asked) ?? ADMIN_PAGES[0];
   return (
     <>
       <PageHead title={t(name)} />
