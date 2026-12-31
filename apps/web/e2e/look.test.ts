@@ -186,6 +186,11 @@ describe('15. by the keyboard', () => {
     await page.getByRole('dialog').getByRole('combobox').waitFor();
     await page.keyboard.press('Escape');
     await page.getByRole('dialog').waitFor({ state: 'detached' });
+    const search = page.getByRole('button', { name: 'Chercher ou aller à…' });
+    await search.press('Enter');
+    await page.getByRole('dialog').getByRole('combobox').waitFor();
+    await page.keyboard.press('Escape');
+    await expect.poll(() => search.evaluate((e) => e === document.activeElement)).toBe(true);
     await page.keyboard.press('Control+k');
     await page.keyboard.type('organigramme');
     await page.keyboard.press('Enter');

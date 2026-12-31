@@ -8,6 +8,7 @@ Suite de 060 : les quatre rôles jusqu'au bout, puis une page de chaque forme à
 2. Entre 861 et 1280 px, le texte d'un dossier ou d'une fiche s'écrasait à côté de son panneau, et le
    titre d'une page se coupait pour laisser la place aux boutons.
 3. « Cette page ne vous est pas ouverte » n'avait pas de titre principal.
+4. Une fenêtre fermée par Échap laissait le clavier au début de la page.
 
 ## Critères
 
@@ -19,6 +20,7 @@ Chacun est « réussi » ou « échoué ».
 3. Aux largeurs 1366, 1280, 1200, 1110, 1024, 900, 768 et 390, aucun texte de plus de 24 lettres ne
    tient dans moins de 130 px sur plus de quatre lignes.
 4. Chaque page a un titre principal, celle qui est fermée comprise.
+5. Une fenêtre fermée par Échap rend le clavier au bouton qui l'a ouverte.
 
 ## Hors de ce lot
 

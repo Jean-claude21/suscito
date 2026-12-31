@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useLayoutEffect, useId, useRef, useState } from 'react';
 import { t } from './texts.ts';
 import { Icon, type IconName } from './icons.tsx';
 import { errorText } from './toast.tsx';
@@ -198,7 +198,8 @@ export function Dialog({
   wide?: boolean;
 }) {
   const box = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  // Closed while it is still in the page: only then does the browser give the focus back.
+  useLayoutEffect(() => {
     const opened = box.current!;
     opened.showModal();
     // The browser would choose the closing button: what is to be filled comes first.
