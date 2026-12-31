@@ -18,7 +18,7 @@ ailleurs : il ne connaît ni Suscito, ni un métier.
 | `apps/web`         | Les écrans                                                                 |
 
 > En construction : les modules, le serveur, la machine et les écrans sont faits et essayés sur
-> une adresse d'essai. La production n'est pas ouverte.
+> une adresse d'essai. La production existe, porte fermée : seules des adresses invitées y entrent.
 
 ## Démarrer
 
