@@ -352,6 +352,7 @@ Elles ne se redemandent pas. La dernière colonne dit où chacune en est vraimen
 | D-301 | 2026-12-31 | La fiche que l'agent a préparée est jointe à son résultat par le serveur, quand il n'y en a qu'une possible. En ligne, un vrai agent l'oubliait dix fois sur dix, et qui relisait devait la chercher                                                                |
 | D-302 | 2026-12-31 | Un travail compte pour la confiance au moment où il est fait, pas où il est demandé : le plafond peut le faire attendre des semaines                                                                                                                                |
 | D-303 | 2026-12-31 | Tant qu'aucun ordinateur n'est relié, l'agent à qui l'on écrit le dit et mène à la fenêtre qui le relie. La sandbox n'est nommée qu'à qui peut en avoir une                                                                                                         |
+| D-304 | 2026-12-31 | Un essai qui dépasse parfois son délai est une mesure, pas un caprice : on cherche ce qui est lent avant d'allonger. Ici, compter la confiance relisait toutes les demandes pour chaque travail ; 5 000 travaux : de 1 759 ms à 0,6 ms                              |
 
 ## Ce que l'essai ACP a montré (2026-12-25)
 
