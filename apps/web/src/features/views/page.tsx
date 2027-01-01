@@ -139,6 +139,7 @@ function Shown({
   );
   const remove = useDo<string>((p, id) => call('DELETE', `${p}/views/${id}`), {
     then: ['views', 'boards', 'menu'],
+    soon: true,
   });
   const keep = (asNew: boolean) =>
     save.mutate(kept && !asNew ? { id: kept.id, expect: kept.version } : {}, {
@@ -401,7 +402,11 @@ function Shown({
             onSave={() => keep(setting === 'new' || !mine)}
             onRemove={
               setting === 'this' && kept && mine
-                ? () => remove.mutate(kept.id, { onSuccess: () => search({}) })
+                ? () =>
+                    void remove.mutateAsync(kept.id).then(
+                      () => search({}),
+                      () => {},
+                    )
                 : undefined
             }
             onClose={() => {

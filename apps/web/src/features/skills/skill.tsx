@@ -1,6 +1,7 @@
 import { Button, Loading, Problem, Sure, tell } from '@kete/ui';
 import { useState } from 'react';
 import { call, useCompany, useDo } from '../../shared/api.ts';
+import { useTakeAway } from '../../shared/take-away.ts';
 import { Editing } from '../../shared/editing.tsx';
 import { t } from '../../i18n/index.ts';
 import { useTeam } from '../../shared/team.tsx';
@@ -51,9 +52,11 @@ function One({ skill, to, mayTake, onClose }: Opened & { skill: WholeSkill }) {
     { then: ['skills', 'work'], quiet: true },
   );
   const take = useDo<void>(() => give(path, skill.id, to, false), { then: ['work'] });
-  const gone = useDo<void>(() => call('DELETE', `${path}/skills/${skill.id}`), {
-    then: ['work', 'skills'],
-  });
+  const gone = useTakeAway(
+    (path) => call('DELETE', `${path}/skills/${skill.id}`),
+    ['work', 'skills'],
+    () => onClose(),
+  );
   return (
     <>
       <Editing
@@ -108,7 +111,7 @@ function One({ skill, to, mayTake, onClose }: Opened & { skill: WholeSkill }) {
           text={t('delete_skill_tip', { n: holdersOf(skill, team).length })}
           action={t('delete')}
           onClose={() => remove(false)}
-          onYes={() => gone.mutate(undefined, { onSuccess: onClose })}
+          onYes={gone}
         />
       )}
     </>
