@@ -332,7 +332,8 @@ describe('bets and review', () => {
     await page.getByRole('button', { name: 'Terminer la revue' }).click();
     await page.getByRole('heading', { name: 'Revues passées' }).waitFor();
     await page.getByText('Bea appelle l’hôtel mardi.').last().waitFor();
-    expect(await text.inputValue()).toBe('');
+    // The list comes back first, the field empties right after.
+    await expect.poll(() => text.inputValue()).toBe('');
     await shot(page, 'reviewed');
     await page.getByRole('link', { name: 'En faire un pari' }).click();
     await page.getByText('Vu au dehors : Un hôtel a choisi un autre atelier').waitFor();
