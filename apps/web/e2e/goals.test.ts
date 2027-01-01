@@ -20,7 +20,8 @@ let project: string;
 let page: Page;
 let hers: Page;
 const ids: Record<string, string> = {};
-const day = (n: number) => new Date(Date.now() + n * 86_400_000).toLocaleDateString('sv');
+const day = (n: number) =>
+  new Date(Date.now() + n * 86_400_000).toLocaleDateString('sv', { timeZone: 'Europe/Paris' });
 const at = (path: string) => `${f.at}/objectives${path}`;
 const to = async (p: Page, path: string) => {
   await p.goto(s.world.url + path);

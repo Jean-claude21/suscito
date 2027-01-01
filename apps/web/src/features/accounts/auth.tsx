@@ -79,6 +79,7 @@ export function SignUp() {
   });
   const enter = useEnter();
   const next = useNext();
+  const { email } = useSearch({ strict: false }) as { email?: string };
   const sign = useMutation({
     mutationFn: (form: Record<string, string>) =>
       call<Me>('POST', '/auth/sign-up', {
@@ -108,6 +109,7 @@ export function SignUp() {
             className="inp"
             name="email"
             type="email"
+            defaultValue={email}
             autoComplete="email"
             required
             maxLength={254}

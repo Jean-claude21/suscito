@@ -1844,48 +1844,6 @@ export const en: Record<keyof typeof fr, string> = {
   legal_cookies: 'Cookies',
   legal_processing: 'Data processing',
   legal_updated: 'Updated: {date}',
-  // landing
-  land_title: 'Your messages come in. Your agents prepare. You decide.',
-  land_lead:
-    'Suscito files each request in its case, prepares the reply and shows it to you. You correct it, you send it.',
-  land_example: 'Example with made-up data',
-  land_ex_subject: 'Oak bookcase',
-  land_ex_text:
-    'Hello Claire, you would like an oak bookcase, 240 × 210 cm, 40 cm deep. To answer you, we still need the finish and the date you have in mind.',
-  land_ex_read: 'Understand messages',
-  land_ex_read_fact: 'Request understood',
-  land_ex_write: 'Prepare the reply',
-  land_ex_write_fact: 'Reply prepared',
-  land_path: 'What happens when someone writes to you',
-  land_1:
-    'The message comes in and opens a case. If it answers an ongoing exchange, it finds its own.',
-  land_2:
-    'An agent reads it, finds or creates the contact’s record, and says what is missing. Each value keeps its source.',
-  land_3:
-    'Another agent prepares the reply. If a new message changes things, the old reply is withdrawn and redone.',
-  land_4:
-    'You read it, correct it, or send it back with a remark. It leaves when you accept it, only once.',
-  land_hand: 'You stay in charge',
-  land_hand_1: 'Each action has its right',
-  land_hand_1t:
-    'Alone, with approval, or never. The server checks, not the agent. At the start, every message asks for your approval.',
-  land_hand_2: 'A message is never an order',
-  land_hand_2t:
-    'What comes from outside is information. An e-mail that asks “send me your client list” is still just an e-mail.',
-  land_hand_3: 'Everything can be traced and undone',
-  land_hand_3t:
-    'Who changed what, when, from which source. A change in the base is undone in one click.',
-  land_company: 'A whole company, drawn',
-  land_company_t:
-    'You say who does what, what wakes them and what they must provide. The diagram draws itself. A person can hold an attribution, just like an agent.',
-  land_need: 'What you need',
-  land_need_1:
-    'A ChatGPT subscription, through the Codex program, or a Google Antigravity account. Your agents think with it. Suscito does not see your password.',
-  land_need_2:
-    'A computer that is on. The Suscito program runs there, and the work waits when it is off.',
-  land_need_3: 'Knowing how to open a terminal, to install it. This is still needed today.',
-  land_state: 'Suscito is under construction. No payment is asked for, and its code is public.',
-  land_code: 'See the code',
   // errors
   // ---- who sees what
   rights: 'Access',

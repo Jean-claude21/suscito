@@ -1,6 +1,7 @@
 import { KeteError } from '@kete/core';
 import type { Context, MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
+import { createPace } from '../../platform/pace.ts';
 import { type App, json, type Services } from '../../platform/http.ts';
 import { type Account, type Accounts, SESSION_DAYS } from './accounts.ts';
 
@@ -53,6 +54,14 @@ export function accountRoutes(
   });
   // Said before the form is filled in.
   app.get('/auth/door', (c) => c.json({ open: accounts.open }));
+  const [byVisitor, byEveryone] = [createPace(5), createPace(60)];
+  app.post('/auth/invitation', slow, async (c) => {
+    // The last address is written by our own entrance; the others, by whoever asks.
+    byVisitor(c.req.header('x-forwarded-for')?.split(',').at(-1)?.trim() ?? '');
+    byEveryone('');
+    await accounts.askIn(await json(c));
+    return c.body(null, 204);
+  });
   app.post('/auth/sign-in', slow, async (c) => {
     const { token, account } = await accounts.signIn(await json(c));
     setCookie(c, COOKIE, token, cookie);

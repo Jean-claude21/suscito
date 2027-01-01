@@ -199,6 +199,9 @@ export async function createWorld(
     },
   };
 }
+/** The day a company lives by until it says otherwise: not always that of the machine of the trials. */
+export const todayThere = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
 /** The program that thinks, in the trials. */
 export const standIn = (env: Record<string, string> = {}, id = 'stand-in') => ({
   id,

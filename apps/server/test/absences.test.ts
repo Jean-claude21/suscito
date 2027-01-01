@@ -12,7 +12,10 @@ describe.skipIf(!url)('someone is away', () => {
   let eve: Person;
   let home: Awaited<ReturnType<World['company']>>;
   const at = (path: string) => `${home.path}/${path}`;
-  const day = (shift: number) => new Date(Date.now() + shift * 86_400_000).toLocaleDateString('sv');
+  const day = (shift: number) =>
+    new Date(Date.now() + shift * 86_400_000).toLocaleDateString('sv', {
+      timeZone: 'Europe/Paris',
+    });
   const arrives = async (text: string) => {
     const sent = await fetch(home.door, {
       method: 'POST',
