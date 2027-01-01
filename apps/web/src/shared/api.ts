@@ -462,16 +462,20 @@ export function useDo<I, O = unknown>(
     then = [],
     quiet = false,
     soon = false,
+    line,
   }: {
     then?: string[];
     quiet?: boolean;
     /** It is done as soon as the server says so: what follows is read again meanwhile. */
     soon?: boolean;
+    /** Done one after the other among those of this name: the last one asked is the one that stays. */
+    line?: string;
   } = {},
 ) {
   const { id, path } = useCompany();
   return useMutation<O, Error, I>({
     mutationFn: (input) => job(path, input),
+    ...(line && { scope: { id: `${id}:${line}` } }),
     onSuccess: async () => {
       const read = Promise.all(
         then.map((key) => client.invalidateQueries({ queryKey: [id, key] })),

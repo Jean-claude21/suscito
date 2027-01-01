@@ -26,10 +26,17 @@ export function BoxPage() {
   const { data } = useBoxes();
   const [leaving, leave] = useState(false);
   const box = data?.boxes.find((b) => b.id === id);
-  const change = useDo<{ reader?: string | null; settings?: Settings }>(
-    (path, given) => call('PUT', `${path}/mail/${id}`, given),
-    { then: ['mail', 'work'] },
+  const kept = { then: ['mail', 'work'], line: `mail:${id}` };
+  const give = useDo<string | null>(
+    (path, reader) => call('PUT', `${path}/mail/${id}`, { reader }),
+    kept,
   );
+  const change = useDo<Settings>(
+    (path, settings) => call('PUT', `${path}/mail/${id}`, { settings }),
+    kept,
+  );
+  // What was just chosen, until it is kept: the next choice starts from it.
+  const [asked, ask] = useState<Settings>();
   const remove = useDo<void>((path) => call('DELETE', `${path}/mail/${id}`), {
     then: ['mail', 'work'],
   });
@@ -40,9 +47,16 @@ export function BoxPage() {
         <PageHead title={t('address_gone')} back={<BackToConnections />} />
       </>
     );
-  const { settings } = box;
-  const set = (more: Partial<Settings>) =>
-    change.mutate({ settings: { ...settings, ...more } }, { onSuccess: () => tell(t('saved')) });
+  const settings = asked ?? box.settings;
+  const set = (more: Partial<Settings>) => {
+    const next = { ...settings, ...more };
+    ask(next);
+    change.mutate(
+      next,
+      // Said for the last one asked only.
+      { onSuccess: () => tell(t('saved')), onSettled: () => ask(undefined) },
+    );
+  };
   const reader = who(box.reader ?? '')?.name;
   return (
     <>
@@ -55,9 +69,7 @@ export function BoxPage() {
         <div className="col w ed">
           <ReaderPick
             value={box.reader}
-            onChange={(next) =>
-              change.mutate({ reader: next }, { onSuccess: () => tell(t('saved')) })
-            }
+            onChange={(next) => give.mutate(next, { onSuccess: () => tell(t('saved')) })}
           />
           {reader && (
             <section>

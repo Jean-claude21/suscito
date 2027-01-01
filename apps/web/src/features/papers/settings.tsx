@@ -81,6 +81,8 @@ function Editing({
   const [paper, setPaper] = useState(first);
   const [head, setHead] = useState(headFirst);
   const kept = useRef({ paper: first, head: headFirst });
+  // A logo takes a moment to leave: what is written meanwhile is not lost.
+  const last = useRef(headFirst);
   const keepPaper = useKeepPaper();
   const keepHead = useKeepHead();
   const { data: models = [] } = useModels();
@@ -106,17 +108,19 @@ function Editing({
     keepPaper.mutate({ model: model.id, paper: good });
   };
   const putHead = (next: Partial<HeadJ>, now = true) => {
-    const all = { ...head, ...next };
+    const all = { ...last.current, ...next };
+    last.current = all;
     setHead(all);
     if (now) saveHead(all);
   };
-  const saveHead = (all = head) => {
+  const saveHead = (all = last.current) => {
     if (same(all, kept.current.head)) return;
     const before = kept.current.head;
     kept.current.head = all;
     keepHead.mutate(all, {
       onError: () => {
         kept.current.head = before;
+        last.current = before;
         setHead(before);
       },
     });

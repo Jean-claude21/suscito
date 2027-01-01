@@ -6,4 +6,4 @@
 - [x] T004 · La page, l'essai à jouer, le chemin
 - [x] T005 · La page de confidentialité
 - [x] T006 · Essais du serveur et des écrans
-- [ ] T007 · Preuve en ligne
+- [x] T007 · Preuve en ligne
