@@ -12,7 +12,7 @@ import {
 } from '@kete/ui';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
-import { ApiError, call, type TeamJ, useCompany, useDo } from '../../shared/api.ts';
+import { ApiError, call, type TeamJ, useCompany } from '../../shared/api.ts';
 import { useTakeAway } from '../../shared/take-away.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam } from '../../shared/team.tsx';

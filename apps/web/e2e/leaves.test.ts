@@ -21,7 +21,7 @@ beforeAll(async () => {
     await route.fulfill({ response });
   });
 }, 90_000);
-afterAll(() => s?.close());
+afterAll(() => s?.stop());
 
 const made = async (kind: string, definition: object) => {
   const { status, body } = await ada.post(`${c.api}/${kind}`, { definition });
@@ -33,7 +33,7 @@ const members = () => [{ kind: 'person', id: ada.id }];
 test.each([
   [
     'a team',
-    async () => `teams/${await made('teams', { name: 'Accueil', members: members() })}`,
+    async () => `teams/${await made('teams', { name: 'Accueil', members: members() })}?show=about`,
     '/teams',
   ],
   [

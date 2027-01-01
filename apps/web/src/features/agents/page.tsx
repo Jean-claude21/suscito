@@ -1,7 +1,7 @@
 import { bare, Button, Icon, IconButton, Markdown, Part, Seg, Sure } from '@kete/ui';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
-import { call, useCompany, useDo } from '../../shared/api.ts';
+import { call, useCompany } from '../../shared/api.ts';
 import { useTakeAway } from '../../shared/take-away.ts';
 import { t } from '../../i18n/index.ts';
 import { actionName, Face, moodText, useTeam } from '../../shared/team.tsx';
