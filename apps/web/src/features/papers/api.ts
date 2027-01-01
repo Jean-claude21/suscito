@@ -63,7 +63,7 @@ export function useMade(record: string | undefined, drafts?: { head: HeadJ; pape
   });
 }
 
-const SETTLES = { then: ['papers', 'paper'] };
+const SETTLES = { then: ['papers', 'paper'], line: 'papers' };
 export const useKeepHead = () =>
   useDo<HeadJ>((path, head) => call('PUT', `${path}/papers/head`, head), SETTLES);
 export const useKeepPaper = () =>

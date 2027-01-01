@@ -6,6 +6,7 @@ import type { Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { until } from '../../server/test/world.ts';
 import { firm, fits, shot } from './firm.ts';
+import { slow } from './slow.ts';
 import { createStage, type Person, PHONE, type Stage } from './stage.ts';
 
 const money = (key: string, label: string, calc?: object) => ({
@@ -190,6 +191,14 @@ describe('documents made from records', () => {
       .poll(async () => (await kept()).head)
       .toMatchObject({ name: 'Atelier Morel, ébénistes', color: '#8a3b12', lang: 'fr' });
     await expect.poll(() => words(page)).toContain('SIRET 123 456 789 00012');
+    // The first to leave is the last to arrive: what was written last is what stays.
+    const late = await slow(page, '**/papers/head');
+    await page.getByLabel('Nom de l’entreprise').fill('Atelier Morel');
+    await page.getByLabel('Nom de l’entreprise').blur();
+    await page.getByLabel('Couleur').fill('#2f5d50');
+    await page.getByLabel('Couleur').blur();
+    await expect.poll(late).toBe(2);
+    expect((await kept()).head).toMatchObject({ name: 'Atelier Morel', color: '#2f5d50' });
     await page
       .getByRole('group', { name: 'Langue des documents' })
       .getByRole('button', { name: 'English' })
