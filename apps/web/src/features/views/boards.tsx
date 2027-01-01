@@ -25,6 +25,7 @@ import {
   useModels,
   useViews,
 } from '../../shared/api.ts';
+import { useTakeAway } from '../../shared/take-away.ts';
 import { useModelAddress } from '../../shared/apps.ts';
 import { t } from '../../i18n/index.ts';
 import { pointed, viewPointed } from '../../shared/pointing.ts';
@@ -196,9 +197,11 @@ export function Board({
   const [editing, edit] = useState(false);
   const [removing, remove] = useState(false);
   const save = useBoardSave();
-  const gone = useDo<void>((path) => call('DELETE', `${path}/boards/${board.id}`), {
-    then: ['boards', 'menu'],
-  });
+  const gone = useTakeAway(
+    (path) => call('DELETE', `${path}/boards/${board.id}`),
+    ['boards', 'menu'],
+    () => onGone?.(),
+  );
   const mine = board.owner === me.id || mayManage;
   // Shown as it will be, while it is being written.
   const [wanted, want] = useState<Tile[] | null>(null);
@@ -312,7 +315,7 @@ export function Board({
           text={t('delete_board_tip')}
           action={t('delete')}
           onClose={() => remove(false)}
-          onYes={() => gone.mutate(undefined, { onSuccess: () => onGone?.() })}
+          onYes={gone}
         />
       )}
     </section>

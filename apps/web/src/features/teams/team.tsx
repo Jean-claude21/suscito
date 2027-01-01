@@ -12,7 +12,8 @@ import {
 } from '@kete/ui';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
-import { ApiError, call, type TeamJ, useCompany, useDo } from '../../shared/api.ts';
+import { ApiError, call, type TeamJ, useCompany } from '../../shared/api.ts';
+import { useTakeAway } from '../../shared/take-away.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
 import { Held, Lately, Made, Now } from '../agents/index.ts';
@@ -85,9 +86,11 @@ function One({ team, which }: { team: TeamJ; which: ReactNode }) {
   const [aiming, aim] = useState(false);
   const [removing, remove] = useState(false);
   const save = useTeamSave();
-  const gone = useDo<void>((path) => call('DELETE', `${path}/teams/${team.id}`), {
-    then: ['work', 'files'],
-  });
+  const gone = useTakeAway(
+    (path) => call('DELETE', `${path}/teams/${team.id}`),
+    ['work', 'files'],
+    () => go({ to: '/c/$company/teams', params: { company } }),
+  );
   const { name, purpose, skills, objective, lead, roles } = team.definition;
   const change: SaveTeam = (next) =>
     save.mutateAsync({ id: team.id, definition: { ...team.definition, ...next } });
@@ -234,11 +237,7 @@ function One({ team, which }: { team: TeamJ; which: ReactNode }) {
           text={t('delete_team_tip')}
           action={t('delete')}
           onClose={() => remove(false)}
-          onYes={() =>
-            gone.mutate(undefined, {
-              onSuccess: () => void go({ to: '/c/$company/teams', params: { company } }),
-            })
-          }
+          onYes={gone}
         />
       )}
     </>

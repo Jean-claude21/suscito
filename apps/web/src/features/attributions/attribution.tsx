@@ -24,6 +24,7 @@ import {
   useDo,
   useModels,
 } from '../../shared/api.ts';
+import { useTakeAway } from '../../shared/take-away.ts';
 import { nodesOf } from './canvas.tsx';
 import { Doing, isDone, newDoes, settled } from './doing.tsx';
 import { finished, isReady, newStart, startIcon, useWakes } from './start.tsx';
@@ -138,9 +139,11 @@ function Form({
     (path, input) => call('POST', `${path}/attributions`, input),
     { then: ['work', 'trust'], quiet: true },
   );
-  const gone = useDo<void>((path) => call('DELETE', `${path}/attributions/${found!.id}`), {
-    then: ['work'],
-  });
+  const gone = useTakeAway(
+    (path) => call('DELETE', `${path}/attributions/${found!.id}`),
+    ['work'],
+    () => go({ to: '/c/$company/diagram', params: { company }, search: { view: 'how' } }),
+  );
   const now = useDo<void, { case: string }>(
     (path) => call('POST', `${path}/attributions/${found!.id}/start`),
     { then: ['cases'] },
@@ -445,16 +448,7 @@ function Form({
           text={t('delete_attribution_tip')}
           action={t('delete')}
           onClose={() => remove(false)}
-          onYes={() =>
-            gone.mutate(undefined, {
-              onSuccess: () =>
-                void go({
-                  to: '/c/$company/diagram',
-                  params: { company },
-                  search: { view: 'how' },
-                }),
-            })
-          }
+          onYes={gone}
         />
       )}
     </>

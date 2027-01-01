@@ -2,6 +2,7 @@ import { mkdir } from 'node:fs/promises';
 import type { Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import type { MailCome } from '../../server/src/platform/mail-in.ts';
+import { slow } from './slow.ts';
 import { createStage, DESK, type Person, PHONE, type Stage } from './stage.ts';
 
 let s: Stage;
@@ -123,6 +124,21 @@ test('5, 6, 10. what its reader may do is chosen, and kept', async () => {
   await fits(page);
   await page.reload();
   expect(await never.inputValue()).toBe('avocat@example.org');
+  // Two choices one right after the other, the first one slow to leave: both are kept.
+  const late = await slow(page, '**/mail/*');
+  const ads = page.getByRole('checkbox', { name: 'Les publicités' });
+  const was = await ads.isChecked();
+  await fresh.getByRole('button', { name: 'Jamais' }).click();
+  await ads.click();
+  await expect.poll(late).toBe(2);
+  const settings = async () => (await ada.get(`${c.api}/mail`)).body.boxes[0].settings;
+  await expect.poll(async () => (await settings()).aside.ad).toBe(!was);
+  expect((await settings()).rules.fresh).toBe('never');
+  // As it was, for what follows.
+  await fresh.getByRole('button', { name: 'Après accord' }).click();
+  await ads.click();
+  await expect.poll(async () => (await settings()).aside.ad).toBe(was);
+  expect((await settings()).rules.fresh).not.toBe('never');
   await page.goto(`${s.world.url}${c.at}/connections`);
   await page.getByText('Lu par Inès').scrollIntoViewIfNeeded();
   await shot(page, 'joined');
