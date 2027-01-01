@@ -57,6 +57,7 @@ export function LessonDialog({
   });
   const forget = useDo<void>((path) => call('DELETE', `${path}/lessons/${lesson!.id}`), {
     then: ['lessons'],
+    soon: true,
   });
   const send = (e: FormEvent) => {
     e.preventDefault();

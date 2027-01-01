@@ -11,7 +11,8 @@ import {
 } from '@kete/ui';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
-import { ApiError, call, type ProjectJ, useCompany, useDo } from '../../shared/api.ts';
+import { ApiError, call, type ProjectJ, useCompany } from '../../shared/api.ts';
+import { useTakeAway } from '../../shared/take-away.ts';
 import { t } from '../../i18n/index.ts';
 import { Face, useTeam } from '../../shared/team.tsx';
 import { PlaceTalk } from '../talks/index.ts';
@@ -70,9 +71,11 @@ function One({ project, which }: { project: ProjectJ; which: ReactNode }) {
   const may = mayManage || (mayWork && d.lead === me.id);
   const save: SaveProject = (next) =>
     saving.mutateAsync({ id: project.id, definition: { ...d, ...next } });
-  const gone = useDo<void>((path) => call('DELETE', `${path}/projects/${project.id}`), {
-    then: ['work', 'menu'],
-  });
+  const gone = useTakeAway(
+    (path) => call('DELETE', `${path}/projects/${project.id}`),
+    ['work', 'menu'],
+    () => go({ to: '/c/$company/diagram', params: { company } }),
+  );
   const gathered = teams
     .map((team) => ({ team, of: d.members.filter((m) => isIn(team, m.id)) }))
     .filter(({ of }) => of.length > 0);
@@ -177,11 +180,7 @@ function One({ project, which }: { project: ProjectJ; which: ReactNode }) {
           text={t('delete_project_tip')}
           action={t('delete')}
           onClose={() => remove(false)}
-          onYes={() =>
-            gone.mutate(undefined, {
-              onSuccess: () => void go({ to: '/c/$company/diagram', params: { company } }),
-            })
-          }
+          onYes={gone}
         />
       )}
     </>

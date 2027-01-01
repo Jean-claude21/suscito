@@ -1,7 +1,8 @@
 import { bare, Button, Icon, IconButton, Markdown, Part, Seg, Sure } from '@kete/ui';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
-import { call, useCompany, useDo } from '../../shared/api.ts';
+import { call, useCompany } from '../../shared/api.ts';
+import { useTakeAway } from '../../shared/take-away.ts';
 import { t } from '../../i18n/index.ts';
 import { actionName, Face, moodText, useTeam } from '../../shared/team.tsx';
 import { Documents } from '../files/index.ts';
@@ -227,9 +228,11 @@ function Remove({ agent }: { agent: AgentWho }) {
   const { id: company } = useCompany();
   const go = useNavigate();
   const [sure, ask] = useState(false);
-  const gone = useDo<void>((path) => call('DELETE', `${path}/agents/${agent.id}`), {
-    then: ['work'],
-  });
+  const gone = useTakeAway(
+    (path) => call('DELETE', `${path}/agents/${agent.id}`),
+    ['work'],
+    () => go({ to: '/c/$company/today', params: { company } }),
+  );
   return (
     <>
       <IconButton icon="trash" name={t('delete')} onClick={() => ask(true)} />
@@ -239,11 +242,7 @@ function Remove({ agent }: { agent: AgentWho }) {
           text={t('delete_agent_tip')}
           action={t('delete')}
           onClose={() => ask(false)}
-          onYes={() =>
-            gone.mutate(undefined, {
-              onSuccess: () => void go({ to: '/c/$company/today', params: { company } }),
-            })
-          }
+          onYes={gone}
         />
       )}
     </>

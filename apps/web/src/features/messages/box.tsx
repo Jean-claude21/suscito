@@ -4,6 +4,7 @@ import { useNavigate, useParams } from '@tanstack/react-router';
 import { useState } from 'react';
 import { type Key, t } from '../../i18n/index.ts';
 import { call, useCompany, useDo } from '../../shared/api.ts';
+import { useTakeAway } from '../../shared/take-away.ts';
 import { useTeam } from '../../shared/team.tsx';
 import { type Settings, useBoxes } from './data.ts';
 import { BackToConnections } from './join.tsx';
@@ -37,9 +38,11 @@ export function BoxPage() {
   );
   // What was just chosen, until it is kept: the next choice starts from it.
   const [asked, ask] = useState<Settings>();
-  const remove = useDo<void>((path) => call('DELETE', `${path}/mail/${id}`), {
-    then: ['mail', 'work'],
-  });
+  const remove = useTakeAway(
+    (path) => call('DELETE', `${path}/mail/${id}`),
+    ['mail', 'work'],
+    () => go({ to: '/c/$company/connections', params: { company } }),
+  );
   if (!data) return <Loading />;
   if (!box?.settings)
     return (
@@ -126,11 +129,7 @@ export function BoxPage() {
           title={t('stop_reading')}
           text={t('stop_reading_tip')}
           action={t('stop_reading')}
-          onYes={() =>
-            remove.mutate(undefined, {
-              onSuccess: () => void go({ to: '/c/$company/connections', params: { company } }),
-            })
-          }
+          onYes={remove}
           onClose={() => leave(false)}
         />
       )}
